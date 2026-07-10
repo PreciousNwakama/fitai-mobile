@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "FitAI",
+    "slug": "fitai-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "fitai",
+    "splash": {
+      "backgroundColor": "#f8f9ff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fitai.mobile"
+    },
+    "android": {
+      "package": "com.fitai.mobile"
+    },
+    "plugins": [
+      "expo-dev-client"
+    ]
+  }
+}
