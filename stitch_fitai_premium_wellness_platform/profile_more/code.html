@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>FitAI - Profile Hub</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary": "#ffffff",
+                    "on-tertiary-fixed": "#3d0026",
+                    "surface-container-lowest": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "inverse-on-surface": "#eaf1ff",
+                    "on-tertiary": "#ffffff",
+                    "on-secondary-fixed": "#001a42",
+                    "surface-variant": "#d9e3f6",
+                    "error": "#ba1a1a",
+                    "primary-fixed": "#62fae3",
+                    "surface": "#f8f9ff",
+                    "primary-fixed-dim": "#3cddc7",
+                    "tertiary": "#a43073",
+                    "primary": "#006b5f",
+                    "on-primary-fixed": "#00201c",
+                    "on-surface": "#121c2a",
+                    "surface-bright": "#f8f9ff",
+                    "primary-container": "#2dd4bf",
+                    "outline-variant": "#bacac5",
+                    "secondary-container": "#2170e4",
+                    "tertiary-fixed-dim": "#ffafd3",
+                    "surface-dim": "#d0dbed",
+                    "inverse-primary": "#3cddc7",
+                    "surface-container-high": "#dee9fc",
+                    "outline": "#6b7a76",
+                    "secondary-fixed-dim": "#adc6ff",
+                    "background": "#f8f9ff",
+                    "inverse-surface": "#27313f",
+                    "on-primary-container": "#00574d",
+                    "on-error": "#ffffff",
+                    "on-surface-variant": "#3c4a46",
+                    "tertiary-container": "#ffa2ce",
+                    "on-secondary-fixed-variant": "#004395",
+                    "surface-container-low": "#eff4ff",
+                    "surface-container": "#e6eeff",
+                    "tertiary-fixed": "#ffd8e7",
+                    "secondary-fixed": "#d8e2ff",
+                    "on-primary-fixed-variant": "#005047",
+                    "on-secondary-container": "#fefcff",
+                    "on-tertiary-container": "#8d1c60",
+                    "surface-container-highest": "#d9e3f6",
+                    "on-primary": "#ffffff",
+                    "secondary": "#0058be",
+                    "surface-tint": "#006b5f",
+                    "error-container": "#ffdad6",
+                    "on-tertiary-fixed-variant": "#85145a",
+                    "on-background": "#121c2a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "unit": "4px",
+                    "container-padding": "20px",
+                    "xs": "4px",
+                    "md": "16px",
+                    "sm": "8px",
+                    "lg": "24px",
+                    "xl": "32px",
+                    "stack-gap": "12px"
+            },
+            "fontFamily": {
+                    "label-md": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "headline-md": ["Inter"]
+            },
+            "fontSize": {
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                    "display-lg": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background-color: #f8f9ff;
+        }
+        .ambient-shadow {
+            box-shadow: 0 20px 40px -10px rgba(0, 107, 95, 0.06);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-nav {
+            background: rgba(248, 249, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen pb-32">
+<!-- Top App Bar -->
+<header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-md flex items-center justify-between px-container-padding h-16 shadow-sm">
+<div class="flex items-center gap-4">
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors active:scale-95 duration-200">
+<span class="material-symbols-outlined text-primary">menu</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">FitAI</h1>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary-container">
+<img class="w-full h-full object-cover" data-alt="A professional studio portrait of a fit individual with a warm smile, set against a soft-focus minimalist gym background with clean lighting and neutral tones. The overall aesthetic is high-end wellness and sophisticated digital health, featuring the subtle teal and white color palette of a premium wellness app." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAAEoTQmhGW9lkvK1wsEW67KWqB_bli8fyZSSPvpRGUW3mQgPPZhtBF_VIGJ1mlEgej4RX2Z83GwXUcmnDT0AL6JY6pXKy0T88o8n9LAhmJ6sx7brCNJMTOLnT1--z_8oaoAF_zWlP0gGBnZNdigV_KdJ0ql4Wu7CUKITbij4s3pjaAMKuuk7VzPd8k_O3avpHpCSYSggQlyB1gXCuPBMNPG2mrQSUtlcz3FYU4qc83bCDrnVSbJLZa7yIogBPXVT-2fntpenc6YiU"/>
+</div>
+</div>
+</header>
+<main class="pt-24 px-container-padding max-w-2xl mx-auto space-y-lg">
+<!-- Profile Card -->
+<section class="bg-surface-container-lowest rounded-xl p-6 ambient-shadow border border-outline-variant/10">
+<div class="flex items-center gap-md">
+<div class="relative">
+<div class="w-20 h-20 rounded-full overflow-hidden border-4 border-primary/10">
+<img class="w-full h-full object-cover" data-alt="A close-up high-resolution profile picture of a young adult, radiating health and vitality. The lighting is soft and natural, emphasizing clear skin and a positive expression. The composition is clean and modern, perfectly suited for a premium health tracking interface with a light, airy background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDkwP4N6GeULJdQHN1cTEamxEUO7nnfJI0wXuNJ5Jo8m87l4E7Ex4_Qx-IzmjqVI1mXt4gApekkFIMvi54iTKY63MioAPQXUH_-2lYxihnL742zxsCivEK27J-TX1tHbo2a_8tINlzxNz54DKbLxwciv9--0omLV6ctXO7pGVyvNVIi0T481x5umgNi7VCEQWQkKLlZw_eT0y1LupmKX87S_I8KXv9BH_MQRB9UbxgmOcQXk-4OGrNlTLsyzbS6TRDr18LgSE8yoYQ"/>
+</div>
+<div class="absolute -bottom-1 -right-1 bg-primary text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</div>
+</div>
+<div class="flex-1">
+<h2 class="font-headline-md text-headline-md text-on-surface">Alex Rivera</h2>
+<div class="flex items-center gap-2 mt-1">
+<span class="bg-primary-container/20 text-on-primary-container px-3 py-1 rounded-full font-label-sm text-label-sm">
+                            12 Day Streak
+                        </span>
+<span class="text-on-surface-variant font-label-sm text-label-sm opacity-70">
+                            Pro Member
+                        </span>
+</div>
+</div>
+<button class="text-primary hover:bg-primary/5 p-2 rounded-full transition-colors">
+<span class="material-symbols-outlined">edit</span>
+</button>
+</div>
+</section>
+<!-- Stats Grid (Edit Profile Quick Access) -->
+<section class="grid grid-cols-2 md:grid-cols-3 gap-md">
+<div class="bg-surface-container-lowest p-4 rounded-xl ambient-shadow border border-outline-variant/5">
+<p class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider mb-1">Weight</p>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-md text-headline-md text-on-surface">74.2</span>
+<span class="text-on-surface-variant font-body-md text-body-md">kg</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-xl ambient-shadow border border-outline-variant/5">
+<p class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider mb-1">Height</p>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-md text-headline-md text-on-surface">182</span>
+<span class="text-on-surface-variant font-body-md text-body-md">cm</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-xl ambient-shadow border border-outline-variant/5 col-span-2 md:col-span-1">
+<p class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider mb-1">Daily Goal</p>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-md text-headline-md text-primary">2.8k</span>
+<span class="text-on-surface-variant font-body-md text-body-md">kcal</span>
+</div>
+</div>
+</section>
+<!-- Menu Links Section -->
+<section class="space-y-sm">
+<h3 class="text-on-surface-variant font-label-sm text-label-sm px-1 uppercase tracking-widest opacity-60">Health Tools</h3>
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden ambient-shadow border border-outline-variant/5 divide-y divide-outline-variant/10">
+<a class="flex items-center justify-between p-4 hover:bg-surface-container-high transition-colors active:scale-[0.99] duration-150" href="#">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">analytics</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Body Composition Report</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40">chevron_right</span>
+</a>
+<a class="flex items-center justify-between p-4 hover:bg-surface-container-high transition-colors active:scale-[0.99] duration-150" href="#">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined">calendar_month</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Training Calendar</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40">chevron_right</span>
+</a>
+<a class="flex items-center justify-between p-4 hover:bg-surface-container-high transition-colors active:scale-[0.99] duration-150" href="#">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">map</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Gym &amp; Studio Finder</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40">chevron_right</span>
+</a>
+<a class="flex items-center justify-between p-4 hover:bg-surface-container-high transition-colors active:scale-[0.99] duration-150" href="#">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-lg bg-primary-container/10 flex items-center justify-center text-on-primary-container">
+<span class="material-symbols-outlined">groups</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Community Feed</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40">chevron_right</span>
+</a>
+</div>
+</section>
+<!-- App Settings Section -->
+<section class="space-y-sm">
+<h3 class="text-on-surface-variant font-label-sm text-label-sm px-1 uppercase tracking-widest opacity-60">System</h3>
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden ambient-shadow border border-outline-variant/5 divide-y divide-outline-variant/10">
+<div class="flex items-center justify-between p-4">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-lg bg-on-surface/5 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">notifications_active</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Smart Notifications</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<a class="flex items-center justify-between p-4 hover:bg-surface-container-high transition-colors" href="#">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-lg bg-on-surface/5 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">language</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-on-surface">Language</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant opacity-60">English (US)</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40">chevron_right</span>
+</a>
+<a class="flex items-center justify-between p-4 hover:bg-surface-container-high transition-colors" href="#">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-lg bg-on-surface/5 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">link</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Connected Apps &amp; Devices</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40">chevron_right</span>
+</a>
+</div>
+</section>
+<!-- Logout Action -->
+<section class="pt-md pb-xl">
+<button class="w-full h-14 rounded-xl bg-error/5 hover:bg-error/10 text-error font-headline-md text-headline-md flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined">logout</span>
+                Logout
+            </button>
+<p class="text-center text-on-surface-variant font-label-sm text-label-sm mt-md opacity-40">
+                FitAI Premium v2.4.0 — Made for Vitality
+            </p>
+</section>
+</main>
+<!-- Bottom Nav Bar -->
+<nav class="fixed bottom-0 w-full z-50 rounded-t-xl bg-surface/90 backdrop-blur-lg border-t border-outline-variant/20 shadow-[0_-4px_20px_rgba(0,107,95,0.05)] flex justify-around items-center h-20 pb-safe px-4">
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-label-sm text-label-sm mt-1">Today</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined">restaurant</span>
+<span class="font-label-sm text-label-sm mt-1">Fuel</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined">fitness_center</span>
+<span class="font-label-sm text-label-sm mt-1">Move</span>
+</button>
+<button class="flex flex-col items-center justify-center text-primary dark:text-primary-fixed relative after:content-[''] after:absolute after:-top-2 after:w-12 after:h-1 after:bg-primary after:rounded-full active:scale-90 duration-150">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">monitoring</span>
+<span class="font-label-sm text-label-sm mt-1">Progress</span>
+</button>
+</nav>
+<script>
+        // Simple micro-interaction for list items
+        document.querySelectorAll('a, button').forEach(el => {
+            el.addEventListener('mousedown', () => {
+                el.style.transform = 'scale(0.98)';
+            });
+            el.addEventListener('mouseup', () => {
+                el.style.transform = 'scale(1)';
+            });
+            el.addEventListener('mouseleave', () => {
+                el.style.transform = 'scale(1)';
+            });
+        });
+    </script>
+</body></html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>FitAI - Progress Analytics</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary": "#ffffff",
+                    "on-tertiary-fixed": "#3d0026",
+                    "surface-container-lowest": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "inverse-on-surface": "#eaf1ff",
+                    "on-tertiary": "#ffffff",
+                    "on-secondary-fixed": "#001a42",
+                    "surface-variant": "#d9e3f6",
+                    "error": "#ba1a1a",
+                    "primary-fixed": "#62fae3",
+                    "surface": "#f8f9ff",
+                    "primary-fixed-dim": "#3cddc7",
+                    "tertiary": "#a43073",
+                    "primary": "#006b5f",
+                    "on-primary-fixed": "#00201c",
+                    "on-surface": "#121c2a",
+                    "surface-bright": "#f8f9ff",
+                    "primary-container": "#2dd4bf",
+                    "outline-variant": "#bacac5",
+                    "secondary-container": "#2170e4",
+                    "tertiary-fixed-dim": "#ffafd3",
+                    "surface-dim": "#d0dbed",
+                    "inverse-primary": "#3cddc7",
+                    "surface-container-high": "#dee9fc",
+                    "outline": "#6b7a76",
+                    "secondary-fixed-dim": "#adc6ff",
+                    "background": "#f8f9ff",
+                    "inverse-surface": "#27313f",
+                    "on-primary-container": "#00574d",
+                    "on-error": "#ffffff",
+                    "on-surface-variant": "#3c4a46",
+                    "tertiary-container": "#ffa2ce",
+                    "on-secondary-fixed-variant": "#004395",
+                    "surface-container-low": "#eff4ff",
+                    "surface-container": "#e6eeff",
+                    "tertiary-fixed": "#ffd8e7",
+                    "secondary-fixed": "#d8e2ff",
+                    "on-primary-fixed-variant": "#005047",
+                    "on-secondary-container": "#fefcff",
+                    "on-tertiary-container": "#8d1c60",
+                    "surface-container-highest": "#d9e3f6",
+                    "on-primary": "#ffffff",
+                    "secondary": "#0058be",
+                    "surface-tint": "#006b5f",
+                    "error-container": "#ffdad6",
+                    "on-tertiary-fixed-variant": "#85145a",
+                    "on-background": "#121c2a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "unit": "4px",
+                    "container-padding": "20px",
+                    "xs": "4px",
+                    "md": "16px",
+                    "sm": "8px",
+                    "lg": "24px",
+                    "xl": "32px",
+                    "stack-gap": "12px"
+            },
+            "fontFamily": {
+                    "label-md": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "headline-md": ["Inter"]
+            },
+            "fontSize": {
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                    "display-lg": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .ambient-glow {
+            box-shadow: 0 20px 40px -10px rgba(0, 107, 95, 0.08);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.8s ease-in-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        /* Custom scrollbar for clean UI */
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-background min-h-screen pb-24">
+<!-- Top AppBar -->
+<header class="fixed top-0 w-full z-50 bg-surface/80 dark:bg-surface-dim/80 backdrop-blur-md shadow-sm dark:shadow-none h-16 flex items-center justify-between px-container-padding">
+<div class="flex items-center gap-md">
+<span class="material-symbols-outlined text-primary" data-icon="menu">menu</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">FitAI</h1>
+</div>
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary-container">
+<img class="w-full h-full object-cover" data-alt="A professional studio headshot of a healthy, energetic young woman with a warm smile, wearing sleek athletic wear. The lighting is bright and optimistic, set against a minimalist soft-blue gradient background that reflects a high-end wellness brand aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDcHrAfyDydluGtdpKyMeA6yfjbrUYfU_SqC1hiylco_KO3o806p225iTHWOcHvmMG1cmKkO_3ebfdBvq04S-q-wxBMXg2SfK_N9F1mG6rwtWwA3NliMyvHDHClchW5HVd5OCJz7e-nRCKU5kyvsjounvLdr1njTS8eNw65UDStgO3ZLLggmbnz2hCVA7Rmo_nLt1vSGl_pn4YOb6Czkxh9gOkRWr5OQslD_9MLdM9_djHcTP9pH9JwZnFdu-nYmgQUUB1SjwI9T0Q"/>
+</div>
+</header>
+<main class="pt-20 px-container-padding max-w-4xl mx-auto space-y-lg">
+<!-- Time Range Selector -->
+<section class="flex justify-center pt-md">
+<div class="bg-surface-container-low p-1 rounded-full flex gap-1 w-full max-w-sm">
+<button class="flex-1 py-2 px-4 rounded-full bg-primary text-on-primary font-label-md text-label-md transition-all">Weekly</button>
+<button class="flex-1 py-2 px-4 rounded-full text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-all">Monthly</button>
+<button class="flex-1 py-2 px-4 rounded-full text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-all">Quarterly</button>
+</div>
+</section>
+<!-- Highlights Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+<!-- Main Progress Ring Card -->
+<div class="md:col-span-2 bg-surface-container-lowest p-lg rounded-xl ambient-glow relative overflow-hidden flex flex-col items-center justify-center">
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary-container to-secondary-container opacity-20"></div>
+<h3 class="font-headline-md text-headline-md text-on-surface self-start mb-lg">Weekly Goal Completion</h3>
+<div class="relative w-48 h-48 mb-md">
+<svg class="w-full h-full">
+<circle cx="96" cy="96" fill="transparent" r="88" stroke="#eff4ff" stroke-width="12"></circle>
+<circle class="progress-ring-circle" cx="96" cy="96" fill="transparent" r="88" stroke="url(#primaryGradient)" stroke-dasharray="552.9" stroke-dashoffset="138" stroke-linecap="round" stroke-width="12"></circle>
+<defs>
+<lineargradient id="primaryGradient" x1="0%" x2="100%" y1="0%" y2="0%">
+<stop offset="0%" stop-color="#006b5f"></stop>
+<stop offset="100%" stop-color="#2dd4bf"></stop>
+</lineargradient>
+</defs>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="font-display-lg text-display-lg text-primary">75%</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Achieved</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-center max-w-xs">You're 2,400 steps ahead of last week's average. Keep up the momentum!</p>
+</div>
+<!-- Steps Counter Small Card -->
+<div class="bg-primary-container text-on-primary-container p-lg rounded-xl ambient-glow flex flex-col justify-between">
+<div>
+<span class="material-symbols-outlined text-4xl" data-icon="footprint">footprint</span>
+<h4 class="font-headline-md text-headline-md mt-md">74,203</h4>
+<p class="font-label-md text-label-md opacity-80">Total Steps</p>
+</div>
+<div class="h-16 flex items-end gap-1">
+<div class="flex-1 bg-on-primary-container/20 rounded-t-sm h-[40%]"></div>
+<div class="flex-1 bg-on-primary-container/20 rounded-t-sm h-[60%]"></div>
+<div class="flex-1 bg-on-primary-container/20 rounded-t-sm h-[80%]"></div>
+<div class="flex-1 bg-on-primary-container/20 rounded-t-sm h-[50%]"></div>
+<div class="flex-1 bg-on-primary-container/20 rounded-t-sm h-[90%]"></div>
+<div class="flex-1 bg-on-primary-container/20 rounded-t-sm h-[100%]"></div>
+<div class="flex-1 bg-on-primary-container rounded-t-sm h-[75%] animate-pulse"></div>
+</div>
+</div>
+</div>
+<!-- AI Recommendation Card -->
+<section class="bg-on-surface text-surface p-lg rounded-xl ambient-glow flex flex-col md:flex-row gap-lg items-center overflow-hidden relative">
+<div class="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full -mr-16 -mt-16 blur-3xl"></div>
+<div class="relative z-10">
+<div class="inline-flex items-center gap-xs px-3 py-1 bg-primary text-on-primary rounded-full mb-md">
+<span class="material-symbols-outlined text-sm" data-icon="auto_awesome">auto_awesome</span>
+<span class="font-label-sm text-label-sm uppercase">AI Insight</span>
+</div>
+<h3 class="font-headline-md text-headline-md mb-sm">Optimizing for Morning Vitality</h3>
+<p class="font-body-md text-body-md text-surface-variant mb-md">Based on your sleep cycles and activity spikes, shifting your heavy cardio to 7:00 AM could improve your fat-burn efficiency by 12% this week.</p>
+<button class="bg-primary text-on-primary px-lg py-sm rounded-full font-label-md text-label-md active:scale-95 transition-transform">Update Schedule</button>
+</div>
+<div class="w-full md:w-48 h-32 md:h-48 rounded-xl overflow-hidden shrink-0">
+<img class="w-full h-full object-cover" data-alt="A futuristic medical visualization of biometric data flowing through a digital human silhouette. Glowing blue and green nodes illuminate the nervous system against a deep charcoal background, symbolizing advanced AI-driven health optimization and data precision." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTZ_iXxvsQ442nJBM0GLdsZZl_8dAk9mcoMBkLx-hnU2uJq1ZvrgL9jXYTttNOhl02gpgXwIpyTwIAbph2F-4lTSteviYMRW8AOwCJCMP-bwGMxrxx_Bgd3j1CeKTgQbqLtJRSlYDdNOo7a4zo7INBN48l_5aVyAB75OkBmAzrDgwNw4zmCsfj3VxNDQvTbHuVrfie_GkIy82pZ0zTi7wWth4IV07JTlGy2LZAUexwbqqY6LNtRv5YpEoNhnOHdmha79CXBIuMPMc"/>
+</div>
+</section>
+<!-- Charts Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<!-- Calorie Burn vs Consumed (Double Bar Chart) -->
+<div class="bg-surface-container-lowest p-lg rounded-xl ambient-glow">
+<div class="flex justify-between items-center mb-lg">
+<h3 class="font-headline-md text-headline-md text-on-surface">Energy Balance</h3>
+<div class="flex gap-md">
+<div class="flex items-center gap-xs">
+<div class="w-3 h-3 rounded-full bg-secondary"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">In</span>
+</div>
+<div class="flex items-center gap-xs">
+<div class="w-3 h-3 rounded-full bg-primary"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Out</span>
+</div>
+</div>
+</div>
+<div class="h-48 flex items-end justify-between gap-4">
+<!-- Mon -->
+<div class="flex-1 flex gap-1 items-end h-full">
+<div class="w-full bg-secondary/20 rounded-t-sm h-[60%]"></div>
+<div class="w-full bg-primary/20 rounded-t-sm h-[70%]"></div>
+</div>
+<!-- Tue -->
+<div class="flex-1 flex gap-1 items-end h-full">
+<div class="w-full bg-secondary/20 rounded-t-sm h-[50%]"></div>
+<div class="w-full bg-primary/20 rounded-t-sm h-[80%]"></div>
+</div>
+<!-- Wed -->
+<div class="flex-1 flex gap-1 items-end h-full">
+<div class="w-full bg-secondary/20 rounded-t-sm h-[70%]"></div>
+<div class="w-full bg-primary/20 rounded-t-sm h-[90%]"></div>
+</div>
+<!-- Thu -->
+<div class="flex-1 flex gap-1 items-end h-full">
+<div class="w-full bg-secondary/20 rounded-t-sm h-[65%]"></div>
+<div class="w-full bg-primary/20 rounded-t-sm h-[60%]"></div>
+</div>
+<!-- Fri -->
+<div class="flex-1 flex gap-1 items-end h-full">
+<div class="w-full bg-secondary/20 rounded-t-sm h-[80%]"></div>
+<div class="w-full bg-primary/20 rounded-t-sm h-[100%]"></div>
+</div>
+</div>
+<div class="flex justify-between mt-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">M</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">T</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">W</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">T</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">F</span>
+</div>
+</div>
+<!-- Workout Completion (Horizontal Bars) -->
+<div class="bg-surface-container-lowest p-lg rounded-xl ambient-glow">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-lg">Workout Completion</h3>
+<div class="space-y-md">
+<div>
+<div class="flex justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface">Strength Training</span>
+<span class="font-label-md text-label-md text-primary">85%</span>
+</div>
+<div class="w-full h-3 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[85%] rounded-full"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface">Cardio Sessions</span>
+<span class="font-label-md text-label-md text-secondary">60%</span>
+</div>
+<div class="w-full h-3 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[60%] rounded-full"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface">Yoga &amp; Flexibility</span>
+<span class="font-label-md text-label-md text-tertiary">40%</span>
+</div>
+<div class="w-full h-3 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-tertiary w-[40%] rounded-full"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Weekly Summary List -->
+<section class="bg-surface-container-lowest p-lg rounded-xl ambient-glow mb-12">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-lg">Key Statistics</h3>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-md">
+<div class="text-center p-md bg-surface-container-low rounded-lg">
+<span class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Daily Avg</span>
+<span class="block font-headline-md text-headline-md text-primary">10.4k</span>
+</div>
+<div class="text-center p-md bg-surface-container-low rounded-lg">
+<span class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Burned</span>
+<span class="block font-headline-md text-headline-md text-primary">14.2k</span>
+</div>
+<div class="text-center p-md bg-surface-container-low rounded-lg">
+<span class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Workouts</span>
+<span class="block font-headline-md text-headline-md text-primary">5</span>
+</div>
+<div class="text-center p-md bg-surface-container-low rounded-lg">
+<span class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-xs">Streak</span>
+<span class="block font-headline-md text-headline-md text-primary">12</span>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 rounded-t-xl bg-surface/90 dark:bg-surface-container-lowest/90 backdrop-blur-lg border-t border-outline-variant/20 shadow-[0_-4px_20px_rgba(0,107,95,0.05)] flex justify-around items-center h-20 pb-safe px-4">
+<a class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="restaurant">restaurant</span>
+<span class="font-label-sm text-label-sm">Fuel</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="fitness_center">fitness_center</span>
+<span class="font-label-sm text-label-sm">Move</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary dark:text-primary-fixed relative after:content-[''] after:absolute after:-top-2 after:w-12 after:h-1 after:bg-primary after:rounded-full active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="monitoring">monitoring</span>
+<span class="font-label-sm text-label-sm">Progress</span>
+</a>
+</nav>
+<script>
+        // Micro-interactions for button toggles
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if(this.parentElement.classList.contains('bg-surface-container-low')) {
+                    this.parentElement.querySelectorAll('button').forEach(b => {
+                        b.classList.remove('bg-primary', 'text-on-primary');
+                        b.classList.add('text-on-surface-variant');
+                    });
+                    this.classList.add('bg-primary', 'text-on-primary');
+                    this.classList.remove('text-on-surface-variant');
+                }
+            });
+        });
+
+        // Add small animation trigger for progress ring on load
+        window.addEventListener('DOMContentLoaded', () => {
+            const ring = document.querySelector('.progress-ring-circle');
+            if (ring) {
+                // The dashoffset is calculated as: Circumference - (Percent/100 * Circumference)
+                // Circumference = 2 * PI * r = 2 * 3.14 * 88 = ~552.9
+                // Target: 75% -> 552.9 * 0.25 = 138.2
+                ring.style.strokeDashoffset = '552.9';
+                setTimeout(() => {
+                    ring.style.strokeDashoffset = '138.2';
+                }, 300);
+            }
+        });
+    </script>
+</body></html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>FitAI Calendar - Intelligent Vitality</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        :root {
+            --primary: #006b5f;
+            --surface: #f8f9ff;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9ff;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .day-cell {
+            aspect-ratio: 1 / 1.1;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #bacac5;
+            border-radius: 10px;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-fixed": "#3d0026",
+                      "surface-container-lowest": "#ffffff",
+                      "on-error-container": "#93000a",
+                      "inverse-on-surface": "#eaf1ff",
+                      "on-tertiary": "#ffffff",
+                      "on-secondary-fixed": "#001a42",
+                      "surface-variant": "#d9e3f6",
+                      "error": "#ba1a1a",
+                      "primary-fixed": "#62fae3",
+                      "surface": "#f8f9ff",
+                      "primary-fixed-dim": "#3cddc7",
+                      "tertiary": "#a43073",
+                      "primary": "#006b5f",
+                      "on-primary-fixed": "#00201c",
+                      "on-surface": "#121c2a",
+                      "surface-bright": "#f8f9ff",
+                      "primary-container": "#2dd4bf",
+                      "outline-variant": "#bacac5",
+                      "secondary-container": "#2170e4",
+                      "tertiary-fixed-dim": "#ffafd3",
+                      "surface-dim": "#d0dbed",
+                      "inverse-primary": "#3cddc7",
+                      "surface-container-high": "#dee9fc",
+                      "outline": "#6b7a76",
+                      "secondary-fixed-dim": "#adc6ff",
+                      "background": "#f8f9ff",
+                      "inverse-surface": "#27313f",
+                      "on-primary-container": "#00574d",
+                      "on-error": "#ffffff",
+                      "on-surface-variant": "#3c4a46",
+                      "tertiary-container": "#ffa2ce",
+                      "on-secondary-fixed-variant": "#004395",
+                      "surface-container-low": "#eff4ff",
+                      "surface-container": "#e6eeff",
+                      "tertiary-fixed": "#ffd8e7",
+                      "secondary-fixed": "#d8e2ff",
+                      "on-primary-fixed-variant": "#005047",
+                      "on-secondary-container": "#fefcff",
+                      "on-tertiary-container": "#8d1c60",
+                      "surface-container-highest": "#d9e3f6",
+                      "on-primary": "#ffffff",
+                      "secondary": "#0058be",
+                      "surface-tint": "#006b5f",
+                      "error-container": "#ffdad6",
+                      "on-tertiary-fixed-variant": "#85145a",
+                      "on-background": "#121c2a"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "unit": "4px",
+                      "container-padding": "20px",
+                      "xs": "4px",
+                      "md": "16px",
+                      "sm": "8px",
+                      "lg": "24px",
+                      "xl": "32px",
+                      "stack-gap": "12px"
+              },
+              "fontFamily": {
+                      "label-md": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "body-md": ["Inter"],
+                      "headline-lg": ["Inter"],
+                      "headline-lg-mobile": ["Inter"],
+                      "body-lg": ["Inter"],
+                      "headline-md": ["Inter"]
+              },
+              "fontSize": {
+                      "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "display-lg": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "headline-lg-mobile": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen pb-24">
+<!-- Top App Bar -->
+<header class="fixed top-0 w-full z-50 bg-surface/80 dark:bg-surface-dim/80 backdrop-blur-md shadow-sm dark:shadow-none flex items-center justify-between px-container-padding h-16 w-full">
+<div class="flex items-center gap-md">
+<span class="material-symbols-outlined text-primary text-headline-md">menu</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">FitAI</h1>
+</div>
+<div class="flex items-center gap-md">
+<button class="p-2 rounded-full hover:bg-surface-container-high transition-colors active:scale-95">
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden bg-primary-container flex items-center justify-center border border-outline-variant/30">
+<img class="w-full h-full object-cover" data-alt="Close-up portrait of a serene, athletic professional woman in her early 30s with soft morning sunlight hitting her face. The style is minimalist and clean with a soft-focus background of a modern wellness studio. The aesthetic is high-end, premium, and focused on healthy living." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOwWakOEovv08eVp3Pbe2uncToh23ndowcP7JNFjhv4EyIcsJ_vOxjArb5PWbOGohyLMPnR2iwOvpiD1iSSzhgy-vVrKiaK_SIuVVmR69XgYK-o9TZq6Zn298HV6QTvWDb7zsrXqnrxr2FQ6PReG2RAJ7oKG5Z4X06Yhk5vHGODVem6Gy-OX3I6JOJXpZ-PnCjUtECkQ7yj65aGw3bXPMaTQcn7imtG_Cov7zAiJ2_u8l7Iwr1pSexiSN1CB2BM9c0DXOEOMNfErA"/>
+</div>
+</div>
+</header>
+<main class="pt-20 px-container-padding max-w-lg mx-auto">
+<!-- Calendar Hero Section -->
+<section class="mt-md mb-lg">
+<div class="flex items-center justify-between mb-md">
+<div class="flex flex-col">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">September 2026</h2>
+<p class="font-label-md text-label-md text-on-surface-variant opacity-70">Focus: Metabolic Recovery</p>
+</div>
+<div class="flex gap-sm">
+<button class="p-2 rounded-xl bg-white shadow-sm border border-outline-variant/10 active:scale-95 transition-transform">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="p-2 rounded-xl bg-white shadow-sm border border-outline-variant/10 active:scale-95 transition-transform">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Bento Calendar Card -->
+<div class="bg-white rounded-[24px] p-md shadow-[0_20px_40px_rgba(0,107,95,0.04)] border border-outline-variant/10">
+<div class="calendar-grid text-center mb-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant/50 uppercase tracking-widest">M</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant/50 uppercase tracking-widest">T</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant/50 uppercase tracking-widest">W</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant/50 uppercase tracking-widest">T</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant/50 uppercase tracking-widest">F</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant/50 uppercase tracking-widest">S</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant/50 uppercase tracking-widest">S</span>
+</div>
+<div class="calendar-grid gap-y-xs">
+<!-- Week 1 (Partial) -->
+<div class="day-cell flex flex-col items-center justify-center opacity-20"><span class="font-label-md text-label-md">31</span></div>
+<div class="day-cell flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-low rounded-xl transition-colors">
+<span class="font-label-md text-label-md">1</span>
+<div class="flex gap-[2px] mt-1">
+<div class="w-1 h-1 rounded-full bg-primary"></div>
+<div class="w-1 h-1 rounded-full bg-secondary"></div>
+</div>
+</div>
+<div class="day-cell flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-low rounded-xl transition-colors">
+<span class="font-label-md text-label-md">2</span>
+<div class="w-1 h-1 rounded-full bg-tertiary mt-1"></div>
+</div>
+<div class="day-cell flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-low rounded-xl transition-colors">
+<span class="font-label-md text-label-md">3</span>
+</div>
+<div class="day-cell flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-low rounded-xl transition-colors">
+<span class="font-label-md text-label-md">4</span>
+<div class="flex gap-[2px] mt-1">
+<div class="w-1 h-1 rounded-full bg-primary"></div>
+</div>
+</div>
+<div class="day-cell flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-low rounded-xl transition-colors">
+<span class="font-label-md text-label-md">5</span>
+</div>
+<div class="day-cell flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-low rounded-xl transition-colors">
+<span class="font-label-md text-label-md">6</span>
+<div class="w-1 h-1 rounded-full bg-secondary mt-1"></div>
+</div>
+<!-- Selected Day (12th) -->
+<div class="day-cell flex flex-col items-center justify-center">7</div>
+<div class="day-cell flex flex-col items-center justify-center">8</div>
+<div class="day-cell flex flex-col items-center justify-center">9</div>
+<div class="day-cell flex flex-col items-center justify-center">10</div>
+<div class="day-cell flex flex-col items-center justify-center">11</div>
+<div class="day-cell flex flex-col items-center justify-center relative">
+<div class="absolute inset-0 bg-primary/10 border-2 border-primary rounded-xl z-0 scale-90"></div>
+<span class="font-label-md text-label-md text-primary font-bold relative z-10">12</span>
+<div class="flex gap-[2px] mt-1 relative z-10">
+<div class="w-1.5 h-1.5 rounded-full bg-primary"></div>
+<div class="w-1.5 h-1.5 rounded-full bg-secondary"></div>
+</div>
+</div>
+<div class="day-cell flex flex-col items-center justify-center">13</div>
+<!-- Remaining days implied -->
+<div class="day-cell flex flex-col items-center justify-center">14</div>
+<div class="day-cell flex flex-col items-center justify-center">15</div>
+<div class="day-cell flex flex-col items-center justify-center">16</div>
+<div class="day-cell flex flex-col items-center justify-center">17</div>
+<div class="day-cell flex flex-col items-center justify-center">18</div>
+<div class="day-cell flex flex-col items-center justify-center">19</div>
+<div class="day-cell flex flex-col items-center justify-center">20</div>
+<div class="day-cell flex flex-col items-center justify-center">21</div>
+<div class="day-cell flex flex-col items-center justify-center">22</div>
+<div class="day-cell flex flex-col items-center justify-center">23</div>
+<div class="day-cell flex flex-col items-center justify-center">24</div>
+<div class="day-cell flex flex-col items-center justify-center">25</div>
+<div class="day-cell flex flex-col items-center justify-center">26</div>
+<div class="day-cell flex flex-col items-center justify-center">27</div>
+<div class="day-cell flex flex-col items-center justify-center">28</div>
+<div class="day-cell flex flex-col items-center justify-center">29</div>
+<div class="day-cell flex flex-col items-center justify-center">30</div>
+<div class="day-cell flex flex-col items-center justify-center opacity-20">1</div>
+<div class="day-cell flex flex-col items-center justify-center opacity-20">2</div>
+<div class="day-cell flex flex-col items-center justify-center opacity-20">3</div>
+<div class="day-cell flex flex-col items-center justify-center opacity-20">4</div>
+</div>
+</div>
+</section>
+<!-- Actions Row -->
+<section class="flex gap-md mb-lg">
+<button class="flex-1 bg-primary text-white py-4 px-6 rounded-2xl font-label-md text-label-md flex items-center justify-center gap-sm shadow-lg shadow-primary/20 active:scale-95 transition-all">
+<span class="material-symbols-outlined">add</span>
+                Add Event
+            </button>
+<button class="flex-1 bg-white border border-outline-variant/30 text-on-surface py-4 px-6 rounded-2xl font-label-md text-label-md flex items-center justify-center gap-sm active:scale-95 transition-all">
+<span class="material-symbols-outlined">sync</span>
+                Sync Calendar
+            </button>
+</section>
+<!-- Daily Details -->
+<section>
+<div class="flex items-center justify-between mb-md">
+<h3 class="font-headline-md text-headline-md text-on-surface">Saturday, Sept 12</h3>
+<span class="font-label-sm text-label-sm bg-primary-container/20 text-primary px-3 py-1 rounded-full">3 Events</span>
+</div>
+<div class="space-y-stack-gap">
+<!-- Event Card 1 -->
+<div class="bg-white p-md rounded-2xl border border-outline-variant/10 shadow-sm flex gap-md items-center">
+<div class="w-12 h-12 rounded-xl bg-primary-container/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">fitness_center</span>
+</div>
+<div class="flex-1">
+<p class="font-label-sm text-label-sm text-primary uppercase tracking-wide">08:00 AM — 09:30 AM</p>
+<h4 class="font-body-lg text-body-lg font-bold text-on-surface">HIIT Power Session</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">Zone 4 Training • 450 kcal goal</p>
+</div>
+<button class="p-2 text-outline">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<!-- Event Card 2 -->
+<div class="bg-white p-md rounded-2xl border border-outline-variant/10 shadow-sm flex gap-md items-center">
+<div class="w-12 h-12 rounded-xl bg-secondary-container/10 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">restaurant</span>
+</div>
+<div class="flex-1">
+<p class="font-label-sm text-label-sm text-secondary uppercase tracking-wide">12:30 PM — 01:15 PM</p>
+<h4 class="font-body-lg text-body-lg font-bold text-on-surface">Meal: Post-Workout Fuel</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">Macro split: 40P/40C/20F</p>
+</div>
+<button class="p-2 text-outline">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<!-- Event Card 3 -->
+<div class="bg-white p-md rounded-2xl border border-outline-variant/10 shadow-sm flex gap-md items-center opacity-60">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined">psychology</span>
+</div>
+<div class="flex-1">
+<p class="font-label-sm text-label-sm text-tertiary uppercase tracking-wide">06:00 PM</p>
+<h4 class="font-body-lg text-body-lg font-bold text-on-surface">Guided Mindful Review</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">AI-generated sleep prep</p>
+</div>
+<button class="p-2 text-outline">
+<span class="material-symbols-outlined">check_circle</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Insights Summary (Visual Accent) -->
+<section class="mt-lg">
+<div class="bg-surface-container rounded-3xl p-lg relative overflow-hidden">
+<div class="relative z-10">
+<h3 class="font-headline-md text-headline-md text-on-surface-variant mb-xs">Consistency Peak</h3>
+<p class="font-body-md text-body-md text-on-surface-variant/80 mb-md">You've completed 92% of your scheduled activities this month. Keep the momentum.</p>
+<div class="flex items-center gap-md">
+<div class="h-2 flex-1 bg-white/50 rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full w-[92%]"></div>
+</div>
+<span class="font-label-md text-label-md text-primary font-bold">92%</span>
+</div>
+</div>
+<!-- Decorative element -->
+<div class="absolute -right-8 -bottom-8 w-32 h-32 bg-primary/5 rounded-full blur-3xl"></div>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 rounded-t-xl bg-surface/90 dark:bg-surface-container-lowest/90 backdrop-blur-lg border-t border-outline-variant/20 shadow-[0_-4px_20px_rgba(0,107,95,0.05)] flex justify-around items-center h-20 pb-safe px-4 w-full">
+<button class="flex flex-col items-center justify-center text-primary dark:text-primary-fixed relative after:content-[''] after:absolute after:-top-2 after:w-12 after:h-1 after:bg-primary after:rounded-full hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined" data-icon="restaurant">restaurant</span>
+<span class="font-label-sm text-label-sm">Fuel</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined" data-icon="fitness_center">fitness_center</span>
+<span class="font-label-sm text-label-sm">Move</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined" data-icon="monitoring">monitoring</span>
+<span class="font-label-sm text-label-sm">Progress</span>
+</button>
+</nav>
+<!-- Micro-interactions Script -->
+<script>
+        document.querySelectorAll('.day-cell').forEach(cell => {
+            cell.addEventListener('click', function() {
+                // Remove previous selection styles
+                document.querySelectorAll('.day-cell .absolute.bg-primary\\/10').forEach(el => el.parentElement.innerHTML = el.parentElement.innerText);
+                
+                // Add active state (simple visual swap for demo)
+                if(!this.classList.contains('opacity-20')) {
+                    this.classList.add('relative');
+                    // Real implementation would handle DOM more carefully
+                }
+            });
+        });
+
+        // Simple sync animation demo
+        const syncBtn = document.querySelector('button:has(.material-symbols-outlined:contains("sync"))');
+        if(syncBtn) {
+            syncBtn.addEventListener('click', function() {
+                const icon = this.querySelector('.material-symbols-outlined');
+                icon.classList.add('animate-spin');
+                setTimeout(() => icon.classList.remove('animate-spin'), 1500);
+            });
+        }
+    </script>
+</body></html>

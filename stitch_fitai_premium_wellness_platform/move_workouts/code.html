@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>FitAI - Move</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .active-icon {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .ambient-glow {
+            box-shadow: 0 20px 40px -10px rgba(0, 107, 95, 0.08);
+        }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(0.98); }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        .timer-text {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-fixed": "#3d0026",
+                        "surface-container-lowest": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "inverse-on-surface": "#eaf1ff",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary-fixed": "#001a42",
+                        "surface-variant": "#d9e3f6",
+                        "error": "#ba1a1a",
+                        "primary-fixed": "#62fae3",
+                        "surface": "#f8f9ff",
+                        "primary-fixed-dim": "#3cddc7",
+                        "tertiary": "#a43073",
+                        "primary": "#006b5f",
+                        "on-primary-fixed": "#00201c",
+                        "on-surface": "#121c2a",
+                        "surface-bright": "#f8f9ff",
+                        "primary-container": "#2dd4bf",
+                        "outline-variant": "#bacac5",
+                        "secondary-container": "#2170e4",
+                        "tertiary-fixed-dim": "#ffafd3",
+                        "surface-dim": "#d0dbed",
+                        "inverse-primary": "#3cddc7",
+                        "surface-container-high": "#dee9fc",
+                        "outline": "#6b7a76",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "background": "#f8f9ff",
+                        "inverse-surface": "#27313f",
+                        "on-primary-container": "#00574d",
+                        "on-error": "#ffffff",
+                        "on-surface-variant": "#3c4a46",
+                        "tertiary-container": "#ffa2ce",
+                        "on-secondary-fixed-variant": "#004395",
+                        "surface-container-low": "#eff4ff",
+                        "surface-container": "#e6eeff",
+                        "tertiary-fixed": "#ffd8e7",
+                        "secondary-fixed": "#d8e2ff",
+                        "on-primary-fixed-variant": "#005047",
+                        "on-secondary-container": "#fefcff",
+                        "on-tertiary-container": "#8d1c60",
+                        "surface-container-highest": "#d9e3f6",
+                        "on-primary": "#ffffff",
+                        "secondary": "#0058be",
+                        "surface-tint": "#006b5f",
+                        "error-container": "#ffdad6",
+                        "on-tertiary-fixed-variant": "#85145a",
+                        "on-background": "#121c2a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "unit": "4px",
+                        "container-padding": "20px",
+                        "xs": "4px",
+                        "md": "16px",
+                        "sm": "8px",
+                        "lg": "24px",
+                        "xl": "32px",
+                        "stack-gap": "12px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "headline-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                        "display-lg": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-md min-h-screen pb-32">
+<!-- Top App Bar -->
+<header class="fixed top-0 w-full z-50 bg-surface/80 dark:bg-surface-dim/80 backdrop-blur-md shadow-sm dark:shadow-none h-16 flex items-center justify-between px-container-padding">
+<div class="flex items-center gap-md">
+<span class="material-symbols-outlined text-primary text-[24px]">menu</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">FitAI</h1>
+</div>
+<div class="flex items-center gap-md">
+<button class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary-container">
+<img class="w-full h-full object-cover" data-alt="A professional studio portrait of a fit individual with a kind expression, wearing minimalist activewear. The lighting is soft and high-key, set against a clean, light gray background that emphasizes a premium wellness aesthetic. The overall mood is approachable, healthy, and sophisticated, consistent with a high-end AI fitness application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTKjelCLQHTMIKVHVj8yWMGOBgXJPs7dqY8xedeABYnqQdJ8YHbAg5DO8bHKHjBFyWuG-uBID5_rJJ76FJeb7Z1ym-nfC4EBVSbcMzpf65I8ZiUYf_wLL80R7_c5JPZ_mejvCcr7Squ6N5EvRXViDclVZC7brdvQyYqlGWwfA1Dzj7_4VBQ_6fUPe43T3y_gZkd_oKW3WdEKapjAujEvWMzHGGv1RTZiu0mJDnfON75c9PKqn58r2Xlz5i6ajc9gurNUABeMnfRmE"/>
+</button>
+</div>
+</header>
+<main class="mt-16 px-container-padding pt-md">
+<!-- Hero Section: AI Insight -->
+<section class="mb-lg">
+<div class="bg-primary-container/20 rounded-xl p-md flex items-center gap-md border border-primary-container/30">
+<div class="bg-primary p-sm rounded-lg text-on-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">psychology</span>
+</div>
+<div>
+<h2 class="font-label-md text-label-md text-on-primary-container">AI Recommendation</h2>
+<p class="font-body-md text-on-surface-variant text-sm">Based on your sleep quality (88%), a <span class="font-bold text-primary">High Intensity</span> session is recommended today.</p>
+</div>
+</div>
+</section>
+<!-- Active Workout Session (Floating State) -->
+<section class="mb-xl">
+<div class="glass-card ambient-glow rounded-xl p-lg border border-primary/10 relative overflow-hidden">
+<div class="absolute top-0 right-0 p-md">
+<span class="inline-flex items-center gap-xs bg-error/10 text-error px-sm py-xs rounded-full font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+                        Live
+                    </span>
+</div>
+<div class="mb-md">
+<h3 class="font-headline-md text-headline-md text-primary mb-xs">Morning Power Shred</h3>
+<p class="font-body-md text-on-surface-variant">Focus: Core & Explosiveness</p>
+</div>
+<div class="flex items-end justify-between mb-lg">
+<div class="space-y-xs">
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Workout Timer</p>
+<p class="font-display-lg text-display-lg timer-text text-on-surface">14:42</p>
+</div>
+<div class="text-right">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Exercise 3 of 8</p>
+<div class="flex gap-1 mt-xs">
+<span class="w-8 h-1.5 rounded-full bg-primary"></span>
+<span class="w-8 h-1.5 rounded-full bg-primary"></span>
+<span class="w-8 h-1.5 rounded-full bg-primary-container/40"></span>
+<span class="w-4 h-1.5 rounded-full bg-surface-container-highest"></span>
+</div>
+</div>
+</div>
+<!-- Exercise List -->
+<div class="space-y-stack-gap">
+<!-- Exercise Item: Completed -->
+<div class="flex items-center gap-md p-md bg-surface-container-low rounded-lg opacity-60">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div class="flex-1">
+<h4 class="font-label-md text-label-md">Dumbbell Goblet Squats</h4>
+<p class="font-label-sm text-label-sm text-on-surface-variant">3 Sets × 12 Reps • 25kg</p>
+</div>
+</div>
+<!-- Exercise Item: Active -->
+<div class="flex items-center gap-md p-md bg-white border-2 border-primary rounded-lg shadow-sm">
+<div class="w-10 h-10 rounded-full border-4 border-primary-container border-t-primary flex items-center justify-center">
+<span class="font-label-sm text-label-sm text-primary">3</span>
+</div>
+<div class="flex-1">
+<h4 class="font-label-md text-label-md font-bold">Overhead Shoulder Press</h4>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Target: 4 Sets × 10 Reps • 15kg</p>
+</div>
+<div class="flex flex-col gap-xs">
+<button class="bg-primary text-on-primary font-label-sm text-label-sm px-md py-xs rounded-full active:scale-95 transition-transform">Complete</button>
+</div>
+</div>
+<!-- Exercise Item: Next -->
+<div class="flex items-center gap-md p-md bg-surface-container rounded-lg">
+<span class="material-symbols-outlined text-on-surface-variant">radio_button_unchecked</span>
+<div class="flex-1">
+<h4 class="font-label-md text-label-md">Plank with Leg Lifts</h4>
+<p class="font-label-sm text-label-sm text-on-surface-variant">3 Sets × 45 Seconds</p>
+</div>
+</div>
+</div>
+<div class="mt-lg flex gap-md">
+<button class="flex-1 bg-primary text-on-primary h-14 rounded-xl font-headline-md text-[18px] font-bold flex items-center justify-center gap-sm active:scale-95 transition-transform">
+<span class="material-symbols-outlined">play_arrow</span>
+                        Continue
+                    </button>
+<button class="w-14 h-14 border-2 border-outline-variant rounded-xl flex items-center justify-center text-on-surface-variant active:scale-95 transition-transform">
+<span class="material-symbols-outlined">stop</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Goal-Based Routines (Bento Grid Style) -->
+<section>
+<div class="flex items-center justify-between mb-md">
+<h3 class="font-headline-md text-headline-md">Routine Library</h3>
+<button class="text-primary font-label-md text-label-md">View All</button>
+</div>
+<div class="grid grid-cols-2 gap-md">
+<!-- Bento Card 1: Large -->
+<div class="col-span-2 relative group overflow-hidden rounded-xl aspect-[16/9] bg-surface-container-highest">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="A cinematic, high-contrast shot of a sleek modern gym at dawn. The space features minimal concrete walls, high-end wooden flooring, and premium black matte weightlifting equipment. Soft golden sunlight streams through large floor-to-ceiling windows, creating long shadows and a calm, focused atmosphere. The style is hyper-realistic and aspirational, fitting a luxury wellness tech brand." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAH2v_gvfYO-PfixBypNKeTkVzZWkYQ1-Q_JGLWje-0JGWbmiNpolvhjtwBFXmLQG8N84s46-HK5VpWJs0B_bIzXhtAjqhgdToe9a4fR2aMsvG_kiwJnwlbI6EYuqwGjvxofgQe6Xpb_Syh8JDpJxAoPRPYLzb7OWamDcCPV549m5tn-Rr5FPpQaNdvp7s0H3RJKKR9tECwEYhldnF02rMrby48xH401hmbehbeqm38CkEaz1xLekV4dlFd3g97z2-cRnLu9kbCfmg')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-lg flex flex-col justify-end">
+<span class="w-fit bg-primary text-on-primary text-[10px] uppercase tracking-widest font-bold px-sm py-1 rounded-sm mb-sm">AI Suggested</span>
+<h4 class="text-white font-headline-md text-headline-md">Metabolic Burn Pro</h4>
+<p class="text-white/70 font-label-sm text-label-sm">45 Min • 520 kcal • Advanced</p>
+</div>
+<button class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white">
+<span class="material-symbols-outlined">favorite</span>
+</button>
+</div>
+<!-- Bento Card 2: Small -->
+<div class="col-span-1 bg-secondary text-on-secondary p-md rounded-xl flex flex-col justify-between aspect-square relative overflow-hidden">
+<div class="absolute -right-4 -top-4 opacity-10">
+<span class="material-symbols-outlined text-[100px]" style="font-variation-settings: 'wght' 700;">bolt</span>
+</div>
+<span class="material-symbols-outlined">bolt</span>
+<div>
+<h4 class="font-label-md text-label-md leading-tight mb-xs">Express HIIT</h4>
+<p class="text-[11px] opacity-80">15 Min Burst</p>
+</div>
+</div>
+<!-- Bento Card 3: Small -->
+<div class="col-span-1 bg-surface-container-highest p-md rounded-xl flex flex-col justify-between aspect-square">
+<span class="material-symbols-outlined text-tertiary">self_improvement</span>
+<div>
+<h4 class="font-label-md text-label-md leading-tight mb-xs">Active Recovery</h4>
+<p class="text-[11px] text-on-surface-variant">25 Min Flow</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Floating Action Button -->
+<!-- Suppressed as per "Contextual FAB Suppression" on Details/Focused screens -->
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 rounded-t-xl bg-surface/90 dark:bg-surface-container-lowest/90 backdrop-blur-lg border-t border-outline-variant/20 shadow-[0_-4px_20px_rgba(0,107,95,0.05)] flex justify-around items-center h-20 pb-safe px-4">
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined">restaurant</span>
+<span class="font-label-sm text-label-sm">Fuel</span>
+</button>
+<button class="flex flex-col items-center justify-center text-primary dark:text-primary-fixed relative after:content-[''] after:absolute after:-top-2 after:w-12 after:h-1 after:bg-primary after:rounded-full active:scale-90 duration-150">
+<span class="material-symbols-outlined active-icon">fitness_center</span>
+<span class="font-label-sm text-label-sm">Move</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-150">
+<span class="material-symbols-outlined">monitoring</span>
+<span class="font-label-sm text-label-sm">Progress</span>
+</button>
+</nav>
+<script>
+        // Simple timer logic for visual immersion
+        let seconds = 882; // 14:42
+        const timerElement = document.querySelector('.timer-text');
+        
+        setInterval(() => {
+            seconds++;
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            if (timerElement) {
+                timerElement.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+        }, 1000);
+
+        // Interaction for buttons
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', function() {
+                this.classList.add('scale-95');
+                setTimeout(() => this.classList.remove('scale-95'), 100);
+            });
+        });
+    </script>
+</body></html>
