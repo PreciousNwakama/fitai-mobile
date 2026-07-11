@@ -1,0 +1,88 @@
+import { NavigationContainer } from "@react-navigation/native";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { CalendarDays, ChartNoAxesCombined, Dumbbell, Utensils } from "lucide-react-native";
+
+import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
+import { ProfileMoreShellScreen } from "../screens/ProfileMoreShellScreen";
+import { TabShellScreen } from "../screens/TabShellScreen";
+import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
+import { theme } from "../theme";
+import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
+
+const RootStack = createNativeStackNavigator<RootStackParamList>();
+const AuthStack = createNativeStackNavigator<AuthStackParamList>();
+const MainTabs = createBottomTabNavigator<MainTabParamList>();
+
+function AuthNavigator() {
+  return (
+    <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+      <AuthStack.Screen name="Welcome" component={WelcomeShellScreen} />
+      <AuthStack.Screen name="Onboarding" component={OnboardingShellScreen} />
+    </AuthStack.Navigator>
+  );
+}
+
+function MainTabNavigator() {
+  return (
+    <MainTabs.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
+        tabBarStyle: {
+          minHeight: 76,
+          paddingTop: 10,
+          paddingBottom: 16,
+          borderTopWidth: 0,
+          backgroundColor: theme.colors.surfaceContainerLowest
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: "800"
+        }
+      }}
+    >
+      <MainTabs.Screen
+        name="Today"
+        component={TabShellScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => <CalendarDays color={color} size={size} />
+        }}
+      />
+      <MainTabs.Screen
+        name="Fuel"
+        component={TabShellScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => <Utensils color={color} size={size} />
+        }}
+      />
+      <MainTabs.Screen
+        name="Move"
+        component={TabShellScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => <Dumbbell color={color} size={size} />
+        }}
+      />
+      <MainTabs.Screen
+        name="Progress"
+        component={TabShellScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => <ChartNoAxesCombined color={color} size={size} />
+        }}
+      />
+    </MainTabs.Navigator>
+  );
+}
+
+export function AppNavigator() {
+  return (
+    <NavigationContainer>
+      <RootStack.Navigator screenOptions={{ headerShown: false }}>
+        <RootStack.Screen name="Auth" component={AuthNavigator} />
+        <RootStack.Screen name="Main" component={MainTabNavigator} />
+        <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} />
+      </RootStack.Navigator>
+    </NavigationContainer>
+  );
+}

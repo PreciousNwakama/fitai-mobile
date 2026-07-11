@@ -1,4 +1,4 @@
-import { Bell, Menu } from "lucide-react-native";
+import { Bell, CircleUserRound } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
 import { theme } from "../theme";
@@ -13,11 +13,11 @@ type TopBarProps = {
 export function TopBar({ title = "FitAI", onMenuPress, onNotificationPress }: TopBarProps) {
   return (
     <View style={styles.container}>
-      <View style={styles.left}>
-        <IconButton icon={Menu} label="Open profile and more" color={theme.colors.primary} onPress={onMenuPress} />
-        <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title}>{title}</Text>
+      <View style={styles.actions}>
+        <IconButton icon={Bell} label="Notifications" color={theme.colors.onSurfaceVariant} onPress={onNotificationPress} />
+        <IconButton icon={CircleUserRound} label="Open profile and more" color={theme.colors.primary} onPress={onMenuPress} />
       </View>
-      <IconButton icon={Bell} label="Notifications" color={theme.colors.onSurfaceVariant} onPress={onNotificationPress} />
     </View>
   );
 }
@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between"
   },
-  left: {
+  actions: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.sm
