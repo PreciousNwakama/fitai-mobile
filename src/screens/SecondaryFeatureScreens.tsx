@@ -8,7 +8,9 @@ import {
   Camera,
   ChevronLeft,
   FileText,
+  Flame,
   Globe2,
+  PieChart,
   Languages,
   MapPin,
   MessageCircle,
@@ -22,11 +24,12 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { AppScreen, Card, IconButton, ListRow, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
+import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
 import { askAICoach } from "../data/aiCoach";
 import { useAuth } from "../data/auth";
 import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
-import { createFoodLog, type MealType } from "../data/foodLogsRepository";
+import { createFoodLog, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
+import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysis";
 import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
@@ -634,26 +637,134 @@ export function FoodScannerScreen() {
 }
 
 export function NutritionAnalysisScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { user, isConfigured } = useAuth();
+  const [logs, setLogs] = useState<FoodLog[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | undefined>();
+
+  const loadLogs = useCallback(async () => {
+    if (!user || !isConfigured) {
+      setLogs([]);
+      return;
+    }
+
+    setLoading(true);
+    setAnalysisError(undefined);
+
+    try {
+      setLogs(await loadTodayFoodLogs(user.id));
+    } catch (loadError) {
+      setAnalysisError(getErrorMessage(loadError, "Could not load nutrition data."));
+    } finally {
+      setLoading(false);
+    }
+  }, [isConfigured, user]);
+
+  useEffect(() => {
+    void loadLogs();
+  }, [loadLogs]);
+
+  const analysis = useMemo(() => analyzeFoodLogs(logs), [logs]);
+
   return (
-    <FeaturePlaceholderScreen
-      eyebrow="Nutrition Analysis"
-      title="Energy and macro interpretation"
-      subtitle="A dedicated analysis view will compare intake, burn, and goal progress."
-      icon={Sparkles}
-      accentColor={theme.colors.secondary}
-      progress={0.62}
-      status="Analysis cards are represented here. The real calculations will read from food logs and activity history."
-      stats={[
-        { label: "Protein", value: "55%" },
-        { label: "Energy", value: "+260" }
-      ]}
-      rows={[
-        { icon: Sparkles, title: "Daily insight", subtitle: "Translate macro data into practical advice." },
-        { icon: FileText, title: "Meal breakdown", subtitle: "Summaries for breakfast, lunch, dinner, and snacks." },
-        { icon: ShieldAlert, title: "Health boundaries", subtitle: "Avoid medical claims and show appropriate disclaimers." }
-      ]}
-      primaryAction="Analyze Day"
-    />
+    <AppScreen contentStyle={styles.analysisScreen}>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>Nutrition Analysis</Text>
+      </View>
+
+      <Card style={styles.chatHeroCard}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: theme.colors.secondary }]}>
+            <PieChart color={theme.colors.onPrimary} size={28} />
+          </View>
+          <View style={styles.chatHeroCopy}>
+            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>Daily Nutrition</Text>
+            <Text style={styles.chatTitle}>Your food log, translated.</Text>
+            <Text style={styles.chatSubtitle}>Free analysis from meals and scanned foods saved in Fuel.</Text>
+          </View>
+        </View>
+      </Card>
+
+      {!user ? (
+        <Card style={styles.statusCard}>
+          <ShieldAlert color={theme.colors.secondary} size={22} />
+          <View style={styles.statusCopy}>
+            <Text style={styles.statusTitle}>Sign in required</Text>
+            <Text style={styles.statusText}>Sign in to analyze saved food logs from Fuel.</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      {analysisError ? <Text style={styles.chatErrorText}>{analysisError}</Text> : null}
+
+      <View style={styles.statGrid}>
+        <MetricCard icon={Flame} label="Calories" value={`${analysis.calories}`} unit={`/${dailyNutritionTargets.calories}`} color="#f97316" style={styles.statMetricCard} />
+        <MetricCard icon={Sparkles} label="Meals" value={`${analysis.loggedMeals}`} unit="logged" color={theme.colors.secondary} style={styles.statMetricCard} />
+      </View>
+
+      <Card style={styles.analysisCard}>
+        <SectionHeader title="Macro Balance" actionLabel={loading ? "Loading" : "Today"} />
+        <View style={styles.analysisMacroGrid}>
+          <MacroBar label="Protein" current={analysis.proteinG} goal={dailyNutritionTargets.proteinG} unit="g" />
+          <MacroBar label="Carbs" current={analysis.carbsG} goal={dailyNutritionTargets.carbsG} unit="g" color={theme.colors.secondary} />
+          <MacroBar label="Fat" current={analysis.fatG} goal={dailyNutritionTargets.fatG} unit="g" color={theme.colors.tertiary} />
+        </View>
+      </Card>
+
+      <Card style={styles.statusCard}>
+        <Sparkles color={theme.colors.secondary} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>FitAI Insight</Text>
+          <Text style={styles.statusText}>{analysis.insight}</Text>
+        </View>
+      </Card>
+
+      <View style={styles.section}>
+        <SectionHeader title="Meal Breakdown" actionLabel={`${logs.length} foods`} />
+        <Card>
+          {analysis.mealBreakdown.map((meal, index) => (
+            <View key={meal.mealType}>
+              <ListRow
+                icon={PieChart}
+                title={meal.mealType}
+                subtitle={meal.itemCount ? `${meal.itemCount} foods · ${meal.proteinG}g protein` : "No foods logged"}
+                value={`${meal.calories} kcal`}
+                color={meal.itemCount ? theme.colors.primary : theme.colors.outline}
+              />
+              {index < analysis.mealBreakdown.length - 1 ? <View style={styles.divider} /> : null}
+            </View>
+          ))}
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <SectionHeader title="Recent Food Data" actionLabel={loading ? "Loading" : "Today"} />
+        <Card>
+          {loading ? (
+            <View style={styles.lookupLoading}>
+              <ActivityIndicator color={theme.colors.primary} />
+              <Text style={styles.chatMetaText}>Loading saved foods...</Text>
+            </View>
+          ) : logs.length ? (
+            logs.slice(0, 5).map((log, index) => (
+              <View key={log.id}>
+                <ListRow
+                  icon={FileText}
+                  title={log.foodName}
+                  subtitle={`${log.mealType} · ${log.servingLabel ?? "Serving not set"}`}
+                  value={`${log.calories} kcal`}
+                />
+                {index < Math.min(logs.length, 5) - 1 ? <View style={styles.divider} /> : null}
+              </View>
+            ))
+          ) : (
+            <Text style={styles.emptyText}>No food logs yet today. Add food in Fuel or scan a barcode.</Text>
+          )}
+        </Card>
+      </View>
+    </AppScreen>
   );
 }
 
@@ -667,6 +778,10 @@ const styles = StyleSheet.create({
     paddingBottom: 112
   },
   scannerScreen: {
+    gap: theme.spacing.md,
+    paddingBottom: theme.spacing.xl
+  },
+  analysisScreen: {
     gap: theme.spacing.md,
     paddingBottom: theme.spacing.xl
   },
@@ -745,6 +860,9 @@ const styles = StyleSheet.create({
   statCard: {
     flex: 1,
     gap: theme.spacing.xs
+  },
+  statMetricCard: {
+    flex: 1
   },
   statLabel: {
     color: theme.colors.onSurfaceVariant,
@@ -935,6 +1053,13 @@ const styles = StyleSheet.create({
   scanResultBody: {
     gap: theme.spacing.md
   },
+  analysisCard: {
+    gap: theme.spacing.md
+  },
+  analysisMacroGrid: {
+    flexDirection: "row",
+    gap: theme.spacing.md
+  },
   lookupLoading: {
     minHeight: 48,
     flexDirection: "row",
@@ -1016,6 +1141,13 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "700",
     lineHeight: theme.typography.labelMd.lineHeight
+  },
+  emptyText: {
+    paddingVertical: theme.spacing.md,
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight,
+    textAlign: "center"
   },
   section: {
     gap: theme.spacing.md
