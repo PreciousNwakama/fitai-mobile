@@ -26,6 +26,8 @@ import { AppScreen, Card, IconButton, ListRow, PrimaryButton, ProgressRing, Sect
 import { askAICoach } from "../data/aiCoach";
 import { useAuth } from "../data/auth";
 import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
+import { createFoodLog, type MealType } from "../data/foodLogsRepository";
+import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
@@ -312,6 +314,15 @@ function ChatBubble({ message }: { message: ChatMessage }) {
   );
 }
 
+function NutritionPill({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.nutritionPill}>
+      <Text style={styles.nutritionPillLabel}>{label}</Text>
+      <Text style={styles.nutritionPillValue}>{value}</Text>
+    </View>
+  );
+}
+
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
@@ -436,9 +447,15 @@ export function SettingsLanguageScreen() {
 
 export function FoodScannerScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { user } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
   const [isScanning, setIsScanning] = useState(true);
   const [scanResult, setScanResult] = useState<BarcodeScanningResult | undefined>();
+  const [product, setProduct] = useState<ScannedFoodProduct | null>(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [savingFood, setSavingFood] = useState(false);
+  const [scannerError, setScannerError] = useState<string | undefined>();
+  const [selectedMeal, setSelectedMeal] = useState<MealType>("Snack");
 
   function handleBarcodeScanned(result: BarcodeScanningResult) {
     if (!isScanning) {
@@ -447,6 +464,60 @@ export function FoodScannerScreen() {
 
     setScanResult(result);
     setIsScanning(false);
+    setScannerError(undefined);
+    setProduct(null);
+    void handleLookup(result.data);
+  }
+
+  async function handleLookup(barcode: string) {
+    setLookupLoading(true);
+
+    try {
+      const nextProduct = await lookupFoodByBarcode(barcode);
+      setProduct(nextProduct);
+
+      if (!nextProduct) {
+        setScannerError("No nutrition data found for this barcode yet.");
+      }
+    } catch (lookupError) {
+      setScannerError(getErrorMessage(lookupError, "Food lookup failed."));
+    } finally {
+      setLookupLoading(false);
+    }
+  }
+
+  async function handleSaveScannedFood() {
+    if (!user || !product) {
+      return;
+    }
+
+    setSavingFood(true);
+    setScannerError(undefined);
+
+    try {
+      await createFoodLog({
+        userId: user.id,
+        mealType: selectedMeal,
+        foodName: product.name,
+        servingLabel: product.servingLabel,
+        calories: product.calories,
+        proteinG: product.proteinG,
+        carbsG: product.carbsG,
+        fatG: product.fatG
+      });
+      setScannerError("Saved to today's Fuel log.");
+    } catch (saveError) {
+      setScannerError(getErrorMessage(saveError, "Could not save scanned food."));
+    } finally {
+      setSavingFood(false);
+    }
+  }
+
+  function resetScanner() {
+    setScanResult(undefined);
+    setProduct(null);
+    setScannerError(undefined);
+    setIsScanning(true);
   }
 
   const hasPermission = permission?.granted;
@@ -502,7 +573,7 @@ export function FoodScannerScreen() {
       </View>
 
       <Card style={styles.scanResultCard}>
-        <SectionHeader title="Scan Result" actionLabel={scanResult ? "Captured" : "Waiting"} />
+        <SectionHeader title="Scan Result" actionLabel={lookupLoading ? "Looking up" : scanResult ? "Captured" : "Waiting"} />
         {scanResult ? (
           <View style={styles.scanResultBody}>
             <ListRow
@@ -512,8 +583,47 @@ export function FoodScannerScreen() {
               value="Ready"
               color={theme.colors.tertiary}
             />
-            <PrimaryButton onPress={() => setIsScanning(true)}>Scan Again</PrimaryButton>
-            <SecondaryButton disabled>Lookup Nutrition Later</SecondaryButton>
+            {lookupLoading ? (
+              <View style={styles.lookupLoading}>
+                <ActivityIndicator color={theme.colors.tertiary} />
+                <Text style={styles.chatMetaText}>Checking Open Food Facts...</Text>
+              </View>
+            ) : null}
+            {product ? (
+              <View style={styles.productPanel}>
+                <Text style={styles.productName}>{product.name}</Text>
+                <Text style={styles.productMeta}>
+                  {[product.brand, product.servingLabel, "Open Food Facts"].filter(Boolean).join(" · ")}
+                </Text>
+                <View style={styles.productMacroGrid}>
+                  <NutritionPill label="Calories" value={`${Math.round(product.calories)}`} />
+                  <NutritionPill label="Protein" value={`${product.proteinG}g`} />
+                  <NutritionPill label="Carbs" value={`${product.carbsG}g`} />
+                  <NutritionPill label="Fat" value={`${product.fatG}g`} />
+                </View>
+                <View style={styles.mealPickerCompact}>
+                  {(["Breakfast", "Lunch", "Dinner", "Snack"] as MealType[]).map((mealType) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      key={mealType}
+                      onPress={() => setSelectedMeal(mealType)}
+                      style={({ pressed }) => [
+                        styles.mealChipSmall,
+                        selectedMeal === mealType && styles.mealChipSmallActive,
+                        pressed && styles.sendButtonMuted
+                      ]}
+                    >
+                      <Text style={[styles.mealChipSmallText, selectedMeal === mealType && styles.mealChipSmallTextActive]}>{mealType}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <PrimaryButton disabled={!user || savingFood} onPress={handleSaveScannedFood}>
+                  {savingFood ? "Saving..." : user ? "Save to Fuel" : "Sign in to Save"}
+                </PrimaryButton>
+              </View>
+            ) : null}
+            {scannerError ? <Text style={styles.scannerStatusText}>{scannerError}</Text> : null}
+            <SecondaryButton onPress={resetScanner}>Scan Again</SecondaryButton>
           </View>
         ) : (
           <Text style={styles.statusText}>No barcode captured yet.</Text>
@@ -824,6 +934,88 @@ const styles = StyleSheet.create({
   },
   scanResultBody: {
     gap: theme.spacing.md
+  },
+  lookupLoading: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
+  },
+  productPanel: {
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.lg,
+    backgroundColor: "#fff7fb"
+  },
+  productName: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  productMeta: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  productMacroGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.sm
+  },
+  nutritionPill: {
+    flexGrow: 1,
+    flexBasis: "45%",
+    gap: theme.spacing.xs,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  nutritionPillLabel: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  nutritionPillValue: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  mealPickerCompact: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.sm
+  },
+  mealChipSmall: {
+    minHeight: 34,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  mealChipSmallActive: {
+    borderColor: theme.colors.tertiary,
+    backgroundColor: theme.colors.tertiaryFixed
+  },
+  mealChipSmallText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelSm.lineHeight
+  },
+  mealChipSmallTextActive: {
+    color: theme.colors.onTertiaryFixed
+  },
+  scannerStatusText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "700",
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   section: {
     gap: theme.spacing.md
