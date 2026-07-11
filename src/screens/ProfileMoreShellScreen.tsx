@@ -1,14 +1,23 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Bell, CalendarDays, ChevronLeft, Globe2, MapPin, MessageCircle, Scale, Settings } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronLeft, Dumbbell, Globe2, MapPin, MessageCircle, Pencil, Scale, Settings } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, SectionHeader } from "../components";
+import { getProfileCompletion, useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ProfileMore">;
 
 export function ProfileMoreShellScreen({ navigation }: Props) {
+  const { profile } = useProfile();
+  const completion = getProfileCompletion(profile);
+  const status = profile.onboardingCompleted
+    ? `${completion.percentage}% complete`
+    : profile.onboardingSkipped
+      ? "Skipped for now"
+      : "Not started";
+
   return (
     <AppScreen contentStyle={styles.screen}>
       <View style={styles.header}>
@@ -22,9 +31,29 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
         </View>
         <View style={styles.profileCopy}>
           <Text style={styles.name}>Alex Rivera</Text>
-          <Text style={styles.meta}>Profile shell placeholder</Text>
+          <Text style={styles.meta}>Onboarding: {status}</Text>
         </View>
       </Card>
+
+      <View style={styles.section}>
+        <SectionHeader title="Profile Setup" />
+        <Card>
+          <ListRow
+            icon={Pencil}
+            title="Edit onboarding info"
+            subtitle="Age, gender, height, weight, goal, and activity"
+            value={`${completion.completed}/${completion.total}`}
+            onPress={() => navigation.navigate("Auth", { screen: "Onboarding" })}
+          />
+          <View style={styles.divider} />
+          <ListRow
+            icon={Dumbbell}
+            title={profile.goal ?? "Fitness goal not set"}
+            subtitle={profile.activityLevel ?? "Activity level not set"}
+            value={profile.weightKg ? `${profile.weightKg} kg` : undefined}
+          />
+        </Card>
+      </View>
 
       <View style={styles.section}>
         <SectionHeader title="More" />
