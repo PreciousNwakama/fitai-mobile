@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   ambientShape: {
     position: "absolute",
     top: -72,
-    right: -72,
+    right: 0,
     width: 180,
     height: 180,
     borderRadius: theme.radii.full,
@@ -129,7 +129,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary
   },
   insightTextWrap: {
-    flex: 1
+    flex: 1,
+    minWidth: 0
   },
   insightLabel: {
     color: theme.colors.primary,
@@ -142,7 +143,8 @@ const styles = StyleSheet.create({
     color: theme.colors.onSurface,
     fontSize: theme.typography.bodyMd.fontSize,
     fontWeight: "700",
-    lineHeight: theme.typography.bodyMd.lineHeight
+    lineHeight: theme.typography.bodyMd.lineHeight,
+    flexShrink: 1
   },
   benefits: {
     gap: theme.spacing.sm
@@ -161,7 +163,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surfaceContainerLow
   },
   benefitCopy: {
-    flex: 1
+    flex: 1,
+    minWidth: 0
   },
   benefitTitle: {
     color: theme.colors.onSurface,
@@ -172,7 +175,8 @@ const styles = StyleSheet.create({
   benefitText: {
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight
+    lineHeight: theme.typography.labelMd.lineHeight,
+    flexShrink: 1
   },
   actions: {
     gap: theme.spacing.sm
