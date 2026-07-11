@@ -1,8 +1,10 @@
 # AI Coach Edge Function
 
-This function keeps OpenAI calls server-side so the mobile app never ships an AI API key.
+This function keeps AI calls server-side so the mobile app never ships an AI API key.
 
-Required Supabase secret:
+During development, OpenAI is optional. If no key is configured, or if quota is unavailable, the function returns a free rule-based FitAI coach response.
+
+Optional paid AI secret:
 
 ```bash
 supabase secrets set OPENAI_API_KEY=your-openai-api-key
