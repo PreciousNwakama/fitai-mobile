@@ -82,24 +82,24 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
       <View style={styles.section}>
         <SectionHeader title="More" />
         <Card>
-          <ListRow icon={Scale} title="Body Report" subtitle="Placeholder route in Milestone 6" onPress={() => undefined} />
+          <ListRow icon={Scale} title="Body Report" subtitle="BMI, BMR, TDEE, and PDF report placeholder" onPress={() => navigation.navigate("BodyReport")} />
           <View style={styles.divider} />
-          <ListRow icon={CalendarDays} title="Activity Calendar" subtitle="Placeholder route in Milestone 6" onPress={() => undefined} />
+          <ListRow icon={CalendarDays} title="Activity Calendar" subtitle="Workout and reminder calendar placeholder" onPress={() => navigation.navigate("ActivityCalendar")} />
           <View style={styles.divider} />
-          <ListRow icon={MapPin} title="Gym Finder" subtitle="Placeholder route in Milestone 6" onPress={() => undefined} />
+          <ListRow icon={MapPin} title="Gym Finder" subtitle="Nearby gym map placeholder" onPress={() => navigation.navigate("GymFinder")} />
           <View style={styles.divider} />
-          <ListRow icon={MessageCircle} title="Community" subtitle="Placeholder route in Milestone 6" onPress={() => undefined} />
+          <ListRow icon={MessageCircle} title="Community" subtitle="Recipes, workouts, and motivation placeholder" onPress={() => navigation.navigate("CommunityFeed")} />
         </Card>
       </View>
 
       <View style={styles.section}>
         <SectionHeader title="Settings" />
         <Card>
-          <ListRow icon={Bell} title="Notifications" subtitle="Settings placeholder" onPress={() => undefined} />
+          <ListRow icon={Bell} title="Notifications" subtitle="Daily summaries and reminders placeholder" onPress={() => navigation.navigate("SettingsLanguage")} />
           <View style={styles.divider} />
-          <ListRow icon={Globe2} title="Language" subtitle="Settings placeholder" onPress={() => undefined} />
+          <ListRow icon={Globe2} title="Language" subtitle="Language selector placeholder" onPress={() => navigation.navigate("SettingsLanguage")} />
           <View style={styles.divider} />
-          <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Google Fit later" onPress={() => undefined} />
+          <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Google Fit later" onPress={() => navigation.navigate("SettingsLanguage")} />
         </Card>
       </View>
 

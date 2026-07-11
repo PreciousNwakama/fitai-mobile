@@ -8,6 +8,16 @@ import { ProfileMoreShellScreen } from "../screens/ProfileMoreShellScreen";
 import { FuelScreen } from "../screens/FuelScreen";
 import { MoveScreen } from "../screens/MoveScreen";
 import { ProgressScreen } from "../screens/ProgressScreen";
+import {
+  ActivityCalendarScreen,
+  AICoachChatScreen,
+  BodyReportScreen,
+  CommunityFeedScreen,
+  FoodScannerScreen,
+  GymFinderScreen,
+  NutritionAnalysisScreen,
+  SettingsLanguageScreen
+} from "../screens/SecondaryFeatureScreens";
 import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { theme } from "../theme";
@@ -85,6 +95,14 @@ export function AppNavigator() {
         <RootStack.Screen name="Auth" component={AuthNavigator} />
         <RootStack.Screen name="Main" component={MainTabNavigator} />
         <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} />
+        <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} />
+        <RootStack.Screen name="BodyReport" component={BodyReportScreen} />
+        <RootStack.Screen name="ActivityCalendar" component={ActivityCalendarScreen} />
+        <RootStack.Screen name="GymFinder" component={GymFinderScreen} />
+        <RootStack.Screen name="CommunityFeed" component={CommunityFeedScreen} />
+        <RootStack.Screen name="SettingsLanguage" component={SettingsLanguageScreen} />
+        <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} />
+        <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} />
       </RootStack.Navigator>
     </NavigationContainer>
   );

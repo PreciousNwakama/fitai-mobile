@@ -102,8 +102,18 @@ export function TodayScreen() {
 
       <View style={styles.actions}>
         <ActionTile icon={Dumbbell} label="Log Workout" />
-        <ActionTile icon={Camera} label="Scan Food" color={theme.colors.tertiary} />
-        <ActionTile icon={MessageCircle} label="Ask AI" color={theme.colors.secondary} />
+        <ActionTile
+          icon={Camera}
+          label="Scan Food"
+          color={theme.colors.tertiary}
+          onPress={() => rootNavigation.navigate("FoodScanner")}
+        />
+        <ActionTile
+          icon={MessageCircle}
+          label="Ask AI"
+          color={theme.colors.secondary}
+          onPress={() => rootNavigation.navigate("AICoachChat")}
+        />
       </View>
     </AppScreen>
   );

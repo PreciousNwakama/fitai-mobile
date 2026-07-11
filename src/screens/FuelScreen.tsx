@@ -35,9 +35,19 @@ export function FuelScreen() {
       </Pressable>
 
       <View style={styles.actions}>
-        <ActionTile icon={Camera} label="Scan Food" color={theme.colors.tertiary} />
-        <ActionTile icon={Barcode} label="Barcode" color={theme.colors.secondary} />
-        <ActionTile icon={Apple} label="Analyze" />
+        <ActionTile
+          icon={Camera}
+          label="Scan Food"
+          color={theme.colors.tertiary}
+          onPress={() => rootNavigation.navigate("FoodScanner")}
+        />
+        <ActionTile
+          icon={Barcode}
+          label="Barcode"
+          color={theme.colors.secondary}
+          onPress={() => rootNavigation.navigate("FoodScanner")}
+        />
+        <ActionTile icon={Apple} label="Analyze" onPress={() => rootNavigation.navigate("NutritionAnalysis")} />
       </View>
 
       <Card style={styles.macroCard}>
