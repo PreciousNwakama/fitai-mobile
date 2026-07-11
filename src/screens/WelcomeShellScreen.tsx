@@ -1,19 +1,15 @@
-import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Activity, Brain, HeartPulse } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, Card, PrimaryButton, SecondaryButton } from "../components";
-import { useProfile } from "../data/profile";
 import { theme } from "../theme";
-import type { AuthStackParamList, RootStackParamList } from "../navigation";
+import type { AuthStackParamList } from "../navigation";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
 export function WelcomeShellScreen({ navigation }: Props) {
-  const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
-  const { profile } = useProfile();
-
   return (
     <AppScreen contentStyle={styles.screen}>
       <View style={styles.hero}>
@@ -43,8 +39,8 @@ export function WelcomeShellScreen({ navigation }: Props) {
 
       <View style={styles.actions}>
         <PrimaryButton onPress={() => navigation.navigate("Onboarding")}>Get Started</PrimaryButton>
-        <SecondaryButton onPress={() => rootNavigation?.replace("Main")}>
-          {profile.onboardingCompleted ? "Continue to App" : "I already have an account"}
+        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>
+          I already have an account
         </SecondaryButton>
       </View>
 

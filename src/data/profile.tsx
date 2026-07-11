@@ -1,4 +1,7 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
+import { useAuth } from "./auth";
+import { loadRemoteProfile, upsertRemoteProfile } from "./profileRepository";
 
 export type FitnessGoal = "Lose Fat" | "Build Muscle" | "Improve Endurance" | "Stay Healthy";
 export type ActivityLevel = "Sedentary" | "Lightly Active" | "Active" | "Very Active";
@@ -25,6 +28,8 @@ export type OnboardingInput = {
 
 type ProfileContextValue = {
   profile: UserProfile;
+  loading: boolean;
+  error?: string;
   saveOnboarding: (input: OnboardingInput) => void;
   skipOnboarding: () => void;
 };
@@ -37,17 +42,67 @@ const defaultProfile: UserProfile = {
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [profile, setProfile] = useState<UserProfile>(defaultProfile);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      if (!user) {
+        setProfile((current) => current);
+        return;
+      }
+
+      setLoading(true);
+      setError(undefined);
+
+      try {
+        const remoteProfile = await loadRemoteProfile(user.id);
+
+        if (active && remoteProfile) {
+          setProfile(remoteProfile);
+        }
+      } catch (remoteError) {
+        if (active) {
+          setError(getErrorMessage(remoteError));
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const value = useMemo<ProfileContextValue>(
     () => ({
       profile,
+      loading,
+      error,
       saveOnboarding: (input) => {
-        setProfile({
+        const nextProfile = {
           ...input,
           onboardingCompleted: true,
           onboardingSkipped: false
-        });
+        };
+
+        setProfile(nextProfile);
+
+        if (user) {
+          void upsertRemoteProfile(user, input, {
+            onboardingCompleted: true,
+            onboardingSkipped: false
+          }).catch((remoteError) => setError(getErrorMessage(remoteError)));
+        }
       },
       skipOnboarding: () => {
         setProfile((current) => ({
@@ -55,12 +110,23 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
           onboardingCompleted: false,
           onboardingSkipped: true
         }));
+
+        if (user) {
+          void upsertRemoteProfile(user, profile, {
+            onboardingCompleted: false,
+            onboardingSkipped: true
+          }).catch((remoteError) => setError(getErrorMessage(remoteError)));
+        }
       }
     }),
-    [profile]
+    [error, loading, profile, user]
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
+}
+
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Profile sync failed.";
 }
 
 export function useProfile() {

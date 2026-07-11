@@ -16,6 +16,7 @@ import {
 import { StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, SectionHeader } from "../components";
+import { useAuth } from "../data/auth";
 import { getProfileCompletion, useProfile } from "../data/profile";
 import { todaySummary } from "../data/mockHealth";
 import type { RootStackParamList } from "../navigation";
@@ -24,7 +25,8 @@ import { theme } from "../theme";
 type Props = NativeStackScreenProps<RootStackParamList, "ProfileMore">;
 
 export function ProfileMoreShellScreen({ navigation }: Props) {
-  const { profile } = useProfile();
+  const auth = useAuth();
+  const { profile, loading, error } = useProfile();
   const completion = getProfileCompletion(profile);
   const status = profile.onboardingCompleted
     ? `${completion.percentage}% complete`
@@ -45,12 +47,21 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
         </View>
         <View style={styles.profileCopy}>
           <Text style={styles.name}>Alex Rivera</Text>
-          <Text style={styles.meta}>Onboarding: {status}</Text>
+          <Text style={styles.meta}>
+            {auth.user?.email ? auth.user.email : `Onboarding: ${status}`}
+          </Text>
         </View>
         <View style={styles.streakPill}>
           <Text style={styles.streakText}>12 day streak</Text>
         </View>
       </Card>
+
+      {loading || error ? (
+        <Card style={styles.syncCard}>
+          <Text style={styles.syncTitle}>{loading ? "Syncing profile" : "Profile sync note"}</Text>
+          <Text style={styles.syncText}>{loading ? "Checking Supabase profile data..." : error}</Text>
+        </Card>
+      ) : null}
 
       <View style={styles.metricsGrid}>
         <ProfileMetric label="Weight" value={profile.weightKg ? `${profile.weightKg} kg` : todaySummary.currentWeight} />
@@ -106,7 +117,16 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
       <Card>
         <ListRow icon={ShieldCheck} title="Privacy and safety" subtitle="Medical disclaimer and data controls later" onPress={() => undefined} />
         <View style={styles.divider} />
-        <ListRow icon={LogOut} title="Logout" subtitle="Auth begins in Milestone 7" color={theme.colors.error} onPress={() => undefined} />
+        <ListRow
+          icon={LogOut}
+          title="Logout"
+          subtitle={auth.user ? "End the current Supabase session" : "No active session in preview mode"}
+          color={theme.colors.error}
+          onPress={async () => {
+            await auth.signOut();
+            navigation.replace("Auth", { screen: "Welcome" });
+          }}
+        />
       </Card>
     </AppScreen>
   );
@@ -186,6 +206,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: theme.spacing.md
+  },
+  syncCard: {
+    gap: theme.spacing.xs,
+    backgroundColor: "#eefaf8"
+  },
+  syncTitle: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  syncText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   metricCard: {
     minWidth: "45%",

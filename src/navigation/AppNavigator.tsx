@@ -18,10 +18,12 @@ import {
   NutritionAnalysisScreen,
   SettingsLanguageScreen
 } from "../screens/SecondaryFeatureScreens";
+import { SignInScreen, SignUpScreen } from "../screens/AuthScreens";
 import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { theme } from "../theme";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
+import { useAuth } from "../data/auth";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -32,6 +34,8 @@ function AuthNavigator() {
     <AuthStack.Navigator screenOptions={{ headerShown: false }}>
       <AuthStack.Screen name="Welcome" component={WelcomeShellScreen} />
       <AuthStack.Screen name="Onboarding" component={OnboardingShellScreen} />
+      <AuthStack.Screen name="SignIn" component={SignInScreen} />
+      <AuthStack.Screen name="SignUp" component={SignUpScreen} />
     </AuthStack.Navigator>
   );
 }
@@ -89,9 +93,15 @@ function MainTabNavigator() {
 }
 
 export function AppNavigator() {
+  const { session } = useAuth();
+
   return (
     <NavigationContainer>
-      <RootStack.Navigator screenOptions={{ headerShown: false }}>
+      <RootStack.Navigator
+        key={session ? "authenticated" : "guest"}
+        initialRouteName={session ? "Main" : "Auth"}
+        screenOptions={{ headerShown: false }}
+      >
         <RootStack.Screen name="Auth" component={AuthNavigator} />
         <RootStack.Screen name="Main" component={MainTabNavigator} />
         <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} />
