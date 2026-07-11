@@ -1,5 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import {
   Bell,
   Bot,
@@ -19,7 +20,7 @@ import {
   type LucideIcon
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
 import { askAICoach } from "../data/aiCoach";
@@ -434,26 +435,91 @@ export function SettingsLanguageScreen() {
 }
 
 export function FoodScannerScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [permission, requestPermission] = useCameraPermissions();
+  const [isScanning, setIsScanning] = useState(true);
+  const [scanResult, setScanResult] = useState<BarcodeScanningResult | undefined>();
+
+  function handleBarcodeScanned(result: BarcodeScanningResult) {
+    if (!isScanning) {
+      return;
+    }
+
+    setScanResult(result);
+    setIsScanning(false);
+  }
+
+  const hasPermission = permission?.granted;
+
   return (
-    <FeaturePlaceholderScreen
-      eyebrow="Food Scanner"
-      title="Camera and barcode capture"
-      subtitle="The scanner will support barcode lookup and future food-photo analysis."
-      icon={ScanBarcode}
-      accentColor={theme.colors.tertiary}
-      progress={0.5}
-      status="Camera access is disabled for now. Native camera permissions and barcode lookup arrive in a later milestone."
-      stats={[
-        { label: "Mode", value: "Mock" },
-        { label: "Camera", value: "Later" }
-      ]}
-      rows={[
-        { icon: Camera, title: "Camera scanner", subtitle: "Capture barcode or food image." },
-        { icon: ScanBarcode, title: "Barcode lookup", subtitle: "Resolve packaged foods from external database." },
-        { icon: Sparkles, title: "Smart logging", subtitle: "Pre-fill serving, calories, and macro estimates." }
-      ]}
-      primaryAction="Open Camera"
-    />
+    <AppScreen contentStyle={styles.scannerScreen}>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>Food Scanner</Text>
+      </View>
+
+      <Card style={styles.chatHeroCard}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: theme.colors.tertiary }]}>
+            <ScanBarcode color={theme.colors.onPrimary} size={28} />
+          </View>
+          <View style={styles.chatHeroCopy}>
+            <Text style={[styles.eyebrow, { color: theme.colors.tertiary }]}>Barcode Scanner</Text>
+            <Text style={styles.chatTitle}>Scan packaged foods.</Text>
+            <Text style={styles.chatSubtitle}>This captures barcode data now. Nutrition lookup will connect in the next integration slice.</Text>
+          </View>
+        </View>
+      </Card>
+
+      <View style={styles.scannerFrame}>
+        {hasPermission ? (
+          <CameraView
+            active={isScanning}
+            barcodeScannerSettings={{
+              barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128", "qr"]
+            }}
+            facing="back"
+            onBarcodeScanned={isScanning ? handleBarcodeScanned : undefined}
+            style={styles.cameraPreview}
+          />
+        ) : (
+          <View style={styles.permissionPanel}>
+            <Camera color={theme.colors.tertiary} size={34} />
+            <Text style={styles.statusTitle}>Camera access needed</Text>
+            <Text style={styles.statusText}>
+              Allow camera access to scan food barcodes. {Platform.OS === "web" ? "Use HTTPS or localhost for browser camera access." : ""}
+            </Text>
+            <PrimaryButton onPress={requestPermission}>Allow Camera</PrimaryButton>
+          </View>
+        )}
+
+        {hasPermission ? (
+          <View pointerEvents="none" style={styles.scanGuide}>
+            <View style={styles.scanGuideBox} />
+            <Text style={styles.scanGuideText}>Align barcode inside the frame</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <Card style={styles.scanResultCard}>
+        <SectionHeader title="Scan Result" actionLabel={scanResult ? "Captured" : "Waiting"} />
+        {scanResult ? (
+          <View style={styles.scanResultBody}>
+            <ListRow
+              icon={ScanBarcode}
+              title={scanResult.data}
+              subtitle={`Barcode type: ${scanResult.type}`}
+              value="Ready"
+              color={theme.colors.tertiary}
+            />
+            <PrimaryButton onPress={() => setIsScanning(true)}>Scan Again</PrimaryButton>
+            <SecondaryButton disabled>Lookup Nutrition Later</SecondaryButton>
+          </View>
+        ) : (
+          <Text style={styles.statusText}>No barcode captured yet.</Text>
+        )}
+      </Card>
+    </AppScreen>
   );
 }
 
@@ -489,6 +555,10 @@ const styles = StyleSheet.create({
   chatScreen: {
     gap: theme.spacing.md,
     paddingBottom: 112
+  },
+  scannerScreen: {
+    gap: theme.spacing.md,
+    paddingBottom: theme.spacing.xl
   },
   header: {
     minHeight: 64,
@@ -709,6 +779,51 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelMd.lineHeight
+  },
+  scannerFrame: {
+    minHeight: 360,
+    overflow: "hidden",
+    borderRadius: theme.radii.xl,
+    backgroundColor: theme.colors.inverseSurface
+  },
+  cameraPreview: {
+    flex: 1,
+    minHeight: 360
+  },
+  permissionPanel: {
+    minHeight: 360,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.md,
+    padding: theme.spacing.lg,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  scanGuide: {
+    position: "absolute",
+    inset: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.md
+  },
+  scanGuideBox: {
+    width: "72%",
+    height: 128,
+    borderWidth: 3,
+    borderColor: theme.colors.primaryFixed,
+    borderRadius: theme.radii.lg,
+    backgroundColor: "transparent"
+  },
+  scanGuideText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  scanResultCard: {
+    gap: theme.spacing.md
+  },
+  scanResultBody: {
+    gap: theme.spacing.md
   },
   section: {
     gap: theme.spacing.md

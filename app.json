@@ -14,14 +14,26 @@
     ],
     "ios": {
       "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "FitAI uses the camera to scan food barcodes."
+      },
       "bundleIdentifier": "com.fitai.mobile"
     },
     "android": {
-      "package": "com.fitai.mobile"
+      "package": "com.fitai.mobile",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "plugins": [
       "expo-dev-client",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow FitAI to scan food barcodes."
+        }
+      ]
     ]
   }
 }
