@@ -32,6 +32,14 @@ export async function loadTodayWorkouts(userId: string, now = new Date()) {
   }
 
   const { start, end } = getLocalDayBounds(now);
+  return loadWorkoutsInRange(userId, start, end);
+}
+
+export async function loadWorkoutsInRange(userId: string, start: Date, end: Date) {
+  if (!supabase) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from("workouts")
     .select("*")

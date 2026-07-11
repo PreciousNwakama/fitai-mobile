@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Camera,
   ChevronLeft,
+  Dumbbell,
   FileText,
   Flame,
   Globe2,
@@ -14,6 +15,7 @@ import {
   Languages,
   MapPin,
   MessageCircle,
+  Salad,
   ScanBarcode,
   Settings,
   ShieldAlert,
@@ -25,13 +27,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
+import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
 import { askAICoach } from "../data/aiCoach";
 import { useAuth } from "../data/auth";
 import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
-import { createFoodLog, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
+import { createFoodLog, loadFoodLogsInRange, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
 import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysis";
 import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
 import { useProfile } from "../data/profile";
+import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
@@ -330,6 +334,14 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+function formatShortDateTime(value: string) {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(new Date(value));
+}
+
 export function BodyReportScreen() {
   return (
     <FeaturePlaceholderScreen
@@ -354,26 +366,135 @@ export function BodyReportScreen() {
 }
 
 export function ActivityCalendarScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { user, isConfigured } = useAuth();
+  const [foodLogs, setFoodLogs] = useState<FoodLog[]>([]);
+  const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [calendarError, setCalendarError] = useState<string | undefined>();
+
+  const loadActivity = useCallback(async () => {
+    if (!user || !isConfigured) {
+      setFoodLogs([]);
+      setWorkouts([]);
+      return;
+    }
+
+    setLoading(true);
+    setCalendarError(undefined);
+
+    try {
+      const { start, end } = getCurrentWeekBounds();
+      const [nextFoods, nextWorkouts] = await Promise.all([
+        loadFoodLogsInRange(user.id, start, end),
+        loadWorkoutsInRange(user.id, start, end)
+      ]);
+      setFoodLogs(nextFoods);
+      setWorkouts(nextWorkouts);
+    } catch (loadError) {
+      setCalendarError(getErrorMessage(loadError, "Could not load activity calendar."));
+    } finally {
+      setLoading(false);
+    }
+  }, [isConfigured, user]);
+
+  useEffect(() => {
+    void loadActivity();
+  }, [loadActivity]);
+
+  const days = useMemo(() => buildActivityCalendar(foodLogs, workouts), [foodLogs, workouts]);
+  const timeline = useMemo(() => buildActivityTimeline(foodLogs, workouts), [foodLogs, workouts]);
+  const totalWorkoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+
   return (
-    <FeaturePlaceholderScreen
-      eyebrow="Activity Calendar"
-      title="Workout and activity planning"
-      subtitle="A monthly calendar will show scheduled workouts, reminders, and logged activity."
-      icon={CalendarDays}
-      accentColor={theme.colors.tertiary}
-      progress={0.47}
-      status="Calendar UI is represented here. Native calendar sync will wait for the integration milestones."
-      stats={[
-        { label: "Events", value: "5" },
-        { label: "Sync", value: "Later" }
-      ]}
-      rows={[
-        { icon: CalendarDays, title: "Monthly grid", subtitle: "Dots on days with workouts or reminders." },
-        { icon: Bell, title: "Reminders", subtitle: "Workout reminders and daily summaries." },
-        { icon: Settings, title: "Native sync", subtitle: "Google Calendar and Apple Calendar later." }
-      ]}
-      primaryAction="Add Event"
-    />
+    <AppScreen contentStyle={styles.analysisScreen}>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>Activity Calendar</Text>
+      </View>
+
+      <Card style={styles.chatHeroCard}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: theme.colors.tertiary }]}>
+            <CalendarDays color={theme.colors.onPrimary} size={28} />
+          </View>
+          <View style={styles.chatHeroCopy}>
+            <Text style={[styles.eyebrow, { color: theme.colors.tertiary }]}>Weekly Activity</Text>
+            <Text style={styles.chatTitle}>Food and workouts in one view.</Text>
+            <Text style={styles.chatSubtitle}>Free calendar view from your saved Fuel and Move logs.</Text>
+          </View>
+        </View>
+      </Card>
+
+      {!user ? (
+        <Card style={styles.statusCard}>
+          <ShieldAlert color={theme.colors.tertiary} size={22} />
+          <View style={styles.statusCopy}>
+            <Text style={styles.statusTitle}>Sign in required</Text>
+            <Text style={styles.statusText}>Sign in to see your saved weekly activity.</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      {calendarError ? <Text style={styles.chatErrorText}>{calendarError}</Text> : null}
+
+      <View style={styles.statGrid}>
+        <MetricCard icon={Dumbbell} label="Workouts" value={`${workouts.length}`} unit="week" color={theme.colors.tertiary} style={styles.statMetricCard} />
+        <MetricCard icon={Salad} label="Foods" value={`${foodLogs.length}`} unit="logged" color={theme.colors.primary} style={styles.statMetricCard} />
+      </View>
+
+      <Card style={styles.analysisCard}>
+        <SectionHeader title="This Week" actionLabel={loading ? "Loading" : `${totalWorkoutMinutes} min`} />
+        <View style={styles.weekGrid}>
+          {days.map((day) => (
+            <View key={day.key} style={styles.dayTile}>
+              <Text style={styles.dayLabel}>{day.label}</Text>
+              <Text style={styles.dayDate}>{day.dateLabel}</Text>
+              <View style={styles.dayScoreTrack}>
+                <View style={[styles.dayScoreFill, { height: `${Math.max(day.score, 8)}%` }]} />
+              </View>
+              <Text style={styles.dayMeta}>{day.workoutCount ? `${day.workoutCount}w` : "--"}</Text>
+              <Text style={styles.dayMeta}>{day.foodCount ? `${day.foodCount}f` : "--"}</Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <View style={styles.section}>
+        <SectionHeader title="Recent Activity" actionLabel={timeline.length ? `${timeline.length}` : "Empty"} />
+        <Card>
+          {loading ? (
+            <View style={styles.lookupLoading}>
+              <ActivityIndicator color={theme.colors.tertiary} />
+              <Text style={styles.chatMetaText}>Loading activity...</Text>
+            </View>
+          ) : timeline.length ? (
+            timeline.slice(0, 8).map((item, index) => (
+              <View key={item.id}>
+                <ListRow
+                  icon={item.type === "workout" ? Dumbbell : Salad}
+                  title={item.title}
+                  subtitle={`${item.subtitle} · ${formatShortDateTime(item.timestamp)}`}
+                  value={item.type === "workout" ? "Move" : "Fuel"}
+                  color={item.type === "workout" ? theme.colors.tertiary : theme.colors.primary}
+                />
+                {index < Math.min(timeline.length, 8) - 1 ? <View style={styles.divider} /> : null}
+              </View>
+            ))
+          ) : (
+            <Text style={styles.emptyText}>No activity logged this week yet. Add food in Fuel or save a workout in Move.</Text>
+          )}
+        </Card>
+      </View>
+
+      <Card style={styles.statusCard}>
+        <Bell color={theme.colors.tertiary} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>Native calendar sync later</Text>
+          <Text style={styles.statusText}>This view avoids paid services and permissions for now. Device calendar sync can come closer to launch.</Text>
+        </View>
+      </Card>
+    </AppScreen>
   );
 }
 
@@ -1059,6 +1180,49 @@ const styles = StyleSheet.create({
   analysisMacroGrid: {
     flexDirection: "row",
     gap: theme.spacing.md
+  },
+  weekGrid: {
+    flexDirection: "row",
+    gap: theme.spacing.sm
+  },
+  dayTile: {
+    flex: 1,
+    minHeight: 160,
+    alignItems: "center",
+    gap: theme.spacing.xs,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  dayLabel: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelSm.lineHeight
+  },
+  dayDate: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: 10,
+    fontWeight: "700"
+  },
+  dayScoreTrack: {
+    flex: 1,
+    width: 8,
+    minHeight: 56,
+    justifyContent: "flex-end",
+    overflow: "hidden",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerHighest
+  },
+  dayScoreFill: {
+    width: "100%",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.tertiary
+  },
+  dayMeta: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: 10,
+    fontWeight: "800"
   },
   lookupLoading: {
     minHeight: 48,

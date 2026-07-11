@@ -47,6 +47,14 @@ export async function loadTodayFoodLogs(userId: string, now = new Date()) {
   }
 
   const { start, end } = getLocalDayBounds(now);
+  return loadFoodLogsInRange(userId, start, end);
+}
+
+export async function loadFoodLogsInRange(userId: string, start: Date, end: Date) {
+  if (!supabase) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from("food_logs")
     .select("*")
