@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { theme } from "../theme";
 import { Card } from "./Card";
@@ -10,11 +10,12 @@ type MetricCardProps = {
   value: string;
   unit?: string;
   color?: string;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function MetricCard({ icon: Icon, label, value, unit, color = theme.colors.primary }: MetricCardProps) {
+export function MetricCard({ icon: Icon, label, value, unit, color = theme.colors.primary, style }: MetricCardProps) {
   return (
-    <Card style={styles.card}>
+    <Card style={[styles.card, style]}>
       <View style={styles.labelRow}>
         <View style={[styles.iconWrap, { backgroundColor: `${color}14` }]}>
           <Icon color={color} size={18} strokeWidth={2.2} />

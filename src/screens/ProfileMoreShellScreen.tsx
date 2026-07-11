@@ -1,9 +1,23 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Bell, CalendarDays, ChevronLeft, Dumbbell, Globe2, MapPin, MessageCircle, Pencil, Scale, Settings } from "lucide-react-native";
+import {
+  Bell,
+  CalendarDays,
+  ChevronLeft,
+  Dumbbell,
+  Globe2,
+  LogOut,
+  MapPin,
+  MessageCircle,
+  Pencil,
+  Scale,
+  Settings,
+  ShieldCheck
+} from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, SectionHeader } from "../components";
 import { getProfileCompletion, useProfile } from "../data/profile";
+import { todaySummary } from "../data/mockHealth";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
@@ -33,7 +47,17 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
           <Text style={styles.name}>Alex Rivera</Text>
           <Text style={styles.meta}>Onboarding: {status}</Text>
         </View>
+        <View style={styles.streakPill}>
+          <Text style={styles.streakText}>12 day streak</Text>
+        </View>
       </Card>
+
+      <View style={styles.metricsGrid}>
+        <ProfileMetric label="Weight" value={profile.weightKg ? `${profile.weightKg} kg` : todaySummary.currentWeight} />
+        <ProfileMetric label="Height" value={profile.heightCm ? `${profile.heightCm} cm` : "Not set" } />
+        <ProfileMetric label="Age" value={profile.age ? `${profile.age}` : "Not set" } />
+        <ProfileMetric label="Gender" value={profile.gender || "Not set"} />
+      </View>
 
       <View style={styles.section}>
         <SectionHeader title="Profile Setup" />
@@ -78,7 +102,22 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
           <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Google Fit later" onPress={() => undefined} />
         </Card>
       </View>
+
+      <Card>
+        <ListRow icon={ShieldCheck} title="Privacy and safety" subtitle="Medical disclaimer and data controls later" onPress={() => undefined} />
+        <View style={styles.divider} />
+        <ListRow icon={LogOut} title="Logout" subtitle="Auth begins in Milestone 7" color={theme.colors.error} onPress={() => undefined} />
+      </Card>
     </AppScreen>
+  );
+}
+
+function ProfileMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <Card style={styles.metricCard}>
+      <Text style={styles.metricLabel}>{label}</Text>
+      <Text style={styles.metricValue}>{value}</Text>
+    </Card>
   );
 }
 
@@ -129,6 +168,42 @@ const styles = StyleSheet.create({
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  streakPill: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.primaryFixed
+  },
+  streakText: {
+    color: theme.colors.onPrimaryFixed,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  metricsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.md
+  },
+  metricCard: {
+    minWidth: "45%",
+    flex: 1,
+    gap: theme.spacing.xs
+  },
+  metricLabel: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  metricValue: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyLg.lineHeight
   },
   section: {
     gap: theme.spacing.md

@@ -5,7 +5,10 @@ import { CalendarDays, ChartNoAxesCombined, Dumbbell, Utensils } from "lucide-re
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
 import { ProfileMoreShellScreen } from "../screens/ProfileMoreShellScreen";
-import { TabShellScreen } from "../screens/TabShellScreen";
+import { FuelScreen } from "../screens/FuelScreen";
+import { MoveScreen } from "../screens/MoveScreen";
+import { ProgressScreen } from "../screens/ProgressScreen";
+import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { theme } from "../theme";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
@@ -45,28 +48,28 @@ function MainTabNavigator() {
     >
       <MainTabs.Screen
         name="Today"
-        component={TabShellScreen}
+        component={TodayScreen}
         options={{
           tabBarIcon: ({ color, size }) => <CalendarDays color={color} size={size} />
         }}
       />
       <MainTabs.Screen
         name="Fuel"
-        component={TabShellScreen}
+        component={FuelScreen}
         options={{
           tabBarIcon: ({ color, size }) => <Utensils color={color} size={size} />
         }}
       />
       <MainTabs.Screen
         name="Move"
-        component={TabShellScreen}
+        component={MoveScreen}
         options={{
           tabBarIcon: ({ color, size }) => <Dumbbell color={color} size={size} />
         }}
       />
       <MainTabs.Screen
         name="Progress"
-        component={TabShellScreen}
+        component={ProgressScreen}
         options={{
           tabBarIcon: ({ color, size }) => <ChartNoAxesCombined color={color} size={size} />
         }}
