@@ -11,12 +11,14 @@ import {
   FileText,
   Flame,
   Globe2,
+  HeartPulse,
   PieChart,
   Languages,
   MapPin,
   MessageCircle,
   Salad,
   ScanBarcode,
+  Scale,
   Settings,
   ShieldAlert,
   Sparkles,
@@ -29,6 +31,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, Vi
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
 import { askAICoach } from "../data/aiCoach";
+import { buildBodyReport } from "../data/bodyReport";
 import { useAuth } from "../data/auth";
 import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
 import { createFoodLog, loadFoodLogsInRange, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
@@ -343,25 +346,85 @@ function formatShortDateTime(value: string) {
 }
 
 export function BodyReportScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { profile, loading, error } = useProfile();
+  const report = useMemo(() => buildBodyReport(profile), [profile]);
+
   return (
-    <FeaturePlaceholderScreen
-      eyebrow="Body Report"
-      title="Body composition snapshot"
-      subtitle="BMI, BMR, TDEE, ideal weight range, and PDF export will live here."
-      icon={FileText}
-      progress={0.64}
-      status="The report surface is ready as a route. Calculations and export are scheduled after core screen approval."
-      stats={[
-        { label: "BMI", value: "24.1" },
-        { label: "TDEE", value: "2.6k" }
-      ]}
-      rows={[
-        { icon: FileText, title: "Health parameters", subtitle: "Height, weight, age, gender, and waist circumference." },
-        { icon: Sparkles, title: "Recommendations", subtitle: "Plain-language guidance based on calculated ranges." },
-        { icon: ShieldAlert, title: "PDF export", subtitle: "Shareable report output in a later native phase." }
-      ]}
-      primaryAction="Generate Report"
-    />
+    <AppScreen contentStyle={styles.analysisScreen}>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>Body Report</Text>
+      </View>
+
+      <Card style={styles.chatHeroCard}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: theme.colors.primary }]}>
+            <FileText color={theme.colors.onPrimary} size={28} />
+          </View>
+          <View style={styles.chatHeroCopy}>
+            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>Body Snapshot</Text>
+            <Text style={styles.chatTitle}>BMI, BMR, and energy estimate.</Text>
+            <Text style={styles.chatSubtitle}>Free calculations from your onboarding/profile data.</Text>
+          </View>
+        </View>
+      </Card>
+
+      {loading || error ? (
+        <Card style={styles.statusCard}>
+          <ShieldAlert color={theme.colors.primary} size={22} />
+          <View style={styles.statusCopy}>
+            <Text style={styles.statusTitle}>{loading ? "Syncing profile" : "Profile sync note"}</Text>
+            <Text style={styles.statusText}>{loading ? "Loading your latest profile data..." : error}</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      {!report.isComplete ? (
+        <Card style={styles.statusCard}>
+          <ShieldAlert color={theme.colors.tertiary} size={22} />
+          <View style={styles.statusCopy}>
+            <Text style={styles.statusTitle}>More profile data needed</Text>
+            <Text style={styles.statusText}>{report.insight}</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      <View style={styles.statGrid}>
+        <MetricCard icon={Scale} label="BMI" value={report.bmi ? `${report.bmi}` : "--"} unit={report.bmiCategory} color={theme.colors.primary} style={styles.statMetricCard} />
+        <MetricCard icon={Flame} label="TDEE" value={report.tdee ? `${report.tdee}` : "--"} unit="kcal" color="#f97316" style={styles.statMetricCard} />
+      </View>
+
+      <View style={styles.statGrid}>
+        <MetricCard icon={HeartPulse} label="BMR" value={report.bmr ? `${report.bmr}` : "--"} unit="kcal" color={theme.colors.secondary} style={styles.statMetricCard} />
+        <MetricCard icon={Dumbbell} label="Goal" value={profile.goal ?? "--"} color={theme.colors.tertiary} style={styles.statMetricCard} />
+      </View>
+
+      <Card style={styles.analysisCard}>
+        <SectionHeader title="Profile Inputs" actionLabel={report.isComplete ? "Ready" : "Incomplete"} />
+        <ListRow icon={FileText} title="Age and gender" subtitle={`${profile.age ?? "Not set"} · ${profile.gender ?? "Not set"}`} />
+        <View style={styles.divider} />
+        <ListRow icon={HeartPulse} title="Height and weight" subtitle={`${profile.heightCm ?? "Not set"} cm · ${profile.weightKg ?? "Not set"} kg`} />
+        <View style={styles.divider} />
+        <ListRow icon={Dumbbell} title="Activity level" subtitle={profile.activityLevel ?? "Not set"} />
+      </Card>
+
+      <Card style={styles.statusCard}>
+        <Sparkles color={theme.colors.primary} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>FitAI Interpretation</Text>
+          <Text style={styles.statusText}>{report.insight}</Text>
+        </View>
+      </Card>
+
+      <Card style={styles.statusCard}>
+        <ShieldAlert color={theme.colors.tertiary} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>Wellness note</Text>
+          <Text style={styles.statusText}>These estimates are general planning tools, not a medical diagnosis. PDF export can come later as a premium-style feature.</Text>
+        </View>
+      </Card>
+    </AppScreen>
   );
 }
 
