@@ -1,0 +1,77 @@
+import { supabase } from "../lib/supabase";
+
+export type ChatRole = "user" | "assistant";
+
+export type ChatMessage = {
+  id: string;
+  userId: string;
+  role: ChatRole;
+  content: string;
+  createdAt: string;
+};
+
+export type ChatMessageInput = {
+  userId: string;
+  role: ChatRole;
+  content: string;
+};
+
+type ChatMessageRow = {
+  id: string;
+  user_id: string;
+  role: ChatRole;
+  content: string;
+  created_at: string;
+};
+
+export async function loadChatHistory(userId: string, limit = 24) {
+  if (!supabase) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("chat_history")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(limit)
+    .returns<ChatMessageRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data.map(mapRowToChatMessage).reverse();
+}
+
+export async function createChatMessage(input: ChatMessageInput) {
+  if (!supabase) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("chat_history")
+    .insert({
+      user_id: input.userId,
+      role: input.role,
+      content: input.content.trim()
+    })
+    .select("*")
+    .single<ChatMessageRow>();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapRowToChatMessage(data);
+}
+
+function mapRowToChatMessage(row: ChatMessageRow): ChatMessage {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    role: row.role,
+    content: row.content,
+    createdAt: row.created_at
+  };
+}

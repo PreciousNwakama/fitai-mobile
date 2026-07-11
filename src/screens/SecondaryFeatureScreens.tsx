@@ -18,9 +18,14 @@ import {
   UsersRound,
   type LucideIcon
 } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
+import { askAICoach } from "../data/aiCoach";
+import { useAuth } from "../data/auth";
+import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
+import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
@@ -123,27 +128,191 @@ function FeaturePlaceholderScreen({
 }
 
 export function AICoachChatScreen() {
-  return (
-    <FeaturePlaceholderScreen
-      eyebrow="AI Coach"
-      title="Conversational health guidance"
-      subtitle="A future chat drawer will use goal, steps, calories, and workout context."
-      icon={Bot}
-      accentColor={theme.colors.secondary}
-      progress={0.58}
-      status="The chat UI is mapped here, but model calls and chat history wait for the secure backend phase."
-      stats={[
-        { label: "Context", value: "4 signals" },
-        { label: "History", value: "Mocked" }
-      ]}
-      rows={[
-        { icon: MessageCircle, title: "Chat messages", subtitle: "User and coach bubbles with health-aware copy." },
-        { icon: Sparkles, title: "Context injection", subtitle: "Steps, calories, goal, and recent workouts." },
-        { icon: ShieldAlert, title: "Safety disclaimer", subtitle: "Medical disclaimer will be included with AI responses." }
-      ]}
-      primaryAction="Ask FitAI"
-    />
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { user, isConfigured } = useAuth();
+  const { profile } = useProfile();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+
+  const loadMessages = useCallback(async () => {
+    if (!user || !isConfigured) {
+      setMessages([]);
+      return;
+    }
+
+    setLoading(true);
+    setError(undefined);
+
+    try {
+      setMessages(await loadChatHistory(user.id));
+    } catch (loadError) {
+      setError(getErrorMessage(loadError, "Could not load AI coach history."));
+    } finally {
+      setLoading(false);
+    }
+  }, [isConfigured, user]);
+
+  useEffect(() => {
+    void loadMessages();
+  }, [loadMessages]);
+
+  const coachContext = useMemo(
+    () => ({
+      profile,
+      recentMessages: messages.slice(-8).map(({ role, content }) => ({ role, content }))
+    }),
+    [messages, profile]
   );
+
+  const canSend = Boolean(user && draft.trim() && !sending);
+
+  async function handleSend() {
+    if (!user || !canSend) {
+      return;
+    }
+
+    const prompt = draft.trim();
+    setDraft("");
+    setSending(true);
+    setError(undefined);
+
+    try {
+      const userMessage = await createChatMessage({
+        userId: user.id,
+        role: "user",
+        content: prompt
+      });
+
+      if (userMessage) {
+        setMessages((current) => [...current, userMessage]);
+      }
+
+      const reply = await askAICoach(prompt, {
+        ...coachContext,
+        recentMessages: [...coachContext.recentMessages, { role: "user" as const, content: prompt }]
+      });
+
+      const assistantMessage = await createChatMessage({
+        userId: user.id,
+        role: "assistant",
+        content: reply
+      });
+
+      if (assistantMessage) {
+        setMessages((current) => [...current, assistantMessage]);
+      }
+    } catch (sendError) {
+      setError(getErrorMessage(sendError, "AI coach is not ready yet."));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <AppScreen contentStyle={styles.chatScreen}>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>AI Coach</Text>
+      </View>
+
+      <Card style={styles.chatHeroCard}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: theme.colors.secondary }]}>
+            <Bot color={theme.colors.onPrimary} size={28} />
+          </View>
+          <View style={styles.chatHeroCopy}>
+            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>FitAI Coach</Text>
+            <Text style={styles.chatTitle}>Ask about meals, workouts, or your goal.</Text>
+            <Text style={styles.chatSubtitle}>Guidance is informational and should not replace medical advice.</Text>
+          </View>
+        </View>
+      </Card>
+
+      {error ? (
+        <Card style={styles.chatErrorCard}>
+          <ShieldAlert color={theme.colors.error} size={20} />
+          <Text style={styles.chatErrorText}>{error}</Text>
+        </Card>
+      ) : null}
+
+      {!user ? (
+        <Card style={styles.statusCard}>
+          <MessageCircle color={theme.colors.secondary} size={22} />
+          <View style={styles.statusCopy}>
+            <Text style={styles.statusTitle}>Sign in required</Text>
+            <Text style={styles.statusText}>Create an account or sign in to save chat history and use the AI coach.</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      <View style={styles.chatMessages}>
+        {loading ? (
+          <View style={styles.chatLoading}>
+            <ActivityIndicator color={theme.colors.primary} />
+            <Text style={styles.chatMetaText}>Loading coach history...</Text>
+          </View>
+        ) : messages.length ? (
+          messages.map((message) => <ChatBubble key={message.id} message={message} />)
+        ) : (
+          <Card style={styles.emptyChatCard}>
+            <Sparkles color={theme.colors.secondary} size={22} />
+            <View style={styles.statusCopy}>
+              <Text style={styles.statusTitle}>Start with a practical question</Text>
+              <Text style={styles.statusText}>Try asking how to adjust protein today, what workout fits your goal, or how to recover after training.</Text>
+            </View>
+          </Card>
+        )}
+
+        {sending ? (
+          <View style={styles.assistantThinking}>
+            <ActivityIndicator color={theme.colors.secondary} />
+            <Text style={styles.chatMetaText}>FitAI is thinking...</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <Card style={styles.chatComposer}>
+        <TextInput
+          multiline
+          placeholder="Ask FitAI..."
+          placeholderTextColor={theme.colors.onSurfaceVariant}
+          value={draft}
+          onChangeText={setDraft}
+          style={styles.chatInput}
+        />
+        <Pressable
+          accessibilityRole="button"
+          disabled={!canSend}
+          onPress={handleSend}
+          style={({ pressed }) => [styles.sendButton, (!canSend || pressed) && styles.sendButtonMuted]}
+        >
+          <Text style={styles.sendButtonText}>{sending ? "..." : "Send"}</Text>
+        </Pressable>
+      </Card>
+    </AppScreen>
+  );
+}
+
+function ChatBubble({ message }: { message: ChatMessage }) {
+  const isUser = message.role === "user";
+
+  return (
+    <View style={[styles.chatBubbleRow, isUser && styles.chatBubbleRowUser]}>
+      <View style={[styles.chatBubble, isUser ? styles.userBubble : styles.assistantBubble]}>
+        <Text style={[styles.chatBubbleLabel, isUser && styles.userBubbleLabel]}>
+          {isUser ? "You" : "FitAI"}
+        </Text>
+        <Text style={[styles.chatBubbleText, isUser && styles.userBubbleText]}>{message.content}</Text>
+      </View>
+    </View>
+  );
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
 }
 
 export function BodyReportScreen() {
@@ -317,6 +486,10 @@ const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     paddingBottom: theme.spacing.xl
   },
+  chatScreen: {
+    gap: theme.spacing.md,
+    paddingBottom: 112
+  },
   header: {
     minHeight: 64,
     flexDirection: "row",
@@ -333,6 +506,10 @@ const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     borderRadius: theme.radii.xl
   },
+  chatHeroCard: {
+    gap: theme.spacing.md,
+    borderRadius: theme.radii.xl
+  },
   heroTop: {
     flexDirection: "row",
     alignItems: "center",
@@ -344,6 +521,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.xl
+  },
+  chatHeroCopy: {
+    flex: 1,
+    minWidth: 0
   },
   eyebrow: {
     fontSize: theme.typography.labelSm.fontSize,
@@ -358,11 +539,24 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     lineHeight: theme.typography.headlineLgMobile.lineHeight
   },
+  chatTitle: {
+    marginTop: theme.spacing.xs,
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
   subtitle: {
     marginTop: theme.spacing.sm,
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  chatSubtitle: {
+    marginTop: theme.spacing.xs,
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   statGrid: {
     flexDirection: "row",
@@ -403,6 +597,118 @@ const styles = StyleSheet.create({
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  chatErrorCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.errorContainer
+  },
+  chatErrorText: {
+    flex: 1,
+    color: theme.colors.onErrorContainer,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  chatMessages: {
+    gap: theme.spacing.sm
+  },
+  chatLoading: {
+    minHeight: 72,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.sm
+  },
+  chatMetaText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  emptyChatCard: {
+    flexDirection: "row",
+    gap: theme.spacing.md,
+    backgroundColor: "#eefaf8"
+  },
+  assistantThinking: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm
+  },
+  chatBubbleRow: {
+    flexDirection: "row",
+    justifyContent: "flex-start"
+  },
+  chatBubbleRowUser: {
+    justifyContent: "flex-end"
+  },
+  chatBubble: {
+    maxWidth: "86%",
+    gap: theme.spacing.xs,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.lg
+  },
+  assistantBubble: {
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant
+  },
+  userBubble: {
+    backgroundColor: theme.colors.primary
+  },
+  chatBubbleLabel: {
+    color: theme.colors.secondary,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  userBubbleLabel: {
+    color: theme.colors.onPrimary
+  },
+  chatBubbleText: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  userBubbleText: {
+    color: theme.colors.onPrimary
+  },
+  chatComposer: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm
+  },
+  chatInput: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    color: theme.colors.onSurface,
+    backgroundColor: theme.colors.surfaceContainerLow,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  sendButton: {
+    minHeight: 44,
+    minWidth: 72,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.primary
+  },
+  sendButtonMuted: {
+    opacity: 0.55
+  },
+  sendButtonText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   section: {
     gap: theme.spacing.md
