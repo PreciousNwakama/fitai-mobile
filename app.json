@@ -20,7 +20,8 @@
       "package": "com.fitai.mobile"
     },
     "plugins": [
-      "expo-dev-client"
+      "expo-dev-client",
+      "expo-status-bar"
     ]
   }
 }
