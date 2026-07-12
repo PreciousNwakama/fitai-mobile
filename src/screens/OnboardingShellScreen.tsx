@@ -1,4 +1,4 @@
-import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Check, Dumbbell, Flame, HeartPulse, Leaf, Timer, UserRound } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
@@ -21,11 +21,15 @@ import {
   type Gender,
   useProfile
 } from "../data/profile";
-import type { AuthStackParamList, RootStackParamList } from "../navigation";
+import type { RootStackParamList } from "../navigation";
 import { calculateTargets } from "../services/ProfileService";
 import { theme } from "../theme";
 
-type Props = NativeStackScreenProps<AuthStackParamList, "Onboarding">;
+type Props = {
+  navigation: NativeStackNavigationProp<RootStackParamList, "EditOnboarding"> & {
+    getParent: <T>() => T | undefined;
+  };
+};
 type Step = "personal" | "goal" | "activity";
 
 const steps: Step[] = ["personal", "goal", "activity"];
@@ -98,7 +102,12 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
     try {
       await saveOnboarding(parsedInput);
-      rootNavigation?.replace("Main", { screen: "Today" });
+      if (rootNavigation) {
+        rootNavigation.replace("Main", { screen: "Today" });
+        return;
+      }
+
+      navigation.replace("Main", { screen: "Today" });
     } catch (saveError) {
       setMessage(saveError instanceof Error ? saveError.message : "Could not save onboarding.");
     }

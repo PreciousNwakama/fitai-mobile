@@ -37,10 +37,26 @@ function AuthCallbackScreen() {
 function AuthNavigator() {
   const { recoveringPassword, session } = useAuth();
 
+  if (recoveringPassword) {
+    return (
+      <AuthStack.Navigator initialRouteName="ResetPassword" screenOptions={{ headerShown: false }}>
+        <AuthStack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+        <AuthStack.Screen name="SignIn" component={SignInScreen} />
+      </AuthStack.Navigator>
+    );
+  }
+
+  if (session) {
+    return (
+      <AuthStack.Navigator initialRouteName="Onboarding" screenOptions={{ headerShown: false }}>
+        <AuthStack.Screen name="Onboarding" component={OnboardingShellScreen} />
+      </AuthStack.Navigator>
+    );
+  }
+
   return (
-    <AuthStack.Navigator initialRouteName={recoveringPassword ? "ResetPassword" : session ? "Onboarding" : "Welcome"} screenOptions={{ headerShown: false }}>
+    <AuthStack.Navigator initialRouteName="Welcome" screenOptions={{ headerShown: false }}>
       <AuthStack.Screen name="Welcome" component={WelcomeShellScreen} />
-      <AuthStack.Screen name="Onboarding" component={OnboardingShellScreen} />
       <AuthStack.Screen name="SignIn" component={SignInScreen} />
       <AuthStack.Screen name="SignUp" component={SignUpScreen} />
       <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
@@ -128,17 +144,23 @@ export function AppNavigator() {
         initialRouteName={needsAuthFlow ? "Auth" : "Main"}
         screenOptions={{ headerShown: false }}
       >
-        <RootStack.Screen name="Auth" component={AuthNavigator} />
-        <RootStack.Screen name="Main" component={MainTabNavigator} />
-        <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} />
-        <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} />
-        <RootStack.Screen name="BodyReport" component={BodyReportScreen} />
-        <RootStack.Screen name="ActivityCalendar" component={ActivityCalendarScreen} />
-        <RootStack.Screen name="GymFinder" component={GymFinderScreen} />
-        <RootStack.Screen name="CommunityFeed" component={CommunityFeedScreen} />
-        <RootStack.Screen name="SettingsLanguage" component={SettingsLanguageScreen} />
-        <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} />
-        <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} />
+        {needsAuthFlow ? (
+          <RootStack.Screen name="Auth" component={AuthNavigator} />
+        ) : (
+          <>
+            <RootStack.Screen name="Main" component={MainTabNavigator} />
+            <RootStack.Screen name="EditOnboarding" component={OnboardingShellScreen} />
+            <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} />
+            <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} />
+            <RootStack.Screen name="BodyReport" component={BodyReportScreen} />
+            <RootStack.Screen name="ActivityCalendar" component={ActivityCalendarScreen} />
+            <RootStack.Screen name="GymFinder" component={GymFinderScreen} />
+            <RootStack.Screen name="CommunityFeed" component={CommunityFeedScreen} />
+            <RootStack.Screen name="SettingsLanguage" component={SettingsLanguageScreen} />
+            <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} />
+            <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} />
+          </>
+        )}
       </RootStack.Navigator>
     </NavigationContainer>
   );
@@ -171,6 +193,7 @@ const linking: LinkingOptions<RootStackParamList> = {
           Profile: "profile"
         }
       },
+      EditOnboarding: "edit-onboarding",
       AICoachChat: "coach",
       BodyReport: "body-report",
       ActivityCalendar: "calendar",

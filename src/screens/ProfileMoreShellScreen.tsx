@@ -99,7 +99,7 @@ export function ProfileMoreShellScreen() {
             title="Edit onboarding info"
             subtitle="Age, gender, height, weight, goal, and activity"
             value={`${completion.completed}/${completion.total}`}
-            onPress={() => navigation.navigate("Auth", { screen: "Onboarding" })}
+            onPress={() => navigation.navigate("EditOnboarding")}
           />
           <View style={styles.divider} />
           <ListRow
