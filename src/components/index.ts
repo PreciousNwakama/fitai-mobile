@@ -10,3 +10,12 @@ export { ProgressRing } from "./ProgressRing";
 export { SectionHeader } from "./SectionHeader";
 export { ToggleRow } from "./ToggleRow";
 export { TopBar } from "./TopBar";
+export {
+  AnimatedProgressRing,
+  FloatingAIChatButton,
+  GlassCard,
+  GlassInput,
+  GlassTabBar,
+  GradientButton,
+  type GlassTabItem
+} from "./design-system";
