@@ -1112,6 +1112,7 @@ function CommunityPostCard({
 
 export function SettingsLanguageScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { user } = useAuth();
   const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
   const [reminderStatus, setReminderStatus] = useState<LocalReminderStatus>();
@@ -1190,11 +1191,11 @@ export function SettingsLanguageScreen() {
       [key]: value
     };
     const isReminderPreference = key === "dailySummary" || key === "workoutReminders" || key === "mealReminders";
-    const isHealthPreference = key === "healthKitEnabled" || key === "googleFitEnabled";
+    const isHealthPreference = key === "healthKitEnabled" || key === "healthConnectEnabled";
 
     if (isHealthPreference && value === true) {
       nextPreferences.healthKitEnabled = key === "healthKitEnabled";
-      nextPreferences.googleFitEnabled = key === "googleFitEnabled";
+      nextPreferences.healthConnectEnabled = key === "healthConnectEnabled";
     }
 
     void updatePreferences(nextPreferences, {
@@ -1221,7 +1222,7 @@ export function SettingsLanguageScreen() {
 
   async function handleSyncPreviewHealth() {
     setSyncingHealth(true);
-    const nextHealthSyncStatus = await syncPreviewHealthData(preferences);
+    const nextHealthSyncStatus = await syncPreviewHealthData(preferences, user?.id);
     setHealthSyncStatus(nextHealthSyncStatus);
     setSettingsStatus(nextHealthSyncStatus.message);
     setSyncingHealth(false);
@@ -1332,7 +1333,7 @@ export function SettingsLanguageScreen() {
         <Card>
           <ToggleRow icon={HeartPulse} title="HealthKit" subtitle="Apple Health preference for iPhone builds." value={preferences.healthKitEnabled} onValueChange={(value) => setPreference("healthKitEnabled", value)} />
           <View style={styles.divider} />
-          <ToggleRow icon={Globe2} title="Google Fit" subtitle="Google Fit preference for Android builds." value={preferences.googleFitEnabled} onValueChange={(value) => setPreference("googleFitEnabled", value)} />
+          <ToggleRow icon={Globe2} title="Health Connect" subtitle="Android step sync for supported phone builds." value={preferences.healthConnectEnabled} onValueChange={(value) => setPreference("healthConnectEnabled", value)} />
         </Card>
       </View>
 
@@ -1340,7 +1341,7 @@ export function SettingsLanguageScreen() {
         <HeartPulse color={healthSyncStatus?.connected ? theme.colors.primary : theme.colors.onSurfaceVariant} size={22} />
         <View style={styles.statusCopy}>
           <Text style={styles.statusTitle}>
-            {healthSyncStatus?.source ?? "Preview"} Health Sync
+            {healthSyncStatus?.source ?? "Manual"} Health Sync
           </Text>
           <Text style={styles.statusText}>
             {healthSyncStatus?.message ?? "Checking health sync status..."}
@@ -1350,10 +1351,10 @@ export function SettingsLanguageScreen() {
 
       <View style={styles.actions}>
         <PrimaryButton disabled={syncingHealth} onPress={handleSyncPreviewHealth}>
-          {syncingHealth ? "Syncing Health..." : "Sync Preview Health Data"}
+          {syncingHealth ? "Syncing Steps..." : "Sync Steps"}
         </PrimaryButton>
         <SecondaryButton disabled={syncingHealth} onPress={handleResetHealthPreview}>
-          Reset Health Preview
+          Reset Step Preview
         </SecondaryButton>
       </View>
 
@@ -1361,7 +1362,7 @@ export function SettingsLanguageScreen() {
         <ShieldAlert color={theme.colors.onSurfaceVariant} size={22} />
         <View style={styles.statusCopy}>
           <Text style={styles.statusTitle}>Free-first settings</Text>
-          <Text style={styles.statusText}>Local reminders use free device scheduling. Health sync and calendar sync still stay disabled until later native milestones.</Text>
+          <Text style={styles.statusText}>Step sync uses HealthKit on iOS, Health Connect on Android, and manual entry as the free fallback.</Text>
         </View>
       </Card>
 

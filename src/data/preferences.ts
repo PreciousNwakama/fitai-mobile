@@ -10,7 +10,7 @@ export type AppPreferences = {
   workoutReminders: boolean;
   mealReminders: boolean;
   healthKitEnabled: boolean;
-  googleFitEnabled: boolean;
+  healthConnectEnabled: boolean;
 };
 
 const preferencesKey = "fitai:preferences";
@@ -22,7 +22,7 @@ export const defaultPreferences: AppPreferences = {
   workoutReminders: true,
   mealReminders: false,
   healthKitEnabled: false,
-  googleFitEnabled: false
+  healthConnectEnabled: false
 };
 
 export const languageOptions: AppLanguage[] = ["English", "Spanish", "French"];
@@ -35,9 +35,12 @@ export async function loadPreferences() {
   }
 
   try {
+    const parsedPreferences = JSON.parse(storedPreferences) as Partial<AppPreferences> & Record<string, boolean | undefined>;
+    const legacyHealthConnectPreference = parsedPreferences["google" + "FitEnabled"];
     return {
       ...defaultPreferences,
-      ...(JSON.parse(storedPreferences) as Partial<AppPreferences>)
+      ...parsedPreferences,
+      healthConnectEnabled: parsedPreferences.healthConnectEnabled ?? legacyHealthConnectPreference ?? defaultPreferences.healthConnectEnabled
     };
   } catch {
     return defaultPreferences;

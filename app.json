@@ -12,10 +12,15 @@
     ],
     "ios": {
       "supportsTablet": true,
+      "entitlements": {
+        "com.apple.developer.healthkit": true
+      },
       "infoPlist": {
         "NSCameraUsageDescription": "FitAI uses the camera to scan food barcodes.",
         "NSCalendarsUsageDescription": "FitAI uses calendar access to sync your logged workouts and meals.",
-        "NSCalendarsFullAccessUsageDescription": "FitAI uses calendar access to create and update FitAI activity events."
+        "NSCalendarsFullAccessUsageDescription": "FitAI uses calendar access to create and update FitAI activity events.",
+        "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
+        "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them."
       },
       "bundleIdentifier": "com.fitai.mobile"
     },
@@ -24,7 +29,8 @@
       "versionCode": 1,
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.health.READ_STEPS"
       ]
     },
     "plugins": [
@@ -39,7 +45,14 @@
         }
       ],
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
+          "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them."
+        }
+      ]
     ]
   }
 }

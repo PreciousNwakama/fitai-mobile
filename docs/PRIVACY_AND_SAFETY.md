@@ -14,7 +14,7 @@ These notes are implementation guidance, not a final legal policy.
 - Health and fitness guidance must stay informational.
 - AI coach responses should not diagnose, treat, or replace medical advice.
 - Community features need moderation, reporting, blocking, and privacy controls before public launch.
-- HealthKit, Google Fit, calendar, camera, and notifications require clear permission copy.
+- HealthKit, Health Connect, calendar, camera, and notifications require clear permission copy.
 
 ## Launch Recommendations
 

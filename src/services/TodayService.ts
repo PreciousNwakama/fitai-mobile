@@ -3,6 +3,7 @@ import { loadTodayHealthSummary } from "../data/healthSync";
 import { todaySummary } from "../data/mockHealth";
 import type { UserProfile } from "../data/profile";
 import { loadTodayWorkouts, type WorkoutLog } from "../data/workoutsRepository";
+import { getTodaySteps, syncStepsToSupabase, type StepSource } from "./HealthService";
 import { generateDailyInsight } from "./InsightService";
 
 export type TodayData = {
@@ -26,7 +27,7 @@ export type TodayData = {
   workouts: WorkoutLog[];
   foodLogs: FoodLog[];
   insight: string;
-  source: "manual" | "device-preview";
+  source: StepSource;
 };
 
 export type TodayMacro = {
@@ -42,14 +43,15 @@ type LoadTodayDataInput = {
 };
 
 export async function loadTodayData({ userId, email, profile, now = new Date() }: LoadTodayDataInput): Promise<TodayData> {
-  const [healthSummary, foodLogs, workouts] = await Promise.all([
+  const [healthSummary, stepRecord, foodLogs, workouts] = await Promise.all([
     loadTodayHealthSummary(),
+    userId ? syncStepsToSupabase(userId).catch(() => getTodaySteps(userId, now)) : getTodaySteps(undefined, now),
     userId ? loadTodayFoodLogs(userId, now) : Promise.resolve([]),
     userId ? loadTodayWorkouts(userId, now) : Promise.resolve([])
   ]);
   const caloriesConsumed = sum(foodLogs, "calories") || healthSummary.caloriesConsumed || todaySummary.caloriesConsumed;
   const caloriesBurned = healthSummary.caloriesBurned || todaySummary.caloriesBurned;
-  const steps = healthSummary.steps || todaySummary.steps;
+  const steps = stepRecord.stepCount || healthSummary.steps || todaySummary.steps;
   const stepGoal = profile.dailyStepGoal ?? healthSummary.stepGoal ?? todaySummary.stepGoal;
   const activeMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0) || healthSummary.activeMinutes || todaySummary.activeMinutes;
   const distanceKm = estimateDistanceKm(steps, profile.heightCm);
@@ -89,7 +91,7 @@ export async function loadTodayData({ userId, email, profile, now = new Date() }
     macros,
     workouts,
     foodLogs,
-    source: healthSummary === todaySummary ? "manual" : "device-preview"
+    source: stepRecord.source
   } satisfies Omit<TodayData, "insight">;
 
   return {

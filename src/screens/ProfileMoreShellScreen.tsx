@@ -131,7 +131,7 @@ export function ProfileMoreShellScreen() {
           <View style={styles.divider} />
           <ListRow icon={Globe2} title="Language" subtitle="Language, units, and preferences" onPress={() => navigation.navigate("SettingsLanguage")} />
           <View style={styles.divider} />
-          <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Google Fit preview controls" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Health Connect controls" onPress={() => navigation.navigate("SettingsLanguage")} />
         </Card>
       </View>
 

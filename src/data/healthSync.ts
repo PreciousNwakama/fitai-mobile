@@ -3,8 +3,9 @@ import { Platform } from "react-native";
 
 import { progressSeries, todaySummary } from "./mockHealth";
 import { type AppPreferences } from "./preferences";
+import { getStepsForDateRange, getTodaySteps, isHealthAvailable, syncStepsToSupabase } from "../services/HealthService";
 
-export type HealthSource = "Apple Health" | "Google Fit" | "Preview";
+export type HealthSource = "Apple Health" | "Health Connect" | "Manual";
 
 export type HealthSyncStatus = {
   source: HealthSource;
@@ -27,7 +28,17 @@ type HealthSyncMeta = {
 };
 
 export async function loadTodayHealthSummary(): Promise<TodayHealthSummary> {
-  return loadStoredValue(todayHealthKey, todaySummary);
+  const storedSummary = await loadStoredValue(todayHealthKey, todaySummary);
+  const stepRecord = await getTodaySteps();
+
+  return {
+    ...storedSummary,
+    steps: stepRecord.stepCount || storedSummary.steps,
+    activeMinutes: Math.max(0, Math.round((stepRecord.stepCount || storedSummary.steps) / 130)),
+    aiInsight: stepRecord.source === "manual"
+      ? "Manual steps are active. Connect phone health permissions later for automatic step sync."
+      : "Your phone step data is synced. Keep steady movement paired with balanced meals."
+  };
 }
 
 export async function loadHealthProgressSeries(): Promise<HealthProgressSeries> {
@@ -38,27 +49,33 @@ export async function loadHealthSyncStatus(preferences: AppPreferences): Promise
   const syncMeta = await loadSyncMeta();
   const source = resolvePreferredSource(preferences);
   const nativeAvailable = isNativeSourceAvailable(source);
-  const connected = source !== "Preview" && (preferences.healthKitEnabled || preferences.googleFitEnabled);
+  const availability = await isHealthAvailable();
+  const connected = source !== "Manual" && sourceMatchesAvailability(source, availability.source);
 
   return {
     source,
     connected,
-    nativeAvailable,
+    nativeAvailable: availability.available,
     lastSyncedAt: syncMeta?.lastSyncedAt,
     message: buildSyncMessage({
       source,
       connected,
-      nativeAvailable,
+      nativeAvailable: availability.available,
       lastSyncedAt: syncMeta?.lastSyncedAt
     })
   };
 }
 
-export async function syncPreviewHealthData(preferences: AppPreferences): Promise<HealthSyncStatus> {
+export async function syncPreviewHealthData(preferences: AppPreferences, userId?: string): Promise<HealthSyncStatus> {
   const source = resolvePreferredSource(preferences);
   const syncedAt = new Date().toISOString();
-  const nextProgress = buildPreviewProgressSeries();
+  const nextProgress = await buildSyncedProgressSeries(userId);
   const nextToday = buildPreviewTodaySummary(nextProgress);
+  const availability = await isHealthAvailable();
+
+  if (userId) {
+    await syncStepsToSupabase(userId);
+  }
 
   await Promise.all([
     AsyncStorage.setItem(todayHealthKey, JSON.stringify(nextToday)),
@@ -68,10 +85,10 @@ export async function syncPreviewHealthData(preferences: AppPreferences): Promis
 
   return {
     source,
-    connected: source !== "Preview" && (preferences.healthKitEnabled || preferences.googleFitEnabled),
-    nativeAvailable: isNativeSourceAvailable(source),
+    connected: source !== "Manual" && sourceMatchesAvailability(source, availability.source),
+    nativeAvailable: availability.available,
     lastSyncedAt: syncedAt,
-    message: `${source} preview data synced into Today and Progress.`
+    message: `${source} steps synced into Today and Progress.`
   };
 }
 
@@ -90,19 +107,19 @@ function resolvePreferredSource(preferences: AppPreferences): HealthSource {
     return "Apple Health";
   }
 
-  if (preferences.googleFitEnabled && Platform.OS === "android") {
-    return "Google Fit";
+  if (preferences.healthConnectEnabled && Platform.OS === "android") {
+    return "Health Connect";
   }
 
   if (preferences.healthKitEnabled) {
     return "Apple Health";
   }
 
-  if (preferences.googleFitEnabled) {
-    return "Google Fit";
+  if (preferences.healthConnectEnabled) {
+    return "Health Connect";
   }
 
-  return "Preview";
+  return "Manual";
 }
 
 function isNativeSourceAvailable(source: HealthSource) {
@@ -110,11 +127,11 @@ function isNativeSourceAvailable(source: HealthSource) {
     return Platform.OS === "ios";
   }
 
-  if (source === "Google Fit") {
+  if (source === "Health Connect") {
     return Platform.OS === "android";
   }
 
-  return true;
+  return false;
 }
 
 async function loadStoredValue<T>(key: string, fallback: T): Promise<T> {
@@ -146,14 +163,17 @@ async function loadSyncMeta() {
   }
 }
 
-function buildPreviewProgressSeries(): HealthProgressSeries {
-  const date = new Date();
-  const daySeed = date.getDate() + date.getMonth() + 1;
+async function buildSyncedProgressSeries(userId?: string): Promise<HealthProgressSeries> {
+  const end = new Date();
+  end.setDate(end.getDate() + 1);
+  const start = new Date(end);
+  start.setDate(end.getDate() - progressSeries.steps.length);
+  const stepRecords = await getStepsForDateRange(start, end, userId);
 
   return {
     ...progressSeries,
-    steps: progressSeries.steps.map((value, index) => value + ((daySeed + index) % 5) * 230),
-    caloriesOut: progressSeries.caloriesOut.map((value, index) => value + ((daySeed + index) % 4) * 18)
+    steps: progressSeries.steps.map((value, index) => stepRecords[index]?.stepCount || value),
+    caloriesOut: progressSeries.caloriesOut.map((value, index) => Math.max(120, Math.round((stepRecords[index]?.stepCount || value) * 0.052)))
   };
 }
 
@@ -178,8 +198,8 @@ function buildPreviewTodaySummary(series: HealthProgressSeries): TodayHealthSumm
 }
 
 function buildSyncMessage(status: Omit<HealthSyncStatus, "message">) {
-  if (status.source === "Preview") {
-    return "No health source selected. Use preview sync for browser testing.";
+  if (status.source === "Manual") {
+    return "Phone health sync is unavailable or not enabled. Manual step entry is active.";
   }
 
   if (!status.nativeAvailable) {
@@ -187,10 +207,14 @@ function buildSyncMessage(status: Omit<HealthSyncStatus, "message">) {
   }
 
   if (status.lastSyncedAt) {
-    return `${status.source} is selected. Last preview sync: ${formatSyncTime(status.lastSyncedAt)}.`;
+    return `${status.source} is selected. Last step sync: ${formatSyncTime(status.lastSyncedAt)}.`;
   }
 
-  return `${status.source} is selected. Native permission wiring comes in the phone-build phase.`;
+  return `${status.source} is selected. Request permissions from a real phone build.`;
+}
+
+function sourceMatchesAvailability(source: HealthSource, availableSource: string) {
+  return (source === "Apple Health" && availableSource === "healthkit") || (source === "Health Connect" && availableSource === "healthconnect");
 }
 
 function formatSyncTime(value: string) {

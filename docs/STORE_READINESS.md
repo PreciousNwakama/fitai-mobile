@@ -17,7 +17,7 @@ FitAI is not store-ready yet, but the app now has the foundation needed for inte
 - Review all health, nutrition, AI, and community safety disclaimers.
 - Test iOS and Android builds through EAS.
 - Configure push notification credentials if remote notifications are added.
-- Confirm HealthKit and Google Fit policy requirements before enabling native sync.
+- Confirm HealthKit and Health Connect policy requirements before enabling native sync.
 - Confirm moderation/reporting before enabling public community content.
 
 ## EAS Build Profiles

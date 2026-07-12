@@ -1,7 +1,7 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as Progress from "react-native-progress";
 import { Bike, Bot, Dumbbell, Flame, Footprints, Timer, Utensils, Zap } from "lucide-react-native";
 
@@ -9,12 +9,14 @@ import {
   AppScreen,
   Card,
   MetricCard,
+  PrimaryButton,
   SectionHeader,
   TopBar
 } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
+import { handleManualEntry } from "../services/HealthService";
 import { loadTodayData, type TodayData } from "../services/TodayService";
 import { theme } from "../theme";
 
@@ -24,44 +26,58 @@ export function TodayScreen() {
   const { profile } = useProfile();
   const [today, setToday] = useState<TodayData | undefined>();
   const [loading, setLoading] = useState(true);
+  const [savingManualSteps, setSavingManualSteps] = useState(false);
+  const [manualSteps, setManualSteps] = useState("");
   const [error, setError] = useState<string | undefined>();
 
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
+  const refreshToday = useCallback(async () => {
+    setLoading(true);
+    setError(undefined);
 
-      setLoading(true);
-      setError(undefined);
-
-      void loadTodayData({
+    try {
+      const nextToday = await loadTodayData({
         userId: user?.id,
         email: user?.email,
         profile
-      })
-        .then((nextToday) => {
-          if (active) {
-            setToday(nextToday);
-          }
-        })
-        .catch((loadError) => {
-          if (active) {
-            setError(loadError instanceof Error ? loadError.message : "Could not load today's dashboard.");
-          }
-        })
-        .finally(() => {
-          if (active) {
-            setLoading(false);
-          }
-        });
+      });
 
-      return () => {
-        active = false;
-      };
-    }, [profile, user])
+      setToday(nextToday);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Could not load today's dashboard.");
+    } finally {
+      setLoading(false);
+    }
+  }, [profile, user]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshToday();
+      return undefined;
+    }, [refreshToday])
   );
 
   const stepProgress = today ? today.steps / today.stepGoal : 0;
   const netEnergyColor = today ? getNetEnergyColor(today.netEnergyStatus) : theme.colors.primary;
+  const canSaveManualSteps = Number.parseInt(manualSteps, 10) >= 0 && !savingManualSteps;
+
+  async function handleSaveManualSteps() {
+    if (!canSaveManualSteps) {
+      return;
+    }
+
+    setSavingManualSteps(true);
+    setError(undefined);
+
+    try {
+      await handleManualEntry(Number.parseInt(manualSteps, 10), user?.id);
+      setManualSteps("");
+      await refreshToday();
+    } catch (manualError) {
+      setError(manualError instanceof Error ? manualError.message : "Could not save manual steps.");
+    } finally {
+      setSavingManualSteps(false);
+    }
+  }
 
   return (
     <AppScreen contentStyle={styles.screen}>
@@ -94,7 +110,7 @@ export function TodayScreen() {
             <Text style={styles.eyebrow}>Step Progress</Text>
             <Text style={styles.sectionTitle}>Daily movement</Text>
           </View>
-          {loading ? <ActivityIndicator color={theme.colors.primary} /> : <Text style={styles.sourcePill}>{today?.source ?? "manual"}</Text>}
+          {loading ? <ActivityIndicator color={theme.colors.primary} /> : <Text style={styles.sourcePill}>{formatStepSource(today?.source)}</Text>}
         </View>
 
         <View style={styles.stepBody}>
@@ -121,6 +137,27 @@ export function TodayScreen() {
                 : "Loading your movement summary."}
             </Text>
           </View>
+        </View>
+      </Card>
+
+      <Card style={styles.manualStepCard}>
+        <View style={styles.manualStepCopy}>
+          <Text style={styles.eyebrow}>Manual fallback</Text>
+          <Text style={styles.manualStepTitle}>Enter steps manually</Text>
+          <Text style={styles.stepText}>Use this when HealthKit or Health Connect is unavailable or permission is denied.</Text>
+        </View>
+        <View style={styles.manualStepRow}>
+          <TextInput
+            keyboardType="number-pad"
+            placeholder="Steps"
+            placeholderTextColor={theme.colors.onSurfaceVariant}
+            value={manualSteps}
+            onChangeText={(value) => setManualSteps(value.replace(/[^0-9]/g, ""))}
+            style={styles.manualStepInput}
+          />
+          <PrimaryButton disabled={!canSaveManualSteps} onPress={handleSaveManualSteps} style={styles.manualStepButton}>
+            {savingManualSteps ? "Saving..." : "Save"}
+          </PrimaryButton>
         </View>
       </Card>
 
@@ -273,6 +310,18 @@ function formatSigned(value: number) {
   return `${value > 0 ? "+" : ""}${value.toLocaleString()} kcal`;
 }
 
+function formatStepSource(source?: TodayData["source"]) {
+  if (source === "healthkit") {
+    return "HealthKit";
+  }
+
+  if (source === "healthconnect") {
+    return "Health Connect";
+  }
+
+  return "Manual";
+}
+
 const styles = StyleSheet.create({
   screen: {
     gap: theme.spacing.lg,
@@ -409,6 +458,40 @@ const styles = StyleSheet.create({
   statGrid: {
     flexDirection: "row",
     gap: theme.spacing.sm
+  },
+  manualStepCard: {
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  manualStepCopy: {
+    gap: theme.spacing.xs
+  },
+  manualStepTitle: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  manualStepRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
+  },
+  manualStepInput: {
+    minHeight: 52,
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    borderRadius: theme.radii.lg,
+    color: theme.colors.onSurface,
+    backgroundColor: theme.colors.surfaceContainerLow,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  manualStepButton: {
+    minWidth: 108
   },
   statCard: {
     flex: 1
