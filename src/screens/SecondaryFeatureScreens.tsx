@@ -28,7 +28,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
+import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
 import { askAICoach } from "../data/aiCoach";
 import { buildBodyReport } from "../data/bodyReport";
@@ -37,6 +37,7 @@ import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/ch
 import { createFoodLog, loadFoodLogsInRange, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
 import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysis";
 import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
+import { defaultPreferences, languageOptions, loadPreferences, resetPreferences, savePreferences, unitOptions, type AppPreferences } from "../data/preferences";
 import { useProfile } from "../data/profile";
 import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
 import type { RootStackParamList } from "../navigation";
@@ -333,6 +334,22 @@ function NutritionPill({ label, value }: { label: string; value: string }) {
   );
 }
 
+function PreferenceChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.preferenceChip,
+        selected && styles.preferenceChipSelected,
+        pressed && styles.sendButtonMuted
+      ]}
+    >
+      <Text style={[styles.preferenceChipText, selected && styles.preferenceChipTextSelected]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
@@ -609,26 +626,140 @@ export function CommunityFeedScreen() {
 }
 
 export function SettingsLanguageScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
+  const [loadingPreferences, setLoadingPreferences] = useState(true);
+  const [settingsStatus, setSettingsStatus] = useState<string | undefined>();
+
+  useEffect(() => {
+    let active = true;
+
+    async function hydratePreferences() {
+      try {
+        const storedPreferences = await loadPreferences();
+        if (active) {
+          setPreferences(storedPreferences);
+        }
+      } finally {
+        if (active) {
+          setLoadingPreferences(false);
+        }
+      }
+    }
+
+    void hydratePreferences();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function updatePreferences(nextPreferences: AppPreferences) {
+    setPreferences(nextPreferences);
+    await savePreferences(nextPreferences);
+    setSettingsStatus("Preferences saved on this device.");
+  }
+
+  async function handleResetPreferences() {
+    const nextPreferences = await resetPreferences();
+    setPreferences(nextPreferences);
+    setSettingsStatus("Preferences reset to defaults.");
+  }
+
+  function setPreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) {
+    void updatePreferences({
+      ...preferences,
+      [key]: value
+    });
+  }
+
   return (
-    <FeaturePlaceholderScreen
-      eyebrow="Settings"
-      title="Language and preferences"
-      subtitle="Notification controls, language selection, and connected apps settings will live here."
-      icon={Settings}
-      accentColor={theme.colors.onSurfaceVariant}
-      progress={0.52}
-      status="Settings are shown as a route. Persistence begins when local storage and Supabase profile sync are added."
-      stats={[
-        { label: "Language", value: "EN" },
-        { label: "Alerts", value: "On" }
-      ]}
-      rows={[
-        { icon: Languages, title: "Language selector", subtitle: "English first, additional languages later." },
-        { icon: Bell, title: "Notifications", subtitle: "Daily summary and workout reminder controls." },
-        { icon: Globe2, title: "Connected apps", subtitle: "HealthKit and Google Fit controls later." }
-      ]}
-      primaryAction="Save Settings"
-    />
+    <AppScreen contentStyle={styles.analysisScreen}>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>Settings</Text>
+      </View>
+
+      <Card style={styles.chatHeroCard}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: theme.colors.onSurfaceVariant }]}>
+            <Settings color={theme.colors.onPrimary} size={28} />
+          </View>
+          <View style={styles.chatHeroCopy}>
+            <Text style={[styles.eyebrow, { color: theme.colors.onSurfaceVariant }]}>Preferences</Text>
+            <Text style={styles.chatTitle}>Language, units, and reminders.</Text>
+            <Text style={styles.chatSubtitle}>Saved locally for now. Account sync can come later with a profile schema update.</Text>
+          </View>
+        </View>
+      </Card>
+
+      {loadingPreferences ? (
+        <View style={styles.lookupLoading}>
+          <ActivityIndicator color={theme.colors.primary} />
+          <Text style={styles.chatMetaText}>Loading preferences...</Text>
+        </View>
+      ) : null}
+
+      {settingsStatus ? <Text style={styles.scannerStatusText}>{settingsStatus}</Text> : null}
+
+      <Card style={styles.analysisCard}>
+        <SectionHeader title="Language" actionLabel={preferences.language} />
+        <View style={styles.optionGrid}>
+          {languageOptions.map((language) => (
+            <PreferenceChip
+              key={language}
+              label={language}
+              selected={preferences.language === language}
+              onPress={() => setPreference("language", language)}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <Card style={styles.analysisCard}>
+        <SectionHeader title="Units" actionLabel={preferences.units} />
+        <View style={styles.optionGrid}>
+          {unitOptions.map((units) => (
+            <PreferenceChip
+              key={units}
+              label={units}
+              selected={preferences.units === units}
+              onPress={() => setPreference("units", units)}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <View style={styles.section}>
+        <SectionHeader title="Notifications" actionLabel="Local" />
+        <Card>
+          <ToggleRow icon={Bell} title="Daily summary" subtitle="A daily check-in preference for later reminders." value={preferences.dailySummary} onValueChange={(value) => setPreference("dailySummary", value)} />
+          <View style={styles.divider} />
+          <ToggleRow icon={Dumbbell} title="Workout reminders" subtitle="Preference saved now; native notifications later." value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
+          <View style={styles.divider} />
+          <ToggleRow icon={Salad} title="Meal reminders" subtitle="Useful when food logging becomes a habit feature." value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <SectionHeader title="Connected Apps" actionLabel="Later" />
+        <Card>
+          <ToggleRow icon={HeartPulse} title="HealthKit" subtitle="Preference only. Native integration comes later." value={preferences.healthKitEnabled} onValueChange={(value) => setPreference("healthKitEnabled", value)} />
+          <View style={styles.divider} />
+          <ToggleRow icon={Globe2} title="Google Fit" subtitle="Preference only. Native integration comes later." value={preferences.googleFitEnabled} onValueChange={(value) => setPreference("googleFitEnabled", value)} />
+        </Card>
+      </View>
+
+      <Card style={styles.statusCard}>
+        <ShieldAlert color={theme.colors.onSurfaceVariant} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>Free-first settings</Text>
+          <Text style={styles.statusText}>These preferences avoid paid services and extra permissions for now. We can turn them into real notifications and health sync near launch.</Text>
+        </View>
+      </Card>
+
+      <SecondaryButton onPress={handleResetPreferences}>Reset Preferences</SecondaryButton>
+    </AppScreen>
   );
 }
 
@@ -1243,6 +1374,33 @@ const styles = StyleSheet.create({
   analysisMacroGrid: {
     flexDirection: "row",
     gap: theme.spacing.md
+  },
+  optionGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.sm
+  },
+  preferenceChip: {
+    minHeight: 42,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  preferenceChipSelected: {
+    borderColor: theme.colors.primary,
+    backgroundColor: "#eefaf8"
+  },
+  preferenceChipText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  preferenceChipTextSelected: {
+    color: theme.colors.primary
   },
   weekGrid: {
     flexDirection: "row",
