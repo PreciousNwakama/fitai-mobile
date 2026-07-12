@@ -2,10 +2,10 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RouteProp } from "@react-navigation/native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Check, ChevronLeft, Clock3, Dumbbell, Flame, Play, Timer, Trophy } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { AppScreen, Card, IconButton, ListRow, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
+import { AppScreen, Card, ListRow, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton } from "../components";
 import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import {
@@ -257,7 +257,11 @@ export function ActiveWorkoutScreen() {
       </Card>
 
       <Card style={styles.exerciseCard}>
-        <Image source={{ uri: currentEntry.exercise.gif_url }} style={styles.exerciseImage} resizeMode="cover" />
+        <FormPreview
+          name={currentEntry.exercise.name}
+          equipment={currentEntry.exercise.equipment}
+          muscles={currentEntry.exercise.muscle_group}
+        />
         <Text style={styles.eyebrow}>Exercise {exerciseIndex + 1} of {workout.exercises.length}</Text>
         <Text style={styles.title}>{currentEntry.exercise.name}</Text>
         <Text style={styles.subtitle}>{currentEntry.exercise.instructions}</Text>
@@ -298,10 +302,41 @@ export function ActiveWorkoutScreen() {
 function Header({ title }: { title: string }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
+  function handleBack() {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+
+    navigation.navigate("Main", { screen: "Move" });
+  }
+
   return (
     <View style={styles.header}>
-      <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+      <Pressable accessibilityRole="button" onPress={handleBack} style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}>
+        <ChevronLeft color={theme.colors.primary} size={22} />
+        <Text style={styles.backButtonText}>Back</Text>
+      </Pressable>
       <Text style={styles.headerTitle}>{title}</Text>
+    </View>
+  );
+}
+
+function FormPreview({ name, equipment, muscles }: { name: string; equipment: string; muscles: string[] }) {
+  return (
+    <View style={styles.formPreview}>
+      <View style={styles.formPreviewIcon}>
+        <Dumbbell color={theme.colors.onPrimary} size={38} />
+      </View>
+      <View style={styles.formPreviewLines}>
+        <View style={styles.formPreviewLinePrimary} />
+        <View style={styles.formPreviewLine} />
+        <View style={styles.formPreviewLineShort} />
+      </View>
+      <View style={styles.formPreviewCopy}>
+        <Text style={styles.formPreviewTitle}>{name}</Text>
+        <Text style={styles.formPreviewText}>{equipment} - {muscles.slice(0, 3).join(", ")}</Text>
+      </View>
     </View>
   );
 }
@@ -384,6 +419,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.sm
+  },
+  backButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs,
+    paddingLeft: theme.spacing.sm,
+    paddingRight: theme.spacing.md,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  backButtonPressed: {
+    opacity: 0.78,
+    transform: [{ scale: 0.98 }]
+  },
+  backButtonText: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   headerTitle: {
     color: theme.colors.primary,
@@ -506,11 +561,67 @@ const styles = StyleSheet.create({
   exerciseCard: {
     gap: theme.spacing.md
   },
-  exerciseImage: {
+  formPreview: {
     width: "100%",
     aspectRatio: 1.45,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.md,
+    overflow: "hidden",
+    padding: theme.spacing.lg,
     borderRadius: theme.radii.lg,
     backgroundColor: theme.colors.surfaceContainer
+  },
+  formPreviewIcon: {
+    width: 78,
+    height: 78,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.primary
+  },
+  formPreviewLines: {
+    position: "absolute",
+    right: theme.spacing.lg,
+    top: theme.spacing.lg,
+    gap: theme.spacing.sm,
+    opacity: 0.38
+  },
+  formPreviewLinePrimary: {
+    width: 96,
+    height: 10,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.primary
+  },
+  formPreviewLine: {
+    width: 72,
+    height: 10,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.secondary
+  },
+  formPreviewLineShort: {
+    width: 48,
+    height: 10,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.tertiary
+  },
+  formPreviewCopy: {
+    alignItems: "center",
+    gap: theme.spacing.xs
+  },
+  formPreviewTitle: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyLg.lineHeight,
+    textAlign: "center"
+  },
+  formPreviewText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight,
+    textAlign: "center",
+    textTransform: "capitalize"
   },
   prescription: {
     color: theme.colors.onSurface,
