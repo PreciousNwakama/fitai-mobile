@@ -22,12 +22,14 @@
     "android": {
       "package": "com.fitai.mobile",
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "plugins": [
       "expo-dev-client",
       "expo-status-bar",
+      "expo-notifications",
       [
         "expo-camera",
         {

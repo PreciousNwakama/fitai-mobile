@@ -39,6 +39,7 @@ import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysi
 import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
 import { defaultPreferences, languageOptions, loadPreferences, resetPreferences, savePreferences, unitOptions, type AppPreferences } from "../data/preferences";
 import { useProfile } from "../data/profile";
+import { cancelLocalReminders, getLocalReminderStatus, syncLocalReminders, type LocalReminderStatus } from "../data/reminders";
 import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
@@ -629,6 +630,8 @@ export function SettingsLanguageScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
+  const [reminderStatus, setReminderStatus] = useState<LocalReminderStatus>();
+  const [syncingReminders, setSyncingReminders] = useState(false);
   const [settingsStatus, setSettingsStatus] = useState<string | undefined>();
 
   useEffect(() => {
@@ -636,9 +639,13 @@ export function SettingsLanguageScreen() {
 
     async function hydratePreferences() {
       try {
-        const storedPreferences = await loadPreferences();
+        const [storedPreferences, localReminderStatus] = await Promise.all([
+          loadPreferences(),
+          getLocalReminderStatus()
+        ]);
         if (active) {
           setPreferences(storedPreferences);
+          setReminderStatus(localReminderStatus);
         }
       } finally {
         if (active) {
@@ -654,23 +661,62 @@ export function SettingsLanguageScreen() {
     };
   }, []);
 
-  async function updatePreferences(nextPreferences: AppPreferences) {
+  async function updatePreferences(
+    nextPreferences: AppPreferences,
+    options: { syncReminders?: boolean; requestReminderPermission?: boolean } = {}
+  ) {
     setPreferences(nextPreferences);
     await savePreferences(nextPreferences);
+
+    if (options.syncReminders) {
+      setSyncingReminders(true);
+      const nextReminderStatus = await syncLocalReminders(nextPreferences, {
+        requestPermission: options.requestReminderPermission
+      });
+      setReminderStatus(nextReminderStatus);
+      setSyncingReminders(false);
+      setSettingsStatus(nextReminderStatus.message);
+      return;
+    }
+
     setSettingsStatus("Preferences saved on this device.");
   }
 
   async function handleResetPreferences() {
     const nextPreferences = await resetPreferences();
     setPreferences(nextPreferences);
+    const nextReminderStatus = await syncLocalReminders(nextPreferences);
+    setReminderStatus(nextReminderStatus);
     setSettingsStatus("Preferences reset to defaults.");
   }
 
   function setPreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) {
-    void updatePreferences({
+    const nextPreferences = {
       ...preferences,
       [key]: value
+    };
+    const isReminderPreference = key === "dailySummary" || key === "workoutReminders" || key === "mealReminders";
+
+    void updatePreferences(nextPreferences, {
+      syncReminders: isReminderPreference,
+      requestReminderPermission: isReminderPreference && value === true
     });
+  }
+
+  async function handleSyncReminders() {
+    setSyncingReminders(true);
+    const nextReminderStatus = await syncLocalReminders(preferences, { requestPermission: true });
+    setReminderStatus(nextReminderStatus);
+    setSettingsStatus(nextReminderStatus.message);
+    setSyncingReminders(false);
+  }
+
+  async function handleCancelReminders() {
+    setSyncingReminders(true);
+    const nextReminderStatus = await cancelLocalReminders();
+    setReminderStatus(nextReminderStatus);
+    setSettingsStatus(nextReminderStatus.message);
+    setSyncingReminders(false);
   }
 
   return (
@@ -733,12 +779,36 @@ export function SettingsLanguageScreen() {
       <View style={styles.section}>
         <SectionHeader title="Notifications" actionLabel="Local" />
         <Card>
-          <ToggleRow icon={Bell} title="Daily summary" subtitle="A daily check-in preference for later reminders." value={preferences.dailySummary} onValueChange={(value) => setPreference("dailySummary", value)} />
+          <ToggleRow icon={Bell} title="Daily summary" subtitle="Evening check-in at 8:30 PM." value={preferences.dailySummary} onValueChange={(value) => setPreference("dailySummary", value)} />
           <View style={styles.divider} />
-          <ToggleRow icon={Dumbbell} title="Workout reminders" subtitle="Preference saved now; native notifications later." value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
+          <ToggleRow icon={Dumbbell} title="Workout reminders" subtitle="Morning movement reminder at 7:30 AM." value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
           <View style={styles.divider} />
-          <ToggleRow icon={Salad} title="Meal reminders" subtitle="Useful when food logging becomes a habit feature." value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
+          <ToggleRow icon={Salad} title="Meal reminders" subtitle="Midday food logging reminder at 12:30 PM." value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
         </Card>
+      </View>
+
+      <Card style={styles.statusCard}>
+        <Bell color={reminderStatus?.supported ? theme.colors.primary : theme.colors.onSurfaceVariant} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>
+            {reminderStatus?.supported ? "Local Reminder Status" : "Browser Preview Mode"}
+          </Text>
+          <Text style={styles.statusText}>
+            {reminderStatus?.message ?? "Checking reminder support..."}
+          </Text>
+        </View>
+      </Card>
+
+      <View style={styles.actions}>
+        <PrimaryButton
+          disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailySummary && !preferences.workoutReminders && !preferences.mealReminders)}
+          onPress={handleSyncReminders}
+        >
+          {syncingReminders ? "Syncing Reminders..." : "Sync Local Reminders"}
+        </PrimaryButton>
+        <SecondaryButton disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders}>
+          Cancel Scheduled Reminders
+        </SecondaryButton>
       </View>
 
       <View style={styles.section}>
@@ -754,7 +824,7 @@ export function SettingsLanguageScreen() {
         <ShieldAlert color={theme.colors.onSurfaceVariant} size={22} />
         <View style={styles.statusCopy}>
           <Text style={styles.statusTitle}>Free-first settings</Text>
-          <Text style={styles.statusText}>These preferences avoid paid services and extra permissions for now. We can turn them into real notifications and health sync near launch.</Text>
+          <Text style={styles.statusText}>Local reminders use free device scheduling. Health sync and calendar sync still stay disabled until later native milestones.</Text>
         </View>
       </Card>
 
