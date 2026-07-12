@@ -23,6 +23,7 @@ type ButtonProps = {
 
 export function PrimaryButton({ children, onPress, disabled, style }: ButtonProps) {
   const { theme: activeTheme } = useFitAITheme();
+  const textChild = typeof children === "string" || typeof children === "number";
 
   return (
     <Pressable
@@ -42,13 +43,14 @@ export function PrimaryButton({ children, onPress, disabled, style }: ButtonProp
       ]}
     >
       <LinearGradient colors={[...activeTheme.gradients.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <Text style={[styles.primaryText, { color: activeTheme.colors.onPrimary }]}>{children}</Text>
+      {textChild ? <Text style={[styles.primaryText, { color: activeTheme.colors.onPrimary }]}>{children}</Text> : children}
     </Pressable>
   );
 }
 
 export function SecondaryButton({ children, onPress, disabled, style }: ButtonProps) {
   const { theme: activeTheme } = useFitAITheme();
+  const textChild = typeof children === "string" || typeof children === "number";
 
   return (
     <Pressable
@@ -71,7 +73,7 @@ export function SecondaryButton({ children, onPress, disabled, style }: ButtonPr
         style
       ]}
     >
-      <Text style={[styles.secondaryText, { color: activeTheme.colors.primary }]}>{children}</Text>
+      {textChild ? <Text style={[styles.secondaryText, { color: activeTheme.colors.primary }]}>{children}</Text> : children}
     </Pressable>
   );
 }
