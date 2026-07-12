@@ -11,7 +11,7 @@ import {
   type KeyboardTypeOptions
 } from "react-native";
 
-import { AppScreen, Card, PrimaryButton, SecondaryButton } from "../components";
+import { AppScreen, Card, PrimaryButton } from "../components";
 import {
   activityLevels,
   fitnessGoals,
@@ -33,7 +33,7 @@ const goalIcons: Record<FitnessGoal, typeof Leaf> = {
 
 export function OnboardingShellScreen({ navigation }: Props) {
   const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
-  const { profile, saveOnboarding, skipOnboarding } = useProfile();
+  const { profile, saveOnboarding } = useProfile();
 
   const [age, setAge] = useState(profile.age?.toString() ?? "");
   const [gender, setGender] = useState(profile.gender ?? "");
@@ -59,18 +59,13 @@ export function OnboardingShellScreen({ navigation }: Props) {
     rootNavigation?.replace("Main");
   }
 
-  function skipToApp() {
-    skipOnboarding();
-    rootNavigation?.replace("Main");
-  }
-
   return (
     <AppScreen contentStyle={styles.screen}>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>Optional setup</Text>
+        <Text style={styles.eyebrow}>Profile setup</Text>
         <Text style={styles.title}>Tell FitAI what to personalize</Text>
         <Text style={styles.subtitle}>
-          You can skip this now and complete it later from Profile & More.
+          Complete these basics now so FitAI can personalize your dashboard, meals, and workouts.
         </Text>
       </View>
 
@@ -123,10 +118,9 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
       <View style={styles.actions}>
         <PrimaryButton onPress={continueToApp}>Continue</PrimaryButton>
-        <SecondaryButton onPress={skipToApp}>Skip for now</SecondaryButton>
       </View>
 
-      <Text style={styles.footerNote}>Skipped details remain editable from Profile & More.</Text>
+      <Text style={styles.footerNote}>You can update these details later from Profile & More.</Text>
     </AppScreen>
   );
 }

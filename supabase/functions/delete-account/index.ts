@@ -8,9 +8,6 @@ const corsHeaders = {
 };
 
 const userOwnedTables = [
-  "community_likes",
-  "community_comments",
-  "community_posts",
   "chat_history",
   "calendar_events",
   "body_reports",
@@ -62,7 +59,7 @@ Deno.serve(async (request) => {
     const idColumn = table === "profiles" ? "id" : "user_id";
     const { error } = await adminClient.from(table).delete().eq(idColumn, userId);
 
-    if (error && error.code !== "42P01") {
+    if (error) {
       deletionErrors.push({ table, message: error.message });
     }
   }
