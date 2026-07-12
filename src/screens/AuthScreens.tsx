@@ -12,6 +12,7 @@ import { theme } from "../theme";
 type SignInProps = NativeStackScreenProps<AuthStackParamList, "SignIn">;
 type SignUpProps = NativeStackScreenProps<AuthStackParamList, "SignUp">;
 type ForgotPasswordProps = NativeStackScreenProps<AuthStackParamList, "ForgotPassword">;
+type ResetPasswordProps = NativeStackScreenProps<AuthStackParamList, "ResetPassword">;
 type EmailVerificationProps = NativeStackScreenProps<AuthStackParamList, "EmailVerification">;
 
 export function SignInScreen({ navigation }: SignInProps) {
@@ -156,6 +157,58 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordProps) {
   );
 }
 
+export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
+  const auth = useAuth();
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [message, setMessage] = useState(
+    auth.recoveringPassword
+      ? "Enter a new password for your FitAI account."
+      : "Open the secure reset link from your email, then enter a new password here."
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const canSubmit = Boolean(password.length >= 6 && confirmPassword.length >= 6 && !submitting);
+
+  async function submit() {
+    if (password !== confirmPassword) {
+      setMessage("Passwords do not match.");
+      return;
+    }
+
+    setSubmitting(true);
+    setMessage("");
+
+    try {
+      await auth.updatePassword(password);
+      setMessage("Password updated. You can now continue using FitAI.");
+      navigation.navigate("SignIn");
+    } catch (error) {
+      setMessage(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <AuthFormLayout
+      eyebrow="Password recovery"
+      title="Create a new password"
+      subtitle="Choose a secure password with at least 6 characters."
+      message={message}
+      onBack={() => navigation.navigate("SignIn")}
+    >
+      <Card style={styles.formCard}>
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="New password" value={password} onChangeText={setPassword} placeholder="Minimum 6 characters" secureTextEntry />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Repeat password" secureTextEntry />
+        <PrimaryButton disabled={!canSubmit} onPress={submit}>
+          {submitting ? "Updating..." : "Update Password"}
+        </PrimaryButton>
+        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>Back to Sign In</SecondaryButton>
+      </Card>
+    </AuthFormLayout>
+  );
+}
+
 export function EmailVerificationScreen({ navigation, route }: EmailVerificationProps) {
   const auth = useAuth();
   const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
@@ -281,7 +334,13 @@ function AuthInput({
 }
 
 function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Authentication failed.";
+  const message = error instanceof Error ? error.message : "Authentication failed.";
+
+  if (message.toLowerCase().includes("rate limit") || message.includes("429")) {
+    return "Supabase email limit reached. Please wait a few minutes before requesting another email.";
+  }
+
+  return message;
 }
 
 const styles = StyleSheet.create({

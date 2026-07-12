@@ -6,6 +6,7 @@ export type AuthStackParamList = {
   SignIn: undefined;
   SignUp: undefined;
   ForgotPassword: undefined;
+  ResetPassword: undefined;
   EmailVerification: { email?: string } | undefined;
 };
 
@@ -19,7 +20,7 @@ export type MainTabParamList = {
 
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList> | undefined;
-  Main: undefined;
+  Main: NavigatorScreenParams<MainTabParamList> | undefined;
   ProfileMore: undefined;
   AICoachChat: undefined;
   BodyReport: undefined;

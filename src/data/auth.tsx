@@ -1,17 +1,21 @@
-import type { Session, User } from "@supabase/supabase-js";
+import type { EmailOtpType, Session, User } from "@supabase/supabase-js";
+import * as Linking from "expo-linking";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { getAuthRedirectUrl } from "../lib/authRedirect";
 import { getSupabaseConfigMessage, isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type AuthContextValue = {
   session: Session | null;
   user: User | null;
   loading: boolean;
+  recoveringPassword: boolean;
   isConfigured: boolean;
   configMessage: string;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   resendVerification: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -22,6 +26,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [recoveringPassword, setRecoveringPassword] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -34,8 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
+      if (event === "PASSWORD_RECOVERY") {
+        setRecoveringPassword(true);
+      }
       setLoading(false);
     });
 
@@ -44,11 +52,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!supabase) {
+      return;
+    }
+
+    async function handleUrl(url: string | null) {
+      if (!url || !supabase) {
+        return;
+      }
+
+      const params = getAuthParams(url);
+      const accessToken = getParam(params, "access_token");
+      const refreshToken = getParam(params, "refresh_token");
+      const tokenHash = getParam(params, "token_hash");
+      const type = getParam(params, "type") as EmailOtpType | undefined;
+
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken
+        });
+
+        if (!error && type === "recovery") {
+          setRecoveringPassword(true);
+        }
+
+        return;
+      }
+
+      if (tokenHash && type) {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type
+        });
+
+        if (!error && type === "recovery") {
+          setRecoveringPassword(true);
+        }
+      }
+    }
+
+    void Linking.getInitialURL().then(handleUrl);
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      void handleUrl(url);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
       user: session?.user ?? null,
       loading,
+      recoveringPassword,
       isConfigured: isSupabaseConfigured,
       configMessage: getSupabaseConfigMessage(),
       signIn: async (email, password) => {
@@ -72,7 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           options: {
             data: {
               full_name: fullName
-            }
+            },
+            emailRedirectTo: getAuthRedirectUrl("auth/verified")
           }
         });
         if (error) {
@@ -100,11 +161,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: "fitai://reset-password"
+          redirectTo: getAuthRedirectUrl("auth/reset-password")
         });
         if (error) {
           throw error;
         }
+      },
+      updatePassword: async (password) => {
+        if (!supabase) {
+          throw new Error(getSupabaseConfigMessage());
+        }
+
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) {
+          throw error;
+        }
+
+        setRecoveringPassword(false);
       },
       resendVerification: async (email) => {
         if (!supabase) {
@@ -113,7 +186,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const { error } = await supabase.auth.resend({
           type: "signup",
-          email
+          email,
+          options: {
+            emailRedirectTo: getAuthRedirectUrl("auth/verified")
+          }
         });
         if (error) {
           throw error;
@@ -149,10 +225,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     }),
-    [loading, session]
+    [loading, recoveringPassword, session]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+function getAuthParams(url: string) {
+  const params = new URLSearchParams();
+
+  try {
+    const parsedUrl = new URL(url);
+    parsedUrl.searchParams.forEach((value, key) => params.set(key, value));
+    const hash = parsedUrl.hash.replace(/^#/, "");
+
+    if (hash) {
+      new URLSearchParams(hash).forEach((value, key) => params.set(key, value));
+    }
+  } catch {
+    const parsed = Linking.parse(url);
+    Object.entries(parsed.queryParams ?? {}).forEach(([key, value]) => {
+      if (typeof value === "string") {
+        params.set(key, value);
+      }
+    });
+  }
+
+  return params;
+}
+
+function getParam(params: URLSearchParams, key: string) {
+  return params.get(key) ?? undefined;
 }
 
 export function useAuth() {

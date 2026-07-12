@@ -1,4 +1,4 @@
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { CalendarDays, ChartNoAxesCombined, CircleUserRound, Dumbbell, Utensils } from "lucide-react-native";
@@ -18,7 +18,7 @@ import {
   NutritionAnalysisScreen,
   SettingsLanguageScreen
 } from "../screens/SecondaryFeatureScreens";
-import { EmailVerificationScreen, ForgotPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
+import { EmailVerificationScreen, ForgotPasswordScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
 import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { theme } from "../theme";
@@ -31,15 +31,16 @@ const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const MainTabs = createBottomTabNavigator<MainTabParamList>();
 
 function AuthNavigator() {
-  const { session } = useAuth();
+  const { recoveringPassword, session } = useAuth();
 
   return (
-    <AuthStack.Navigator initialRouteName={session ? "Onboarding" : "Welcome"} screenOptions={{ headerShown: false }}>
+    <AuthStack.Navigator initialRouteName={recoveringPassword ? "ResetPassword" : session ? "Onboarding" : "Welcome"} screenOptions={{ headerShown: false }}>
       <AuthStack.Screen name="Welcome" component={WelcomeShellScreen} />
       <AuthStack.Screen name="Onboarding" component={OnboardingShellScreen} />
       <AuthStack.Screen name="SignIn" component={SignInScreen} />
       <AuthStack.Screen name="SignUp" component={SignUpScreen} />
       <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      <AuthStack.Screen name="ResetPassword" component={ResetPasswordScreen} />
       <AuthStack.Screen name="EmailVerification" component={EmailVerificationScreen} />
     </AuthStack.Navigator>
   );
@@ -105,20 +106,21 @@ function MainTabNavigator() {
 }
 
 export function AppNavigator() {
-  const { session, loading: authLoading } = useAuth();
+  const { recoveringPassword, session, loading: authLoading } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
   const isLoading = authLoading || (Boolean(session) && profileLoading);
   const needsOnboarding = Boolean(session && !profile.onboardingCompleted);
+  const needsAuthFlow = !session || recoveringPassword || needsOnboarding;
 
   if (isLoading) {
     return null;
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={linking}>
       <RootStack.Navigator
-        key={session ? needsOnboarding ? "onboarding" : "authenticated" : "guest"}
-        initialRouteName={session && !needsOnboarding ? "Main" : "Auth"}
+        key={session ? recoveringPassword ? "recovery" : needsOnboarding ? "onboarding" : "authenticated" : "guest"}
+        initialRouteName={needsAuthFlow ? "Auth" : "Main"}
         screenOptions={{ headerShown: false }}
       >
         <RootStack.Screen name="Auth" component={AuthNavigator} />
@@ -136,3 +138,41 @@ export function AppNavigator() {
     </NavigationContainer>
   );
 }
+
+const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: ["fitai://", "http://localhost:8082", "http://localhost:3000"],
+  config: {
+    screens: {
+      Auth: {
+        path: "",
+        screens: {
+          Welcome: "",
+          SignIn: "sign-in",
+          SignUp: "sign-up",
+          ForgotPassword: "forgot-password",
+          ResetPassword: "auth/reset-password",
+          EmailVerification: "auth/verified",
+          Onboarding: "onboarding"
+        }
+      },
+      Main: {
+        path: "app",
+        screens: {
+          Today: "today",
+          Fuel: "fuel",
+          Move: "move",
+          Progress: "progress",
+          Profile: "profile"
+        }
+      },
+      AICoachChat: "coach",
+      BodyReport: "body-report",
+      ActivityCalendar: "calendar",
+      GymFinder: "gyms",
+      CommunityFeed: "community",
+      SettingsLanguage: "settings",
+      FoodScanner: "food-scanner",
+      NutritionAnalysis: "nutrition-analysis"
+    }
+  }
+};

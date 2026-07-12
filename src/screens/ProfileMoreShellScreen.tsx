@@ -15,9 +15,10 @@ import {
   ShieldCheck,
   Trash2
 } from "lucide-react-native";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Modal, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
 
-import { AppScreen, Card, IconButton, ListRow, SectionHeader } from "../components";
+import { AppScreen, Card, IconButton, ListRow, PrimaryButton, SecondaryButton, SectionHeader } from "../components";
 import { useAuth } from "../data/auth";
 import { getProfileCompletion, useProfile } from "../data/profile";
 import { todaySummary } from "../data/mockHealth";
@@ -28,6 +29,9 @@ export function ProfileMoreShellScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const { profile, loading, error } = useProfile();
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | undefined>();
   const accountLabel = profile.fullName || auth.user?.email?.split("@")[0] || "FitAI Member";
   const avatarInitial = accountLabel.slice(0, 1).toUpperCase();
   const completion = getProfileCompletion(profile);
@@ -37,25 +41,18 @@ export function ProfileMoreShellScreen() {
       ? "Skipped for now"
       : "Not started";
 
-  function confirmDeleteAccount() {
-    Alert.alert(
-      "Delete Account",
-      "Are you sure? This action is permanent and cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await auth.deleteAccount();
-            } catch (deleteError) {
-              Alert.alert("Delete failed", deleteError instanceof Error ? deleteError.message : "Could not delete this account.");
-            }
-          }
-        }
-      ]
-    );
+  async function deleteAccount() {
+    setDeleteSubmitting(true);
+    setDeleteError(undefined);
+
+    try {
+      await auth.deleteAccount();
+      setDeleteModalVisible(false);
+    } catch (accountError) {
+      setDeleteError(accountError instanceof Error ? accountError.message : "Could not delete this account.");
+    } finally {
+      setDeleteSubmitting(false);
+    }
   }
 
   return (
@@ -146,7 +143,7 @@ export function ProfileMoreShellScreen() {
           title="Delete Account"
           subtitle="Permanently remove your account and FitAI data"
           color={theme.colors.error}
-          onPress={confirmDeleteAccount}
+          onPress={() => setDeleteModalVisible(true)}
         />
         <View style={styles.divider} />
         <ListRow
@@ -159,6 +156,26 @@ export function ProfileMoreShellScreen() {
           }}
         />
       </Card>
+
+      <Modal transparent animationType="fade" visible={deleteModalVisible} onRequestClose={() => setDeleteModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <Card style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Delete Account</Text>
+            <Text style={styles.modalText}>
+              Are you sure? This action is permanent and cannot be undone. FitAI will remove your account and connected profile data.
+            </Text>
+            {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
+            <View style={styles.modalActions}>
+              <SecondaryButton disabled={deleteSubmitting} onPress={() => setDeleteModalVisible(false)} style={styles.modalButton}>
+                Cancel
+              </SecondaryButton>
+              <PrimaryButton disabled={deleteSubmitting} onPress={deleteAccount} style={[styles.modalButton, styles.deleteButton]}>
+                {deleteSubmitting ? "Deleting..." : "Delete"}
+              </PrimaryButton>
+            </View>
+          </Card>
+        </View>
+      </Modal>
     </AppScreen>
   );
 }
@@ -277,5 +294,44 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: theme.colors.outlineVariant
+  },
+  modalOverlay: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: theme.spacing.lg,
+    backgroundColor: "rgba(10, 20, 22, 0.42)"
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 420,
+    gap: theme.spacing.md
+  },
+  modalTitle: {
+    color: theme.colors.error,
+    fontSize: theme.typography.headlineMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.headlineMd.lineHeight
+  },
+  modalText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: theme.spacing.sm
+  },
+  modalButton: {
+    flex: 1
+  },
+  deleteButton: {
+    backgroundColor: theme.colors.error
+  },
+  errorText: {
+    color: theme.colors.error,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "700",
+    lineHeight: theme.typography.labelMd.lineHeight
   }
 });
