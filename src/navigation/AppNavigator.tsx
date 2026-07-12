@@ -26,6 +26,7 @@ import { theme } from "../theme";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
+import { AICoachAssistant } from "../components/AICoachAssistant";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -165,6 +166,7 @@ export function AppNavigator() {
           </>
         )}
       </RootStack.Navigator>
+      {!needsAuthFlow ? <AICoachAssistant /> : null}
     </NavigationContainer>
   );
 }

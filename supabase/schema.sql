@@ -190,8 +190,17 @@ create table if not exists public.chat_history (
   user_id uuid not null references auth.users(id) on delete cascade,
   role text not null check (role in ('user', 'assistant')),
   content text not null,
+  message text not null,
+  context_snapshot jsonb,
   created_at timestamptz not null default now()
 );
+
+alter table public.chat_history add column if not exists message text;
+alter table public.chat_history add column if not exists context_snapshot jsonb;
+update public.chat_history
+set message = content
+where message is null;
+alter table public.chat_history alter column message set not null;
 
 alter table public.profiles enable row level security;
 alter table public.foods enable row level security;

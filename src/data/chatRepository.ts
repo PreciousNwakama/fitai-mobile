@@ -7,6 +7,7 @@ export type ChatMessage = {
   userId: string;
   role: ChatRole;
   content: string;
+  contextSnapshot?: Record<string, unknown>;
   createdAt: string;
 };
 
@@ -14,13 +15,16 @@ export type ChatMessageInput = {
   userId: string;
   role: ChatRole;
   content: string;
+  contextSnapshot?: Record<string, unknown>;
 };
 
 type ChatMessageRow = {
   id: string;
   user_id: string;
   role: ChatRole;
-  content: string;
+  content?: string | null;
+  message?: string | null;
+  context_snapshot?: Record<string, unknown> | null;
   created_at: string;
 };
 
@@ -54,7 +58,9 @@ export async function createChatMessage(input: ChatMessageInput) {
     .insert({
       user_id: input.userId,
       role: input.role,
-      content: input.content.trim()
+      content: input.content.trim(),
+      message: input.content.trim(),
+      context_snapshot: input.contextSnapshot ?? null
     })
     .select("*")
     .single<ChatMessageRow>();
@@ -71,7 +77,8 @@ function mapRowToChatMessage(row: ChatMessageRow): ChatMessage {
     id: row.id,
     userId: row.user_id,
     role: row.role,
-    content: row.content,
+    content: row.message ?? row.content ?? "",
+    contextSnapshot: row.context_snapshot ?? undefined,
     createdAt: row.created_at
   };
 }

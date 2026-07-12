@@ -39,11 +39,10 @@ import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, Text
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
-import { askAICoach } from "../data/aiCoach";
 import { buildBodyReport } from "../data/bodyReport";
 import { clearSyncedCalendarEvents, getCalendarSyncStatus, syncActivityToDeviceCalendar, type CalendarSyncStatus } from "../data/calendarSync";
 import { useAuth } from "../data/auth";
-import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
+import type { ChatMessage } from "../data/chatRepository";
 import { addCommunityComment, communityCategories, createCommunityPost, filterCommunityPosts, formatCommunityTime, loadCommunityPosts, toggleCommunityLike, toggleCommunitySave, type CommunityCategory, type CommunityPost } from "../data/community";
 import { createFoodLog, loadFoodLogsInRange, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
 import { buildDirectionsUrl, filterGymLocations, getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
@@ -55,6 +54,7 @@ import { useProfile } from "../data/profile";
 import { cancelLocalReminders, getLocalReminderStatus, syncLocalReminders, type LocalReminderStatus } from "../data/reminders";
 import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
 import type { RootStackParamList } from "../navigation";
+import { getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
 import { theme } from "../theme";
 
 type FeatureRow = {
@@ -175,7 +175,7 @@ export function AICoachChatScreen() {
     setError(undefined);
 
     try {
-      setMessages(await loadChatHistory(user.id));
+      setMessages(await getChatHistory(user.id));
     } catch (loadError) {
       setError(getErrorMessage(loadError, "Could not load AI coach history."));
     } finally {
@@ -186,14 +186,6 @@ export function AICoachChatScreen() {
   useEffect(() => {
     void loadMessages();
   }, [loadMessages]);
-
-  const coachContext = useMemo(
-    () => ({
-      profile,
-      recentMessages: messages.slice(-8).map(({ role, content }) => ({ role, content }))
-    }),
-    [messages, profile]
-  );
 
   const canSend = Boolean(user && draft.trim() && !sending);
 
@@ -208,30 +200,16 @@ export function AICoachChatScreen() {
     setError(undefined);
 
     try {
-      const userMessage = await createChatMessage({
-        userId: user.id,
-        role: "user",
-        content: prompt
+      const result = await sendCoachMessage(user.id, prompt, {
+        profile,
+        email: user.email ?? undefined
       });
 
-      if (userMessage) {
-        setMessages((current) => [...current, userMessage]);
-      }
-
-      const reply = await askAICoach(prompt, {
-        ...coachContext,
-        recentMessages: [...coachContext.recentMessages, { role: "user" as const, content: prompt }]
-      });
-
-      const assistantMessage = await createChatMessage({
-        userId: user.id,
-        role: "assistant",
-        content: reply
-      });
-
-      if (assistantMessage) {
-        setMessages((current) => [...current, assistantMessage]);
-      }
+      setMessages((current) => [
+        ...current,
+        ...(result.userMessage ? [result.userMessage] : []),
+        ...(result.assistantMessage ? [result.assistantMessage] : [])
+      ]);
     } catch (sendError) {
       setError(getErrorMessage(sendError, "AI coach is not ready yet."));
     } finally {
