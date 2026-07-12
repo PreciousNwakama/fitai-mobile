@@ -168,12 +168,25 @@ create table if not exists public.body_reports (
   weight_kg numeric,
   age integer,
   gender text,
+  activity_level text,
   waist_cm numeric,
+  body_fat_percent numeric,
   bmi numeric,
+  bmi_category text,
   bmr numeric,
   tdee numeric,
+  ideal_weight_min_kg numeric,
+  ideal_weight_max_kg numeric,
+  recommendations jsonb,
   created_at timestamptz not null default now()
 );
+
+alter table public.body_reports add column if not exists activity_level text;
+alter table public.body_reports add column if not exists body_fat_percent numeric;
+alter table public.body_reports add column if not exists bmi_category text;
+alter table public.body_reports add column if not exists ideal_weight_min_kg numeric;
+alter table public.body_reports add column if not exists ideal_weight_max_kg numeric;
+alter table public.body_reports add column if not exists recommendations jsonb;
 
 create table if not exists public.calendar_events (
   id uuid primary key default gen_random_uuid(),

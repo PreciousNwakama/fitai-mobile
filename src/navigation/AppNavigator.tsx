@@ -11,13 +11,13 @@ import { ProgressScreen } from "../screens/ProgressScreen";
 import {
   ActivityCalendarScreen,
   AICoachChatScreen,
-  BodyReportScreen,
   CommunityFeedScreen,
   FoodScannerScreen,
   GymFinderScreen,
   NutritionAnalysisScreen,
   SettingsLanguageScreen
 } from "../screens/SecondaryFeatureScreens";
+import { BodyReportScreen } from "../screens/BodyReportScreen";
 import { EmailVerificationScreen, ForgotPasswordScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
 import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
