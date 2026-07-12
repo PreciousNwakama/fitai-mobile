@@ -1,0 +1,244 @@
+{
+  "exercises": [
+    {
+      "id": "ex-001",
+      "name": "Push-ups",
+      "muscle_group": ["chest", "triceps", "shoulders"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Start in a high plank, lower your chest toward the floor, then press back to the top.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-002",
+      "name": "Bodyweight Squats",
+      "muscle_group": ["quads", "glutes", "hamstrings"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Stand tall, sit hips back and down, then drive through your heels to stand.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-003",
+      "name": "Mountain Climbers",
+      "muscle_group": ["core", "shoulders", "cardio"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Hold a plank and alternate driving knees toward your chest with control.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-004",
+      "name": "Jumping Jacks",
+      "muscle_group": ["cardio", "calves", "shoulders"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Jump feet wide as arms rise overhead, then return to start with rhythm.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-005",
+      "name": "Burpees",
+      "muscle_group": ["full_body", "cardio"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Squat down, kick back to plank, return feet under hips, then jump tall.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-006",
+      "name": "Reverse Lunges",
+      "muscle_group": ["quads", "glutes", "hamstrings"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Step one leg back, lower both knees, then drive through the front foot to stand.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-007",
+      "name": "Plank",
+      "muscle_group": ["core", "shoulders"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Brace your core in a straight line from shoulders to heels.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-008",
+      "name": "High Knees",
+      "muscle_group": ["cardio", "hip_flexors", "calves"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Run in place while lifting knees toward hip height.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-009",
+      "name": "Dumbbell Bench Press",
+      "muscle_group": ["chest", "triceps", "shoulders"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Lower dumbbells beside your chest, then press up without locking harshly.",
+      "equipment": "dumbbells"
+    },
+    {
+      "id": "ex-010",
+      "name": "Dumbbell Shoulder Press",
+      "muscle_group": ["shoulders", "triceps"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Press dumbbells overhead from shoulder height while keeping ribs down.",
+      "equipment": "dumbbells"
+    },
+    {
+      "id": "ex-011",
+      "name": "Dumbbell Row",
+      "muscle_group": ["back", "biceps"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Hinge forward, pull dumbbells toward ribs, then lower with control.",
+      "equipment": "dumbbells"
+    },
+    {
+      "id": "ex-012",
+      "name": "Lat Pulldown",
+      "muscle_group": ["back", "biceps"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Pull the bar toward your upper chest while keeping shoulders down.",
+      "equipment": "cable_machine"
+    },
+    {
+      "id": "ex-013",
+      "name": "Seated Cable Row",
+      "muscle_group": ["back", "biceps"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Pull handles toward your torso, squeeze shoulder blades, then extend slowly.",
+      "equipment": "cable_machine"
+    },
+    {
+      "id": "ex-014",
+      "name": "Biceps Curl",
+      "muscle_group": ["biceps"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Curl weights toward shoulders without swinging your torso.",
+      "equipment": "dumbbells"
+    },
+    {
+      "id": "ex-015",
+      "name": "Triceps Rope Pushdown",
+      "muscle_group": ["triceps"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Keep elbows pinned and extend the rope down until arms are straight.",
+      "equipment": "cable_machine"
+    },
+    {
+      "id": "ex-016",
+      "name": "Goblet Squat",
+      "muscle_group": ["quads", "glutes", "core"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Hold one weight at chest height, squat down, then stand tall.",
+      "equipment": "dumbbell"
+    },
+    {
+      "id": "ex-017",
+      "name": "Romanian Deadlift",
+      "muscle_group": ["hamstrings", "glutes", "back"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Hinge at hips with soft knees, lower weights, then squeeze glutes to stand.",
+      "equipment": "dumbbells"
+    },
+    {
+      "id": "ex-018",
+      "name": "Leg Press",
+      "muscle_group": ["quads", "glutes", "hamstrings"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Lower the sled under control, then press through your full foot.",
+      "equipment": "machine"
+    },
+    {
+      "id": "ex-019",
+      "name": "Calf Raises",
+      "muscle_group": ["calves"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Rise onto the balls of your feet, pause, then lower slowly.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-020",
+      "name": "Glute Bridge",
+      "muscle_group": ["glutes", "hamstrings"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Drive hips upward from the floor and squeeze glutes at the top.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-021",
+      "name": "Kettlebell Swings",
+      "muscle_group": ["glutes", "hamstrings", "cardio"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Hinge and snap hips forward to swing the bell to chest height.",
+      "equipment": "kettlebell"
+    },
+    {
+      "id": "ex-022",
+      "name": "Battle Ropes",
+      "muscle_group": ["shoulders", "arms", "cardio"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Create fast rope waves while keeping knees soft and core braced.",
+      "equipment": "battle_ropes"
+    },
+    {
+      "id": "ex-023",
+      "name": "Box Step-ups",
+      "muscle_group": ["quads", "glutes", "calves"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Step onto a stable box, stand fully, then lower with control.",
+      "equipment": "box"
+    },
+    {
+      "id": "ex-024",
+      "name": "Treadmill Intervals",
+      "muscle_group": ["cardio", "legs"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Alternate faster running intervals with easy recovery periods.",
+      "equipment": "treadmill"
+    },
+    {
+      "id": "ex-025",
+      "name": "Easy Jog",
+      "muscle_group": ["cardio", "legs"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Run at a conversational pace with relaxed shoulders.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-026",
+      "name": "Dynamic Warmup",
+      "muscle_group": ["mobility", "full_body"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Move through leg swings, arm circles, hip openers, and light skips.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-027",
+      "name": "Walking Lunges",
+      "muscle_group": ["quads", "glutes", "hamstrings"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Step forward into a lunge, stand through the lead leg, then alternate.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-028",
+      "name": "Bicycle Crunches",
+      "muscle_group": ["core", "obliques"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Alternate elbow toward opposite knee while keeping low back controlled.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-029",
+      "name": "Side Plank",
+      "muscle_group": ["core", "obliques", "shoulders"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Stack shoulders and hips, brace, and hold a straight side plank.",
+      "equipment": "bodyweight"
+    },
+    {
+      "id": "ex-030",
+      "name": "Cooldown Walk",
+      "muscle_group": ["recovery", "cardio"],
+      "gif_url": "https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+      "instructions": "Walk slowly and breathe deeply to bring heart rate down.",
+      "equipment": "bodyweight"
+    }
+  ]
+}

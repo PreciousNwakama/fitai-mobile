@@ -1,99 +1,69 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useNavigation } from "@react-navigation/native";
-import { CheckCircle2, Clock3, Dumbbell, Flame, Play, Repeat2, Timer } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { CalendarClock, CheckCircle2, Clock3, Dumbbell, Flame, Play, SlidersHorizontal } from "lucide-react-native";
+import { useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { ActionTile, AppScreen, Card, ListRow, MetricCard, PrimaryButton, SectionHeader, TopBar } from "../components";
+import { AppScreen, Card, ListRow, MetricCard, PrimaryButton, SectionHeader, TopBar } from "../components";
 import { useAuth } from "../data/auth";
-import { useProfile, type FitnessGoal } from "../data/profile";
-import { todaySummary, workoutRoutines } from "../data/mockHealth";
-import { createWorkoutLog, loadTodayWorkouts, type WorkoutLog, type WorkoutLogInput } from "../data/workoutsRepository";
+import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
+import {
+  getGoalLabel,
+  getRecommendedWorkout,
+  getWorkoutHistory,
+  getWorkoutsByGoal,
+  type WorkoutGoal,
+  type WorkoutLog,
+  type WorkoutRoutine
+} from "../services/WorkoutService";
 import { theme } from "../theme";
 
-type WorkoutForm = {
-  routineTitle: string;
-  goal?: FitnessGoal;
-  durationMinutes: string;
-};
-
-const goalOptions: FitnessGoal[] = ["Lose Fat", "Build Muscle", "Maintain", "Improve Endurance"];
+const filters: Array<WorkoutGoal | "all"> = ["all", "lose_fat", "build_muscle", "improve_endurance"];
 
 export function MoveScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
-  const featuredRoutine = workoutRoutines[0];
-  const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [selectedFilter, setSelectedFilter] = useState<WorkoutGoal | "all">("all");
+  const [history, setHistory] = useState<WorkoutLog[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [error, setError] = useState<string | undefined>();
-  const [form, setForm] = useState<WorkoutForm>({
-    routineTitle: featuredRoutine.title,
-    goal: profile.goal ?? featuredRoutine.goal,
-    durationMinutes: parseDuration(featuredRoutine.duration)
-  });
 
-  const refreshWorkouts = useCallback(async () => {
+  const recommended = useMemo(() => getRecommendedWorkout(profile.fitnessGoal ?? profile.goal), [profile.fitnessGoal, profile.goal]);
+  const routines = useMemo(() => getWorkoutsByGoal(selectedFilter), [selectedFilter]);
+  const weekMinutes = history.slice(0, 7).reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+
+  const refreshHistory = useCallback(async () => {
     if (!user || !isConfigured) {
-      setWorkouts([]);
+      setHistory([]);
       return;
     }
 
-    setLoading(true);
+    setLoadingHistory(true);
     setError(undefined);
 
     try {
-      setWorkouts(await loadTodayWorkouts(user.id));
-    } catch (loadError) {
-      setError(getErrorMessage(loadError, "Could not load today's workouts."));
+      setHistory(await getWorkoutHistory(user.id, 20));
+    } catch (historyError) {
+      setError(historyError instanceof Error ? historyError.message : "Could not load workout history.");
     } finally {
-      setLoading(false);
+      setLoadingHistory(false);
     }
   }, [isConfigured, user]);
 
-  useEffect(() => {
-    void refreshWorkouts();
-  }, [refreshWorkouts]);
+  useFocusEffect(
+    useCallback(() => {
+      void refreshHistory();
+    }, [refreshHistory])
+  );
 
-  const summary = useMemo(() => summarizeWorkouts(workouts), [workouts]);
-  const recentWorkouts = workouts.slice(0, 5);
-  const canSave = Boolean(user && form.routineTitle.trim() && toNumber(form.durationMinutes) > 0);
-
-  async function handleSaveWorkout() {
-    if (!user || !canSave) {
-      return;
-    }
-
-    setSaving(true);
-    setError(undefined);
-
-    const input: WorkoutLogInput = {
-      userId: user.id,
-      routineTitle: form.routineTitle.trim(),
-      goal: form.goal,
-      durationMinutes: toNumber(form.durationMinutes)
-    };
-
-    try {
-      const nextWorkout = await createWorkoutLog(input);
-      if (nextWorkout) {
-        setWorkouts((current) => [nextWorkout, ...current]);
-      }
-    } catch (saveError) {
-      setError(getErrorMessage(saveError, "Could not save this workout."));
-    } finally {
-      setSaving(false);
-    }
+  function openRoutine(routine: WorkoutRoutine) {
+    rootNavigation.navigate("WorkoutDetail", { routineId: routine.id });
   }
 
-  function applyRoutine(routine: (typeof workoutRoutines)[number]) {
-    setForm({
-      routineTitle: routine.title,
-      goal: routine.goal,
-      durationMinutes: parseDuration(routine.duration)
-    });
+  function startRoutine(routine: WorkoutRoutine) {
+    rootNavigation.navigate("ActiveWorkout", { routineId: routine.id });
   }
 
   return (
@@ -101,157 +71,82 @@ export function MoveScreen() {
       <TopBar onMenuPress={() => rootNavigation.navigate("ProfileMore")} />
 
       <Card style={styles.heroCard}>
-        <View style={styles.heroHeader}>
+        <View style={styles.heroTop}>
           <View style={styles.heroIcon}>
             <Dumbbell color={theme.colors.onPrimary} size={28} />
           </View>
           <View style={styles.heroCopy}>
             <Text style={styles.eyebrow}>Move & Workouts</Text>
-            <Text style={styles.title}>Today's training log</Text>
-            <Text style={styles.subtitle}>
-              {user ? "Save completed workouts and build your training history." : "Sign in to save workouts to Supabase."}
-            </Text>
+            <Text style={styles.title}>Train for your goal.</Text>
+            <Text style={styles.subtitle}>Guided routines, rest timing, workout logging, and history in one place.</Text>
           </View>
         </View>
         <View style={styles.metricGrid}>
-          <MetricCard icon={Clock3} label="Active" value={`${summary.duration || todaySummary.activeMinutes}`} unit="min" color={theme.colors.secondary} style={styles.metricCard} />
-          <MetricCard icon={Flame} label="Logged" value={`${summary.count}`} unit="workouts" color="#f97316" style={styles.metricCard} />
+          <MetricCard icon={Flame} label="Library" value={`${routines.length}`} unit="routines" color="#f97316" style={styles.metricCard} />
+          <MetricCard icon={Clock3} label="Recent" value={`${weekMinutes}`} unit="min" color={theme.colors.secondary} style={styles.metricCard} />
         </View>
       </Card>
 
-      <Card style={styles.logCard}>
-        <SectionHeader title="Log Workout" actionLabel={loading ? "Syncing" : "Today"} />
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        {!user ? <Text style={styles.noticeText}>Create an account or sign in to save real workout logs.</Text> : null}
+      {error ? (
+        <Card style={styles.errorCard}>
+          <Text style={styles.errorText}>{error}</Text>
+        </Card>
+      ) : null}
 
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Routine</Text>
-          <TextInput
-            placeholder="Workout name"
-            placeholderTextColor={theme.colors.onSurfaceVariant}
-            value={form.routineTitle}
-            onChangeText={(routineTitle) => setForm((current) => ({ ...current, routineTitle }))}
-            style={styles.textInput}
-          />
+      <View style={styles.section}>
+        <SectionHeader title="Recommended" actionLabel={getGoalLabel(recommended.goal)} />
+        <FeaturedRoutineCard routine={recommended} onOpen={() => openRoutine(recommended)} onStart={() => startRoutine(recommended)} />
+      </View>
+
+      <Card style={styles.filterCard}>
+        <View style={styles.filterHeader}>
+          <SlidersHorizontal color={theme.colors.primary} size={20} />
+          <Text style={styles.filterTitle}>Filter by goal</Text>
         </View>
-
-        <View style={styles.goalPicker}>
-          {goalOptions.map((goal) => (
+        <View style={styles.filterTabs}>
+          {filters.map((filter) => (
             <Pressable
               accessibilityRole="button"
-              key={goal}
-              onPress={() => setForm((current) => ({ ...current, goal }))}
-              style={({ pressed }) => [
-                styles.goalChip,
-                form.goal === goal && styles.goalChipActive,
-                pressed && styles.pressed
-              ]}
+              key={filter}
+              onPress={() => setSelectedFilter(filter)}
+              style={({ pressed }) => [styles.filterChip, selectedFilter === filter && styles.filterChipActive, pressed && styles.pressed]}
             >
-              <Text style={[styles.goalChipText, form.goal === goal && styles.goalChipTextActive]}>{goal}</Text>
+              <Text style={[styles.filterText, selectedFilter === filter && styles.filterTextActive]}>{getGoalLabel(filter)}</Text>
             </Pressable>
           ))}
         </View>
-
-        <View style={styles.durationRow}>
-          <View style={styles.durationInputWrap}>
-            <Text style={styles.inputLabel}>Duration min</Text>
-            <TextInput
-              keyboardType="numeric"
-              placeholder="30"
-              placeholderTextColor={theme.colors.onSurfaceVariant}
-              value={form.durationMinutes}
-              onChangeText={(durationMinutes) => setForm((current) => ({ ...current, durationMinutes: durationMinutes.replace(/[^0-9]/g, "") }))}
-              style={styles.textInput}
-            />
-          </View>
-          <PrimaryButton disabled={!canSave || saving} onPress={handleSaveWorkout} style={styles.saveButton}>
-            {saving ? "Saving..." : "Save Workout"}
-          </PrimaryButton>
-        </View>
       </Card>
 
-      <View style={styles.actions}>
-        <ActionTile icon={Play} label="Start" onPress={handleSaveWorkout} />
-        <ActionTile icon={Timer} label="Timer" color={theme.colors.secondary} />
-        <ActionTile icon={Repeat2} label="Routines" color={theme.colors.tertiary} />
-      </View>
-
       <View style={styles.section}>
-        <SectionHeader title="Featured Routine" actionLabel={featuredRoutine.duration} />
-        <Card style={styles.routineCard}>
-          <View style={styles.routineHeader}>
-            <View style={styles.routineHeading}>
-              <Text style={styles.routineGoal}>{featuredRoutine.goal}</Text>
-              <Text style={styles.routineTitle}>{featuredRoutine.title}</Text>
-            </View>
-            <View style={styles.intensityPill}>
-              <Text style={styles.intensityText}>{featuredRoutine.intensity}</Text>
-            </View>
-          </View>
-          {featuredRoutine.exercises.map((exercise, index) => (
-            <View key={exercise.name}>
-              <ExerciseRow
-                name={exercise.name}
-                prescription={exercise.prescription}
-                rest={exercise.rest}
-                completed={index === 0}
-              />
-              {index < featuredRoutine.exercises.length - 1 ? <View style={styles.divider} /> : null}
-            </View>
-          ))}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => applyRoutine(featuredRoutine)}
-            style={({ pressed }) => [styles.startButton, pressed && styles.pressed]}
-          >
-            <Play color={theme.colors.onPrimary} size={20} />
-            <Text style={styles.startButtonText}>Use This Routine</Text>
-          </Pressable>
-        </Card>
-      </View>
-
-      <View style={styles.section}>
-        <SectionHeader title="Goal-Based Routines" />
-        {workoutRoutines.map((routine) => (
-          <Pressable key={routine.title} accessibilityRole="button" onPress={() => applyRoutine(routine)} style={({ pressed }) => pressed && styles.pressed}>
-            <Card style={styles.routineSummary}>
-              <View style={styles.routineSummaryTop}>
-                <View style={styles.routineHeading}>
-                  <Text style={styles.routineGoal}>{routine.goal}</Text>
-                  <Text style={styles.routineTitle}>{routine.title}</Text>
-                </View>
-                <Text style={styles.duration}>{routine.duration}</Text>
-              </View>
-              <Text style={styles.routineMeta}>
-                {routine.exercises.length} exercises · {routine.intensity} intensity
-              </Text>
-            </Card>
-          </Pressable>
+        <SectionHeader title="Workout Library" actionLabel={`${routines.length} routines`} />
+        {routines.map((routine) => (
+          <RoutineCard key={routine.id} routine={routine} onOpen={() => openRoutine(routine)} onStart={() => startRoutine(routine)} />
         ))}
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Recent Workouts" actionLabel={recentWorkouts.length ? `${recentWorkouts.length}` : "Empty"} />
+        <SectionHeader title="Workout History" actionLabel={loadingHistory ? "Loading" : `${history.length}`} />
         <Card>
-          {loading ? (
+          {loadingHistory ? (
             <View style={styles.loadingRow}>
               <ActivityIndicator color={theme.colors.primary} />
-              <Text style={styles.noticeText}>Loading today's workouts...</Text>
+              <Text style={styles.noticeText}>Loading completed workouts...</Text>
             </View>
-          ) : recentWorkouts.length ? (
-            recentWorkouts.map((workout, index) => (
+          ) : history.length ? (
+            history.slice(0, 8).map((workout, index) => (
               <View key={workout.id}>
                 <ListRow
                   icon={CheckCircle2}
-                  title={workout.routineTitle}
-                  subtitle={`${workout.goal ?? "General"} · ${workout.durationMinutes ?? 0} min · ${formatTime(workout.completedAt)}`}
-                  value="Done"
+                  title={workout.routineName}
+                  subtitle={`${formatDate(workout.loggedAt)} - ${workout.durationMinutes ?? 0} min - ${workout.exercisesCompleted}/${workout.totalExercises} exercises`}
+                  value={workout.intensity ?? "done"}
+                  color={theme.colors.primary}
                 />
-                {index < recentWorkouts.length - 1 ? <View style={styles.divider} /> : null}
+                {index < Math.min(history.length, 8) - 1 ? <View style={styles.divider} /> : null}
               </View>
             ))
           ) : (
-            <Text style={styles.emptyText}>No workouts logged yet today.</Text>
+            <Text style={styles.emptyText}>No completed workouts yet. Start a routine to build history.</Text>
           )}
         </Card>
       </View>
@@ -259,52 +154,64 @@ export function MoveScreen() {
   );
 }
 
-function ExerciseRow({
-  name,
-  prescription,
-  rest,
-  completed
-}: {
-  name: string;
-  prescription: string;
-  rest: string;
-  completed: boolean;
-}) {
+function FeaturedRoutineCard({ routine, onOpen, onStart }: { routine: WorkoutRoutine; onOpen: () => void; onStart: () => void }) {
   return (
-    <ListRow
-      icon={completed ? CheckCircle2 : Dumbbell}
-      title={name}
-      subtitle={`${prescription} · Rest ${rest}`}
-      value={completed ? "Done" : "Next"}
-      color={completed ? theme.colors.primary : theme.colors.secondary}
-    />
+    <Card style={styles.featuredCard}>
+      <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.featuredPress, pressed && styles.pressed]}>
+        <View style={styles.featuredHeader}>
+          <View>
+            <Text style={styles.routineGoal}>{getGoalLabel(routine.goal)}</Text>
+            <Text style={styles.routineTitle}>{routine.name}</Text>
+          </View>
+          <View style={styles.difficultyPill}>
+            <Text style={styles.difficultyText}>{routine.difficulty}</Text>
+          </View>
+        </View>
+        <Text style={styles.routineMeta}>{routine.duration} min - {routine.exercises.length} exercises - guided rest timer</Text>
+      </Pressable>
+      <PrimaryButton onPress={onStart}>Start Recommended Workout</PrimaryButton>
+    </Card>
   );
 }
 
-function summarizeWorkouts(workouts: WorkoutLog[]) {
-  return workouts.reduce(
-    (summary, workout) => ({
-      count: summary.count + 1,
-      duration: summary.duration + (workout.durationMinutes ?? 0)
-    }),
-    { count: 0, duration: 0 }
+function RoutineCard({ routine, onOpen, onStart }: { routine: WorkoutRoutine; onOpen: () => void; onStart: () => void }) {
+  return (
+    <Card style={styles.routineCard}>
+      <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.routinePress, pressed && styles.pressed]}>
+        <View style={styles.routineTop}>
+          <View style={styles.routineHeading}>
+            <Text style={styles.routineGoal}>{getGoalLabel(routine.goal)}</Text>
+            <Text style={styles.routineTitle}>{routine.name}</Text>
+          </View>
+          <CalendarClock color={theme.colors.secondary} size={22} />
+        </View>
+        <View style={styles.routineFacts}>
+          <Fact label="Duration" value={`${routine.duration} min`} />
+          <Fact label="Level" value={routine.difficulty} />
+          <Fact label="Moves" value={`${routine.exercises.length}`} />
+        </View>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={onStart} style={({ pressed }) => [styles.startButton, pressed && styles.pressed]}>
+        <Play color={theme.colors.onPrimary} size={19} />
+        <Text style={styles.startButtonText}>Start</Text>
+      </Pressable>
+    </Card>
   );
 }
 
-function parseDuration(value: string) {
-  return String(Number.parseInt(value, 10) || "");
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={styles.factValue}>{value}</Text>
+    </View>
+  );
 }
 
-function toNumber(value: string) {
-  return Number.parseInt(value, 10) || 0;
-}
-
-function getErrorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
-}
-
-function formatTime(value: string) {
+function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
     hour: "numeric",
     minute: "2-digit"
   }).format(new Date(value));
@@ -319,17 +226,17 @@ const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     borderRadius: theme.radii.xl
   },
-  heroHeader: {
+  heroTop: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.md
   },
   heroIcon: {
-    width: 58,
-    height: 58,
+    width: 60,
+    height: 60,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: theme.radii.lg,
+    borderRadius: theme.radii.xl,
     backgroundColor: theme.colors.primary
   },
   heroCopy: {
@@ -361,86 +268,30 @@ const styles = StyleSheet.create({
   metricCard: {
     flex: 1
   },
-  logCard: {
-    gap: theme.spacing.md
+  errorCard: {
+    backgroundColor: theme.colors.errorContainer
   },
-  inputGroup: {
-    gap: theme.spacing.xs
-  },
-  inputLabel: {
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.labelSm.lineHeight,
-    textTransform: "uppercase"
-  },
-  textInput: {
-    minHeight: 52,
-    paddingHorizontal: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.outlineVariant,
-    borderRadius: theme.radii.lg,
-    color: theme.colors.onSurface,
-    backgroundColor: theme.colors.surfaceContainerLowest,
-    fontSize: theme.typography.bodyMd.fontSize
-  },
-  goalPicker: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing.sm
-  },
-  goalChip: {
-    minHeight: 36,
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.outlineVariant,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLowest
-  },
-  goalChipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: "#eefaf8"
-  },
-  goalChipText: {
-    color: theme.colors.onSurfaceVariant,
+  errorText: {
+    color: theme.colors.onErrorContainer,
     fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "700"
-  },
-  goalChipTextActive: {
-    color: theme.colors.primary
-  },
-  durationRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: theme.spacing.md
-  },
-  durationInputWrap: {
-    flex: 1,
-    gap: theme.spacing.xs
-  },
-  saveButton: {
-    flex: 1
-  },
-  actions: {
-    flexDirection: "row",
-    gap: theme.spacing.md
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   section: {
     gap: theme.spacing.md
   },
-  routineCard: {
+  featuredCard: {
+    gap: theme.spacing.md,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primary
+  },
+  featuredPress: {
     gap: theme.spacing.md
   },
-  routineHeader: {
+  featuredHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: theme.spacing.md
-  },
-  routineHeading: {
-    flex: 1,
-    minWidth: 0
   },
   routineGoal: {
     color: theme.colors.primary,
@@ -452,26 +303,107 @@ const styles = StyleSheet.create({
   routineTitle: {
     color: theme.colors.onSurface,
     fontSize: theme.typography.bodyLg.fontSize,
-    fontWeight: "800",
+    fontWeight: "900",
     lineHeight: theme.typography.bodyLg.lineHeight
   },
-  intensityPill: {
+  difficultyPill: {
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.full,
     backgroundColor: theme.colors.primaryFixed
   },
-  intensityText: {
+  difficultyText: {
     color: theme.colors.onPrimaryFixed,
     fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800"
+    fontWeight: "900",
+    textTransform: "uppercase"
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: theme.colors.outlineVariant
+  routineMeta: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  filterCard: {
+    gap: theme.spacing.md
+  },
+  filterHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
+  },
+  filterTitle: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  filterTabs: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.sm
+  },
+  filterChip: {
+    minHeight: 38,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  filterChipActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: "#eefaf8"
+  },
+  filterText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  filterTextActive: {
+    color: theme.colors.primary
+  },
+  routineCard: {
+    gap: theme.spacing.md
+  },
+  routinePress: {
+    gap: theme.spacing.md
+  },
+  routineTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  routineHeading: {
+    flex: 1,
+    minWidth: 0
+  },
+  routineFacts: {
+    flexDirection: "row",
+    gap: theme.spacing.sm
+  },
+  fact: {
+    flex: 1,
+    gap: theme.spacing.xs,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  factLabel: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    textTransform: "uppercase"
+  },
+  factValue: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900"
   },
   startButton: {
-    minHeight: 52,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -482,25 +414,7 @@ const styles = StyleSheet.create({
   startButtonText: {
     color: theme.colors.onPrimary,
     fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "800"
-  },
-  routineSummary: {
-    gap: theme.spacing.sm
-  },
-  routineSummaryTop: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: theme.spacing.md
-  },
-  duration: {
-    color: theme.colors.onSurface,
-    fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "800"
-  },
-  routineMeta: {
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
     lineHeight: theme.typography.labelMd.lineHeight
   },
   loadingRow: {
@@ -521,10 +435,9 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight,
     textAlign: "center"
   },
-  errorText: {
-    color: theme.colors.error,
-    fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: theme.colors.outlineVariant
   },
   pressed: {
     opacity: 0.82,

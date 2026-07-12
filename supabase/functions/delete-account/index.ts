@@ -11,7 +11,11 @@ const userOwnedTables = [
   "chat_history",
   "calendar_events",
   "body_reports",
+  "workout_logs",
   "workouts",
+  "saved_meals",
+  "favorite_foods",
+  "recent_foods",
   "food_logs",
   "profiles"
 ];

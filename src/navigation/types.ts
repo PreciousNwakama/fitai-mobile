@@ -32,4 +32,6 @@ export type RootStackParamList = {
   SettingsLanguage: undefined;
   FoodScanner: undefined;
   NutritionAnalysis: undefined;
+  WorkoutDetail: { routineId: string };
+  ActiveWorkout: { routineId: string };
 };

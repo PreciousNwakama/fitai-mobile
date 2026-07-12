@@ -1,0 +1,121 @@
+{
+  "routines": [
+    {
+      "id": "routine-hiit-burn",
+      "name": "HIIT Burn",
+      "goal": "lose_fat",
+      "difficulty": "intermediate",
+      "duration": 24,
+      "exercises": [
+        { "exercise_id": "ex-004", "sets": 3, "reps": 40, "rest_seconds": 30 },
+        { "exercise_id": "ex-005", "sets": 3, "reps": 10, "rest_seconds": 45 },
+        { "exercise_id": "ex-003", "sets": 3, "reps": 30, "rest_seconds": 30 },
+        { "exercise_id": "ex-008", "sets": 3, "reps": 40, "rest_seconds": 30 }
+      ]
+    },
+    {
+      "id": "routine-cardio-blast",
+      "name": "Cardio Blast",
+      "goal": "lose_fat",
+      "difficulty": "beginner",
+      "duration": 28,
+      "exercises": [
+        { "exercise_id": "ex-026", "sets": 1, "reps": 6, "rest_seconds": 30 },
+        { "exercise_id": "ex-024", "sets": 5, "reps": 60, "rest_seconds": 60 },
+        { "exercise_id": "ex-022", "sets": 4, "reps": 30, "rest_seconds": 45 },
+        { "exercise_id": "ex-030", "sets": 1, "reps": 5, "rest_seconds": 30 }
+      ]
+    },
+    {
+      "id": "routine-circuit-training",
+      "name": "Circuit Training",
+      "goal": "lose_fat",
+      "difficulty": "intermediate",
+      "duration": 35,
+      "exercises": [
+        { "exercise_id": "ex-016", "sets": 3, "reps": 12, "rest_seconds": 45 },
+        { "exercise_id": "ex-001", "sets": 3, "reps": 12, "rest_seconds": 45 },
+        { "exercise_id": "ex-021", "sets": 3, "reps": 15, "rest_seconds": 45 },
+        { "exercise_id": "ex-028", "sets": 3, "reps": 20, "rest_seconds": 30 }
+      ]
+    },
+    {
+      "id": "routine-push-day",
+      "name": "Push Day",
+      "goal": "build_muscle",
+      "difficulty": "intermediate",
+      "duration": 45,
+      "exercises": [
+        { "exercise_id": "ex-009", "sets": 4, "reps": 8, "rest_seconds": 90 },
+        { "exercise_id": "ex-010", "sets": 4, "reps": 10, "rest_seconds": 75 },
+        { "exercise_id": "ex-001", "sets": 3, "reps": 12, "rest_seconds": 60 },
+        { "exercise_id": "ex-015", "sets": 3, "reps": 12, "rest_seconds": 60 }
+      ]
+    },
+    {
+      "id": "routine-pull-day",
+      "name": "Pull Day",
+      "goal": "build_muscle",
+      "difficulty": "intermediate",
+      "duration": 45,
+      "exercises": [
+        { "exercise_id": "ex-012", "sets": 4, "reps": 10, "rest_seconds": 90 },
+        { "exercise_id": "ex-013", "sets": 4, "reps": 10, "rest_seconds": 75 },
+        { "exercise_id": "ex-011", "sets": 3, "reps": 12, "rest_seconds": 60 },
+        { "exercise_id": "ex-014", "sets": 3, "reps": 12, "rest_seconds": 60 }
+      ]
+    },
+    {
+      "id": "routine-leg-day",
+      "name": "Leg Day",
+      "goal": "build_muscle",
+      "difficulty": "advanced",
+      "duration": 50,
+      "exercises": [
+        { "exercise_id": "ex-018", "sets": 4, "reps": 10, "rest_seconds": 90 },
+        { "exercise_id": "ex-017", "sets": 4, "reps": 10, "rest_seconds": 90 },
+        { "exercise_id": "ex-027", "sets": 3, "reps": 12, "rest_seconds": 75 },
+        { "exercise_id": "ex-019", "sets": 4, "reps": 15, "rest_seconds": 45 }
+      ]
+    },
+    {
+      "id": "routine-full-body",
+      "name": "Full Body",
+      "goal": "build_muscle",
+      "difficulty": "beginner",
+      "duration": 40,
+      "exercises": [
+        { "exercise_id": "ex-016", "sets": 3, "reps": 10, "rest_seconds": 75 },
+        { "exercise_id": "ex-009", "sets": 3, "reps": 10, "rest_seconds": 75 },
+        { "exercise_id": "ex-011", "sets": 3, "reps": 10, "rest_seconds": 75 },
+        { "exercise_id": "ex-020", "sets": 3, "reps": 15, "rest_seconds": 60 }
+      ]
+    },
+    {
+      "id": "routine-running-prep",
+      "name": "Running Prep",
+      "goal": "improve_endurance",
+      "difficulty": "beginner",
+      "duration": 32,
+      "exercises": [
+        { "exercise_id": "ex-026", "sets": 1, "reps": 6, "rest_seconds": 30 },
+        { "exercise_id": "ex-025", "sets": 1, "reps": 20, "rest_seconds": 30 },
+        { "exercise_id": "ex-029", "sets": 2, "reps": 30, "rest_seconds": 45 },
+        { "exercise_id": "ex-030", "sets": 1, "reps": 6, "rest_seconds": 30 }
+      ]
+    },
+    {
+      "id": "routine-conditioning",
+      "name": "Conditioning",
+      "goal": "improve_endurance",
+      "difficulty": "intermediate",
+      "duration": 38,
+      "exercises": [
+        { "exercise_id": "ex-023", "sets": 4, "reps": 12, "rest_seconds": 45 },
+        { "exercise_id": "ex-022", "sets": 4, "reps": 30, "rest_seconds": 45 },
+        { "exercise_id": "ex-024", "sets": 4, "reps": 90, "rest_seconds": 60 },
+        { "exercise_id": "ex-007", "sets": 3, "reps": 45, "rest_seconds": 45 }
+      ]
+    }
+  ]
+}
