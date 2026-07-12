@@ -1,11 +1,11 @@
 import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
-import { ArrowLeft, Eye, LockKeyhole, Mail, RotateCcw, ShieldCheck, UserRound } from "lucide-react-native";
+import { Apple, ArrowLeft, Eye, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, PrimaryButton, SecondaryButton } from "../components";
-import { useAuth } from "../data/auth";
+import { type SocialAuthProvider, useAuth } from "../data/auth";
 import type { AuthStackParamList, RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
@@ -35,6 +35,10 @@ export function SignInScreen({ navigation }: SignInProps) {
     }
   }
 
+  function setAuthMessage(nextMessage: string) {
+    setMessage(nextMessage);
+  }
+
   return (
     <AuthFormLayout
       eyebrow="Welcome back"
@@ -58,6 +62,7 @@ export function SignInScreen({ navigation }: SignInProps) {
         <PrimaryButton disabled={!email.trim() || !password || submitting} onPress={submit}>
           {submitting ? "Signing in..." : "Sign In"}
         </PrimaryButton>
+        <SocialAuthButtons onMessage={setAuthMessage} />
       </Card>
     </AuthFormLayout>
   );
@@ -92,6 +97,10 @@ export function SignUpScreen({ navigation }: SignUpProps) {
     }
   }
 
+  function setAuthMessage(nextMessage: string) {
+    setMessage(nextMessage);
+  }
+
   return (
     <AuthFormLayout
       eyebrow="Start secure"
@@ -113,6 +122,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
         <PrimaryButton disabled={!canSubmit} onPress={submit}>
           {submitting ? "Creating..." : "Create Account"}
         </PrimaryButton>
+        <SocialAuthButtons onMessage={setAuthMessage} />
       </Card>
     </AuthFormLayout>
   );
@@ -333,6 +343,72 @@ function AuthInput({
   );
 }
 
+function SocialAuthButtons({ onMessage }: { onMessage: (message: string) => void }) {
+  const auth = useAuth();
+  const [providerSubmitting, setProviderSubmitting] = useState<SocialAuthProvider | undefined>();
+
+  async function submit(provider: SocialAuthProvider) {
+    setProviderSubmitting(provider);
+    onMessage("");
+
+    try {
+      await auth.signInWithProvider(provider);
+    } catch (error) {
+      onMessage(getErrorMessage(error));
+    } finally {
+      setProviderSubmitting(undefined);
+    }
+  }
+
+  return (
+    <View style={styles.socialWrap}>
+      <View style={styles.orRow}>
+        <View style={styles.orLine} />
+        <Text style={styles.orText}>or continue with</Text>
+        <View style={styles.orLine} />
+      </View>
+      <View style={styles.socialGrid}>
+        <SocialButton
+          icon={<Text style={styles.googleGlyph}>G</Text>}
+          label={providerSubmitting === "google" ? "Opening..." : "Google"}
+          disabled={Boolean(providerSubmitting)}
+          onPress={() => submit("google")}
+        />
+        <SocialButton
+          icon={<Apple color={theme.colors.onSurface} size={18} />}
+          label={providerSubmitting === "apple" ? "Opening..." : "Apple"}
+          disabled={Boolean(providerSubmitting)}
+          onPress={() => submit("apple")}
+        />
+      </View>
+    </View>
+  );
+}
+
+function SocialButton({
+  icon,
+  label,
+  disabled,
+  onPress
+}: {
+  icon: ReactNode;
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.socialButton, pressed && !disabled && styles.socialPressed, disabled && styles.socialDisabled]}
+    >
+      {icon}
+      <Text style={styles.socialButtonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function getErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : "Authentication failed.";
 
@@ -404,6 +480,62 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: theme.colors.outlineVariant
+  },
+  socialWrap: {
+    gap: theme.spacing.md
+  },
+  orRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
+  },
+  orLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: theme.colors.outlineVariant
+  },
+  orText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "700",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  socialGrid: {
+    flexDirection: "row",
+    gap: theme.spacing.sm
+  },
+  socialButton: {
+    minHeight: 48,
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  socialButtonText: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  googleGlyph: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  socialPressed: {
+    opacity: 0.75,
+    transform: [{ scale: 0.98 }]
+  },
+  socialDisabled: {
+    opacity: 0.5
   },
   message: {
     color: theme.colors.onSurfaceVariant,

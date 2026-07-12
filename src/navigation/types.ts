@@ -7,6 +7,7 @@ export type AuthStackParamList = {
   SignUp: undefined;
   ForgotPassword: undefined;
   ResetPassword: undefined;
+  AuthCallback: undefined;
   EmailVerification: { email?: string } | undefined;
 };
 

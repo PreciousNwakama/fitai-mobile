@@ -1,17 +1,30 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Activity, Brain, HeartPulse } from "lucide-react-native";
+import { Activity, Brain, CircleCheck, HeartPulse } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, Card, PrimaryButton, SecondaryButton } from "../components";
+import { useAuth } from "../data/auth";
 import { theme } from "../theme";
 import type { AuthStackParamList } from "../navigation";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
 export function WelcomeShellScreen({ navigation }: Props) {
+  const auth = useAuth();
+
   return (
     <AppScreen contentStyle={styles.screen}>
+      {auth.authNotice ? (
+        <Card style={styles.noticeCard}>
+          <CircleCheck color={theme.colors.primary} size={22} />
+          <View style={styles.noticeCopy}>
+            <Text style={styles.noticeTitle}>Success</Text>
+            <Text style={styles.noticeText}>{auth.authNotice}</Text>
+          </View>
+        </Card>
+      ) : null}
+
       <View style={styles.hero}>
         <View style={styles.ambientShape} />
         <View style={styles.brandMark}>
@@ -38,8 +51,20 @@ export function WelcomeShellScreen({ navigation }: Props) {
       </View>
 
       <View style={styles.actions}>
-        <PrimaryButton onPress={() => navigation.navigate("Onboarding")}>Get Started</PrimaryButton>
-        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>
+        <PrimaryButton
+          onPress={() => {
+            auth.clearAuthNotice();
+            navigation.navigate("Onboarding");
+          }}
+        >
+          Get Started
+        </PrimaryButton>
+        <SecondaryButton
+          onPress={() => {
+            auth.clearAuthNotice();
+            navigation.navigate("SignIn");
+          }}
+        >
           I already have an account
         </SecondaryButton>
       </View>
@@ -76,6 +101,27 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.xl,
     backgroundColor: theme.colors.surfaceContainerLowest,
     ...theme.shadows.ambient
+  },
+  noticeCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing.md,
+    backgroundColor: "#eefaf8"
+  },
+  noticeCopy: {
+    flex: 1,
+    gap: 2
+  },
+  noticeTitle: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  noticeText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   ambientShape: {
     position: "absolute",

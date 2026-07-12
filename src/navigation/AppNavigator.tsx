@@ -30,6 +30,10 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const MainTabs = createBottomTabNavigator<MainTabParamList>();
 
+function AuthCallbackScreen() {
+  return null;
+}
+
 function AuthNavigator() {
   const { recoveringPassword, session } = useAuth();
 
@@ -41,6 +45,7 @@ function AuthNavigator() {
       <AuthStack.Screen name="SignUp" component={SignUpScreen} />
       <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
       <AuthStack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+      <AuthStack.Screen name="AuthCallback" component={AuthCallbackScreen} />
       <AuthStack.Screen name="EmailVerification" component={EmailVerificationScreen} />
     </AuthStack.Navigator>
   );
@@ -152,6 +157,7 @@ const linking: LinkingOptions<RootStackParamList> = {
           ForgotPassword: "forgot-password",
           ResetPassword: "auth/reset-password",
           EmailVerification: "auth/verified",
+          AuthCallback: "auth/callback",
           Onboarding: "onboarding"
         }
       },

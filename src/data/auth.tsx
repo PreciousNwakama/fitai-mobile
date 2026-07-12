@@ -1,6 +1,8 @@
-import type { EmailOtpType, Session, User } from "@supabase/supabase-js";
+import type { EmailOtpType, Provider, Session, User } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Platform } from "react-native";
 
 import { getAuthRedirectUrl } from "../lib/authRedirect";
 import { getSupabaseConfigMessage, isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -10,23 +12,30 @@ type AuthContextValue = {
   user: User | null;
   loading: boolean;
   recoveringPassword: boolean;
+  authNotice?: string;
   isConfigured: boolean;
   configMessage: string;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithProvider: (provider: SocialAuthProvider) => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   resendVerification: (email: string) => Promise<void>;
+  clearAuthNotice: () => void;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+export type SocialAuthProvider = Extract<Provider, "apple" | "google">;
+
+WebBrowser.maybeCompleteAuthSession();
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | undefined>();
 
   useEffect(() => {
     if (!supabase) {
@@ -58,38 +67,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     async function handleUrl(url: string | null) {
-      if (!url || !supabase) {
+      if (!url) {
         return;
       }
 
-      const params = getAuthParams(url);
-      const accessToken = getParam(params, "access_token");
-      const refreshToken = getParam(params, "refresh_token");
-      const tokenHash = getParam(params, "token_hash");
-      const type = getParam(params, "type") as EmailOtpType | undefined;
-
-      if (accessToken && refreshToken) {
-        const { error } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken
-        });
-
-        if (!error && type === "recovery") {
-          setRecoveringPassword(true);
-        }
-
-        return;
-      }
-
-      if (tokenHash && type) {
-        const { error } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type
-        });
-
-        if (!error && type === "recovery") {
-          setRecoveringPassword(true);
-        }
+      const result = await applyAuthUrl(url);
+      if (result === "recovery") {
+        setRecoveringPassword(true);
       }
     }
 
@@ -109,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       loading,
       recoveringPassword,
+      authNotice,
       isConfigured: isSupabaseConfigured,
       configMessage: getSupabaseConfigMessage(),
       signIn: async (email, password) => {
@@ -119,6 +104,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           throw error;
+        }
+
+        setAuthNotice(undefined);
+      },
+      signInWithProvider: async (provider) => {
+        if (!supabase) {
+          throw new Error(getSupabaseConfigMessage());
+        }
+
+        const redirectTo = getAuthRedirectUrl("auth/callback");
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo,
+            skipBrowserRedirect: Platform.OS !== "web"
+          }
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        if (Platform.OS !== "web" && data.url) {
+          const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+
+          if (result.type === "success") {
+            await applyAuthUrl(result.url);
+            setAuthNotice(undefined);
+          }
         }
       },
       signUp: async (email, password, fullName) => {
@@ -150,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             updated_at: new Date().toISOString()
           });
 
-          if (profileError && data.session) {
+        if (profileError && data.session) {
             throw profileError;
           }
         }
@@ -195,6 +209,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw error;
         }
       },
+      clearAuthNotice: () => {
+        setAuthNotice(undefined);
+      },
       signOut: async () => {
         if (!supabase) {
           setSession(null);
@@ -223,12 +240,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (signOutError) {
           throw signOutError;
         }
+
+        setAuthNotice("Your account was deleted successfully. You have been returned to the FitAI home screen.");
       }
     }),
-    [loading, recoveringPassword, session]
+    [authNotice, loading, recoveringPassword, session]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+async function applyAuthUrl(url: string) {
+  if (!supabase) {
+    return "ignored";
+  }
+
+  const params = getAuthParams(url);
+  const errorDescription = getParam(params, "error_description");
+  const accessToken = getParam(params, "access_token");
+  const refreshToken = getParam(params, "refresh_token");
+  const tokenHash = getParam(params, "token_hash");
+  const code = getParam(params, "code");
+  const type = getParam(params, "type") as EmailOtpType | undefined;
+
+  if (errorDescription) {
+    throw new Error(errorDescription.replace(/\+/g, " "));
+  }
+
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      throw error;
+    }
+
+    return "authenticated";
+  }
+
+  if (accessToken && refreshToken) {
+    const { error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return type === "recovery" ? "recovery" : "authenticated";
+  }
+
+  if (tokenHash && type) {
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return type === "recovery" ? "recovery" : "authenticated";
+  }
+
+  return "ignored";
 }
 
 function getAuthParams(url: string) {
