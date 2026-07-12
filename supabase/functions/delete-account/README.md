@@ -5,7 +5,7 @@ Secure account deletion Edge Function for FitAI.
 ## Required Secret
 
 ```powershell
-supabase secrets set SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+supabase secrets set SERVICE_ROLE_KEY=your-service-role-key
 ```
 
 Never put the service-role key in the mobile app.
