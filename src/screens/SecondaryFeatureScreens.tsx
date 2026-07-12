@@ -1462,7 +1462,7 @@ export function FoodScannerScreen() {
           <View style={styles.chatHeroCopy}>
             <Text style={[styles.eyebrow, { color: theme.colors.tertiary }]}>Barcode Scanner</Text>
             <Text style={styles.chatTitle}>Scan packaged foods.</Text>
-            <Text style={styles.chatSubtitle}>This captures barcode data now. Nutrition lookup will connect in the next integration slice.</Text>
+            <Text style={styles.chatSubtitle}>Scan a barcode, confirm nutrition from Open Food Facts, then save it to today's Fuel log.</Text>
           </View>
         </View>
       </Card>

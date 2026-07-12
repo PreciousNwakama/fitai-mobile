@@ -28,15 +28,97 @@ create table if not exists public.profiles (
 create table if not exists public.food_logs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
+  food_id uuid,
   meal_type text not null,
   food_name text not null,
+  brand text,
   serving_label text,
+  serving_size text,
+  serving_quantity numeric not null default 1,
+  serving_weight_g numeric,
   calories integer not null default 0,
   protein_g numeric not null default 0,
+  protein_grams numeric,
   carbs_g numeric not null default 0,
+  carbs_grams numeric,
   fat_g numeric not null default 0,
-  logged_at timestamptz not null default now()
+  fat_grams numeric,
+  barcode text,
+  is_favorite boolean not null default false,
+  logged_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
+
+create table if not exists public.foods (
+  id uuid primary key default gen_random_uuid(),
+  fdc_id text unique,
+  name text not null,
+  brand text,
+  calories_per_100g integer,
+  protein_per_100g numeric,
+  carbs_per_100g numeric,
+  fat_per_100g numeric,
+  serving_size text,
+  serving_weight_g numeric,
+  image_url text,
+  source text check (source in ('usda', 'openfoodfacts', 'manual')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.recent_foods (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  food_id uuid references public.foods(id) on delete set null,
+  food_name text,
+  last_used timestamptz not null default now(),
+  usage_count integer not null default 1
+);
+
+create table if not exists public.favorite_foods (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  food_id uuid references public.foods(id) on delete cascade,
+  food_name text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.saved_meals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  foods jsonb,
+  total_calories integer,
+  total_protein numeric,
+  total_carbs numeric,
+  total_fat numeric,
+  created_at timestamptz not null default now()
+);
+
+alter table public.food_logs add column if not exists food_id uuid;
+alter table public.food_logs add column if not exists brand text;
+alter table public.food_logs add column if not exists serving_size text;
+alter table public.food_logs add column if not exists serving_quantity numeric not null default 1;
+alter table public.food_logs add column if not exists serving_weight_g numeric;
+alter table public.food_logs add column if not exists protein_grams numeric;
+alter table public.food_logs add column if not exists carbs_grams numeric;
+alter table public.food_logs add column if not exists fat_grams numeric;
+alter table public.food_logs add column if not exists barcode text;
+alter table public.food_logs add column if not exists is_favorite boolean not null default false;
+alter table public.food_logs add column if not exists created_at timestamptz not null default now();
+alter table public.food_logs add column if not exists updated_at timestamptz not null default now();
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'food_logs_food_id_fkey'
+  ) then
+    alter table public.food_logs
+      add constraint food_logs_food_id_fkey foreign key (food_id) references public.foods(id) on delete set null;
+  end if;
+end $$;
 
 create table if not exists public.workouts (
   id uuid primary key default gen_random_uuid(),
@@ -80,7 +162,11 @@ create table if not exists public.chat_history (
 );
 
 alter table public.profiles enable row level security;
+alter table public.foods enable row level security;
 alter table public.food_logs enable row level security;
+alter table public.recent_foods enable row level security;
+alter table public.favorite_foods enable row level security;
+alter table public.saved_meals enable row level security;
 alter table public.workouts enable row level security;
 alter table public.body_reports enable row level security;
 alter table public.calendar_events enable row level security;
@@ -91,6 +177,12 @@ revoke execute on function public.rls_auto_enable() from authenticated;
 revoke execute on function public.rls_auto_enable() from public;
 
 create index if not exists food_logs_user_id_logged_at_idx on public.food_logs(user_id, logged_at desc);
+create index if not exists foods_fdc_id_idx on public.foods(fdc_id);
+create index if not exists recent_foods_user_id_last_used_idx on public.recent_foods(user_id, last_used desc);
+create unique index if not exists recent_foods_user_food_id_idx on public.recent_foods(user_id, food_id) where food_id is not null;
+create index if not exists favorite_foods_user_id_created_at_idx on public.favorite_foods(user_id, created_at desc);
+create unique index if not exists favorite_foods_user_food_id_idx on public.favorite_foods(user_id, food_id) where food_id is not null;
+create index if not exists saved_meals_user_id_created_at_idx on public.saved_meals(user_id, created_at desc);
 create index if not exists workouts_user_id_completed_at_idx on public.workouts(user_id, completed_at desc);
 create index if not exists body_reports_user_id_created_at_idx on public.body_reports(user_id, created_at desc);
 create index if not exists calendar_events_user_id_starts_at_idx on public.calendar_events(user_id, starts_at);
@@ -104,6 +196,18 @@ create policy "Users can update own profile" on public.profiles
   for update using ((select auth.uid()) = id);
 
 create policy "Users can manage own food logs" on public.food_logs
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "Authenticated users can read cached foods" on public.foods
+  for select using ((select auth.role()) = 'authenticated');
+create policy "Authenticated users can cache foods" on public.foods
+  for insert with check ((select auth.role()) = 'authenticated');
+create policy "Authenticated users can update cached foods" on public.foods
+  for update using ((select auth.role()) = 'authenticated');
+create policy "Users can manage own recent foods" on public.recent_foods
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "Users can manage own favorite foods" on public.favorite_foods
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "Users can manage own saved meals" on public.saved_meals
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Users can manage own workouts" on public.workouts
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
