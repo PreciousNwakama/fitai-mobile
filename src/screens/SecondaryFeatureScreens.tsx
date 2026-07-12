@@ -13,15 +13,20 @@ import {
   Globe2,
   HeartPulse,
   Clock3,
+  Bookmark,
+  Heart,
+  Image,
   PieChart,
   Languages,
   MapPin,
   MessageCircle,
   Navigation,
+  Plus,
   Salad,
   ScanBarcode,
   Scale,
   Search,
+  Send,
   Settings,
   ShieldAlert,
   Sparkles,
@@ -38,6 +43,7 @@ import { askAICoach } from "../data/aiCoach";
 import { buildBodyReport } from "../data/bodyReport";
 import { useAuth } from "../data/auth";
 import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
+import { addCommunityComment, communityCategories, createCommunityPost, filterCommunityPosts, formatCommunityTime, loadCommunityPosts, toggleCommunityLike, toggleCommunitySave, type CommunityCategory, type CommunityPost } from "../data/community";
 import { createFoodLog, loadFoodLogsInRange, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
 import { buildDirectionsUrl, filterGymLocations, getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import { loadHealthSyncStatus, resetHealthPreviewData, syncPreviewHealthData, type HealthSyncStatus } from "../data/healthSync";
@@ -788,26 +794,269 @@ function GymFact({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
 }
 
 export function CommunityFeedScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { user } = useAuth();
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<CommunityCategory>("All");
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftBody, setDraftBody] = useState("");
+  const [draftCategory, setDraftCategory] = useState<Exclude<CommunityCategory, "All">>("Progress");
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [feedStatus, setFeedStatus] = useState<string>();
+
+  const authorName = user?.email?.split("@")[0] || "FitAI Member";
+  const filteredPosts = useMemo(() => filterCommunityPosts(posts, selectedCategory), [posts, selectedCategory]);
+  const totalComments = posts.reduce((total, post) => total + post.comments.length, 0);
+  const savedCount = posts.filter((post) => post.saved).length;
+
+  useEffect(() => {
+    let active = true;
+
+    void loadCommunityPosts().then((nextPosts) => {
+      if (active) {
+        setPosts(nextPosts);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleCreatePost() {
+    const title = draftTitle.trim();
+    const body = draftBody.trim();
+
+    if (!title || !body) {
+      setFeedStatus("Add a title and a short update before posting.");
+      return;
+    }
+
+    const nextPosts = await createCommunityPost({
+      authorName,
+      category: draftCategory,
+      title,
+      body
+    });
+    setPosts(nextPosts);
+    setDraftTitle("");
+    setDraftBody("");
+    setComposerOpen(false);
+    setSelectedCategory("All");
+    setFeedStatus("Posted locally on this device.");
+  }
+
+  async function handleLike(postId: string) {
+    setPosts(await toggleCommunityLike(postId));
+  }
+
+  async function handleSave(postId: string) {
+    setPosts(await toggleCommunitySave(postId));
+  }
+
+  async function handleAddComment(postId: string) {
+    const text = commentDrafts[postId]?.trim();
+    if (!text) {
+      return;
+    }
+
+    setPosts(await addCommunityComment(postId, authorName, text));
+    setCommentDrafts((current) => ({
+      ...current,
+      [postId]: ""
+    }));
+  }
+
   return (
-    <FeaturePlaceholderScreen
-      eyebrow="Community"
-      title="Supportive wellness feed"
-      subtitle="Recipes, workouts, nutrition wins, and motivation posts will live here."
-      icon={UsersRound}
-      accentColor={theme.colors.secondary}
-      progress={0.4}
-      status="The feed route is ready. Realtime posts, image uploads, comments, and moderation come later."
-      stats={[
-        { label: "Posts", value: "Mock" },
-        { label: "Realtime", value: "Later" }
-      ]}
-      rows={[
-        { icon: UsersRound, title: "Community posts", subtitle: "Cards with avatar, category, text, and image." },
-        { icon: MessageCircle, title: "Comments", subtitle: "Threaded post detail view later." },
-        { icon: ShieldAlert, title: "Moderation", subtitle: "Reporting and safety rules before public launch." }
-      ]}
-      primaryAction="Create Post"
-    />
+    <AppScreen contentStyle={styles.analysisScreen}>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>Community</Text>
+      </View>
+
+      <Card style={styles.chatHeroCard}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: theme.colors.primary }]}>
+            <UsersRound color={theme.colors.onPrimary} size={28} />
+          </View>
+          <View style={styles.chatHeroCopy}>
+            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>Wellness Circle</Text>
+            <Text style={styles.chatTitle}>Share wins, meals, workouts, and momentum.</Text>
+            <Text style={styles.chatSubtitle}>Local preview feed for now. Realtime posts and image uploads can come later.</Text>
+          </View>
+        </View>
+      </Card>
+
+      <View style={styles.statGrid}>
+        <MetricCard icon={UsersRound} label="Posts" value={`${posts.length}`} unit="local" color={theme.colors.primary} style={styles.statMetricCard} />
+        <MetricCard icon={MessageCircle} label="Comments" value={`${totalComments}`} unit="total" color={theme.colors.secondary} style={styles.statMetricCard} />
+      </View>
+
+      <Card style={styles.analysisCard}>
+        <View style={styles.communityActionRow}>
+          <View style={styles.statusCopy}>
+            <Text style={styles.statusTitle}>Posting as {authorName}</Text>
+            <Text style={styles.statusText}>{savedCount} saved post{savedCount === 1 ? "" : "s"} on this device.</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => setComposerOpen((open) => !open)} style={styles.compactIconButton}>
+            <Plus color={theme.colors.onPrimary} size={20} />
+          </Pressable>
+        </View>
+
+        {composerOpen ? (
+          <View style={styles.composerPanel}>
+            <View style={styles.optionGrid}>
+              {communityCategories.filter((category) => category !== "All").map((category) => (
+                <PreferenceChip
+                  key={category}
+                  label={category}
+                  selected={draftCategory === category}
+                  onPress={() => setDraftCategory(category)}
+                />
+              ))}
+            </View>
+            <TextInput
+              value={draftTitle}
+              onChangeText={setDraftTitle}
+              placeholder="Post title"
+              placeholderTextColor={theme.colors.onSurfaceVariant}
+              style={styles.communityTitleInput}
+            />
+            <TextInput
+              multiline
+              value={draftBody}
+              onChangeText={setDraftBody}
+              placeholder="Share a quick update..."
+              placeholderTextColor={theme.colors.onSurfaceVariant}
+              style={styles.communityBodyInput}
+            />
+            <PrimaryButton onPress={handleCreatePost}>Post Update</PrimaryButton>
+          </View>
+        ) : null}
+      </Card>
+
+      <Card style={styles.analysisCard}>
+        <SectionHeader title="Feed Filters" actionLabel={selectedCategory} />
+        <View style={styles.optionGrid}>
+          {communityCategories.map((category) => (
+            <PreferenceChip
+              key={category}
+              label={category}
+              selected={selectedCategory === category}
+              onPress={() => setSelectedCategory(category)}
+            />
+          ))}
+        </View>
+      </Card>
+
+      {feedStatus ? <Text style={styles.scannerStatusText}>{feedStatus}</Text> : null}
+
+      <View style={styles.section}>
+        <SectionHeader title="Latest Posts" actionLabel={`${filteredPosts.length} shown`} />
+        {filteredPosts.length ? (
+          filteredPosts.map((post) => (
+            <CommunityPostCard
+              key={post.id}
+              post={post}
+              commentDraft={commentDrafts[post.id] ?? ""}
+              onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
+              onLike={() => handleLike(post.id)}
+              onSave={() => handleSave(post.id)}
+              onAddComment={() => handleAddComment(post.id)}
+            />
+          ))
+        ) : (
+          <Card>
+            <Text style={styles.emptyText}>No posts in this category yet. Start the conversation with a quick update.</Text>
+          </Card>
+        )}
+      </View>
+
+      <Card style={styles.statusCard}>
+        <ShieldAlert color={theme.colors.primary} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>Community safety later</Text>
+          <Text style={styles.statusText}>This local feed previews the experience. Before launch, public community needs auth-backed posts, image moderation, reporting, and privacy controls.</Text>
+        </View>
+      </Card>
+    </AppScreen>
+  );
+}
+
+function CommunityPostCard({
+  post,
+  commentDraft,
+  onCommentDraftChange,
+  onLike,
+  onSave,
+  onAddComment
+}: {
+  post: CommunityPost;
+  commentDraft: string;
+  onCommentDraftChange: (text: string) => void;
+  onLike: () => void;
+  onSave: () => void;
+  onAddComment: () => void;
+}) {
+  const latestComment = post.comments.at(-1);
+
+  return (
+    <Card style={styles.communityPostCard}>
+      <View style={styles.communityPostHeader}>
+        <View style={[styles.communityAvatar, { backgroundColor: post.accentColor }]}>
+          <Text style={styles.communityAvatarText}>{post.authorInitials}</Text>
+        </View>
+        <View style={styles.statusCopy}>
+          <Text style={styles.gymName}>{post.authorName}</Text>
+          <Text style={styles.gymMeta}>{post.category} - {formatCommunityTime(post.createdAt)} ago</Text>
+        </View>
+        <Pressable accessibilityRole="button" onPress={onSave} style={[styles.saveButton, post.saved && styles.saveButtonActive]}>
+          <Bookmark color={post.saved ? theme.colors.onPrimary : theme.colors.onSurfaceVariant} size={18} fill={post.saved ? theme.colors.onPrimary : "transparent"} />
+        </Pressable>
+      </View>
+
+      <View style={[styles.communityImagePreview, { backgroundColor: `${post.accentColor}18` }]}>
+        <Image color={post.accentColor} size={24} />
+        <Text style={[styles.communityImageText, { color: post.accentColor }]}>{post.category}</Text>
+      </View>
+
+      <View>
+        <Text style={styles.communityPostTitle}>{post.title}</Text>
+        <Text style={styles.communityPostBody}>{post.body}</Text>
+      </View>
+
+      <View style={styles.communityReactionRow}>
+        <Pressable accessibilityRole="button" onPress={onLike} style={[styles.reactionButton, post.liked && styles.reactionButtonActive]}>
+          <Heart color={post.liked ? theme.colors.tertiary : theme.colors.onSurfaceVariant} size={18} fill={post.liked ? theme.colors.tertiary : "transparent"} />
+          <Text style={[styles.reactionText, post.liked && styles.reactionTextActive]}>{post.likes}</Text>
+        </Pressable>
+        <View style={styles.reactionButton}>
+          <MessageCircle color={theme.colors.onSurfaceVariant} size={18} />
+          <Text style={styles.reactionText}>{post.comments.length}</Text>
+        </View>
+      </View>
+
+      {latestComment ? (
+        <View style={styles.commentPreview}>
+          <Text style={styles.commentAuthor}>{latestComment.authorName}</Text>
+          <Text style={styles.commentText}>{latestComment.text}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.commentComposer}>
+        <TextInput
+          value={commentDraft}
+          onChangeText={onCommentDraftChange}
+          placeholder="Add a supportive comment..."
+          placeholderTextColor={theme.colors.onSurfaceVariant}
+          style={styles.commentInput}
+        />
+        <Pressable accessibilityRole="button" onPress={onAddComment} style={styles.commentSendButton}>
+          <Send color={theme.colors.onPrimary} size={16} />
+        </Pressable>
+      </View>
+    </Card>
   );
 }
 
@@ -2007,6 +2256,161 @@ const styles = StyleSheet.create({
     color: theme.colors.onSecondaryFixedVariant,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "800"
+  },
+  communityActionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
+  },
+  composerPanel: {
+    gap: theme.spacing.md
+  },
+  communityTitleInput: {
+    minHeight: 48,
+    paddingHorizontal: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    borderRadius: theme.radii.lg,
+    color: theme.colors.onSurface,
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  communityBodyInput: {
+    minHeight: 104,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    borderRadius: theme.radii.lg,
+    color: theme.colors.onSurface,
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight,
+    textAlignVertical: "top"
+  },
+  communityPostCard: {
+    gap: theme.spacing.md
+  },
+  communityPostHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
+  },
+  communityAvatar: {
+    width: 46,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full
+  },
+  communityAvatarText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800"
+  },
+  saveButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  saveButtonActive: {
+    backgroundColor: theme.colors.primary
+  },
+  communityImagePreview: {
+    minHeight: 128,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.sm,
+    borderRadius: theme.radii.lg
+  },
+  communityImageText: {
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight,
+    textTransform: "uppercase"
+  },
+  communityPostTitle: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  communityPostBody: {
+    marginTop: theme.spacing.xs,
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  communityReactionRow: {
+    flexDirection: "row",
+    gap: theme.spacing.sm
+  },
+  reactionButton: {
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  reactionButtonActive: {
+    backgroundColor: "#fff7fb"
+  },
+  reactionText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800"
+  },
+  reactionTextActive: {
+    color: theme.colors.tertiary
+  },
+  commentPreview: {
+    gap: theme.spacing.xs,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  commentAuthor: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  commentText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  commentComposer: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    paddingLeft: theme.spacing.md,
+    paddingRight: theme.spacing.xs,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  commentInput: {
+    flex: 1,
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  commentSendButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.primary
   },
   scannerStatusText: {
     color: theme.colors.onSurfaceVariant,
