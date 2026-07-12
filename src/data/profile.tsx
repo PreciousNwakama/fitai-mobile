@@ -1,39 +1,36 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useAuth } from "./auth";
-import { loadRemoteProfile, upsertRemoteProfile } from "./profileRepository";
+import {
+  createProfile,
+  getActivityLabel,
+  getGoalLabel,
+  getProfile,
+  updateProfile,
+  type ActivityLevelId,
+  type ActivityLevelLabel,
+  type FitnessGoalId,
+  type FitnessGoalLabel,
+  type Gender,
+  type OnboardingProfileInput,
+  type ProfileRecord
+} from "../services/ProfileService";
 
-export type FitnessGoal = "Lose Fat" | "Build Muscle" | "Improve Endurance" | "Stay Healthy";
-export type ActivityLevel = "Sedentary" | "Lightly Active" | "Active" | "Very Active";
+export type FitnessGoal = FitnessGoalLabel;
+export type ActivityLevel = ActivityLevelLabel;
+export type { ActivityLevelId, FitnessGoalId, Gender, OnboardingProfileInput };
 
-export type UserProfile = {
-  email?: string;
-  fullName?: string;
-  age?: number;
-  gender?: string;
-  heightCm?: number;
-  weightKg?: number;
-  goal?: FitnessGoal;
-  activityLevel?: ActivityLevel;
+export type UserProfile = Partial<ProfileRecord> & {
   onboardingCompleted: boolean;
   onboardingSkipped: boolean;
-};
-
-export type OnboardingInput = {
-  age?: number;
-  gender?: string;
-  heightCm?: number;
-  weightKg?: number;
-  goal?: FitnessGoal;
-  activityLevel?: ActivityLevel;
 };
 
 type ProfileContextValue = {
   profile: UserProfile;
   loading: boolean;
+  saving: boolean;
   error?: string;
-  saveOnboarding: (input: OnboardingInput) => void;
-  skipOnboarding: () => void;
+  saveOnboarding: (input: OnboardingProfileInput) => Promise<void>;
 };
 
 const defaultProfile: UserProfile = {
@@ -47,6 +44,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [profile, setProfile] = useState<UserProfile>(defaultProfile);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
@@ -55,6 +53,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     async function loadProfile() {
       if (!user) {
         setProfile(defaultProfile);
+        setLoading(false);
         return;
       }
 
@@ -62,14 +61,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setError(undefined);
 
       try {
-        const remoteProfile = await loadRemoteProfile(user.id);
+        const remoteProfile = await getProfile(user.id);
 
-        if (active && remoteProfile) {
-          setProfile(remoteProfile);
+        if (active) {
+          setProfile(remoteProfile ?? createDraftProfile(user));
         }
       } catch (remoteError) {
         if (active) {
           setError(getErrorMessage(remoteError));
+          setProfile(createDraftProfile(user));
         }
       } finally {
         if (active) {
@@ -89,43 +89,45 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     () => ({
       profile,
       loading,
+      saving,
       error,
-      saveOnboarding: (input) => {
-        const nextProfile = {
-          ...profile,
-          ...input,
-          onboardingCompleted: true,
-          onboardingSkipped: false
-        };
-
-        setProfile(nextProfile);
-
-        if (user) {
-          void upsertRemoteProfile(user, input, {
-            onboardingCompleted: true,
-            onboardingSkipped: false
-          }).catch((remoteError) => setError(getErrorMessage(remoteError)));
+      saveOnboarding: async (input) => {
+        if (!user) {
+          throw new Error("Please sign in before completing onboarding.");
         }
-      },
-      skipOnboarding: () => {
-        setProfile((current) => ({
-          ...current,
-          onboardingCompleted: false,
-          onboardingSkipped: true
-        }));
 
-        if (user) {
-          void upsertRemoteProfile(user, profile, {
-            onboardingCompleted: false,
-            onboardingSkipped: true
-          }).catch((remoteError) => setError(getErrorMessage(remoteError)));
+        setSaving(true);
+        setError(undefined);
+
+        try {
+          const nextProfile = profile.onboardingCompleted
+            ? await updateProfile(user, input)
+            : await createProfile(user, input);
+
+          setProfile(nextProfile);
+        } catch (remoteError) {
+          setError(getErrorMessage(remoteError));
+          throw remoteError;
+        } finally {
+          setSaving(false);
         }
       }
     }),
-    [error, loading, profile, user]
+    [error, loading, profile, saving, user]
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
+}
+
+function createDraftProfile(user: NonNullable<ReturnType<typeof useAuth>["user"]>): UserProfile {
+  const fullName = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : undefined;
+
+  return {
+    email: user.email ?? undefined,
+    fullName,
+    onboardingCompleted: false,
+    onboardingSkipped: false
+  };
 }
 
 function getErrorMessage(error: unknown) {
@@ -142,27 +144,79 @@ export function useProfile() {
   return value;
 }
 
-export const fitnessGoals: FitnessGoal[] = [
-  "Lose Fat",
-  "Build Muscle",
-  "Improve Endurance",
-  "Stay Healthy"
+export const fitnessGoals: Array<{
+  id: FitnessGoalId;
+  label: FitnessGoalLabel;
+  description: string;
+}> = [
+  {
+    id: "lose_fat",
+    label: getGoalLabel("lose_fat"),
+    description: "A focused calorie deficit with high-protein targets."
+  },
+  {
+    id: "build_muscle",
+    label: getGoalLabel("build_muscle"),
+    description: "A controlled surplus for strength and lean mass."
+  },
+  {
+    id: "maintain",
+    label: getGoalLabel("maintain"),
+    description: "Steady nutrition targets to protect your routine."
+  },
+  {
+    id: "improve_endurance",
+    label: getGoalLabel("improve_endurance"),
+    description: "Balanced fueling for stamina and recovery."
+  }
 ];
 
-export const activityLevels: ActivityLevel[] = [
-  "Sedentary",
-  "Lightly Active",
-  "Active",
-  "Very Active"
+export const activityLevels: Array<{
+  id: ActivityLevelId;
+  label: ActivityLevelLabel;
+  description: string;
+}> = [
+  {
+    id: "sedentary",
+    label: getActivityLabel("sedentary"),
+    description: "Mostly seated with light daily movement."
+  },
+  {
+    id: "lightly_active",
+    label: getActivityLabel("lightly_active"),
+    description: "Light exercise or walks a few days weekly."
+  },
+  {
+    id: "moderately_active",
+    label: getActivityLabel("moderately_active"),
+    description: "Regular workouts three to five days weekly."
+  },
+  {
+    id: "very_active",
+    label: getActivityLabel("very_active"),
+    description: "Hard training most days or active work."
+  },
+  {
+    id: "extra_active",
+    label: getActivityLabel("extra_active"),
+    description: "Athlete-level training or very demanding work."
+  }
+];
+
+export const genderOptions: Array<{ id: Gender; label: string }> = [
+  { id: "female", label: "Female" },
+  { id: "male", label: "Male" },
+  { id: "other", label: "Other" }
 ];
 
 export function getProfileCompletion(profile: UserProfile) {
   const fields = [
+    profile.fullName,
     profile.age,
     profile.gender,
     profile.heightCm,
     profile.weightKg,
-    profile.goal,
+    profile.fitnessGoal,
     profile.activityLevel
   ];
   const completed = fields.filter(Boolean).length;

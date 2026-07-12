@@ -18,7 +18,7 @@ type WorkoutForm = {
   durationMinutes: string;
 };
 
-const goalOptions: FitnessGoal[] = ["Lose Fat", "Build Muscle", "Improve Endurance", "Stay Healthy"];
+const goalOptions: FitnessGoal[] = ["Lose Fat", "Build Muscle", "Maintain", "Improve Endurance"];
 
 export function MoveScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();

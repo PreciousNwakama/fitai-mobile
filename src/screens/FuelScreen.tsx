@@ -8,6 +8,7 @@ import { ActionTile, AppScreen, Card, ListRow, MacroBar, MetricCard, PrimaryButt
 import { useAuth } from "../data/auth";
 import { createFoodLog, loadTodayFoodLogs, mealTypes, type FoodLog, type FoodLogInput, type MealType } from "../data/foodLogsRepository";
 import { foodItems, todaySummary } from "../data/mockHealth";
+import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
@@ -31,16 +32,10 @@ const defaultForm: FoodForm = {
   fatG: ""
 };
 
-const calorieTarget = 2200;
-const macroTargets = {
-  protein: 150,
-  carbs: 200,
-  fat: 65
-};
-
 export function FuelScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
+  const { profile } = useProfile();
   const [logs, setLogs] = useState<FoodLog[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -70,6 +65,12 @@ export function FuelScreen() {
   }, [refreshLogs]);
 
   const summary = useMemo(() => summarizeLogs(logs), [logs]);
+  const calorieTarget = profile.dailyCalorieGoal ?? 2200;
+  const macroTargets = {
+    protein: profile.dailyProteinGoal ?? 150,
+    carbs: profile.dailyCarbsGoal ?? 200,
+    fat: profile.dailyFatGoal ?? 65
+  };
   const remaining = Math.max(calorieTarget - summary.calories, 0);
   const recentLogs = logs.slice(0, 5);
   const mealSummaries = mealTypes.map((mealType) => summarizeMeal(mealType, logs));

@@ -140,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(getSupabaseConfigMessage());
         }
 
-        const { data, error } = await supabase.auth.signUp({
+        const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -152,21 +152,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         if (error) {
           throw error;
-        }
-
-        if (data.user) {
-          const { error: profileError } = await supabase.from("profiles").upsert({
-            id: data.user.id,
-            email: data.user.email ?? email,
-            full_name: fullName.trim(),
-            onboarding_completed: false,
-            onboarding_skipped: false,
-            updated_at: new Date().toISOString()
-          });
-
-        if (profileError && data.session) {
-            throw profileError;
-          }
         }
       },
       resetPassword: async (email) => {

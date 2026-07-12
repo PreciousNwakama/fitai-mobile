@@ -437,7 +437,7 @@ export function BodyReportScreen() {
         <View style={styles.divider} />
         <ListRow icon={HeartPulse} title="Height and weight" subtitle={`${profile.heightCm ?? "Not set"} cm · ${profile.weightKg ?? "Not set"} kg`} />
         <View style={styles.divider} />
-        <ListRow icon={Dumbbell} title="Activity level" subtitle={profile.activityLevel ?? "Not set"} />
+        <ListRow icon={Dumbbell} title="Activity level" subtitle={profile.activityLabel ?? "Not set"} />
       </Card>
 
       <Card style={styles.statusCard}>

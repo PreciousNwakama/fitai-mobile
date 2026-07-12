@@ -105,7 +105,7 @@ export function ProfileMoreShellScreen() {
           <ListRow
             icon={Dumbbell}
             title={profile.goal ?? "Fitness goal not set"}
-            subtitle={profile.activityLevel ?? "Activity level not set"}
+            subtitle={profile.activityLabel ?? "Activity level not set"}
             value={profile.weightKg ? `${profile.weightKg} kg` : undefined}
           />
         </Card>

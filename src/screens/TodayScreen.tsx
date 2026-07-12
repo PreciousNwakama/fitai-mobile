@@ -29,13 +29,21 @@ import {
 } from "../components";
 import { loadTodayHealthSummary, type TodayHealthSummary } from "../data/healthSync";
 import { macroSummary, meals, todaySummary } from "../data/mockHealth";
+import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
 export function TodayScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { profile } = useProfile();
   const [healthSummary, setHealthSummary] = useState<TodayHealthSummary>(todaySummary);
-  const stepProgress = healthSummary.steps / healthSummary.stepGoal;
+  const stepGoal = profile.dailyStepGoal ?? healthSummary.stepGoal;
+  const macroGoals = {
+    protein: profile.dailyProteinGoal ?? macroSummary.protein.goal,
+    carbs: profile.dailyCarbsGoal ?? macroSummary.carbs.goal,
+    fat: profile.dailyFatGoal ?? macroSummary.fat.goal
+  };
+  const stepProgress = healthSummary.steps / stepGoal;
   const netEnergy = healthSummary.caloriesConsumed - healthSummary.caloriesBurned;
 
   useFocusEffect(
@@ -70,7 +78,7 @@ export function TodayScreen() {
           <ProgressRing
             progress={stepProgress}
             value={healthSummary.steps.toLocaleString()}
-            label={`of ${healthSummary.stepGoal.toLocaleString()}`}
+            label={`of ${stepGoal.toLocaleString()}`}
             size={156}
           />
           <View style={styles.sideMetrics}>
@@ -99,9 +107,9 @@ export function TodayScreen() {
       <Card style={styles.macroCard}>
         <SectionHeader title="Nutrients & Meals" actionLabel="More" />
         <View style={styles.macroGrid}>
-          <MacroBar label="Protein" current={macroSummary.protein.current} goal={macroSummary.protein.goal} unit="g" />
-          <MacroBar label="Carbs" current={macroSummary.carbs.current} goal={macroSummary.carbs.goal} unit="g" color={theme.colors.secondary} />
-          <MacroBar label="Fat" current={macroSummary.fat.current} goal={macroSummary.fat.goal} unit="g" color={theme.colors.tertiary} />
+          <MacroBar label="Protein" current={macroSummary.protein.current} goal={macroGoals.protein} unit="g" />
+          <MacroBar label="Carbs" current={macroSummary.carbs.current} goal={macroGoals.carbs} unit="g" color={theme.colors.secondary} />
+          <MacroBar label="Fat" current={macroSummary.fat.current} goal={macroGoals.fat} unit="g" color={theme.colors.tertiary} />
         </View>
         <View style={styles.divider} />
         {meals.slice(0, 3).map((meal, index) => (

@@ -1,4 +1,4 @@
-import type { ActivityLevel, UserProfile } from "./profile";
+import type { ActivityLevelId, UserProfile } from "./profile";
 
 export type BodyReport = {
   isComplete: boolean;
@@ -11,11 +11,12 @@ export type BodyReport = {
   insight: string;
 };
 
-const activityMultipliers: Record<ActivityLevel, number> = {
-  Sedentary: 1.2,
-  "Lightly Active": 1.375,
-  Active: 1.55,
-  "Very Active": 1.725
+const activityMultipliers: Record<ActivityLevelId, number> = {
+  sedentary: 1.2,
+  lightly_active: 1.375,
+  moderately_active: 1.55,
+  very_active: 1.725,
+  extra_active: 1.9
 };
 
 export function buildBodyReport(profile: UserProfile): BodyReport {

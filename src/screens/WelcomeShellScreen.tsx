@@ -54,7 +54,7 @@ export function WelcomeShellScreen({ navigation }: Props) {
         <PrimaryButton
           onPress={() => {
             auth.clearAuthNotice();
-            navigation.navigate("Onboarding");
+            navigation.navigate(auth.user ? "Onboarding" : "SignUp");
           }}
         >
           Get Started
