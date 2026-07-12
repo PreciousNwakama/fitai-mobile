@@ -1,0 +1,416 @@
+import { Platform, Share } from "react-native";
+
+import { loadFoodLogsInRange } from "../data/foodLogsRepository";
+import type { UserProfile } from "../data/profile";
+import { loadWorkoutsInRange } from "../data/workoutsRepository";
+import { getStepsForDateRange } from "./HealthService";
+
+declare const require: (moduleName: string) => unknown;
+
+export type AnalyticsRange = "week" | "month" | "quarter";
+
+export type AnalyticsDay = {
+  date: string;
+  label: string;
+  steps: number;
+  caloriesConsumed: number;
+  caloriesBurned: number;
+  workouts: number;
+  workoutMinutes: number;
+};
+
+export type AnalyticsSummaryStats = {
+  totalSteps: number;
+  totalCaloriesBurned: number;
+  totalCaloriesConsumed: number;
+  workoutsCompleted: number;
+  stepChangePercent: number;
+  calorieChangePercent: number;
+  workoutChangePercent: number;
+};
+
+export type AnalyticsProgress = {
+  stepGoalPercent: number;
+  calorieGoalPercent: number;
+  workoutGoalPercent: number;
+};
+
+export type AnalyticsDashboardData = {
+  range: AnalyticsRange;
+  days: number;
+  rangeLabel: string;
+  series: AnalyticsDay[];
+  previousSeries: AnalyticsDay[];
+  summary: AnalyticsSummaryStats;
+  progress: AnalyticsProgress;
+  insights: string[];
+};
+
+export async function getStepsData(userId: string, days: number) {
+  const { start, end } = getPeriodBounds(days);
+  const stepRecords = await getStepsForDateRange(start, end, userId);
+
+  return buildEmptySeries(start, days).map((day) => ({
+    date: day.date,
+    label: day.label,
+    steps: stepRecords.find((record) => record.date === day.date)?.stepCount ?? 0
+  }));
+}
+
+export async function getCalorieData(userId: string, days: number, profile?: UserProfile) {
+  const { start, end } = getPeriodBounds(days);
+  const [foodLogs, workouts, steps] = await Promise.all([
+    loadFoodLogsInRange(userId, start, end),
+    loadWorkoutsInRange(userId, start, end),
+    getStepsForDateRange(start, end, userId)
+  ]);
+
+  return buildEmptySeries(start, days).map((day) => {
+    const dayFoods = foodLogs.filter((log) => toDateKey(new Date(log.loggedAt)) === day.date);
+    const dayWorkouts = workouts.filter((workout) => toDateKey(new Date(workout.loggedAt)) === day.date);
+    const stepCount = steps.find((record) => record.date === day.date)?.stepCount ?? 0;
+    const workoutMinutes = dayWorkouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+
+    return {
+      date: day.date,
+      label: day.label,
+      caloriesConsumed: dayFoods.reduce((total, log) => total + log.calories, 0),
+      caloriesBurned: estimateActiveCalories(stepCount, workoutMinutes, profile)
+    };
+  });
+}
+
+export async function getWorkoutData(userId: string, days: number) {
+  const { start, end } = getPeriodBounds(days);
+  const workouts = await loadWorkoutsInRange(userId, start, end);
+
+  return buildEmptySeries(start, days).map((day) => {
+    const dayWorkouts = workouts.filter((workout) => toDateKey(new Date(workout.loggedAt)) === day.date);
+
+    return {
+      date: day.date,
+      label: day.label,
+      workouts: dayWorkouts.length,
+      workoutMinutes: dayWorkouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0)
+    };
+  });
+}
+
+export async function getSummaryStats(userId: string, days: number, profile?: UserProfile) {
+  const [current, previous] = await Promise.all([
+    buildAnalyticsSeries(userId, days, profile),
+    buildAnalyticsSeries(userId, days, profile, "previous")
+  ]);
+
+  return {
+    summary: summarizeSeries(current, previous),
+    current,
+    previous
+  };
+}
+
+export async function loadAnalyticsDashboard(userId: string, range: AnalyticsRange, profile?: UserProfile) {
+  const days = getRangeDays(range);
+  const { summary, current, previous } = await getSummaryStats(userId, days, profile);
+  const progress = calculateProgress(current, profile, days);
+
+  return {
+    range,
+    days,
+    rangeLabel: getRangeLabel(range),
+    series: current,
+    previousSeries: previous,
+    summary,
+    progress,
+    insights: buildAnalyticsInsights(summary, progress, profile)
+  } satisfies AnalyticsDashboardData;
+}
+
+export async function exportAnalyticsReport(data: AnalyticsDashboardData, profile?: UserProfile) {
+  const html = buildReportHtml(data, profile);
+  const fileName = `fitai-${data.range}-report`;
+
+  if (Platform.OS === "web") {
+    return exportReportForWeb(html, fileName);
+  }
+
+  const pdf = getPdfModule();
+  if (!pdf?.convert) {
+    await Share.share({
+      title: "FitAI progress report",
+      message: stripHtml(html)
+    });
+    return "Shared text report because PDF export is not available in this build.";
+  }
+
+  const result = await pdf.convert({
+    html,
+    fileName,
+    base64: false
+  });
+  const filePath = result.filePath ?? result.uri;
+
+  await Share.share({
+    title: "FitAI progress report",
+    message: "Your FitAI progress report is ready.",
+    url: filePath
+  });
+
+  return "Progress report generated.";
+}
+
+async function buildAnalyticsSeries(userId: string, days: number, profile?: UserProfile, period: "current" | "previous" = "current") {
+  const { start, end } = getPeriodBounds(days, period);
+  const [stepRecords, foodLogs, workouts] = await Promise.all([
+    getStepsForDateRange(start, end, userId),
+    loadFoodLogsInRange(userId, start, end),
+    loadWorkoutsInRange(userId, start, end)
+  ]);
+
+  return buildEmptySeries(start, days).map((day) => {
+    const dayFoods = foodLogs.filter((log) => toDateKey(new Date(log.loggedAt)) === day.date);
+    const dayWorkouts = workouts.filter((workout) => toDateKey(new Date(workout.loggedAt)) === day.date);
+    const steps = stepRecords.find((record) => record.date === day.date)?.stepCount ?? 0;
+    const workoutMinutes = dayWorkouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+
+    return {
+      date: day.date,
+      label: day.label,
+      steps,
+      caloriesConsumed: dayFoods.reduce((total, log) => total + log.calories, 0),
+      caloriesBurned: estimateActiveCalories(steps, workoutMinutes, profile),
+      workouts: dayWorkouts.length,
+      workoutMinutes
+    } satisfies AnalyticsDay;
+  });
+}
+
+function summarizeSeries(current: AnalyticsDay[], previous: AnalyticsDay[]): AnalyticsSummaryStats {
+  const totalSteps = sum(current, "steps");
+  const previousSteps = sum(previous, "steps");
+  const totalCaloriesBurned = sum(current, "caloriesBurned");
+  const previousCaloriesBurned = sum(previous, "caloriesBurned");
+  const totalCaloriesConsumed = sum(current, "caloriesConsumed");
+  const workoutsCompleted = sum(current, "workouts");
+  const previousWorkouts = sum(previous, "workouts");
+
+  return {
+    totalSteps,
+    totalCaloriesBurned,
+    totalCaloriesConsumed,
+    workoutsCompleted,
+    stepChangePercent: percentChange(totalSteps, previousSteps),
+    calorieChangePercent: percentChange(totalCaloriesBurned, previousCaloriesBurned),
+    workoutChangePercent: percentChange(workoutsCompleted, previousWorkouts)
+  };
+}
+
+function calculateProgress(series: AnalyticsDay[], profile: UserProfile | undefined, days: number): AnalyticsProgress {
+  const stepGoal = (profile?.dailyStepGoal ?? 10000) * days;
+  const calorieGoal = (profile?.dailyCalorieGoal ?? 2000) * days;
+  const workoutGoal = Math.max(1, Math.round(days / 2));
+  const consumed = sum(series, "caloriesConsumed");
+  const calorieGoalPercent = consumed === 0 ? 0 : Math.min(consumed / calorieGoal, 1.4);
+
+  return {
+    stepGoalPercent: clamp(sum(series, "steps") / stepGoal),
+    calorieGoalPercent: clamp(calorieGoalPercent),
+    workoutGoalPercent: clamp(sum(series, "workouts") / workoutGoal)
+  };
+}
+
+function buildAnalyticsInsights(summary: AnalyticsSummaryStats, progress: AnalyticsProgress, profile?: UserProfile) {
+  const calorieGoalPercent = Math.round(progress.calorieGoalPercent * 100);
+  const calorieRelation = calorieGoalPercent >= 103 ? "above" : calorieGoalPercent <= 97 ? "below" : "near";
+  const calorieGoal = profile?.dailyCalorieGoal ?? 2000;
+
+  return [
+    `You walked ${Math.abs(summary.stepChangePercent)}% ${summary.stepChangePercent >= 0 ? "more" : "less"} than the previous period.`,
+    calorieRelation === "near"
+      ? `Your calories are close to your ${calorieGoal.toLocaleString()} kcal daily target. Nice consistency.`
+      : `Your calories are ${Math.abs(100 - calorieGoalPercent)}% ${calorieRelation} your goal.`,
+    `You've completed ${summary.workoutsCompleted} workouts this period. ${summary.workoutChangePercent >= 0 ? "Keep it up." : "Try scheduling one short session next."}`
+  ];
+}
+
+function getPeriodBounds(days: number, period: "current" | "previous" = "current") {
+  const end = new Date();
+  end.setHours(0, 0, 0, 0);
+  end.setDate(end.getDate() + 1);
+
+  const start = new Date(end);
+  start.setDate(start.getDate() - days);
+
+  if (period === "previous") {
+    const previousEnd = new Date(start);
+    const previousStart = new Date(previousEnd);
+    previousStart.setDate(previousStart.getDate() - days);
+    return { start: previousStart, end: previousEnd };
+  }
+
+  return { start, end };
+}
+
+function buildEmptySeries(start: Date, days: number) {
+  return Array.from({ length: days }, (_, index) => {
+    const date = new Date(start);
+    date.setDate(date.getDate() + index);
+
+    return {
+      date: toDateKey(date),
+      label: buildLabel(date, days)
+    };
+  });
+}
+
+function buildLabel(date: Date, days: number) {
+  if (days <= 7) {
+    return new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date).slice(0, 3);
+  }
+
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
+}
+
+function estimateActiveCalories(steps: number, workoutMinutes: number, profile?: UserProfile) {
+  const weight = profile?.weightKg ?? 75;
+  const stepCalories = steps * Math.max(0.035, weight * 0.00055);
+  const workoutCalories = workoutMinutes * Math.max(5, weight * 0.095);
+
+  return Math.round(stepCalories + workoutCalories);
+}
+
+function getRangeDays(range: AnalyticsRange) {
+  if (range === "month") {
+    return 30;
+  }
+
+  if (range === "quarter") {
+    return 90;
+  }
+
+  return 7;
+}
+
+function getRangeLabel(range: AnalyticsRange) {
+  if (range === "month") {
+    return "30 days";
+  }
+
+  if (range === "quarter") {
+    return "90 days";
+  }
+
+  return "7 days";
+}
+
+function percentChange(current: number, previous: number) {
+  if (previous <= 0) {
+    return current > 0 ? 100 : 0;
+  }
+
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+function sum<T extends Record<string, unknown>>(items: T[], key: keyof T) {
+  return Math.round(
+    items.reduce((total, item) => {
+      const value = item[key];
+      return total + (typeof value === "number" ? value : 0);
+    }, 0)
+  );
+}
+
+function clamp(value: number) {
+  return Math.min(Math.max(value, 0), 1);
+}
+
+function toDateKey(date: Date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(date);
+}
+
+function getPdfModule() {
+  try {
+    return require("react-native-html-to-pdf") as {
+      convert?: (options: { html: string; fileName: string; base64?: boolean }) => Promise<{ filePath?: string; uri?: string }>;
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+function exportReportForWeb(html: string, fileName: string) {
+  if (typeof document === "undefined") {
+    return Promise.resolve("Report generated.");
+  }
+
+  const blob = new Blob([html], { type: "text/html" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${fileName}.html`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+
+  return Promise.resolve("Report downloaded for browser preview.");
+}
+
+function buildReportHtml(data: AnalyticsDashboardData, profile?: UserProfile) {
+  const rows = data.series
+    .map(
+      (day) => `
+        <tr>
+          <td>${day.label}</td>
+          <td>${day.steps.toLocaleString()}</td>
+          <td>${day.caloriesConsumed.toLocaleString()}</td>
+          <td>${day.caloriesBurned.toLocaleString()}</td>
+          <td>${day.workouts}</td>
+        </tr>`
+    )
+    .join("");
+
+  return `
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          body { font-family: Arial, sans-serif; color: #121c2a; padding: 28px; }
+          h1 { color: #006b5f; }
+          .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+          .card { border: 1px solid #bacac5; border-radius: 12px; padding: 14px; }
+          .label { color: #3c4a46; font-size: 12px; text-transform: uppercase; }
+          .value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+          th, td { border-bottom: 1px solid #d9e3f6; padding: 9px; text-align: left; }
+          li { margin-bottom: 8px; }
+        </style>
+      </head>
+      <body>
+        <h1>FitAI ${data.rangeLabel} Progress Report</h1>
+        <p>${profile?.fullName ?? "FitAI member"} progress summary generated from FitAI logs.</p>
+        <div class="grid">
+          <div class="card"><div class="label">Steps</div><div class="value">${data.summary.totalSteps.toLocaleString()}</div></div>
+          <div class="card"><div class="label">Calories Burned</div><div class="value">${data.summary.totalCaloriesBurned.toLocaleString()}</div></div>
+          <div class="card"><div class="label">Workouts</div><div class="value">${data.summary.workoutsCompleted}</div></div>
+        </div>
+        <h2>Insights</h2>
+        <ul>${data.insights.map((insight) => `<li>${insight}</li>`).join("")}</ul>
+        <h2>Daily Breakdown</h2>
+        <table>
+          <thead><tr><th>Day</th><th>Steps</th><th>Calories In</th><th>Calories Burned</th><th>Workouts</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </body>
+    </html>
+  `;
+}
+
+function stripHtml(html: string) {
+  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}

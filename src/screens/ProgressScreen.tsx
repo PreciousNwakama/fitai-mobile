@@ -1,150 +1,320 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useCallback, useMemo, useState } from "react";
-import { Dumbbell, Footprints, Target } from "lucide-react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BarChart, LineChart } from "react-native-chart-kit";
+import { CalendarRange, Dumbbell, FileDown, Flame, Footprints, Target, TrendingUp, Utensils } from "lucide-react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { AppScreen, Card, MetricCard, ProgressRing, SectionHeader, TopBar } from "../components";
-import { loadHealthProgressSeries, type HealthProgressSeries } from "../data/healthSync";
-import { progressSeries } from "../data/mockHealth";
+import { AppScreen, Card, MetricCard, PrimaryButton, ProgressRing, SectionHeader, TopBar } from "../components";
+import { useAuth } from "../data/auth";
+import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
+import {
+  exportAnalyticsReport,
+  loadAnalyticsDashboard,
+  type AnalyticsDashboardData,
+  type AnalyticsRange
+} from "../services/AnalyticsService";
 import { theme } from "../theme";
+
+const ranges: Array<{ id: AnalyticsRange; label: string }> = [
+  { id: "week", label: "Week" },
+  { id: "month", label: "Month" },
+  { id: "quarter", label: "Quarter" }
+];
 
 export function ProgressScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [healthSeries, setHealthSeries] = useState<HealthProgressSeries>(progressSeries);
-  const maxSteps = Math.max(...healthSeries.steps);
-  const maxCalories = Math.max(...healthSeries.caloriesIn, ...healthSeries.caloriesOut);
-  const totalSteps = healthSeries.steps.reduce((sum, value) => sum + value, 0);
-  const totalWorkouts = healthSeries.workouts.reduce((sum, value) => sum + value, 0);
-  const stepGoalProgress = useMemo(() => Math.min(totalSteps / 70000, 1), [totalSteps]);
-  const energyGoalProgress = useMemo(() => {
-    const totalCaloriesIn = healthSeries.caloriesIn.reduce((sum, value) => sum + value, 0);
-    const weeklyTarget = 14000;
-    return Math.min(totalCaloriesIn / weeklyTarget, 1);
-  }, [healthSeries.caloriesIn]);
+  const { user } = useAuth();
+  const { profile } = useProfile();
+  const { width } = useWindowDimensions();
+  const [range, setRange] = useState<AnalyticsRange>("week");
+  const [analytics, setAnalytics] = useState<AnalyticsDashboardData>();
+  const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState<string | undefined>();
+
+  const screenWidth = Math.max(320, width - theme.spacing.containerPadding * 2);
+  const chartWidth = Math.max(screenWidth - theme.spacing.md * 2, (analytics?.series.length ?? 7) * 34);
+
+  const loadAnalytics = useCallback(async () => {
+    if (!user) {
+      setAnalytics(undefined);
+      return;
+    }
+
+    setLoading(true);
+    setNotice(undefined);
+
+    try {
+      setAnalytics(await loadAnalyticsDashboard(user.id, range, profile));
+    } catch (error) {
+      setNotice(getErrorMessage(error, "Could not load progress analytics."));
+    } finally {
+      setLoading(false);
+    }
+  }, [profile, range, user]);
 
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-
-      void loadHealthProgressSeries().then((nextSeries) => {
-        if (active) {
-          setHealthSeries(nextSeries);
-        }
-      });
-
-      return () => {
-        active = false;
-      };
-    }, [])
+      void loadAnalytics();
+    }, [loadAnalytics])
   );
+
+  const chartConfig = useMemo(
+    () => ({
+      backgroundGradientFrom: theme.colors.surfaceContainerLowest,
+      backgroundGradientTo: theme.colors.surfaceContainerLowest,
+      decimalPlaces: 0,
+      color: (opacity = 1) => `rgba(0, 107, 95, ${opacity})`,
+      labelColor: (opacity = 1) => `rgba(60, 74, 70, ${opacity})`,
+      propsForBackgroundLines: {
+        stroke: theme.colors.surfaceContainerHigh
+      },
+      propsForDots: {
+        r: "4",
+        strokeWidth: "2",
+        stroke: theme.colors.primary
+      }
+    }),
+    []
+  );
+
+  const labels = useMemo(() => buildChartLabels(analytics), [analytics]);
+
+  async function handleExport() {
+    if (!analytics || exporting) {
+      return;
+    }
+
+    setExporting(true);
+    setNotice(undefined);
+
+    try {
+      setNotice(await exportAnalyticsReport(analytics, profile));
+    } catch (error) {
+      setNotice(getErrorMessage(error, "Could not export progress report."));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <AppScreen contentStyle={styles.screen}>
       <TopBar onMenuPress={() => rootNavigation.navigate("ProfileMore")} />
 
       <Card style={styles.heroCard}>
-        <View>
-          <Text style={styles.eyebrow}>Progress Analytics</Text>
-          <Text style={styles.title}>Weekly performance</Text>
-          <Text style={styles.subtitle}>
-            Health trends combine preview sync, food logs, and workouts while native device sync is being prepared.
-          </Text>
+        <View style={styles.heroHeader}>
+          <View style={styles.heroIcon}>
+            <TrendingUp color={theme.colors.onPrimary} size={24} />
+          </View>
+          <View style={styles.heroCopy}>
+            <Text style={styles.eyebrow}>Progress Analytics</Text>
+            <Text style={styles.title}>Your health trends, connected.</Text>
+            <Text style={styles.subtitle}>Steps, nutrition, workouts, and goals in one practical command center.</Text>
+          </View>
         </View>
+
         <View style={styles.toggle}>
-          {["Weekly", "Monthly", "Quarterly"].map((label, index) => (
-            <Pressable key={label} style={[styles.toggleItem, index === 0 && styles.toggleItemActive]}>
-              <Text style={[styles.toggleText, index === 0 && styles.toggleTextActive]}>{label}</Text>
-            </Pressable>
-          ))}
+          {ranges.map((item) => {
+            const selected = item.id === range;
+
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                onPress={() => setRange(item.id)}
+                style={[styles.toggleItem, selected && styles.toggleItemActive]}
+              >
+                <Text style={[styles.toggleText, selected && styles.toggleTextActive]}>{item.label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </Card>
 
-      <View style={styles.metricGrid}>
-        <MetricCard icon={Footprints} label="Steps" value={`${Math.round(totalSteps / 1000)}k`} unit="week" style={styles.metricCard} />
-        <MetricCard icon={Dumbbell} label="Workouts" value={`${totalWorkouts}`} unit="done" color={theme.colors.secondary} style={styles.metricCard} />
-      </View>
-
-      <Card style={styles.chartCard}>
-        <SectionHeader title="Step Trends" actionLabel="7 days" />
-        <View style={styles.barChart}>
-          {healthSeries.steps.map((value, index) => (
-            <View key={`${healthSeries.labels[index]}-${index}`} style={styles.barColumn}>
-              <View style={styles.barTrack}>
-                <View style={[styles.stepBar, { height: `${(value / maxSteps) * 100}%` }]} />
-              </View>
-              <Text style={styles.barLabel}>{healthSeries.labels[index]}</Text>
-            </View>
-          ))}
-        </View>
-      </Card>
-
-      <Card style={styles.chartCard}>
-        <SectionHeader title="Calories In vs Out" />
-        <View style={styles.calorieRows}>
-          {healthSeries.labels.map((label, index) => (
-            <View key={label} style={styles.calorieRow}>
-              <Text style={styles.dayLabel}>{label}</Text>
-              <View style={styles.calorieTrack}>
-                <View style={[styles.calorieIn, { width: `${(healthSeries.caloriesIn[index] / maxCalories) * 100}%` }]} />
-                <View style={[styles.calorieOut, { width: `${(healthSeries.caloriesOut[index] / maxCalories) * 100}%` }]} />
-              </View>
-            </View>
-          ))}
-        </View>
-        <View style={styles.legend}>
-          <LegendDot color={theme.colors.tertiary} label="Consumed" />
-          <LegendDot color={theme.colors.primary} label="Burned" />
-        </View>
-      </Card>
-
-      <View style={styles.rings}>
-        <Card style={styles.ringCard}>
-          <ProgressRing progress={stepGoalProgress} value={`${Math.round(stepGoalProgress * 100)}%`} label="steps" size={118} />
-          <Text style={styles.ringTitle}>Step Goal</Text>
+      {notice ? (
+        <Card style={styles.noticeCard}>
+          <CalendarRange color={theme.colors.secondary} size={20} />
+          <Text style={styles.noticeText}>{notice}</Text>
         </Card>
-        <Card style={styles.ringCard}>
-          <ProgressRing progress={energyGoalProgress} value={`${Math.round(energyGoalProgress * 100)}%`} label="fuel" size={118} />
-          <Text style={styles.ringTitle}>Energy Goal</Text>
+      ) : null}
+
+      {loading && !analytics ? (
+        <Card style={styles.loadingCard}>
+          <ActivityIndicator color={theme.colors.primary} />
+          <Text style={styles.noticeText}>Loading analytics...</Text>
         </Card>
-      </View>
+      ) : null}
 
-      <Card style={styles.insightCard}>
-        <Target color={theme.colors.primary} size={22} />
-        <View style={styles.insightCopy}>
-          <Text style={styles.insightTitle}>AI-style summary</Text>
-          <Text style={styles.insightText}>
-            You walked {totalSteps.toLocaleString()} steps this week and completed {totalWorkouts} workouts.
-            Keep the next two days steady to finish above goal.
-          </Text>
-        </View>
-      </Card>
+      {analytics ? (
+        <>
+          <View style={styles.metricGrid}>
+            <MetricCard
+              icon={Footprints}
+              label="Total Steps"
+              value={formatCompact(analytics.summary.totalSteps)}
+              unit={formatChange(analytics.summary.stepChangePercent)}
+              style={styles.metricCard}
+            />
+            <MetricCard
+              icon={Flame}
+              label="Calories Burned"
+              value={formatCompact(analytics.summary.totalCaloriesBurned)}
+              unit={formatChange(analytics.summary.calorieChangePercent)}
+              color="#f97316"
+              style={styles.metricCard}
+            />
+            <MetricCard
+              icon={Dumbbell}
+              label="Workouts"
+              value={`${analytics.summary.workoutsCompleted}`}
+              unit={formatChange(analytics.summary.workoutChangePercent)}
+              color={theme.colors.secondary}
+              style={styles.metricCard}
+            />
+          </View>
 
-      <Card>
-        <SectionHeader title="Workout Completion" />
-        <View style={styles.workoutDots}>
-          {healthSeries.workouts.map((count, index) => (
-            <View key={`${healthSeries.labels[index]}-workout`} style={styles.workoutDay}>
-              <View style={[styles.workoutDot, count > 0 && styles.workoutDotActive]}>
-                {count > 1 ? <Text style={styles.workoutCount}>{count}</Text> : null}
+          <Card style={styles.chartCard}>
+            <SectionHeader title="Step Trends" actionLabel={analytics.rangeLabel} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <LineChart
+                data={{
+                  labels,
+                  datasets: [{ data: analytics.series.map((day) => day.steps) }]
+                }}
+                width={chartWidth}
+                height={226}
+                yAxisInterval={1}
+                chartConfig={chartConfig}
+                bezier
+                style={styles.chart}
+              />
+            </ScrollView>
+          </Card>
+
+          <Card style={styles.chartCard}>
+            <SectionHeader title="Calories Consumed vs Burned" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <LineChart
+                data={{
+                  labels,
+                  datasets: [
+                    {
+                      data: analytics.series.map((day) => day.caloriesConsumed),
+                      color: (opacity = 1) => `rgba(164, 48, 115, ${opacity})`
+                    },
+                    {
+                      data: analytics.series.map((day) => day.caloriesBurned),
+                      color: (opacity = 1) => `rgba(0, 107, 95, ${opacity})`
+                    }
+                  ],
+                  legend: ["Consumed", "Burned"]
+                }}
+                width={chartWidth}
+                height={238}
+                chartConfig={chartConfig}
+                bezier
+                style={styles.chart}
+              />
+            </ScrollView>
+          </Card>
+
+          <Card style={styles.chartCard}>
+            <SectionHeader title="Workouts Per Day" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <BarChart
+                data={{
+                  labels,
+                  datasets: [{ data: analytics.series.map((day) => day.workouts) }]
+                }}
+                width={chartWidth}
+                height={220}
+                yAxisLabel=""
+                yAxisSuffix=""
+                fromZero
+                chartConfig={{
+                  ...chartConfig,
+                  color: (opacity = 1) => `rgba(0, 88, 190, ${opacity})`
+                }}
+                style={styles.chart}
+              />
+            </ScrollView>
+          </Card>
+
+          <View style={styles.rings}>
+            <Card style={styles.ringCard}>
+              <ProgressRing progress={analytics.progress.stepGoalPercent} value={`${Math.round(analytics.progress.stepGoalPercent * 100)}%`} label="steps" size={104} />
+              <Text style={styles.ringTitle}>Step Goal</Text>
+            </Card>
+            <Card style={styles.ringCard}>
+              <ProgressRing progress={analytics.progress.calorieGoalPercent} value={`${Math.round(analytics.progress.calorieGoalPercent * 100)}%`} label="fuel" size={104} />
+              <Text style={styles.ringTitle}>Calorie Goal</Text>
+            </Card>
+            <Card style={styles.ringCard}>
+              <ProgressRing progress={analytics.progress.workoutGoalPercent} value={`${Math.round(analytics.progress.workoutGoalPercent * 100)}%`} label="move" size={104} />
+              <Text style={styles.ringTitle}>Workout Goal</Text>
+            </Card>
+          </View>
+
+          <Card style={styles.insightCard}>
+            <SectionHeader title="Insights" actionLabel="FitAI" />
+            {analytics.insights.map((insight, index) => (
+              <View key={insight} style={styles.insightRow}>
+                <View style={[styles.insightNumber, index === 1 && styles.insightNumberAlt, index === 2 && styles.insightNumberBlue]}>
+                  <Text style={styles.insightNumberText}>{index + 1}</Text>
+                </View>
+                <Text style={styles.insightText}>{insight}</Text>
               </View>
-              <Text style={styles.barLabel}>{healthSeries.labels[index]}</Text>
+            ))}
+          </Card>
+
+          <Card style={styles.exportCard}>
+            <View style={styles.exportCopy}>
+              <Text style={styles.exportTitle}>Export Progress Report</Text>
+              <Text style={styles.exportText}>Generate a weekly, monthly, or quarterly report from your current analytics view.</Text>
             </View>
-          ))}
-        </View>
-      </Card>
+            <PrimaryButton disabled={exporting} onPress={handleExport} style={styles.exportButton}>
+              {exporting ? "Preparing..." : "Export Report"}
+            </PrimaryButton>
+            <View style={styles.exportHintRow}>
+              <FileDown color={theme.colors.primary} size={18} />
+              <Text style={styles.exportHint}>Mobile builds generate a PDF. Browser preview downloads a report file for now.</Text>
+            </View>
+          </Card>
+        </>
+      ) : null}
     </AppScreen>
   );
 }
 
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <View style={styles.legendItem}>
-      <View style={[styles.legendDot, { backgroundColor: color }]} />
-      <Text style={styles.legendText}>{label}</Text>
-    </View>
-  );
+function buildChartLabels(analytics?: AnalyticsDashboardData) {
+  if (!analytics) {
+    return [];
+  }
+
+  const interval = analytics.days <= 7 ? 1 : analytics.days <= 30 ? 5 : 14;
+  return analytics.series.map((day, index) => (index % interval === 0 || index === analytics.series.length - 1 ? day.label : ""));
+}
+
+function formatCompact(value: number) {
+  if (value >= 1000) {
+    return `${Math.round(value / 1000)}k`;
+  }
+
+  return `${value}`;
+}
+
+function formatChange(value: number) {
+  if (value === 0) {
+    return "0%";
+  }
+
+  return `${value > 0 ? "+" : ""}${value}%`;
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
 }
 
 const styles = StyleSheet.create({
@@ -156,6 +326,21 @@ const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     borderRadius: theme.radii.xl
   },
+  heroHeader: {
+    flexDirection: "row",
+    gap: theme.spacing.md
+  },
+  heroIcon: {
+    width: 52,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.primary
+  },
+  heroCopy: {
+    flex: 1
+  },
   eyebrow: {
     color: theme.colors.primary,
     fontSize: theme.typography.labelSm.fontSize,
@@ -164,12 +349,14 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   title: {
+    marginTop: theme.spacing.xs,
     color: theme.colors.onSurface,
-    fontSize: theme.typography.headlineLgMobile.fontSize,
+    fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "800",
-    lineHeight: theme.typography.headlineLgMobile.lineHeight
+    lineHeight: theme.typography.headlineMd.lineHeight
   },
   subtitle: {
+    marginTop: theme.spacing.sm,
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
@@ -183,7 +370,8 @@ const styles = StyleSheet.create({
   toggleItem: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: theme.spacing.sm,
+    justifyContent: "center",
+    minHeight: 38,
     borderRadius: theme.radii.full
   },
   toggleItemActive: {
@@ -197,147 +385,124 @@ const styles = StyleSheet.create({
   toggleTextActive: {
     color: theme.colors.onPrimary
   },
+  noticeCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.secondaryFixed
+  },
+  noticeText: {
+    flex: 1,
+    color: theme.colors.onSecondaryFixed,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  loadingCard: {
+    minHeight: 96,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.md
+  },
   metricGrid: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: theme.spacing.md
   },
   metricCard: {
-    flex: 1
+    flexGrow: 1,
+    flexBasis: "30%",
+    minWidth: 148
   },
   chartCard: {
-    gap: theme.spacing.md
+    gap: theme.spacing.md,
+    overflow: "hidden"
   },
-  barChart: {
-    height: 180,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: theme.spacing.sm
-  },
-  barColumn: {
-    flex: 1,
-    alignItems: "center",
-    gap: theme.spacing.sm
-  },
-  barTrack: {
-    width: "100%",
-    height: 142,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLow
-  },
-  stepBar: {
-    width: "100%",
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.primaryContainer
-  },
-  barLabel: {
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800"
-  },
-  calorieRows: {
-    gap: theme.spacing.sm
-  },
-  calorieRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.sm
-  },
-  dayLabel: {
-    width: 18,
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800"
-  },
-  calorieTrack: {
-    flex: 1,
-    gap: 3
-  },
-  calorieIn: {
-    height: 7,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.tertiary
-  },
-  calorieOut: {
-    height: 7,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.primary
-  },
-  legend: {
-    flexDirection: "row",
-    gap: theme.spacing.md
-  },
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.xs
-  },
-  legendDot: {
-    width: 9,
-    height: 9,
-    borderRadius: theme.radii.full
-  },
-  legendText: {
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "700"
+  chart: {
+    borderRadius: theme.radii.lg
   },
   rings: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: theme.spacing.md
   },
   ringCard: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: "30%",
+    minWidth: 128,
     alignItems: "center",
     gap: theme.spacing.sm
   },
   ringTitle: {
     color: theme.colors.onSurface,
     fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "800"
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   insightCard: {
+    gap: theme.spacing.md
+  },
+  insightRow: {
     flexDirection: "row",
+    alignItems: "flex-start",
     gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.lg,
     backgroundColor: "#eefaf8"
   },
-  insightCopy: {
-    flex: 1
+  insightNumber: {
+    width: 30,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.primary
   },
-  insightTitle: {
-    color: theme.colors.primary,
-    fontSize: theme.typography.labelMd.fontSize,
+  insightNumberAlt: {
+    backgroundColor: theme.colors.tertiary
+  },
+  insightNumberBlue: {
+    backgroundColor: theme.colors.secondary
+  },
+  insightNumberText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "800"
   },
   insightText: {
+    flex: 1,
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
   },
-  workoutDots: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: theme.spacing.md
+  exportCard: {
+    gap: theme.spacing.md
   },
-  workoutDay: {
+  exportCopy: {
+    gap: theme.spacing.xs
+  },
+  exportTitle: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  exportText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  exportButton: {
+    alignSelf: "stretch"
+  },
+  exportHintRow: {
+    flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.sm
   },
-  workoutDot: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLow
-  },
-  workoutDotActive: {
-    backgroundColor: theme.colors.primary
-  },
-  workoutCount: {
-    color: theme.colors.onPrimary,
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800"
+  exportHint: {
+    flex: 1,
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
   }
 });
