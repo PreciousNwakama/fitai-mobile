@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { theme } from "../theme";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 type AppScreenProps = {
   children: ReactNode;
@@ -17,16 +18,19 @@ type AppScreenProps = {
 };
 
 export function AppScreen({ children, scroll = true, contentStyle }: AppScreenProps) {
+  const { theme: activeTheme } = useFitAITheme();
+  const safeAreaStyle = [styles.safeArea, { backgroundColor: activeTheme.colors.background }];
+
   if (!scroll) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={safeAreaStyle}>
         <View style={[styles.content, contentStyle]}>{children}</View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={safeAreaStyle}>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, contentStyle]}
         showsVerticalScrollIndicator={false}
@@ -39,8 +43,7 @@ export function AppScreen({ children, scroll = true, contentStyle }: AppScreenPr
 
 const styles = StyleSheet.create({
   safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background
+    flex: 1
   },
   content: {
     flex: 1,

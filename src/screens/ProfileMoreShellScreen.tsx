@@ -9,10 +9,12 @@ import {
   LogOut,
   MapPin,
   MessageCircle,
+  Moon,
   Pencil,
   Scale,
   Settings,
   ShieldCheck,
+  Sun,
   Trash2
 } from "lucide-react-native";
 import { Modal, StyleSheet, Text, View } from "react-native";
@@ -24,11 +26,13 @@ import { getProfileCompletion, useProfile } from "../data/profile";
 import { todaySummary } from "../data/mockHealth";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 export function ProfileMoreShellScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const { profile, loading, error } = useProfile();
+  const { theme: activeTheme, isDark, toggleTheme } = useFitAITheme();
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | undefined>();
@@ -58,29 +62,29 @@ export function ProfileMoreShellScreen() {
   return (
     <AppScreen contentStyle={styles.screen}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>Profile & More</Text>
+        <IconButton icon={ChevronLeft} label="Go back" color={activeTheme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={[styles.headerTitle, { color: activeTheme.colors.primary }]}>Profile & More</Text>
       </View>
 
       <Card style={styles.profileCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{avatarInitial}</Text>
+        <View style={[styles.avatar, { backgroundColor: activeTheme.colors.primary }]}>
+          <Text style={[styles.avatarText, { color: activeTheme.colors.onPrimary }]}>{avatarInitial}</Text>
         </View>
         <View style={styles.profileCopy}>
-          <Text style={styles.name}>{accountLabel}</Text>
-          <Text style={styles.meta}>
+          <Text style={[styles.name, { color: activeTheme.colors.onSurface }]}>{accountLabel}</Text>
+          <Text style={[styles.meta, { color: activeTheme.colors.onSurfaceVariant }]}>
             {auth.user?.email ? auth.user.email : `Onboarding: ${status}`}
           </Text>
         </View>
-        <View style={styles.streakPill}>
-          <Text style={styles.streakText}>12 day streak</Text>
+        <View style={[styles.streakPill, { backgroundColor: activeTheme.colors.primaryFixed }]}>
+          <Text style={[styles.streakText, { color: activeTheme.colors.onPrimaryFixed }]}>12 day streak</Text>
         </View>
       </Card>
 
       {loading || error ? (
-        <Card style={styles.syncCard}>
-          <Text style={styles.syncTitle}>{loading ? "Syncing profile" : "Profile sync note"}</Text>
-          <Text style={styles.syncText}>{loading ? "Checking Supabase profile data..." : error}</Text>
+        <Card style={[styles.syncCard, { backgroundColor: activeTheme.colors.surfaceContainerLow }]}>
+          <Text style={[styles.syncTitle, { color: activeTheme.colors.primary }]}>{loading ? "Syncing profile" : "Profile sync note"}</Text>
+          <Text style={[styles.syncText, { color: activeTheme.colors.onSurfaceVariant }]}>{loading ? "Checking Supabase profile data..." : error}</Text>
         </Card>
       ) : null}
 
@@ -127,10 +131,20 @@ export function ProfileMoreShellScreen() {
       <View style={styles.section}>
         <SectionHeader title="Settings" />
         <Card>
+          <ListRow
+            icon={isDark ? Moon : Sun}
+            title="Appearance"
+            subtitle={isDark ? "Dark glass mode is active" : "Light glass mode is active"}
+            value={isDark ? "Dark" : "Light"}
+            onPress={() => {
+              void toggleTheme();
+            }}
+          />
+          <View style={[styles.divider, { backgroundColor: activeTheme.colors.outlineVariant }]} />
           <ListRow icon={Bell} title="Notifications" subtitle="Daily summaries and local reminders" onPress={() => navigation.navigate("SettingsLanguage")} />
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: activeTheme.colors.outlineVariant }]} />
           <ListRow icon={Globe2} title="Language" subtitle="Language, units, and preferences" onPress={() => navigation.navigate("SettingsLanguage")} />
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: activeTheme.colors.outlineVariant }]} />
           <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Health Connect controls" onPress={() => navigation.navigate("SettingsLanguage")} />
         </Card>
       </View>
@@ -142,15 +156,15 @@ export function ProfileMoreShellScreen() {
           icon={Trash2}
           title="Delete Account"
           subtitle="Permanently remove your account and FitAI data"
-          color={theme.colors.error}
+          color={activeTheme.colors.error}
           onPress={() => setDeleteModalVisible(true)}
         />
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: activeTheme.colors.outlineVariant }]} />
         <ListRow
           icon={LogOut}
           title="Logout"
           subtitle={auth.user ? "End the current Supabase session" : "No active session in preview mode"}
-          color={theme.colors.error}
+          color={activeTheme.colors.error}
           onPress={async () => {
             await auth.signOut();
           }}
@@ -160,11 +174,11 @@ export function ProfileMoreShellScreen() {
       <Modal transparent animationType="fade" visible={deleteModalVisible} onRequestClose={() => setDeleteModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <Card style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Delete Account</Text>
-            <Text style={styles.modalText}>
+            <Text style={[styles.modalTitle, { color: activeTheme.colors.error }]}>Delete Account</Text>
+            <Text style={[styles.modalText, { color: activeTheme.colors.onSurfaceVariant }]}>
               Are you sure? This action is permanent and cannot be undone. FitAI will remove your account and connected profile data.
             </Text>
-            {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
+            {deleteError ? <Text style={[styles.errorText, { color: activeTheme.colors.error }]}>{deleteError}</Text> : null}
             <View style={styles.modalActions}>
               <SecondaryButton disabled={deleteSubmitting} onPress={() => setDeleteModalVisible(false)} style={styles.modalButton}>
                 Cancel
@@ -181,10 +195,12 @@ export function ProfileMoreShellScreen() {
 }
 
 function ProfileMetric({ label, value }: { label: string; value: string }) {
+  const { theme: activeTheme } = useFitAITheme();
+
   return (
     <Card style={styles.metricCard}>
-      <Text style={styles.metricLabel}>{label}</Text>
-      <Text style={styles.metricValue}>{value}</Text>
+      <Text style={[styles.metricLabel, { color: activeTheme.colors.onSurfaceVariant }]}>{label}</Text>
+      <Text style={[styles.metricValue, { color: activeTheme.colors.onSurface }]}>{value}</Text>
     </Card>
   );
 }

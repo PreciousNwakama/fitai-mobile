@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { theme } from "../theme";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 type ProgressRingProps = {
   progress: number;
@@ -18,6 +19,7 @@ export function ProgressRing({
   value,
   label
 }: ProgressRingProps) {
+  const { theme: activeTheme } = useFitAITheme();
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const clampedProgress = Math.min(Math.max(progress, 0), 1);
@@ -30,7 +32,7 @@ export function ProgressRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={theme.colors.surfaceContainerHigh}
+          stroke={activeTheme.colors.surfaceContainerHigh}
           strokeWidth={strokeWidth}
           fill="transparent"
         />
@@ -38,7 +40,7 @@ export function ProgressRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={theme.colors.primaryContainer}
+          stroke={activeTheme.colors.primary}
           strokeWidth={strokeWidth}
           fill="transparent"
           strokeLinecap="round"
@@ -49,8 +51,8 @@ export function ProgressRing({
         />
       </Svg>
       <View style={styles.content}>
-        <Text style={styles.value}>{value}</Text>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.value, { color: activeTheme.colors.primary }]}>{value}</Text>
+        <Text style={[styles.label, { color: activeTheme.colors.onSurfaceVariant }]}>{label}</Text>
       </View>
     </View>
   );

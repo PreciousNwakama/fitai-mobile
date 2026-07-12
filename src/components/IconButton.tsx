@@ -2,6 +2,8 @@ import { Pressable, StyleSheet } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 
 import { theme } from "../theme";
+import { HapticService } from "../services/HapticService";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 type IconButtonProps = {
   icon: LucideIcon;
@@ -10,15 +12,29 @@ type IconButtonProps = {
   color?: string;
 };
 
-export function IconButton({ icon: Icon, label, onPress, color = theme.colors.onSurface }: IconButtonProps) {
+export function IconButton({ icon: Icon, label, onPress, color }: IconButtonProps) {
+  const { theme: activeTheme } = useFitAITheme();
+  const iconColor = color ?? activeTheme.colors.onSurface;
+
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      onPress={() => {
+        HapticService.selection();
+        onPress?.();
+      }}
+      style={({ pressed }) => [
+        styles.button,
+        {
+          backgroundColor: activeTheme.glass.backgroundColor,
+          borderColor: activeTheme.glass.borderColor
+        },
+        activeTheme.shadows.subtle,
+        pressed && styles.pressed
+      ]}
     >
-      <Icon color={color} size={22} strokeWidth={2.2} />
+      <Icon color={iconColor} size={22} strokeWidth={2.2} />
     </Pressable>
   );
 }
@@ -30,7 +46,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    borderWidth: 1
   },
   pressed: {
     opacity: 0.75,

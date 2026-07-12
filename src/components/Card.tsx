@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { BlurView } from "expo-blur";
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { theme } from "../theme";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 type CardProps = {
   children: ReactNode;
@@ -9,16 +11,36 @@ type CardProps = {
 };
 
 export function Card({ children, style }: CardProps) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const { theme: activeTheme } = useFitAITheme();
+
+  return (
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: Platform.OS === "web" ? activeTheme.glass.backgroundColor : "transparent",
+          borderColor: activeTheme.glass.borderColor
+        },
+        activeTheme.shadows.glass,
+        style
+      ]}
+    >
+      <BlurView
+        pointerEvents="none"
+        intensity={activeTheme.glass.blurIntensity}
+        tint={activeTheme.glass.tint}
+        style={StyleSheet.absoluteFill}
+      />
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   card: {
+    overflow: "hidden",
     padding: theme.spacing.md,
-    borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.colors.outlineVariant,
-    ...theme.shadows.subtle
+    borderRadius: theme.radii.xl,
+    borderWidth: 1
   }
 });

@@ -20,7 +20,7 @@ const preferenceKey = "fitai:theme:preference";
 
 export function FitAIThemeProvider({ children }: { children: ReactNode }) {
   const colorScheme = useColorScheme();
-  const [preference, setPreference] = useState<FitAIThemeMode>("system");
+  const [preference, setPreference] = useState<FitAIThemeMode>("dark");
   const transitionProgress = useSharedValue(0);
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function FitAIThemeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const resolvedMode = preference === "system" ? colorScheme ?? "light" : preference;
+  const resolvedMode = preference === "system" ? colorScheme ?? "dark" : preference;
   const theme = resolvedMode === "dark" ? darkTheme : lightTheme;
 
   useEffect(() => {

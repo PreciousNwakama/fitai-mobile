@@ -3,6 +3,8 @@ import { ChevronRight } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { theme } from "../theme";
+import { HapticService } from "../services/HapticService";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 type ListRowProps = {
   icon: LucideIcon;
@@ -18,24 +20,32 @@ export function ListRow({
   title,
   subtitle,
   value,
-  color = theme.colors.primary,
+  color,
   onPress
 }: ListRowProps) {
+  const { theme: activeTheme } = useFitAITheme();
+  const rowColor = color ?? activeTheme.colors.primary;
+
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
-      onPress={onPress}
+      onPress={() => {
+        if (onPress) {
+          HapticService.selection();
+          onPress();
+        }
+      }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: `${color}14` }]}>
-        <Icon color={color} size={20} strokeWidth={2.2} />
+      <View style={[styles.iconWrap, { backgroundColor: `${rowColor}22` }]}>
+        <Icon color={rowColor} size={20} strokeWidth={2.2} />
       </View>
       <View style={styles.content}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        <Text style={[styles.title, { color: activeTheme.colors.onSurface }]}>{title}</Text>
+        {subtitle ? <Text style={[styles.subtitle, { color: activeTheme.colors.onSurfaceVariant }]}>{subtitle}</Text> : null}
       </View>
-      {value ? <Text style={styles.value}>{value}</Text> : null}
-      {onPress ? <ChevronRight color={theme.colors.outline} size={18} /> : null}
+      {value ? <Text style={[styles.value, { color: activeTheme.colors.onSurface }]}>{value}</Text> : null}
+      {onPress ? <ChevronRight color={activeTheme.colors.outline} size={18} /> : null}
     </Pressable>
   );
 }

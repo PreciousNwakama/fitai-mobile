@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { theme } from "../theme";
+import { useFitAITheme } from "../theme/ThemeProvider";
 import { Card } from "./Card";
 
 type MetricCardProps = {
@@ -14,17 +15,19 @@ type MetricCardProps = {
 };
 
 export function MetricCard({ icon: Icon, label, value, unit, color = theme.colors.primary, style }: MetricCardProps) {
+  const { theme: activeTheme } = useFitAITheme();
+
   return (
     <Card style={[styles.card, style]}>
       <View style={styles.labelRow}>
-        <View style={[styles.iconWrap, { backgroundColor: `${color}14` }]}>
+        <View style={[styles.iconWrap, { backgroundColor: `${color}22` }]}>
           <Icon color={color} size={18} strokeWidth={2.2} />
         </View>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, { color: activeTheme.colors.onSurfaceVariant }]}>{label}</Text>
       </View>
-      <Text style={styles.value}>
+      <Text style={[styles.value, { color: activeTheme.colors.onSurface }]}>
         {value}
-        {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+        {unit ? <Text style={[styles.unit, { color: activeTheme.colors.onSurfaceVariant }]}> {unit}</Text> : null}
       </Text>
     </Card>
   );

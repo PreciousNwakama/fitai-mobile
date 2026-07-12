@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { theme } from "../theme";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 type SectionHeaderProps = {
   title: string;
@@ -8,10 +9,12 @@ type SectionHeaderProps = {
 };
 
 export function SectionHeader({ title, actionLabel }: SectionHeaderProps) {
+  const { theme: activeTheme } = useFitAITheme();
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-      {actionLabel ? <Text style={styles.action}>{actionLabel}</Text> : null}
+      <Text style={[styles.title, { color: activeTheme.colors.onSurface }]}>{title}</Text>
+      {actionLabel ? <Text style={[styles.action, { color: activeTheme.colors.primary }]}>{actionLabel}</Text> : null}
     </View>
   );
 }

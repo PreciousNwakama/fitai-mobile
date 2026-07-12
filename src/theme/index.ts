@@ -1,6 +1,6 @@
 import { darkColors, gradients, lightColors, radii, shadows, spacing, typography } from "./tokens";
 
-export const colors = lightColors;
+export const colors = darkColors;
 
 export const lightTheme = {
   mode: "light",
@@ -35,13 +35,13 @@ export const darkTheme = {
 } as const;
 
 export const theme = {
-  colors: lightColors,
+  colors: darkColors,
   spacing,
   radii,
   typography,
   shadows,
   gradients,
-  glass: lightTheme.glass
+  glass: darkTheme.glass
 } as const;
 
 export type FitAITheme = typeof theme;

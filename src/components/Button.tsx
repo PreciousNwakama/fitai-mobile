@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   Pressable,
   StyleSheet,
@@ -9,6 +10,9 @@ import {
 } from "react-native";
 
 import { theme } from "../theme";
+import { HapticService } from "../services/HapticService";
+import { SoundService } from "../services/SoundService";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 type ButtonProps = {
   children: ReactNode;
@@ -18,59 +22,71 @@ type ButtonProps = {
 };
 
 export function PrimaryButton({ children, onPress, disabled, style }: ButtonProps) {
+  const { theme: activeTheme } = useFitAITheme();
+
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
-      onPress={onPress}
+      onPress={(event) => {
+        HapticService.selection();
+        SoundService.play("tap");
+        onPress?.(event);
+      }}
       style={({ pressed }) => [
         styles.base,
-        styles.primary,
+        activeTheme.shadows.lift3d,
         disabled && styles.disabled,
         pressed && !disabled && styles.pressed,
         style
       ]}
     >
-      <Text style={styles.primaryText}>{children}</Text>
+      <LinearGradient colors={[...activeTheme.gradients.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Text style={[styles.primaryText, { color: activeTheme.colors.onPrimary }]}>{children}</Text>
     </Pressable>
   );
 }
 
 export function SecondaryButton({ children, onPress, disabled, style }: ButtonProps) {
+  const { theme: activeTheme } = useFitAITheme();
+
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
-      onPress={onPress}
+      onPress={(event) => {
+        HapticService.selection();
+        SoundService.play("tap");
+        onPress?.(event);
+      }}
       style={({ pressed }) => [
         styles.base,
+        {
+          backgroundColor: activeTheme.glass.backgroundColor,
+          borderColor: activeTheme.glass.borderColor
+        },
         styles.secondary,
         disabled && styles.disabled,
         pressed && !disabled && styles.pressed,
         style
       ]}
     >
-      <Text style={styles.secondaryText}>{children}</Text>
+      <Text style={[styles.secondaryText, { color: activeTheme.colors.primary }]}>{children}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
+    overflow: "hidden",
     minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.radii.lg
   },
-  primary: {
-    backgroundColor: theme.colors.primary,
-    ...theme.shadows.subtle
-  },
   secondary: {
-    backgroundColor: "transparent",
-    borderWidth: 1.5,
-    borderColor: theme.colors.secondary
+    borderWidth: 1.5
   },
   disabled: {
     opacity: 0.45
