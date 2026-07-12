@@ -41,6 +41,7 @@ import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButt
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
 import { askAICoach } from "../data/aiCoach";
 import { buildBodyReport } from "../data/bodyReport";
+import { clearSyncedCalendarEvents, getCalendarSyncStatus, syncActivityToDeviceCalendar, type CalendarSyncStatus } from "../data/calendarSync";
 import { useAuth } from "../data/auth";
 import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
 import { addCommunityComment, communityCategories, createCommunityPost, filterCommunityPosts, formatCommunityTime, loadCommunityPosts, toggleCommunityLike, toggleCommunitySave, type CommunityCategory, type CommunityPost } from "../data/community";
@@ -464,6 +465,8 @@ export function ActivityCalendarScreen() {
   const [foodLogs, setFoodLogs] = useState<FoodLog[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
   const [loading, setLoading] = useState(false);
+  const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
+  const [syncingCalendar, setSyncingCalendar] = useState(false);
   const [calendarError, setCalendarError] = useState<string | undefined>();
 
   const loadActivity = useCallback(async () => {
@@ -495,9 +498,40 @@ export function ActivityCalendarScreen() {
     void loadActivity();
   }, [loadActivity]);
 
+  useEffect(() => {
+    let active = true;
+
+    void getCalendarSyncStatus().then((nextStatus) => {
+      if (active) {
+        setCalendarSyncStatus(nextStatus);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const days = useMemo(() => buildActivityCalendar(foodLogs, workouts), [foodLogs, workouts]);
   const timeline = useMemo(() => buildActivityTimeline(foodLogs, workouts), [foodLogs, workouts]);
   const totalWorkoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+  const syncableCount = foodLogs.length + workouts.length;
+
+  async function handleCalendarSync() {
+    setSyncingCalendar(true);
+    const nextStatus = await syncActivityToDeviceCalendar({ foodLogs, workouts });
+    setCalendarSyncStatus(nextStatus);
+    setCalendarError(undefined);
+    setSyncingCalendar(false);
+  }
+
+  async function handleClearCalendarSync() {
+    setSyncingCalendar(true);
+    const nextStatus = await clearSyncedCalendarEvents();
+    setCalendarSyncStatus(nextStatus);
+    setCalendarError(undefined);
+    setSyncingCalendar(false);
+  }
 
   return (
     <AppScreen contentStyle={styles.analysisScreen}>
@@ -581,12 +615,28 @@ export function ActivityCalendarScreen() {
       </View>
 
       <Card style={styles.statusCard}>
-        <Bell color={theme.colors.tertiary} size={22} />
+        <CalendarDays color={calendarSyncStatus?.supported ? theme.colors.tertiary : theme.colors.onSurfaceVariant} size={22} />
         <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>Native calendar sync later</Text>
-          <Text style={styles.statusText}>This view avoids paid services and permissions for now. Device calendar sync can come closer to launch.</Text>
+          <Text style={styles.statusTitle}>
+            {calendarSyncStatus?.supported ? "Device Calendar Sync" : "Browser Preview Mode"}
+          </Text>
+          <Text style={styles.statusText}>
+            {calendarSyncStatus?.message ?? "Checking calendar sync support..."}
+          </Text>
         </View>
       </Card>
+
+      <View style={styles.actions}>
+        <PrimaryButton
+          disabled={!calendarSyncStatus?.supported || syncingCalendar || syncableCount === 0}
+          onPress={handleCalendarSync}
+        >
+          {syncingCalendar ? "Syncing Calendar..." : `Sync This Week (${syncableCount})`}
+        </PrimaryButton>
+        <SecondaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar} onPress={handleClearCalendarSync}>
+          Remove Synced Events
+        </SecondaryButton>
+      </View>
     </AppScreen>
   );
 }

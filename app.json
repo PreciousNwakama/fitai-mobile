@@ -15,7 +15,9 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "FitAI uses the camera to scan food barcodes."
+        "NSCameraUsageDescription": "FitAI uses the camera to scan food barcodes.",
+        "NSCalendarsUsageDescription": "FitAI uses calendar access to sync your logged workouts and meals.",
+        "NSCalendarsFullAccessUsageDescription": "FitAI uses calendar access to create and update FitAI activity events."
       },
       "bundleIdentifier": "com.fitai.mobile"
     },
@@ -30,6 +32,7 @@
       "expo-dev-client",
       "expo-status-bar",
       "expo-notifications",
+      "expo-calendar",
       [
         "expo-camera",
         {
