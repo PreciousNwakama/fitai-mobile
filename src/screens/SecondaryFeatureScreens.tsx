@@ -12,21 +12,25 @@ import {
   Flame,
   Globe2,
   HeartPulse,
+  Clock3,
   PieChart,
   Languages,
   MapPin,
   MessageCircle,
+  Navigation,
   Salad,
   ScanBarcode,
   Scale,
+  Search,
   Settings,
   ShieldAlert,
   Sparkles,
+  Star,
   UsersRound,
   type LucideIcon
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
@@ -35,6 +39,7 @@ import { buildBodyReport } from "../data/bodyReport";
 import { useAuth } from "../data/auth";
 import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
 import { createFoodLog, loadFoodLogsInRange, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
+import { buildDirectionsUrl, filterGymLocations, getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import { loadHealthSyncStatus, resetHealthPreviewData, syncPreviewHealthData, type HealthSyncStatus } from "../data/healthSync";
 import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysis";
 import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
@@ -581,25 +586,204 @@ export function ActivityCalendarScreen() {
 }
 
 export function GymFinderScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const gyms = useMemo(() => getGymLocationsWithStatus(), []);
+  const [query, setQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
+  const [selectedGymId, setSelectedGymId] = useState(gyms[0]?.id);
+  const [mapsStatus, setMapsStatus] = useState<string>();
+
+  const filteredGyms = useMemo(
+    () => filterGymLocations(gyms, { query, category: selectedCategory }),
+    [gyms, query, selectedCategory]
+  );
+  const selectedGym = filteredGyms.find((gym) => gym.id === selectedGymId) ?? filteredGyms[0] ?? gyms[0];
+  const openCount = gyms.filter((gym) => gym.openNow).length;
+  const averageRating = gyms.reduce((sum, gym) => sum + gym.rating, 0) / gyms.length;
+
+  async function openDirections(gym: GymWithStatus) {
+    const url = buildDirectionsUrl(gym, Platform.OS);
+
+    try {
+      await Linking.openURL(url);
+      setMapsStatus(`Opening directions to ${gym.name}.`);
+    } catch {
+      setMapsStatus("Could not open maps from this preview runtime.");
+    }
+  }
+
   return (
-    <FeaturePlaceholderScreen
-      eyebrow="Gym Finder"
-      title="Nearby training locations"
-      subtitle="Map, search, distance, ratings, and directions will be added with the maps integration."
-      icon={MapPin}
-      progress={0.45}
-      status="Location and Google Places API calls are intentionally disabled until API keys and permissions are configured."
-      stats={[
-        { label: "Nearby", value: "12" },
-        { label: "Radius", value: "5 mi" }
-      ]}
-      rows={[
-        { icon: MapPin, title: "Map pins", subtitle: "Show gyms and studios near the user." },
-        { icon: Settings, title: "Places API", subtitle: "Secure API key handling through environment config." },
-        { icon: Sparkles, title: "Directions", subtitle: "Open native maps for selected locations." }
-      ]}
-      primaryAction="Find Gyms"
-    />
+    <AppScreen contentStyle={styles.analysisScreen}>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>Gym Finder</Text>
+      </View>
+
+      <Card style={styles.chatHeroCard}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: theme.colors.secondary }]}>
+            <MapPin color={theme.colors.onPrimary} size={28} />
+          </View>
+          <View style={styles.chatHeroCopy}>
+            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>Nearby Training</Text>
+            <Text style={styles.chatTitle}>Find a place that fits today's workout.</Text>
+            <Text style={styles.chatSubtitle}>Preview listings for now. Live location and Places API can be added near launch.</Text>
+          </View>
+        </View>
+      </Card>
+
+      <View style={styles.statGrid}>
+        <MetricCard icon={MapPin} label="Nearby" value={`${gyms.length}`} unit="spots" color={theme.colors.secondary} style={styles.statMetricCard} />
+        <MetricCard icon={Star} label="Rating" value={averageRating.toFixed(1)} unit="avg" color={theme.colors.tertiary} style={styles.statMetricCard} />
+      </View>
+
+      <Card style={styles.mapPreviewCard}>
+        <SectionHeader title="Map Preview" actionLabel={`${openCount} open`} />
+        <View style={styles.mapCanvas}>
+          <View style={[styles.mapRoad, styles.mapRoadPrimary]} />
+          <View style={[styles.mapRoad, styles.mapRoadSecondary]} />
+          <View style={styles.mapCenterPulse}>
+            <Text style={styles.mapCenterText}>You</Text>
+          </View>
+          {gyms.slice(0, 6).map((gym, index) => (
+            <Pressable
+              accessibilityRole="button"
+              key={gym.id}
+              onPress={() => setSelectedGymId(gym.id)}
+              style={[
+                styles.mapPin,
+                {
+                  left: `${18 + ((index * 19) % 64)}%`,
+                  top: `${18 + ((index * 23) % 58)}%`,
+                  backgroundColor: selectedGym?.id === gym.id ? theme.colors.tertiary : theme.colors.primary
+                }
+              ]}
+            >
+              <MapPin color={theme.colors.onPrimary} size={14} />
+            </Pressable>
+          ))}
+        </View>
+        {selectedGym ? (
+          <View style={styles.mapSelectedRow}>
+            <View style={styles.statusCopy}>
+              <Text style={styles.statusTitle}>{selectedGym.name}</Text>
+              <Text style={styles.statusText}>{selectedGym.distanceMiles.toFixed(1)} mi away - {selectedGym.statusLabel}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => openDirections(selectedGym)} style={styles.compactIconButton}>
+              <Navigation color={theme.colors.onPrimary} size={18} />
+            </Pressable>
+          </View>
+        ) : null}
+      </Card>
+
+      <Card style={styles.analysisCard}>
+        <View style={styles.searchBox}>
+          <Search color={theme.colors.onSurfaceVariant} size={20} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search gyms, studios, recovery..."
+            placeholderTextColor={theme.colors.onSurfaceVariant}
+            style={styles.searchInput}
+          />
+        </View>
+        <View style={styles.optionGrid}>
+          {gymCategories.map((category) => (
+            <PreferenceChip
+              key={category}
+              label={category}
+              selected={selectedCategory === category}
+              onPress={() => setSelectedCategory(category)}
+            />
+          ))}
+        </View>
+      </Card>
+
+      {mapsStatus ? <Text style={styles.scannerStatusText}>{mapsStatus}</Text> : null}
+
+      <View style={styles.section}>
+        <SectionHeader title="Recommended Nearby" actionLabel={`${filteredGyms.length} results`} />
+        {filteredGyms.length ? (
+          filteredGyms.map((gym) => (
+            <GymLocationCard
+              key={gym.id}
+              gym={gym}
+              selected={selectedGym?.id === gym.id}
+              onSelect={() => setSelectedGymId(gym.id)}
+              onDirections={() => openDirections(gym)}
+            />
+          ))
+        ) : (
+          <Card>
+            <Text style={styles.emptyText}>No preview gyms match that search. Try a different category or keyword.</Text>
+          </Card>
+        )}
+      </View>
+
+      <Card style={styles.statusCard}>
+        <ShieldAlert color={theme.colors.secondary} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>Free-first maps</Text>
+          <Text style={styles.statusText}>This milestone avoids live location permissions and paid Places requests. Native map view and real nearby search can plug into this screen later.</Text>
+        </View>
+      </Card>
+    </AppScreen>
+  );
+}
+
+function GymLocationCard({
+  gym,
+  selected,
+  onSelect,
+  onDirections
+}: {
+  gym: GymWithStatus;
+  selected: boolean;
+  onSelect: () => void;
+  onDirections: () => void;
+}) {
+  return (
+    <Card style={[styles.gymCard, selected && styles.gymCardSelected]}>
+      <Pressable accessibilityRole="button" onPress={onSelect} style={styles.gymCardPressArea}>
+        <View style={styles.gymHeaderRow}>
+          <View style={styles.gymTitleBlock}>
+            <Text style={styles.gymName}>{gym.name}</Text>
+            <Text style={styles.gymMeta}>{gym.category} - {gym.neighborhood} - {gym.priceTier}</Text>
+          </View>
+          <View style={[styles.openBadge, gym.openNow ? styles.openBadgeActive : styles.openBadgeMuted]}>
+            <Text style={[styles.openBadgeText, gym.openNow && styles.openBadgeTextActive]}>
+              {gym.openNow ? "Open" : "Closed"}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.gymInfoGrid}>
+          <GymFact icon={MapPin} label={`${gym.distanceMiles.toFixed(1)} mi`} />
+          <GymFact icon={Star} label={`${gym.rating} (${gym.reviewCount})`} />
+          <GymFact icon={Clock3} label={gym.statusLabel} />
+        </View>
+
+        <Text style={styles.gymBestFor}>{gym.bestFor}</Text>
+        <View style={styles.amenityRow}>
+          {gym.amenities.map((amenity) => (
+            <View key={amenity} style={styles.amenityPill}>
+              <Text style={styles.amenityText}>{amenity}</Text>
+            </View>
+          ))}
+        </View>
+      </Pressable>
+
+      <SecondaryButton onPress={onDirections}>Open Directions</SecondaryButton>
+    </Card>
+  );
+}
+
+function GymFact({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <View style={styles.gymFact}>
+      <Icon color={theme.colors.secondary} size={16} />
+      <Text style={styles.gymFactText}>{label}</Text>
+    </View>
   );
 }
 
@@ -1644,6 +1828,185 @@ const styles = StyleSheet.create({
   },
   mealChipSmallTextActive: {
     color: theme.colors.onTertiaryFixed
+  },
+  mapPreviewCard: {
+    gap: theme.spacing.md,
+    overflow: "hidden"
+  },
+  mapCanvas: {
+    height: 220,
+    overflow: "hidden",
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  mapRoad: {
+    position: "absolute",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  mapRoadPrimary: {
+    left: "-8%",
+    top: "45%",
+    width: "116%",
+    height: 22,
+    transform: [{ rotate: "-12deg" }]
+  },
+  mapRoadSecondary: {
+    left: "48%",
+    top: "-12%",
+    width: 18,
+    height: "130%",
+    transform: [{ rotate: "24deg" }]
+  },
+  mapCenterPulse: {
+    position: "absolute",
+    left: "45%",
+    top: "42%",
+    width: 54,
+    height: 54,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 8,
+    borderColor: "#d8e2ff",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.secondary
+  },
+  mapCenterText: {
+    color: theme.colors.onSecondary,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800"
+  },
+  mapPin: {
+    position: "absolute",
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: theme.colors.surfaceContainerLowest,
+    borderRadius: theme.radii.full,
+    ...theme.shadows.subtle
+  },
+  mapSelectedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
+  },
+  compactIconButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.secondary
+  },
+  searchBox: {
+    minHeight: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.outlineVariant,
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.surfaceContainerLowest
+  },
+  searchInput: {
+    flex: 1,
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  gymCard: {
+    gap: theme.spacing.md
+  },
+  gymCardSelected: {
+    borderWidth: 1.5,
+    borderColor: theme.colors.secondary
+  },
+  gymCardPressArea: {
+    gap: theme.spacing.md
+  },
+  gymHeaderRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing.md
+  },
+  gymTitleBlock: {
+    flex: 1
+  },
+  gymName: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  gymMeta: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  openBadge: {
+    minHeight: 30,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  openBadgeActive: {
+    backgroundColor: "#eefaf8"
+  },
+  openBadgeMuted: {
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  openBadgeText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800"
+  },
+  openBadgeTextActive: {
+    color: theme.colors.primary
+  },
+  gymInfoGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.sm
+  },
+  gymFact: {
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surfaceContainerLow
+  },
+  gymFactText: {
+    color: theme.colors.onSurfaceVariant,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800"
+  },
+  gymBestFor: {
+    color: theme.colors.onSurface,
+    fontSize: theme.typography.bodyMd.fontSize,
+    fontWeight: "700",
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  amenityRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.sm
+  },
+  amenityPill: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.secondaryFixed
+  },
+  amenityText: {
+    color: theme.colors.onSecondaryFixedVariant,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800"
   },
   scannerStatusText: {
     color: theme.colors.onSurfaceVariant,
