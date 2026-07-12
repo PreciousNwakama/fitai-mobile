@@ -1,33 +1,10 @@
-import { Platform } from "react-native";
-
-declare const require: (moduleName: string) => unknown;
+import * as Haptics from "expo-haptics";
 
 type HapticKind = "selection" | "impactLight" | "impactMedium" | "success" | "warning" | "error";
 
-type HapticFeedbackModule = {
-  trigger?: (method: string, options?: Record<string, boolean>) => void;
-};
-
-const hapticMap: Record<HapticKind, string> = {
-  selection: "selection",
-  impactLight: "impactLight",
-  impactMedium: "impactMedium",
-  success: "notificationSuccess",
-  warning: "notificationWarning",
-  error: "notificationError"
-};
-
 export const HapticService = {
   trigger(kind: HapticKind = "selection") {
-    if (Platform.OS === "web") {
-      return;
-    }
-
-    const haptic = getHapticModule();
-    haptic?.trigger?.(hapticMap[kind], {
-      enableVibrateFallback: true,
-      ignoreAndroidSystemSettings: false
-    });
+    void triggerExpoHaptic(kind);
   },
   selection() {
     HapticService.trigger("selection");
@@ -49,11 +26,29 @@ export const HapticService = {
   }
 };
 
-function getHapticModule() {
+async function triggerExpoHaptic(kind: HapticKind) {
   try {
-    const module = require("react-native-haptic-feedback") as { default?: HapticFeedbackModule; trigger?: HapticFeedbackModule["trigger"] };
-    return module.default ?? module;
+    switch (kind) {
+      case "impactLight":
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        break;
+      case "impactMedium":
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        break;
+      case "success":
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        break;
+      case "warning":
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        break;
+      case "error":
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        break;
+      default:
+        await Haptics.selectionAsync();
+        break;
+    }
   } catch {
-    return undefined;
+    // Haptics are best-effort and may be unavailable on a browser or simulator.
   }
 }

@@ -8,6 +8,10 @@ const corsHeaders = {
 };
 
 const userOwnedTables = [
+  "community_likes",
+  "community_comments",
+  "community_posts",
+  "user_subscriptions",
   "chat_history",
   "calendar_events",
   "body_reports",

@@ -1,0 +1,19 @@
+{
+  "appName": "FitAI",
+  "tabs": {
+    "today": "Oggi",
+    "fuel": "Nutrizione",
+    "move": "Movimento",
+    "progress": "Progressi"
+  },
+  "actions": {
+    "startWorkout": "Inizia allenamento",
+    "logMeal": "Registra pasto",
+    "save": "Salva",
+    "cancel": "Annulla"
+  },
+  "profile": {
+    "appearance": "Aspetto",
+    "language": "Lingua"
+  }
+}

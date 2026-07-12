@@ -1,0 +1,19 @@
+{
+  "appName": "FitAI",
+  "tabs": {
+    "today": "今天",
+    "fuel": "饮食",
+    "move": "运动",
+    "progress": "进展"
+  },
+  "actions": {
+    "startWorkout": "开始训练",
+    "logMeal": "记录餐食",
+    "save": "保存",
+    "cancel": "取消"
+  },
+  "profile": {
+    "appearance": "外观",
+    "language": "语言"
+  }
+}

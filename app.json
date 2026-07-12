@@ -4,7 +4,7 @@
     "slug": "fitai-mobile",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "scheme": "fitai",
     "description": "A React Native health and fitness companion for food tracking, workouts, progress, coaching, and wellness planning.",
     "assetBundlePatterns": [
@@ -52,7 +52,8 @@
           "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
           "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them."
         }
-      ]
+      ],
+      "react-native-localize"
     ]
   }
 }

@@ -1,63 +1,78 @@
+import { Audio } from "expo-av";
 import { Platform } from "react-native";
-
-declare const require: (moduleName: string) => unknown;
 
 type SoundKey = "tap" | "success" | "error" | "open";
 
-type SoundConstructor = new (
-  filename: string,
-  basePath: string | undefined,
-  callback?: (error?: unknown) => void
-) => SoundInstance;
+type ExpoSoundSource = Parameters<typeof Audio.Sound.createAsync>[0];
 
-type SoundInstance = {
-  play: (callback?: (success: boolean) => void) => void;
-  setVolume?: (volume: number) => void;
-  stop?: () => void;
-  release?: () => void;
+const webToneMap: Record<SoundKey, { frequency: number; duration: number }> = {
+  tap: { frequency: 520, duration: 0.045 },
+  open: { frequency: 640, duration: 0.08 },
+  success: { frequency: 760, duration: 0.14 },
+  error: { frequency: 220, duration: 0.12 }
 };
 
-const registeredSounds = new Map<SoundKey, SoundInstance>();
+const registeredSounds = new Map<SoundKey, Audio.Sound>();
 
 export const SoundService = {
-  register(key: SoundKey, filename: string, volume = 0.35) {
-    if (Platform.OS === "web") {
-      return;
-    }
+  async register(key: SoundKey, source: ExpoSoundSource | string, volume = 0.35) {
+    const normalizedSource = typeof source === "string" ? { uri: source } : source;
 
-    const Sound = getSoundConstructor();
-    if (!Sound) {
-      return;
+    try {
+      const existing = registeredSounds.get(key);
+      await existing?.unloadAsync();
+      const { sound } = await Audio.Sound.createAsync(normalizedSource, { volume });
+      registeredSounds.set(key, sound);
+    } catch {
+      registeredSounds.delete(key);
     }
-
-    const sound = new Sound(filename, undefined, (error) => {
-      if (error) {
-        registeredSounds.delete(key);
-      }
-    });
-    sound.setVolume?.(volume);
-    registeredSounds.set(key, sound);
   },
   play(key: SoundKey = "tap") {
-    const sound = registeredSounds.get(key);
-    if (!sound) {
+    if (Platform.OS === "web") {
+      playWebTone(key);
       return;
     }
 
-    sound.stop?.();
-    sound.play(() => undefined);
+    const sound = registeredSounds.get(key);
+    void sound?.replayAsync().catch(() => undefined);
   },
   releaseAll() {
-    registeredSounds.forEach((sound) => sound.release?.());
+    registeredSounds.forEach((sound) => {
+      void sound.unloadAsync().catch(() => undefined);
+    });
     registeredSounds.clear();
   }
 };
 
-function getSoundConstructor() {
+function playWebTone(key: SoundKey) {
   try {
-    const module = require("react-native-sound") as { default?: SoundConstructor };
-    return module.default ?? (module as unknown as SoundConstructor);
+    const contextConstructor = getAudioContextConstructor();
+    if (!contextConstructor) {
+      return;
+    }
+
+    const audioContext = new contextConstructor();
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const tone = webToneMap[key];
+
+    oscillator.type = "sine";
+    oscillator.frequency.value = tone.frequency;
+    gain.gain.value = 0.035;
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + tone.duration);
   } catch {
-    return undefined;
+    // Sound effects are non-critical polish.
   }
+}
+
+function getAudioContextConstructor() {
+  const maybeWindow = globalThis as typeof globalThis & {
+    AudioContext?: typeof AudioContext;
+    webkitAudioContext?: typeof AudioContext;
+  };
+
+  return maybeWindow.AudioContext ?? maybeWindow.webkitAudioContext;
 }
