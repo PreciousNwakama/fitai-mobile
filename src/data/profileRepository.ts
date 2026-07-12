@@ -43,6 +43,7 @@ export async function upsertRemoteProfile(user: User, input: OnboardingInput, fl
   const { error } = await supabase.from("profiles").upsert({
     id: user.id,
     email: user.email ?? null,
+    full_name: user.user_metadata?.full_name ?? null,
     age: input.age ?? null,
     gender: input.gender ?? null,
     height_cm: input.heightCm ?? null,
@@ -61,6 +62,8 @@ export async function upsertRemoteProfile(user: User, input: OnboardingInput, fl
 
 function mapRowToProfile(row: ProfileRow): UserProfile {
   return {
+    email: row.email ?? undefined,
+    fullName: row.full_name ?? undefined,
     age: row.age ?? undefined,
     gender: row.gender ?? undefined,
     heightCm: row.height_cm ?? undefined,

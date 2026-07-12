@@ -1,4 +1,5 @@
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   Bell,
   CalendarDays,
@@ -11,9 +12,10 @@ import {
   Pencil,
   Scale,
   Settings,
-  ShieldCheck
+  ShieldCheck,
+  Trash2
 } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, SectionHeader } from "../components";
 import { useAuth } from "../data/auth";
@@ -22,12 +24,11 @@ import { todaySummary } from "../data/mockHealth";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
-type Props = NativeStackScreenProps<RootStackParamList, "ProfileMore">;
-
-export function ProfileMoreShellScreen({ navigation }: Props) {
+export function ProfileMoreShellScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const { profile, loading, error } = useProfile();
-  const accountLabel = auth.user?.email?.split("@")[0] || "FitAI Member";
+  const accountLabel = profile.fullName || auth.user?.email?.split("@")[0] || "FitAI Member";
   const avatarInitial = accountLabel.slice(0, 1).toUpperCase();
   const completion = getProfileCompletion(profile);
   const status = profile.onboardingCompleted
@@ -35,6 +36,27 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
     : profile.onboardingSkipped
       ? "Skipped for now"
       : "Not started";
+
+  function confirmDeleteAccount() {
+    Alert.alert(
+      "Delete Account",
+      "Are you sure? This action is permanent and cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await auth.deleteAccount();
+            } catch (deleteError) {
+              Alert.alert("Delete failed", deleteError instanceof Error ? deleteError.message : "Could not delete this account.");
+            }
+          }
+        }
+      ]
+    );
+  }
 
   return (
     <AppScreen contentStyle={styles.screen}>
@@ -120,13 +142,20 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
         <ListRow icon={ShieldCheck} title="Privacy and safety" subtitle="Informational guidance, not medical advice" />
         <View style={styles.divider} />
         <ListRow
+          icon={Trash2}
+          title="Delete Account"
+          subtitle="Permanently remove your account and FitAI data"
+          color={theme.colors.error}
+          onPress={confirmDeleteAccount}
+        />
+        <View style={styles.divider} />
+        <ListRow
           icon={LogOut}
           title="Logout"
           subtitle={auth.user ? "End the current Supabase session" : "No active session in preview mode"}
           color={theme.colors.error}
           onPress={async () => {
             await auth.signOut();
-            navigation.replace("Auth", { screen: "Welcome" });
           }}
         />
       </Card>

@@ -1,7 +1,7 @@
 import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { CalendarDays, ChartNoAxesCombined, Dumbbell, Utensils } from "lucide-react-native";
+import { CalendarDays, ChartNoAxesCombined, CircleUserRound, Dumbbell, Utensils } from "lucide-react-native";
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
 import { ProfileMoreShellScreen } from "../screens/ProfileMoreShellScreen";
@@ -18,24 +18,29 @@ import {
   NutritionAnalysisScreen,
   SettingsLanguageScreen
 } from "../screens/SecondaryFeatureScreens";
-import { SignInScreen, SignUpScreen } from "../screens/AuthScreens";
+import { EmailVerificationScreen, ForgotPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
 import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { theme } from "../theme";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
 import { useAuth } from "../data/auth";
+import { useProfile } from "../data/profile";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const MainTabs = createBottomTabNavigator<MainTabParamList>();
 
 function AuthNavigator() {
+  const { session } = useAuth();
+
   return (
-    <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+    <AuthStack.Navigator initialRouteName={session ? "Onboarding" : "Welcome"} screenOptions={{ headerShown: false }}>
       <AuthStack.Screen name="Welcome" component={WelcomeShellScreen} />
       <AuthStack.Screen name="Onboarding" component={OnboardingShellScreen} />
       <AuthStack.Screen name="SignIn" component={SignInScreen} />
       <AuthStack.Screen name="SignUp" component={SignUpScreen} />
+      <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      <AuthStack.Screen name="EmailVerification" component={EmailVerificationScreen} />
     </AuthStack.Navigator>
   );
 }
@@ -88,18 +93,32 @@ function MainTabNavigator() {
           tabBarIcon: ({ color, size }) => <ChartNoAxesCombined color={color} size={size} />
         }}
       />
+      <MainTabs.Screen
+        name="Profile"
+        component={ProfileMoreShellScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => <CircleUserRound color={color} size={size} />
+        }}
+      />
     </MainTabs.Navigator>
   );
 }
 
 export function AppNavigator() {
-  const { session } = useAuth();
+  const { session, loading: authLoading } = useAuth();
+  const { profile, loading: profileLoading } = useProfile();
+  const isLoading = authLoading || (Boolean(session) && profileLoading);
+  const needsOnboarding = Boolean(session && !profile.onboardingCompleted);
+
+  if (isLoading) {
+    return null;
+  }
 
   return (
     <NavigationContainer>
       <RootStack.Navigator
-        key={session ? "authenticated" : "guest"}
-        initialRouteName={session ? "Main" : "Auth"}
+        key={session ? needsOnboarding ? "onboarding" : "authenticated" : "guest"}
+        initialRouteName={session && !needsOnboarding ? "Main" : "Auth"}
         screenOptions={{ headerShown: false }}
       >
         <RootStack.Screen name="Auth" component={AuthNavigator} />

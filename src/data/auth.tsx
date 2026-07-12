@@ -10,8 +10,11 @@ type AuthContextValue = {
   isConfigured: boolean;
   configMessage: string;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  resendVerification: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -58,12 +61,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw error;
         }
       },
-      signUp: async (email, password) => {
+      signUp: async (email, password, fullName) => {
         if (!supabase) {
           throw new Error(getSupabaseConfigMessage());
         }
 
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName
+            }
+          }
+        });
+        if (error) {
+          throw error;
+        }
+
+        if (data.user) {
+          const { error: profileError } = await supabase.from("profiles").upsert({
+            id: data.user.id,
+            email: data.user.email ?? email,
+            full_name: fullName.trim(),
+            onboarding_completed: false,
+            onboarding_skipped: false,
+            updated_at: new Date().toISOString()
+          });
+
+          if (profileError && data.session) {
+            throw profileError;
+          }
+        }
+      },
+      resetPassword: async (email) => {
+        if (!supabase) {
+          throw new Error(getSupabaseConfigMessage());
+        }
+
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: "fitai://reset-password"
+        });
+        if (error) {
+          throw error;
+        }
+      },
+      resendVerification: async (email) => {
+        if (!supabase) {
+          throw new Error(getSupabaseConfigMessage());
+        }
+
+        const { error } = await supabase.auth.resend({
+          type: "signup",
+          email
+        });
         if (error) {
           throw error;
         }
@@ -77,6 +128,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signOut();
         if (error) {
           throw error;
+        }
+      },
+      deleteAccount: async () => {
+        if (!supabase) {
+          setSession(null);
+          return;
+        }
+
+        const { error } = await supabase.functions.invoke("delete-account", {
+          method: "POST"
+        });
+        if (error) {
+          throw error;
+        }
+
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) {
+          throw signOutError;
         }
       }
     }),

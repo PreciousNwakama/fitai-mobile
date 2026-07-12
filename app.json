@@ -37,7 +37,8 @@
         {
           "cameraPermission": "Allow FitAI to scan food barcodes."
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

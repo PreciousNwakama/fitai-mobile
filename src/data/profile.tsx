@@ -7,6 +7,8 @@ export type FitnessGoal = "Lose Fat" | "Build Muscle" | "Improve Endurance" | "S
 export type ActivityLevel = "Sedentary" | "Lightly Active" | "Active" | "Very Active";
 
 export type UserProfile = {
+  email?: string;
+  fullName?: string;
   age?: number;
   gender?: string;
   heightCm?: number;
@@ -52,7 +54,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     async function loadProfile() {
       if (!user) {
-        setProfile((current) => current);
+        setProfile(defaultProfile);
         return;
       }
 
@@ -90,6 +92,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       error,
       saveOnboarding: (input) => {
         const nextProfile = {
+          ...profile,
           ...input,
           onboardingCompleted: true,
           onboardingSkipped: false

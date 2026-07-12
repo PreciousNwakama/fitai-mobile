@@ -5,6 +5,8 @@ export type AuthStackParamList = {
   Onboarding: undefined;
   SignIn: undefined;
   SignUp: undefined;
+  ForgotPassword: undefined;
+  EmailVerification: { email?: string } | undefined;
 };
 
 export type MainTabParamList = {
@@ -12,6 +14,7 @@ export type MainTabParamList = {
   Fuel: undefined;
   Move: undefined;
   Progress: undefined;
+  Profile: undefined;
 };
 
 export type RootStackParamList = {

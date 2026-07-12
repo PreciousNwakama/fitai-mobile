@@ -1,19 +1,20 @@
 import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Eye, LockKeyhole, Mail, ShieldCheck } from "lucide-react-native";
+import { ArrowLeft, Eye, LockKeyhole, Mail, RotateCcw, ShieldCheck, UserRound } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { AppScreen, Card, ListRow, PrimaryButton, SecondaryButton } from "../components";
+import { AppScreen, Card, IconButton, ListRow, PrimaryButton, SecondaryButton } from "../components";
 import { useAuth } from "../data/auth";
 import type { AuthStackParamList, RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
 type SignInProps = NativeStackScreenProps<AuthStackParamList, "SignIn">;
 type SignUpProps = NativeStackScreenProps<AuthStackParamList, "SignUp">;
+type ForgotPasswordProps = NativeStackScreenProps<AuthStackParamList, "ForgotPassword">;
+type EmailVerificationProps = NativeStackScreenProps<AuthStackParamList, "EmailVerification">;
 
 export function SignInScreen({ navigation }: SignInProps) {
-  const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,7 +27,6 @@ export function SignInScreen({ navigation }: SignInProps) {
 
     try {
       await auth.signIn(email.trim(), password);
-      rootNavigation?.replace("Main");
     } catch (error) {
       setMessage(getErrorMessage(error));
     } finally {
@@ -38,36 +38,52 @@ export function SignInScreen({ navigation }: SignInProps) {
     <AuthFormLayout
       eyebrow="Welcome back"
       title="Sign in to FitAI"
-      subtitle="Supabase authentication is wired here. Add credentials to .env to enable real sign-in."
-      email={email}
-      password={password}
-      onEmailChange={setEmail}
-      onPasswordChange={setPassword}
+      subtitle="Continue your nutrition, movement, and coaching journey."
       message={message}
-      primaryLabel={submitting ? "Signing in..." : "Sign In"}
-      onPrimaryPress={submit}
-      secondaryLabel="Create an account"
-      onSecondaryPress={() => navigation.navigate("SignUp")}
-      onPreviewPress={() => rootNavigation?.replace("Main")}
-    />
+      footer={
+        <View style={styles.footerActions}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ForgotPassword")}>
+            <Text style={styles.linkText}>Forgot password?</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SignUp")}>
+            <Text style={styles.linkText}>Create account</Text>
+          </Pressable>
+        </View>
+      }
+    >
+      <Card style={styles.formCard}>
+        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Password" value={password} onChangeText={setPassword} placeholder="Your password" secureTextEntry />
+        <PrimaryButton disabled={!email.trim() || !password || submitting} onPress={submit}>
+          {submitting ? "Signing in..." : "Sign In"}
+        </PrimaryButton>
+      </Card>
+    </AuthFormLayout>
   );
 }
 
 export function SignUpScreen({ navigation }: SignUpProps) {
-  const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState(auth.configMessage);
   const [submitting, setSubmitting] = useState(false);
+  const canSubmit = Boolean(fullName.trim() && email.trim() && password.length >= 6 && confirmPassword.length >= 6 && !submitting);
 
   async function submit() {
+    if (password !== confirmPassword) {
+      setMessage("Passwords do not match.");
+      return;
+    }
+
     setSubmitting(true);
     setMessage("");
 
     try {
-      await auth.signUp(email.trim(), password);
-      setMessage("Account created. Check your email if confirmation is enabled, then continue to the app.");
+      await auth.signUp(email.trim(), password, fullName.trim());
+      navigation.navigate("EmailVerification", { email: email.trim() });
     } catch (error) {
       setMessage(getErrorMessage(error));
     } finally {
@@ -78,19 +94,112 @@ export function SignUpScreen({ navigation }: SignUpProps) {
   return (
     <AuthFormLayout
       eyebrow="Start secure"
-      title="Create your account"
-      subtitle="Email/password signup is prepared for Supabase Auth."
-      email={email}
-      password={password}
-      onEmailChange={setEmail}
-      onPasswordChange={setPassword}
+      title="Create your FitAI account"
+      subtitle="Your profile personalizes calories, workouts, reports, and coaching."
       message={message}
-      primaryLabel={submitting ? "Creating..." : "Create Account"}
-      onPrimaryPress={submit}
-      secondaryLabel="I already have an account"
-      onSecondaryPress={() => navigation.navigate("SignIn")}
-      onPreviewPress={() => rootNavigation?.replace("Main")}
-    />
+      onBack={() => navigation.goBack()}
+      footer={
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SignIn")}>
+          <Text style={styles.linkText}>I already have an account</Text>
+        </Pressable>
+      }
+    >
+      <Card style={styles.formCard}>
+        <AuthInput icon={<UserRound color={theme.colors.onSurfaceVariant} size={20} />} label="Full name" value={fullName} onChangeText={setFullName} placeholder="Your name" autoCapitalize="words" />
+        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Password" value={password} onChangeText={setPassword} placeholder="Minimum 6 characters" secureTextEntry />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Repeat password" secureTextEntry />
+        <PrimaryButton disabled={!canSubmit} onPress={submit}>
+          {submitting ? "Creating..." : "Create Account"}
+        </PrimaryButton>
+      </Card>
+    </AuthFormLayout>
+  );
+}
+
+export function ForgotPasswordScreen({ navigation }: ForgotPasswordProps) {
+  const auth = useAuth();
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState(auth.configMessage);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit() {
+    setSubmitting(true);
+    setMessage("");
+
+    try {
+      await auth.resetPassword(email.trim());
+      setMessage("Password reset email sent. Check your inbox for the secure reset link.");
+    } catch (error) {
+      setMessage(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <AuthFormLayout
+      eyebrow="Account recovery"
+      title="Reset your password"
+      subtitle="We will send a secure reset link to your email."
+      message={message}
+      onBack={() => navigation.goBack()}
+    >
+      <Card style={styles.formCard}>
+        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
+        <PrimaryButton disabled={!email.trim() || submitting} onPress={submit}>
+          {submitting ? "Sending..." : "Send Reset Link"}
+        </PrimaryButton>
+        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>Back to Sign In</SecondaryButton>
+      </Card>
+    </AuthFormLayout>
+  );
+}
+
+export function EmailVerificationScreen({ navigation, route }: EmailVerificationProps) {
+  const auth = useAuth();
+  const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
+  const initialEmail = route.params?.email ?? "";
+  const [email, setEmail] = useState(initialEmail);
+  const [message, setMessage] = useState("Check your email to verify your FitAI account.");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function resend() {
+    setSubmitting(true);
+    setMessage("");
+
+    try {
+      await auth.resendVerification(email.trim());
+      setMessage("Verification email resent. Check your inbox.");
+    } catch (error) {
+      setMessage(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <AuthFormLayout
+      eyebrow="Verify email"
+      title="Check your inbox"
+      subtitle="Supabase may require email verification before sign in."
+      message={message}
+      onBack={() => navigation.goBack()}
+    >
+      <Card style={styles.formCard}>
+        <ListRow icon={ShieldCheck} title="Secure verification" subtitle="Open the email from Supabase, then return to FitAI." />
+        <View style={styles.divider} />
+        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
+        <PrimaryButton disabled={!email.trim() || submitting} onPress={resend}>
+          {submitting ? "Sending..." : "Resend Verification"}
+        </PrimaryButton>
+        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>Already Verified? Sign In</SecondaryButton>
+      </Card>
+
+      <Card>
+        <ListRow icon={Eye} title="Preview mode" subtitle="Temporarily open the app without auth while developing." onPress={() => rootNavigation?.replace("Main")} />
+      </Card>
+    </AuthFormLayout>
   );
 }
 
@@ -98,52 +207,35 @@ function AuthFormLayout({
   eyebrow,
   title,
   subtitle,
-  email,
-  password,
-  onEmailChange,
-  onPasswordChange,
   message,
-  primaryLabel,
-  onPrimaryPress,
-  secondaryLabel,
-  onSecondaryPress,
-  onPreviewPress
+  children,
+  footer,
+  onBack
 }: {
   eyebrow: string;
   title: string;
   subtitle: string;
-  email: string;
-  password: string;
-  onEmailChange: (value: string) => void;
-  onPasswordChange: (value: string) => void;
   message: string;
-  primaryLabel: string;
-  onPrimaryPress: () => void;
-  secondaryLabel: string;
-  onSecondaryPress: () => void;
-  onPreviewPress: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  onBack?: () => void;
 }) {
   return (
     <AppScreen contentStyle={styles.screen}>
+      {onBack ? (
+        <View style={styles.backRow}>
+          <IconButton icon={ArrowLeft} label="Go back" color={theme.colors.primary} onPress={onBack} />
+        </View>
+      ) : null}
+
       <View style={styles.header}>
         <Text style={styles.eyebrow}>{eyebrow}</Text>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
       </View>
 
-      <Card style={styles.formCard}>
-        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={onEmailChange} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Password" value={password} onChangeText={onPasswordChange} placeholder="Minimum 6 characters" secureTextEntry />
-        <PrimaryButton onPress={onPrimaryPress}>{primaryLabel}</PrimaryButton>
-        <SecondaryButton onPress={onSecondaryPress}>{secondaryLabel}</SecondaryButton>
-      </Card>
-
-      <Card>
-        <ListRow icon={ShieldCheck} title="Session persistence" subtitle="Supabase sessions persist through AsyncStorage once credentials are configured." />
-        <View style={styles.divider} />
-        <ListRow icon={Eye} title="Preview without backend" subtitle="Use this while Supabase project credentials are not added yet." onPress={onPreviewPress} />
-      </Card>
-
+      {children}
+      {footer}
       {message ? <Text style={styles.message}>{message}</Text> : null}
     </AppScreen>
   );
@@ -197,6 +289,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     gap: theme.spacing.lg
+  },
+  backRow: {
+    alignItems: "flex-start"
   },
   header: {
     gap: theme.spacing.sm
@@ -256,5 +351,16 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight,
     textAlign: "center"
+  },
+  footerActions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  linkText: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
   }
 });
