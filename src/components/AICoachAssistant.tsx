@@ -1,10 +1,7 @@
-import { LinearGradient } from "expo-linear-gradient";
-import { Bot, Mic, Send, Sparkles, X } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Mic, Send, Sparkles, X } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Animated,
-  Easing,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -15,12 +12,15 @@ import {
   TextInput,
   View
 } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FloatingAIChatButton } from "./design-system";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import { getChatHistory, sendMessage, type ChatMessage } from "../services/ChatService";
 import { theme } from "../theme";
+import { animationSprings } from "../utils/animations";
 
 const quickSuggestions = ["What should I eat?", "Workout tips?", "How am I doing?"];
 
@@ -28,36 +28,14 @@ export function AICoachAssistant() {
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
   const insets = useSafeAreaInsets();
-  const pulse = useRef(new Animated.Value(0)).current;
   const scrollRef = useRef<ScrollView>(null);
+  const drawerProgress = useSharedValue(0);
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | undefined>();
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 1200,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true
-        }),
-        Animated.timing(pulse, {
-          toValue: 0,
-          duration: 1200,
-          easing: Easing.in(Easing.quad),
-          useNativeDriver: true
-        })
-      ])
-    );
-
-    animation.start();
-    return () => animation.stop();
-  }, [pulse]);
 
   const loadMessages = useCallback(async () => {
     if (!user || !isConfigured) {
@@ -89,23 +67,14 @@ export function AICoachAssistant() {
     }
   }, [isOpen, messages.length, sending]);
 
-  const pulseStyle = useMemo(
-    () => ({
-      opacity: pulse.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0.28, 0]
-      }),
-      transform: [
-        {
-          scale: pulse.interpolate({
-            inputRange: [0, 1],
-            outputRange: [1, 1.55]
-          })
-        }
-      ]
-    }),
-    [pulse]
-  );
+  useEffect(() => {
+    drawerProgress.value = withSpring(isOpen ? 1 : 0, animationSprings.gentle);
+  }, [drawerProgress, isOpen]);
+
+  const drawerStyle = useAnimatedStyle(() => ({
+    opacity: drawerProgress.value,
+    transform: [{ translateY: (1 - drawerProgress.value) * 72 }, { scale: 0.98 + drawerProgress.value * 0.02 }]
+  }));
 
   const canSend = Boolean(user && draft.trim() && !sending);
 
@@ -148,30 +117,22 @@ export function AICoachAssistant() {
   return (
     <>
       <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open FitAI Coach"
+        <FloatingAIChatButton
           onPress={() => setIsOpen(true)}
-          style={({ pressed }) => [
+          style={[
             styles.fabWrap,
             {
               right: theme.spacing.lg,
               bottom: Math.max(insets.bottom, theme.spacing.md) + 84
-            },
-            pressed && styles.pressed
+            }
           ]}
-        >
-          <Animated.View style={[styles.pulse, pulseStyle]} />
-          <LinearGradient colors={[theme.colors.primaryContainer, theme.colors.secondaryContainer]} style={styles.fab}>
-            <Bot color={theme.colors.onPrimary} size={24} />
-          </LinearGradient>
-        </Pressable>
+        />
       </View>
 
       <Modal visible={isOpen} transparent animationType="slide" onRequestClose={() => setIsOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.modalRoot}>
           <Pressable style={styles.scrim} onPress={() => setIsOpen(false)} />
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, theme.spacing.md) }]}>
+          <Animated.View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, theme.spacing.md) }, drawerStyle]}>
             <View style={styles.handle} />
             <View style={styles.header}>
               <View style={styles.headerIcon}>
@@ -242,7 +203,7 @@ export function AICoachAssistant() {
             </View>
 
             <Text style={styles.disclaimer}>For educational purposes only. Consult your doctor.</Text>
-          </View>
+          </Animated.View>
         </KeyboardAvoidingView>
       </Modal>
     </>
@@ -279,26 +240,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 const styles = StyleSheet.create({
   fabWrap: {
     position: "absolute",
-    width: 62,
-    height: 62,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.full,
-    ...theme.shadows.ambient
-  },
-  pulse: {
-    position: "absolute",
-    width: 62,
-    height: 62,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.secondary
-  },
-  fab: {
-    width: 58,
-    height: 58,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.full
+    zIndex: 20
   },
   pressed: {
     opacity: 0.72
