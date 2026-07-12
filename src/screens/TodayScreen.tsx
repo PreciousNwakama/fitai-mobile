@@ -1,6 +1,7 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { ReactNode } from "react";
+import { useCallback, useState } from "react";
 import {
   Bed,
   Camera,
@@ -26,14 +27,32 @@ import {
   SectionHeader,
   TopBar
 } from "../components";
+import { loadTodayHealthSummary, type TodayHealthSummary } from "../data/healthSync";
 import { macroSummary, meals, todaySummary } from "../data/mockHealth";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
 export function TodayScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const stepProgress = todaySummary.steps / todaySummary.stepGoal;
-  const netEnergy = todaySummary.caloriesConsumed - todaySummary.caloriesBurned;
+  const [healthSummary, setHealthSummary] = useState<TodayHealthSummary>(todaySummary);
+  const stepProgress = healthSummary.steps / healthSummary.stepGoal;
+  const netEnergy = healthSummary.caloriesConsumed - healthSummary.caloriesBurned;
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      void loadTodayHealthSummary().then((nextSummary) => {
+        if (active) {
+          setHealthSummary(nextSummary);
+        }
+      });
+
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   return (
     <AppScreen contentStyle={styles.screen}>
@@ -43,28 +62,28 @@ export function TodayScreen() {
         <View style={styles.heroHeader}>
           <View>
             <Text style={styles.eyebrow}>Steps Summary</Text>
-            <Text style={styles.date}>{todaySummary.dateLabel}</Text>
+            <Text style={styles.date}>{healthSummary.dateLabel}</Text>
           </View>
           <Text style={styles.editAction}>Edit</Text>
         </View>
         <View style={styles.heroBody}>
           <ProgressRing
             progress={stepProgress}
-            value={todaySummary.steps.toLocaleString()}
-            label={`of ${todaySummary.stepGoal.toLocaleString()}`}
+            value={healthSummary.steps.toLocaleString()}
+            label={`of ${healthSummary.stepGoal.toLocaleString()}`}
             size={156}
           />
           <View style={styles.sideMetrics}>
-            <SmallSignal icon={<Flame color="#f97316" size={18} />} label="Burned" value={`${todaySummary.caloriesBurned} kcal`} />
-            <SmallSignal icon={<Timer color={theme.colors.secondary} size={18} />} label="Active" value="1h 12m" />
-            <SmallSignal icon={<HeartPulse color={theme.colors.tertiary} size={18} />} label="Heart" value={`${todaySummary.heartRate} bpm`} />
+            <SmallSignal icon={<Flame color="#f97316" size={18} />} label="Burned" value={`${healthSummary.caloriesBurned} kcal`} />
+            <SmallSignal icon={<Timer color={theme.colors.secondary} size={18} />} label="Active" value={formatActiveMinutes(healthSummary.activeMinutes)} />
+            <SmallSignal icon={<HeartPulse color={theme.colors.tertiary} size={18} />} label="Heart" value={`${healthSummary.heartRate} bpm`} />
           </View>
         </View>
       </Card>
 
       <View style={styles.metricGrid}>
         <MetricCard icon={Flame} label="Net Energy" value={netEnergy > 0 ? `+${netEnergy}` : `${netEnergy}`} unit="kcal" color="#f97316" style={styles.metricCard} />
-        <MetricCard icon={Utensils} label="Consumed" value={todaySummary.caloriesConsumed.toLocaleString()} unit="kcal" color={theme.colors.tertiary} style={styles.metricCard} />
+        <MetricCard icon={Utensils} label="Consumed" value={healthSummary.caloriesConsumed.toLocaleString()} unit="kcal" color={theme.colors.tertiary} style={styles.metricCard} />
       </View>
 
       <Card style={styles.aiCard}>
@@ -73,7 +92,7 @@ export function TodayScreen() {
         </View>
         <View style={styles.aiCopy}>
           <Text style={styles.aiTitle}>AI Daily Coach</Text>
-          <Text style={styles.aiText}>{todaySummary.aiInsight}</Text>
+          <Text style={styles.aiText}>{healthSummary.aiInsight}</Text>
         </View>
       </Card>
 
@@ -94,10 +113,10 @@ export function TodayScreen() {
       </Card>
 
       <View style={styles.healthGrid}>
-        <HealthCard icon={<Droplets color={theme.colors.secondary} size={20} />} label="Hydration" value={`${todaySummary.hydrationCups}/${todaySummary.hydrationGoal} cups`} />
-        <HealthCard icon={<Bed color="#7c3aed" size={20} />} label="Sleep" value={todaySummary.sleep} />
-        <HealthCard icon={<Scale color={theme.colors.primary} size={20} />} label="Weight" value={todaySummary.currentWeight} detail={todaySummary.weightDelta} />
-        <HealthCard icon={<HeartPulse color={theme.colors.tertiary} size={20} />} label="Heart Rate" value={`${todaySummary.heartRate} bpm`} />
+        <HealthCard icon={<Droplets color={theme.colors.secondary} size={20} />} label="Hydration" value={`${healthSummary.hydrationCups}/${healthSummary.hydrationGoal} cups`} />
+        <HealthCard icon={<Bed color="#7c3aed" size={20} />} label="Sleep" value={healthSummary.sleep} />
+        <HealthCard icon={<Scale color={theme.colors.primary} size={20} />} label="Weight" value={healthSummary.currentWeight} detail={healthSummary.weightDelta} />
+        <HealthCard icon={<HeartPulse color={theme.colors.tertiary} size={20} />} label="Heart Rate" value={`${healthSummary.heartRate} bpm`} />
       </View>
 
       <View style={styles.actions}>
@@ -117,6 +136,13 @@ export function TodayScreen() {
       </View>
     </AppScreen>
   );
+}
+
+function formatActiveMinutes(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  return hours ? `${hours}h ${remainingMinutes}m` : `${remainingMinutes}m`;
 }
 
 function SmallSignal({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {

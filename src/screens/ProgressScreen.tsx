@@ -1,20 +1,44 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useCallback, useMemo, useState } from "react";
 import { Dumbbell, Footprints, Target } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, Card, MetricCard, ProgressRing, SectionHeader, TopBar } from "../components";
+import { loadHealthProgressSeries, type HealthProgressSeries } from "../data/healthSync";
 import { progressSeries } from "../data/mockHealth";
 import type { RootStackParamList } from "../navigation";
 import { theme } from "../theme";
 
-const maxSteps = Math.max(...progressSeries.steps);
-const maxCalories = Math.max(...progressSeries.caloriesIn, ...progressSeries.caloriesOut);
-const totalSteps = progressSeries.steps.reduce((sum, value) => sum + value, 0);
-const totalWorkouts = progressSeries.workouts.reduce((sum, value) => sum + value, 0);
-
 export function ProgressScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [healthSeries, setHealthSeries] = useState<HealthProgressSeries>(progressSeries);
+  const maxSteps = Math.max(...healthSeries.steps);
+  const maxCalories = Math.max(...healthSeries.caloriesIn, ...healthSeries.caloriesOut);
+  const totalSteps = healthSeries.steps.reduce((sum, value) => sum + value, 0);
+  const totalWorkouts = healthSeries.workouts.reduce((sum, value) => sum + value, 0);
+  const stepGoalProgress = useMemo(() => Math.min(totalSteps / 70000, 1), [totalSteps]);
+  const energyGoalProgress = useMemo(() => {
+    const totalCaloriesIn = healthSeries.caloriesIn.reduce((sum, value) => sum + value, 0);
+    const weeklyTarget = 14000;
+    return Math.min(totalCaloriesIn / weeklyTarget, 1);
+  }, [healthSeries.caloriesIn]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      void loadHealthProgressSeries().then((nextSeries) => {
+        if (active) {
+          setHealthSeries(nextSeries);
+        }
+      });
+
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   return (
     <AppScreen contentStyle={styles.screen}>
@@ -25,7 +49,7 @@ export function ProgressScreen() {
           <Text style={styles.eyebrow}>Progress Analytics</Text>
           <Text style={styles.title}>Weekly performance</Text>
           <Text style={styles.subtitle}>
-            Mock trends show how steps, energy, and workouts will be visualized.
+            Health trends combine preview sync, food logs, and workouts while native device sync is being prepared.
           </Text>
         </View>
         <View style={styles.toggle}>
@@ -45,12 +69,12 @@ export function ProgressScreen() {
       <Card style={styles.chartCard}>
         <SectionHeader title="Step Trends" actionLabel="7 days" />
         <View style={styles.barChart}>
-          {progressSeries.steps.map((value, index) => (
-            <View key={`${progressSeries.labels[index]}-${index}`} style={styles.barColumn}>
+          {healthSeries.steps.map((value, index) => (
+            <View key={`${healthSeries.labels[index]}-${index}`} style={styles.barColumn}>
               <View style={styles.barTrack}>
                 <View style={[styles.stepBar, { height: `${(value / maxSteps) * 100}%` }]} />
               </View>
-              <Text style={styles.barLabel}>{progressSeries.labels[index]}</Text>
+              <Text style={styles.barLabel}>{healthSeries.labels[index]}</Text>
             </View>
           ))}
         </View>
@@ -59,12 +83,12 @@ export function ProgressScreen() {
       <Card style={styles.chartCard}>
         <SectionHeader title="Calories In vs Out" />
         <View style={styles.calorieRows}>
-          {progressSeries.labels.map((label, index) => (
+          {healthSeries.labels.map((label, index) => (
             <View key={label} style={styles.calorieRow}>
               <Text style={styles.dayLabel}>{label}</Text>
               <View style={styles.calorieTrack}>
-                <View style={[styles.calorieIn, { width: `${(progressSeries.caloriesIn[index] / maxCalories) * 100}%` }]} />
-                <View style={[styles.calorieOut, { width: `${(progressSeries.caloriesOut[index] / maxCalories) * 100}%` }]} />
+                <View style={[styles.calorieIn, { width: `${(healthSeries.caloriesIn[index] / maxCalories) * 100}%` }]} />
+                <View style={[styles.calorieOut, { width: `${(healthSeries.caloriesOut[index] / maxCalories) * 100}%` }]} />
               </View>
             </View>
           ))}
@@ -77,11 +101,11 @@ export function ProgressScreen() {
 
       <View style={styles.rings}>
         <Card style={styles.ringCard}>
-          <ProgressRing progress={0.82} value="82%" label="steps" size={118} />
+          <ProgressRing progress={stepGoalProgress} value={`${Math.round(stepGoalProgress * 100)}%`} label="steps" size={118} />
           <Text style={styles.ringTitle}>Step Goal</Text>
         </Card>
         <Card style={styles.ringCard}>
-          <ProgressRing progress={0.71} value="71%" label="fuel" size={118} />
+          <ProgressRing progress={energyGoalProgress} value={`${Math.round(energyGoalProgress * 100)}%`} label="fuel" size={118} />
           <Text style={styles.ringTitle}>Energy Goal</Text>
         </Card>
       </View>
@@ -100,12 +124,12 @@ export function ProgressScreen() {
       <Card>
         <SectionHeader title="Workout Completion" />
         <View style={styles.workoutDots}>
-          {progressSeries.workouts.map((count, index) => (
-            <View key={`${progressSeries.labels[index]}-workout`} style={styles.workoutDay}>
+          {healthSeries.workouts.map((count, index) => (
+            <View key={`${healthSeries.labels[index]}-workout`} style={styles.workoutDay}>
               <View style={[styles.workoutDot, count > 0 && styles.workoutDotActive]}>
                 {count > 1 ? <Text style={styles.workoutCount}>{count}</Text> : null}
               </View>
-              <Text style={styles.barLabel}>{progressSeries.labels[index]}</Text>
+              <Text style={styles.barLabel}>{healthSeries.labels[index]}</Text>
             </View>
           ))}
         </View>

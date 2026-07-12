@@ -35,6 +35,7 @@ import { buildBodyReport } from "../data/bodyReport";
 import { useAuth } from "../data/auth";
 import { createChatMessage, loadChatHistory, type ChatMessage } from "../data/chatRepository";
 import { createFoodLog, loadFoodLogsInRange, loadTodayFoodLogs, type FoodLog, type MealType } from "../data/foodLogsRepository";
+import { loadHealthSyncStatus, resetHealthPreviewData, syncPreviewHealthData, type HealthSyncStatus } from "../data/healthSync";
 import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysis";
 import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
 import { defaultPreferences, languageOptions, loadPreferences, resetPreferences, savePreferences, unitOptions, type AppPreferences } from "../data/preferences";
@@ -632,6 +633,8 @@ export function SettingsLanguageScreen() {
   const [loadingPreferences, setLoadingPreferences] = useState(true);
   const [reminderStatus, setReminderStatus] = useState<LocalReminderStatus>();
   const [syncingReminders, setSyncingReminders] = useState(false);
+  const [healthSyncStatus, setHealthSyncStatus] = useState<HealthSyncStatus>();
+  const [syncingHealth, setSyncingHealth] = useState(false);
   const [settingsStatus, setSettingsStatus] = useState<string | undefined>();
 
   useEffect(() => {
@@ -639,13 +642,15 @@ export function SettingsLanguageScreen() {
 
     async function hydratePreferences() {
       try {
-        const [storedPreferences, localReminderStatus] = await Promise.all([
-          loadPreferences(),
-          getLocalReminderStatus()
+        const storedPreferences = await loadPreferences();
+        const [localReminderStatus, localHealthSyncStatus] = await Promise.all([
+          getLocalReminderStatus(),
+          loadHealthSyncStatus(storedPreferences)
         ]);
         if (active) {
           setPreferences(storedPreferences);
           setReminderStatus(localReminderStatus);
+          setHealthSyncStatus(localHealthSyncStatus);
         }
       } finally {
         if (active) {
@@ -679,23 +684,35 @@ export function SettingsLanguageScreen() {
       return;
     }
 
+    const nextHealthSyncStatus = await loadHealthSyncStatus(nextPreferences);
+    setHealthSyncStatus(nextHealthSyncStatus);
     setSettingsStatus("Preferences saved on this device.");
   }
 
   async function handleResetPreferences() {
     const nextPreferences = await resetPreferences();
     setPreferences(nextPreferences);
-    const nextReminderStatus = await syncLocalReminders(nextPreferences);
+    const [nextReminderStatus, nextHealthSyncStatus] = await Promise.all([
+      syncLocalReminders(nextPreferences),
+      resetHealthPreviewData(nextPreferences)
+    ]);
     setReminderStatus(nextReminderStatus);
+    setHealthSyncStatus(nextHealthSyncStatus);
     setSettingsStatus("Preferences reset to defaults.");
   }
 
   function setPreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) {
-    const nextPreferences = {
+    const nextPreferences: AppPreferences = {
       ...preferences,
       [key]: value
     };
     const isReminderPreference = key === "dailySummary" || key === "workoutReminders" || key === "mealReminders";
+    const isHealthPreference = key === "healthKitEnabled" || key === "googleFitEnabled";
+
+    if (isHealthPreference && value === true) {
+      nextPreferences.healthKitEnabled = key === "healthKitEnabled";
+      nextPreferences.googleFitEnabled = key === "googleFitEnabled";
+    }
 
     void updatePreferences(nextPreferences, {
       syncReminders: isReminderPreference,
@@ -717,6 +734,22 @@ export function SettingsLanguageScreen() {
     setReminderStatus(nextReminderStatus);
     setSettingsStatus(nextReminderStatus.message);
     setSyncingReminders(false);
+  }
+
+  async function handleSyncPreviewHealth() {
+    setSyncingHealth(true);
+    const nextHealthSyncStatus = await syncPreviewHealthData(preferences);
+    setHealthSyncStatus(nextHealthSyncStatus);
+    setSettingsStatus(nextHealthSyncStatus.message);
+    setSyncingHealth(false);
+  }
+
+  async function handleResetHealthPreview() {
+    setSyncingHealth(true);
+    const nextHealthSyncStatus = await resetHealthPreviewData(preferences);
+    setHealthSyncStatus(nextHealthSyncStatus);
+    setSettingsStatus("Health preview data reset.");
+    setSyncingHealth(false);
   }
 
   return (
@@ -814,10 +847,31 @@ export function SettingsLanguageScreen() {
       <View style={styles.section}>
         <SectionHeader title="Connected Apps" actionLabel="Later" />
         <Card>
-          <ToggleRow icon={HeartPulse} title="HealthKit" subtitle="Preference only. Native integration comes later." value={preferences.healthKitEnabled} onValueChange={(value) => setPreference("healthKitEnabled", value)} />
+          <ToggleRow icon={HeartPulse} title="HealthKit" subtitle="Apple Health preference for iPhone builds." value={preferences.healthKitEnabled} onValueChange={(value) => setPreference("healthKitEnabled", value)} />
           <View style={styles.divider} />
-          <ToggleRow icon={Globe2} title="Google Fit" subtitle="Preference only. Native integration comes later." value={preferences.googleFitEnabled} onValueChange={(value) => setPreference("googleFitEnabled", value)} />
+          <ToggleRow icon={Globe2} title="Google Fit" subtitle="Google Fit preference for Android builds." value={preferences.googleFitEnabled} onValueChange={(value) => setPreference("googleFitEnabled", value)} />
         </Card>
+      </View>
+
+      <Card style={styles.statusCard}>
+        <HeartPulse color={healthSyncStatus?.connected ? theme.colors.primary : theme.colors.onSurfaceVariant} size={22} />
+        <View style={styles.statusCopy}>
+          <Text style={styles.statusTitle}>
+            {healthSyncStatus?.source ?? "Preview"} Health Sync
+          </Text>
+          <Text style={styles.statusText}>
+            {healthSyncStatus?.message ?? "Checking health sync status..."}
+          </Text>
+        </View>
+      </Card>
+
+      <View style={styles.actions}>
+        <PrimaryButton disabled={syncingHealth} onPress={handleSyncPreviewHealth}>
+          {syncingHealth ? "Syncing Health..." : "Sync Preview Health Data"}
+        </PrimaryButton>
+        <SecondaryButton disabled={syncingHealth} onPress={handleResetHealthPreview}>
+          Reset Health Preview
+        </SecondaryButton>
       </View>
 
       <Card style={styles.statusCard}>
