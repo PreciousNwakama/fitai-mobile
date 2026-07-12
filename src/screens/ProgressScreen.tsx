@@ -279,7 +279,7 @@ export function ProgressScreen() {
             </PrimaryButton>
             <View style={styles.exportHintRow}>
               <FileDown color={theme.colors.primary} size={18} />
-              <Text style={styles.exportHint}>Mobile builds generate a PDF. Browser preview downloads a report file for now.</Text>
+              <Text style={styles.exportHint}>Exports a PDF report with your summary, insights, and daily breakdown.</Text>
             </View>
           </Card>
         </>

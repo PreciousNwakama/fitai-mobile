@@ -131,7 +131,7 @@ export async function exportAnalyticsReport(data: AnalyticsDashboardData, profil
   const fileName = `fitai-${data.range}-report`;
 
   if (Platform.OS === "web") {
-    return exportReportForWeb(html, fileName);
+    return exportReportForWeb(data, profile, fileName);
   }
 
   const pdf = getPdfModule();
@@ -342,23 +342,145 @@ function getPdfModule() {
   }
 }
 
-function exportReportForWeb(html: string, fileName: string) {
+async function exportReportForWeb(data: AnalyticsDashboardData, profile: UserProfile | undefined, fileName: string) {
   if (typeof document === "undefined") {
-    return Promise.resolve("Report generated.");
+    return "Report generated.";
   }
 
-  const blob = new Blob([html], { type: "text/html" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `${fileName}.html`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ unit: "pt", format: "a4" });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const margin = 42;
+  const contentWidth = pageWidth - margin * 2;
+  let y = margin;
 
-  return Promise.resolve("Report downloaded for browser preview.");
+  pdf.setFillColor(0, 107, 95);
+  pdf.rect(0, 0, pageWidth, 96, "F");
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(22);
+  pdf.text(`FitAI ${data.rangeLabel} Progress Report`, margin, 44);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(11);
+  pdf.text(`${profile?.fullName ?? "FitAI member"} progress summary generated from FitAI logs.`, margin, 66);
+  y = 124;
+
+  const cardGap = 12;
+  const cardWidth = (contentWidth - cardGap * 2) / 3;
+  drawStatCard(pdf, margin, y, cardWidth, "Total Steps", data.summary.totalSteps.toLocaleString());
+  drawStatCard(pdf, margin + cardWidth + cardGap, y, cardWidth, "Calories Burned", data.summary.totalCaloriesBurned.toLocaleString());
+  drawStatCard(pdf, margin + (cardWidth + cardGap) * 2, y, cardWidth, "Workouts", `${data.summary.workoutsCompleted}`);
+  y += 96;
+
+  pdf.setTextColor(18, 28, 42);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(15);
+  pdf.text("Insights", margin, y);
+  y += 24;
+
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(11);
+  data.insights.forEach((insight) => {
+    const lines = pdf.splitTextToSize(`- ${insight}`, contentWidth);
+    pdf.text(lines, margin, y);
+    y += lines.length * 14 + 8;
+  });
+
+  y += 10;
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(15);
+  pdf.text("Daily Breakdown", margin, y);
+  y += 22;
+
+  drawTableHeader(pdf, margin, y, contentWidth);
+  y += 24;
+
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(9);
+  data.series.forEach((day) => {
+    if (y > pageHeight - 56) {
+      pdf.addPage();
+      y = margin;
+      drawTableHeader(pdf, margin, y, contentWidth);
+      y += 24;
+    }
+
+    drawTableRow(pdf, margin, y, contentWidth, [
+      day.label,
+      day.steps.toLocaleString(),
+      day.caloriesConsumed.toLocaleString(),
+      day.caloriesBurned.toLocaleString(),
+      `${day.workouts}`
+    ]);
+    y += 22;
+  });
+
+  pdf.save(`${fileName}.pdf`);
+
+  return "PDF report downloaded.";
 }
+
+function drawStatCard(pdf: WebPdfDocument, x: number, y: number, width: number, label: string, value: string) {
+  pdf.setDrawColor(186, 202, 197);
+  pdf.setFillColor(248, 249, 255);
+  pdf.roundedRect(x, y, width, 70, 10, 10, "FD");
+  pdf.setTextColor(60, 74, 70);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(8);
+  pdf.text(label.toUpperCase(), x + 12, y + 20);
+  pdf.setTextColor(18, 28, 42);
+  pdf.setFontSize(18);
+  pdf.text(value, x + 12, y + 48);
+}
+
+function drawTableHeader(pdf: WebPdfDocument, x: number, y: number, width: number) {
+  pdf.setFillColor(216, 226, 255);
+  pdf.rect(x, y - 14, width, 22, "F");
+  pdf.setTextColor(0, 26, 66);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(9);
+  drawTableCells(pdf, x, y, width, ["Day", "Steps", "Calories In", "Burned", "Workouts"]);
+}
+
+function drawTableRow(pdf: WebPdfDocument, x: number, y: number, width: number, cells: string[]) {
+  pdf.setDrawColor(217, 227, 246);
+  pdf.line(x, y + 8, x + width, y + 8);
+  pdf.setTextColor(18, 28, 42);
+  pdf.setFont("helvetica", "normal");
+  drawTableCells(pdf, x, y, width, cells);
+}
+
+function drawTableCells(pdf: WebPdfDocument, x: number, y: number, width: number, cells: string[]) {
+  const columnWidths = [0.22, 0.2, 0.22, 0.2, 0.16].map((fraction) => fraction * width);
+  let cursor = x + 8;
+
+  cells.forEach((cell, index) => {
+    pdf.text(cell, cursor, y);
+    cursor += columnWidths[index];
+  });
+}
+
+type WebPdfDocument = {
+  internal: {
+    pageSize: {
+      getWidth: () => number;
+      getHeight: () => number;
+    };
+  };
+  setFillColor: (...args: number[]) => void;
+  setDrawColor: (...args: number[]) => void;
+  setTextColor: (...args: number[]) => void;
+  setFont: (name: string, style?: string) => void;
+  setFontSize: (size: number) => void;
+  rect: (x: number, y: number, width: number, height: number, style?: string) => void;
+  roundedRect: (x: number, y: number, width: number, height: number, rx: number, ry: number, style?: string) => void;
+  line: (x1: number, y1: number, x2: number, y2: number) => void;
+  text: (text: string | string[], x: number, y: number) => void;
+  splitTextToSize: (text: string, size: number) => string[];
+  addPage: () => void;
+  save: (fileName: string) => void;
+};
 
 function buildReportHtml(data: AnalyticsDashboardData, profile?: UserProfile) {
   const rows = data.series
