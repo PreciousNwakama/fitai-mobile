@@ -27,6 +27,8 @@ type Props = NativeStackScreenProps<RootStackParamList, "ProfileMore">;
 export function ProfileMoreShellScreen({ navigation }: Props) {
   const auth = useAuth();
   const { profile, loading, error } = useProfile();
+  const accountLabel = auth.user?.email?.split("@")[0] || "FitAI Member";
+  const avatarInitial = accountLabel.slice(0, 1).toUpperCase();
   const completion = getProfileCompletion(profile);
   const status = profile.onboardingCompleted
     ? `${completion.percentage}% complete`
@@ -43,10 +45,10 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
 
       <Card style={styles.profileCard}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>A</Text>
+          <Text style={styles.avatarText}>{avatarInitial}</Text>
         </View>
         <View style={styles.profileCopy}>
-          <Text style={styles.name}>Alex Rivera</Text>
+          <Text style={styles.name}>{accountLabel}</Text>
           <Text style={styles.meta}>
             {auth.user?.email ? auth.user.email : `Onboarding: ${status}`}
           </Text>
@@ -93,29 +95,29 @@ export function ProfileMoreShellScreen({ navigation }: Props) {
       <View style={styles.section}>
         <SectionHeader title="More" />
         <Card>
-          <ListRow icon={Scale} title="Body Report" subtitle="BMI, BMR, TDEE, and PDF report placeholder" onPress={() => navigation.navigate("BodyReport")} />
+          <ListRow icon={Scale} title="Body Report" subtitle="BMI, BMR, TDEE, and wellness estimate" onPress={() => navigation.navigate("BodyReport")} />
           <View style={styles.divider} />
-          <ListRow icon={CalendarDays} title="Activity Calendar" subtitle="Workout and reminder calendar placeholder" onPress={() => navigation.navigate("ActivityCalendar")} />
+          <ListRow icon={CalendarDays} title="Activity Calendar" subtitle="Weekly logs and optional device calendar sync" onPress={() => navigation.navigate("ActivityCalendar")} />
           <View style={styles.divider} />
-          <ListRow icon={MapPin} title="Gym Finder" subtitle="Nearby gym map placeholder" onPress={() => navigation.navigate("GymFinder")} />
+          <ListRow icon={MapPin} title="Gym Finder" subtitle="Search preview locations and open directions" onPress={() => navigation.navigate("GymFinder")} />
           <View style={styles.divider} />
-          <ListRow icon={MessageCircle} title="Community" subtitle="Recipes, workouts, and motivation placeholder" onPress={() => navigation.navigate("CommunityFeed")} />
+          <ListRow icon={MessageCircle} title="Community" subtitle="Local wellness feed with posts and comments" onPress={() => navigation.navigate("CommunityFeed")} />
         </Card>
       </View>
 
       <View style={styles.section}>
         <SectionHeader title="Settings" />
         <Card>
-          <ListRow icon={Bell} title="Notifications" subtitle="Daily summaries and reminders placeholder" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <ListRow icon={Bell} title="Notifications" subtitle="Daily summaries and local reminders" onPress={() => navigation.navigate("SettingsLanguage")} />
           <View style={styles.divider} />
-          <ListRow icon={Globe2} title="Language" subtitle="Language selector placeholder" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <ListRow icon={Globe2} title="Language" subtitle="Language, units, and preferences" onPress={() => navigation.navigate("SettingsLanguage")} />
           <View style={styles.divider} />
-          <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Google Fit later" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Google Fit preview controls" onPress={() => navigation.navigate("SettingsLanguage")} />
         </Card>
       </View>
 
       <Card>
-        <ListRow icon={ShieldCheck} title="Privacy and safety" subtitle="Medical disclaimer and data controls later" onPress={() => undefined} />
+        <ListRow icon={ShieldCheck} title="Privacy and safety" subtitle="Informational guidance, not medical advice" />
         <View style={styles.divider} />
         <ListRow
           icon={LogOut}

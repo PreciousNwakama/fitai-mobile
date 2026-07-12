@@ -6,9 +6,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "fitai",
-    "splash": {
-      "backgroundColor": "#f8f9ff"
-    },
+    "description": "A React Native health and fitness companion for food tracking, workouts, progress, coaching, and wellness planning.",
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -23,6 +21,7 @@
     },
     "android": {
       "package": "com.fitai.mobile",
+      "versionCode": 1,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS"
