@@ -286,18 +286,39 @@ create table if not exists public.chat_history (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   role text not null check (role in ('user', 'assistant')),
-  content text not null,
-  message text not null,
+  content text,
+  message text,
   context_snapshot jsonb,
   created_at timestamptz not null default now()
 );
 
+alter table public.chat_history add column if not exists content text;
 alter table public.chat_history add column if not exists message text;
 alter table public.chat_history add column if not exists context_snapshot jsonb;
 update public.chat_history
-set message = content
+set message = coalesce(message, content)
 where message is null;
+update public.chat_history
+set content = coalesce(content, message)
+where content is null;
 alter table public.chat_history alter column message set not null;
+alter table public.chat_history alter column content set not null;
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'chat_history'
+    ) then
+    alter publication supabase_realtime add table public.chat_history;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
 
 create table if not exists public.community_posts (
   id uuid primary key default gen_random_uuid(),
@@ -382,6 +403,7 @@ create index if not exists body_reports_user_id_created_at_idx on public.body_re
 create index if not exists calendar_events_user_id_starts_at_idx on public.calendar_events(user_id, starts_at);
 create index if not exists calendar_events_user_id_scheduled_date_idx on public.calendar_events(user_id, scheduled_date);
 create index if not exists chat_history_user_id_created_at_idx on public.chat_history(user_id, created_at);
+create index if not exists idx_chat_history_user_id_created_at on public.chat_history(user_id, created_at desc);
 create index if not exists community_posts_created_at_idx on public.community_posts(created_at desc);
 create index if not exists community_posts_user_id_created_at_idx on public.community_posts(user_id, created_at desc);
 create index if not exists community_comments_post_id_created_at_idx on public.community_comments(post_id, created_at);
@@ -440,8 +462,12 @@ create policy "Users can manage own body reports" on public.body_reports
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Users can manage own calendar events" on public.calendar_events
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-create policy "Users can manage own chat history" on public.chat_history
-  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "Users can read their own chat history" on public.chat_history
+  for select using ((select auth.uid()) = user_id);
+create policy "Users can insert their own chat history" on public.chat_history
+  for insert with check ((select auth.uid()) = user_id);
+create policy "Users can delete their own chat history" on public.chat_history
+  for delete using ((select auth.uid()) = user_id);
 
 do $$
 begin
