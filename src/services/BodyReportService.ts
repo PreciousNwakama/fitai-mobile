@@ -140,6 +140,7 @@ export async function saveBodyReport(userId: string, report: BodyReportResult) {
       body_fat_percent: report.bodyFatPercent ?? null,
       bmi: report.bmi,
       bmi_category: report.bmiCategory,
+      health_category: report.bmiCategory,
       bmr: report.bmr,
       tdee: report.tdee,
       ideal_weight_min_kg: report.idealWeightMinKg,
@@ -249,15 +250,15 @@ function getBmiCategory(bmi: number): BmiCategory {
 
 function getBmiColor(category: BmiCategory) {
   if (category === "Normal") {
-    return "#006b5f";
+    return "#00f5a0";
   }
   if (category === "Underweight") {
-    return "#0058be";
+    return "#47d6ff";
   }
   if (category === "Overweight") {
-    return "#a16207";
+    return "#ffb300";
   }
-  return "#ba1a1a";
+  return "#ff6b6b";
 }
 
 function buildRecommendations(input: BodyReportInput, bmiCategory: BmiCategory, tdee: number) {

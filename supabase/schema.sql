@@ -240,6 +240,22 @@ update public.body_reports
 set health_category = coalesce(health_category, bmi_category)
 where health_category is null;
 
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'body_reports'
+    ) then
+    alter publication supabase_realtime add table public.body_reports;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
+
 create table if not exists public.calendar_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
