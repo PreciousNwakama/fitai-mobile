@@ -175,6 +175,22 @@ create table if not exists public.water_logs (
   created_at timestamptz not null default now()
 );
 
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'water_logs'
+    ) then
+    alter publication supabase_realtime add table public.water_logs;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
+
 create table if not exists public.daily_summaries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,

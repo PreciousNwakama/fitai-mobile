@@ -38,6 +38,7 @@ import {
   type RecentFood,
   type SavedMeal
 } from "../services/FoodService";
+import { getTodayWater, getWaterGoal, logWater } from "../services/WaterService";
 import { theme } from "../theme";
 
 const defaultForm: FuelFoodForm = {
@@ -74,7 +75,9 @@ export function FuelScreen() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [waterIntake, setWaterIntake] = useState(1.8);
+  const [savingWater, setSavingWater] = useState(false);
+  const [waterIntakeMl, setWaterIntakeMl] = useState(0);
+  const [waterGoalMl, setWaterGoalMl] = useState(2500);
   const [error, setError] = useState<string | undefined>();
   const [selectedFood, setSelectedFood] = useState<FoodSearchResult | undefined>();
   const [editingLog, setEditingLog] = useState<FoodLog | undefined>();
@@ -88,6 +91,8 @@ export function FuelScreen() {
       setRecentFoods([]);
       setFavoriteFoods([]);
       setSavedMeals([]);
+      setWaterIntakeMl(0);
+      setWaterGoalMl(getFallbackWaterGoal(profile.dailyWaterGoal));
       return;
     }
 
@@ -95,22 +100,26 @@ export function FuelScreen() {
     setError(undefined);
 
     try {
-      const [nextLogs, nextRecent, nextFavorites, nextSavedMeals] = await Promise.all([
+      const [nextLogs, nextRecent, nextFavorites, nextSavedMeals, nextWaterIntake, nextWaterGoal] = await Promise.all([
         getTodayLogs(user.id),
         getRecentFoods(user.id),
         getFavoriteFoods(user.id),
-        getSavedMeals(user.id)
+        getSavedMeals(user.id),
+        getTodayWater(user.id),
+        getWaterGoal(user.id, profile.weightKg)
       ]);
       setLogs(nextLogs);
       setRecentFoods(nextRecent);
       setFavoriteFoods(nextFavorites);
       setSavedMeals(nextSavedMeals);
+      setWaterIntakeMl(nextWaterIntake);
+      setWaterGoalMl(nextWaterGoal);
     } catch (loadError) {
       setError(getErrorMessage(loadError, "Could not load your food log."));
     } finally {
       setLoading(false);
     }
-  }, [isConfigured, user]);
+  }, [isConfigured, profile.dailyWaterGoal, profile.weightKg, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -165,8 +174,8 @@ export function FuelScreen() {
   const remainingCalories = calorieTarget - summary.calories;
   const mealLogs = logs.filter((log) => log.mealType === selectedMeal);
   const canSave = Boolean(user && form.foodName.trim() && toNumber(form.calories) > 0 && !saving);
-  const waterGoal = profile.dailyWaterGoal ?? 2.5;
   const todayLabel = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date());
+  const waterProgress = Math.min(waterIntakeMl / Math.max(waterGoalMl, 1), 1);
 
   function openFoodDetail(food: FoodSearchResult) {
     const weight = food.servingWeightG ?? 100;
@@ -356,8 +365,24 @@ export function FuelScreen() {
     }
   }
 
-  function handleAddWater() {
-    setWaterIntake((current) => Math.min(Number((current + 0.25).toFixed(2)), waterGoal));
+  async function handleAddWater(amountMl = 250) {
+    if (!user || !isConfigured || savingWater) {
+      setError(!user ? "Sign in to save water intake." : undefined);
+      return;
+    }
+
+    setSavingWater(true);
+    setError(undefined);
+
+    try {
+      await logWater(user.id, amountMl);
+      const nextWaterIntake = await getTodayWater(user.id);
+      setWaterIntakeMl(nextWaterIntake);
+    } catch (waterError) {
+      setError(getErrorMessage(waterError, "Could not save water intake."));
+    } finally {
+      setSavingWater(false);
+    }
   }
 
   return (
@@ -415,13 +440,17 @@ export function FuelScreen() {
           <View>
             <Text style={styles.overline}>Water intake</Text>
             <Text style={styles.waterTitle}>
-              {waterIntake.toFixed(1)}L <Text style={styles.waterGoalText}>/ {waterGoal.toFixed(1)}L</Text>
+              {formatWaterLiters(waterIntakeMl)}L <Text style={styles.waterGoalText}>/ {formatWaterLiters(waterGoalMl)}L</Text>
             </Text>
+            <Text style={styles.waterProgressText}>{Math.round(waterProgress * 100)}% of daily goal</Text>
           </View>
         </View>
-        <Pressable accessibilityRole="button" onPress={handleAddWater} style={styles.waterButton}>
-          <Plus color="#e7e0ee" size={20} />
+        <Pressable accessibilityRole="button" disabled={savingWater} onPress={() => void handleAddWater(250)} style={[styles.waterButton, savingWater && styles.disabledButton]}>
+          {savingWater ? <ActivityIndicator color="#47d6ff" size="small" /> : <Plus color="#e7e0ee" size={20} />}
         </Pressable>
+        <View style={styles.waterProgressTrack}>
+          <View style={[styles.waterProgressFill, { width: `${waterProgress * 100}%` }]} />
+        </View>
       </View>
 
       {error ? (
@@ -853,6 +882,18 @@ function toNumber(value: string) {
   return Number.parseFloat(value) || 0;
 }
 
+function getFallbackWaterGoal(dailyWaterGoal?: number) {
+  if (!dailyWaterGoal || dailyWaterGoal <= 0) {
+    return 2500;
+  }
+
+  return dailyWaterGoal <= 10 ? Math.round(dailyWaterGoal * 1000) : Math.round(dailyWaterGoal);
+}
+
+function formatWaterLiters(amountMl: number) {
+  return (amountMl / 1000).toFixed(1);
+}
+
 function cleanNumber(value: string) {
   return value.replace(/[^0-9.]/g, "");
 }
@@ -1100,9 +1141,6 @@ const styles = StyleSheet.create({
   },
   waterCard: {
     minHeight: 82,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     borderRadius: 24,
@@ -1136,7 +1174,17 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "700"
   },
+  waterProgressText: {
+    marginTop: 2,
+    color: "#47d6ff",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelSm.lineHeight
+  },
   waterButton: {
+    position: "absolute",
+    right: theme.spacing.md,
+    top: theme.spacing.md,
     width: 42,
     height: 42,
     alignItems: "center",
@@ -1145,6 +1193,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
     backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  disabledButton: {
+    opacity: 0.62
+  },
+  waterProgressTrack: {
+    height: 5,
+    overflow: "hidden",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(255,255,255,0.07)"
+  },
+  waterProgressFill: {
+    height: "100%",
+    borderRadius: theme.radii.full,
+    backgroundColor: "#47d6ff"
   },
   searchCard: {
     gap: theme.spacing.md
