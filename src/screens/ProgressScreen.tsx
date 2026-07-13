@@ -2,7 +2,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Bot, CalendarRange, Dumbbell, FileDown, Flame, Footprints, TrendingUp } from "lucide-react-native";
+import { Bot, CalendarRange, CircleUserRound, Dumbbell, FileDown, Flame, Footprints, TrendingUp } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { LineChart } from "react-native-chart-kit";
@@ -115,8 +115,13 @@ export function ProgressScreen() {
               <Text style={styles.headerSubtitle}>Analytics dashboard</Text>
             </View>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
-            <Bell color="#cebdff" size={19} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open profile and more"
+            onPress={() => navigation.navigate("ProfileMore")}
+            style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}
+          >
+            <CircleUserRound color="#cebdff" size={19} />
           </Pressable>
         </View>
 

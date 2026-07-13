@@ -1,6 +1,6 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Timer, Utensils } from "lucide-react-native";
+import { Bike, Bot, ChevronRight, CircleUserRound, Dumbbell, Flame, Footprints, MapPin, Timer, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
@@ -159,9 +159,14 @@ export function TodayScreen() {
               <Text style={styles.date}>{today?.dateLabel ?? "Loading today"}</Text>
             </View>
           </View>
-          <View style={styles.headerAction}>
-            {loading ? <ActivityIndicator color="#cebdff" /> : <Bell color="#e7e0ee" size={22} />}
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open profile and more"
+            onPress={() => rootNavigation.navigate("ProfileMore")}
+            style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
+          >
+            {loading ? <ActivityIndicator color="#cebdff" /> : <CircleUserRound color="#e7e0ee" size={22} />}
+          </Pressable>
         </View>
 
         {error ? (

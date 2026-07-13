@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Camera, Check, Clock3, Dumbbell, Play, Search, Settings2, Sparkles, Star } from "lucide-react-native";
+import { Camera, Check, CircleUserRound, Clock3, Dumbbell, Play, Search, Sparkles, Star } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import {
   Image,
@@ -167,8 +167,13 @@ export function MoveScreen() {
             </View>
             <Text style={styles.headerTitle}>Move</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
-            <Settings2 color="#cebdff" size={19} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open profile and more"
+            onPress={() => rootNavigation.navigate("ProfileMore")}
+            style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}
+          >
+            <CircleUserRound color="#cebdff" size={19} />
           </Pressable>
         </View>
 

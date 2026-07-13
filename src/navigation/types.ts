@@ -16,7 +16,6 @@ export type MainTabParamList = {
   Fuel: undefined;
   Move: undefined;
   Progress: undefined;
-  Profile: undefined;
 };
 
 export type RootStackParamList = {

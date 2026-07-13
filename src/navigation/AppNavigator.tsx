@@ -1,7 +1,7 @@
 import { NavigationContainer, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { CalendarDays, ChartNoAxesCombined, CircleUserRound, Dumbbell, Utensils } from "lucide-react-native";
+import { CalendarDays, ChartNoAxesCombined, Dumbbell, Utensils } from "lucide-react-native";
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
 import { ProfileMoreShellScreen } from "../screens/ProfileMoreShellScreen";
@@ -119,13 +119,6 @@ function MainTabNavigator() {
           tabBarIcon: ({ color, size }) => <ChartNoAxesCombined color={color} size={size} />
         }}
       />
-      <MainTabs.Screen
-        name="Profile"
-        component={ProfileMoreShellScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => <CircleUserRound color={color} size={size} />
-        }}
-      />
     </MainTabs.Navigator>
   );
 }
@@ -202,8 +195,7 @@ const linking: LinkingOptions<RootStackParamList> = {
           Today: "today",
           Fuel: "fuel",
           Move: "move",
-          Progress: "progress",
-          Profile: "profile"
+          Progress: "progress"
         }
       },
       EditOnboarding: "edit-onboarding",

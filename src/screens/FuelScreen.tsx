@@ -1,6 +1,6 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Barcode, Bookmark, CalendarDays, Camera, Droplets, Heart, Pencil, Plus, Search, Trash2, Utensils } from "lucide-react-native";
+import { Barcode, Bookmark, Camera, CircleUserRound, Droplets, Heart, Pencil, Plus, Search, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -397,9 +397,14 @@ export function FuelScreen() {
         </View>
         <View style={styles.headerActions}>
           {loading ? <ActivityIndicator color="#cebdff" /> : null}
-          <View style={styles.headerIcon}>
-            <CalendarDays color="#cbc3d7" size={20} />
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open profile and more"
+            onPress={() => rootNavigation.navigate("ProfileMore")}
+            style={({ pressed }) => [styles.headerIcon, pressed && styles.pressed]}
+          >
+            <CircleUserRound color="#cbc3d7" size={20} />
+          </Pressable>
         </View>
       </View>
 

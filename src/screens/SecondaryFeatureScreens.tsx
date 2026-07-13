@@ -1060,7 +1060,7 @@ export function CommunityFeedScreen() {
         <CommunityDockItem icon={Salad} label="Fuel" onPress={() => navigation.navigate("Main", { screen: "Fuel" })} />
         <CommunityDockItem icon={Dumbbell} label="Move" onPress={() => navigation.navigate("Main", { screen: "Move" })} />
         <CommunityDockItem icon={UsersRound} label="Community" active />
-        <CommunityDockItem icon={CircleUserRound} label="Profile" onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
+        <CommunityDockItem icon={CircleUserRound} label="Profile" onPress={() => navigation.navigate("ProfileMore")} />
       </View>
     </AppScreen>
   );
@@ -1396,7 +1396,7 @@ export function SettingsLanguageScreen() {
         </SettingsSection>
 
         <SettingsSection title="Account">
-          <SettingsMenuItem icon={CircleUserRound} label="Profile" onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
+          <SettingsMenuItem icon={CircleUserRound} label="Profile" onPress={() => navigation.navigate("ProfileMore")} />
           <SettingsMenuItem icon={LockKeyhole} label="Change Password" onPress={() => setSettingsStatus("Password reset is available from the signed-out Forgot Password flow.")} />
           <SettingsMenuItem icon={Mail} label="Email Preferences" onPress={() => setSettingsStatus("Email preference sync will be connected when account notification tables are added.")} />
           <SettingsMenuItem icon={Trash2} label="Delete Account" danger onPress={() => setDeleteModalVisible(true)} />
