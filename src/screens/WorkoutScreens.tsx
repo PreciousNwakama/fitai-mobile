@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 
 import { AppScreen, Card, PrimaryButton, SecondaryButton, SectionHeader } from "../components";
-import { ExerciseDetailModal, RestTimer, SetTracker, WorkoutMediaPreview } from "../components/workouts";
+import { RestTimer, SetTracker, WorkoutMediaPreview } from "../components/workouts";
 import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import {
@@ -27,7 +27,6 @@ export function WorkoutDetailScreen() {
   const route = useRoute<RouteProp<RootStackParamList, "WorkoutDetail">>();
   const { theme } = useFitAITheme();
   const workout = getWorkoutDetails(route.params.routineId);
-  const [selectedExercise, setSelectedExercise] = useState<WorkoutExerciseDetail | undefined>();
 
   if (!workout) {
     return <WorkoutNotFound />;
@@ -77,16 +76,10 @@ export function WorkoutDetailScreen() {
             key={`${entry.exercise_id}-${index}`}
             entry={entry}
             index={index}
-            onPress={() => setSelectedExercise(entry)}
+            onPress={() => navigation.navigate("ExerciseDetail", { routineId: workout.id, exerciseId: entry.exercise.id, exerciseIndex: index })}
           />
         ))}
       </View>
-
-      <ExerciseDetailModal
-        visible={Boolean(selectedExercise)}
-        exercise={selectedExercise}
-        onClose={() => setSelectedExercise(undefined)}
-      />
     </AppScreen>
   );
 }
@@ -104,7 +97,6 @@ export function ActiveWorkoutScreen() {
   const [saving, setSaving] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | undefined>();
-  const [detailVisible, setDetailVisible] = useState(false);
   const completionPulse = useSharedValue(0);
   const startedAt = useRef(Date.now());
 
@@ -267,7 +259,10 @@ export function ActiveWorkoutScreen() {
       </Card>
 
       <Card style={styles.exerciseCard}>
-        <Pressable accessibilityRole="button" onPress={() => setDetailVisible(true)}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate("ExerciseDetail", { routineId: workout.id, exerciseId: currentEntry.exercise.id, exerciseIndex })}
+        >
           <WorkoutMediaPreview title={currentEntry.exercise.name} label="Tap for form details" />
         </Pressable>
         <Animated.View pointerEvents="none" style={[styles.sparkle, sparkleStyle]}>
@@ -342,14 +337,6 @@ export function ActiveWorkoutScreen() {
         </SecondaryButton>
       </Card>
 
-      <ExerciseDetailModal
-        visible={detailVisible}
-        exercise={currentEntry}
-        completedSets={currentCompletedSets}
-        restRemaining={restRemaining}
-        onCompleteSet={completeSet}
-        onClose={() => setDetailVisible(false)}
-      />
     </AppScreen>
   );
 }

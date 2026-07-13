@@ -22,6 +22,7 @@ import { EmailVerificationScreen, ForgotPasswordScreen, ResetPasswordScreen, Sig
 import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { ActiveWorkoutScreen, WorkoutDetailScreen } from "../screens/WorkoutScreens";
+import { ExerciseDetailScreen } from "../screens/ExerciseDetailScreen";
 import { theme } from "../theme";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
 import { useAuth } from "../data/auth";
@@ -163,6 +164,7 @@ export function AppNavigator() {
             <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} />
             <RootStack.Screen name="WorkoutDetail" component={WorkoutDetailScreen} />
             <RootStack.Screen name="ActiveWorkout" component={ActiveWorkoutScreen} />
+            <RootStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} />
           </>
         )}
       </RootStack.Navigator>
@@ -208,7 +210,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       FoodScanner: "food-scanner",
       NutritionAnalysis: "nutrition-analysis",
       WorkoutDetail: "workouts/:routineId",
-      ActiveWorkout: "workouts/:routineId/start"
+      ActiveWorkout: "workouts/:routineId/start",
+      ExerciseDetail: "workouts/:routineId/exercises/:exerciseId"
     }
   }
 };
