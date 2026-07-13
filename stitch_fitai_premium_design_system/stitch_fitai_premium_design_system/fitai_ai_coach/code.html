@@ -1,0 +1,248 @@
+<!DOCTYPE html><html class="dark"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed": "#410006",
+            "surface-container-lowest": "#0f0d16",
+            "outline-variant": "#494455",
+            "tertiary-fixed": "#b6ebff",
+            "surface": "#14121b",
+            "secondary-fixed": "#ffdad8",
+            "on-tertiary-container": "#a4e6ff",
+            "tertiary-container": "#006a82",
+            "background": "#14121b",
+            "surface-variant": "#36333d",
+            "on-background": "#e7e0ee",
+            "inverse-surface": "#e7e0ee",
+            "on-secondary": "#68000f",
+            "secondary": "#ffb3b0",
+            "secondary-fixed-dim": "#ffb3b0",
+            "outline": "#948ea1",
+            "on-error-container": "#ffdad6",
+            "on-primary-container": "#e2d6ff",
+            "on-tertiary-fixed": "#001f28",
+            "primary-fixed": "#e8ddff",
+            "secondary-container": "#901822",
+            "tertiary-fixed-dim": "#47d6ff",
+            "surface-tint": "#cebdff",
+            "surface-container-high": "#2b2832",
+            "primary-fixed-dim": "#cebdff",
+            "on-primary": "#380094",
+            "on-tertiary": "#003543",
+            "on-error": "#690005",
+            "inverse-on-surface": "#322f39",
+            "on-primary-fixed": "#21005e",
+            "surface-bright": "#3b3842",
+            "surface-container-low": "#1d1a24",
+            "primary-container": "#6c3ce1",
+            "tertiary": "#47d6ff",
+            "on-primary-fixed-variant": "#5110c6",
+            "primary": "#cebdff",
+            "surface-container": "#211e28",
+            "on-secondary-container": "#ff9e9b",
+            "on-surface": "#e7e0ee",
+            "error": "#ffb4ab",
+            "surface-dim": "#14121b",
+            "error-container": "#93000a",
+            "surface-container-highest": "#36333d",
+            "on-secondary-fixed-variant": "#8c1520",
+            "on-tertiary-fixed-variant": "#004e60",
+            "on-surface-variant": "#cbc3d7",
+            "inverse-primary": "#6a39de"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .glass-morphism {
+      background: rgba(33, 30, 40, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .user-bubble {
+      background: linear-gradient(135deg, #6c3ce1 0%, #380094 100%);
+    }
+    .typing-dot {
+      animation: typing 1.4s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-4px); }
+    }
+    .bottom-sheet-transition {
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface font-sans selection:bg-primary selection:text-on-primary overflow-hidden">
+<!-- Background Content (Simulating the App Dashboard behind the drawer) -->
+<div class="relative min-h-screen w-full flex flex-col p-6 gap-6 blur-[2px] pointer-events-none">
+<div class="flex items-center justify-between">
+<h1 class="text-headline-lg font-bold">Dashboard</h1>
+<div class="size-10 rounded-full overflow-hidden border-2 border-primary/20">
+<img class="w-full h-full object-cover" data-alt="A close-up portrait of a fit and healthy athlete in a dark, high-contrast fitness studio. The lighting is dramatic and cinematic, highlighting physical definition with cool blue and violet tones. The overall aesthetic is sleek and high-end, consistent with a luxury fitness app." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUSeBBR-4pAU6i_vaHq2fVw5PQ52s2WC1I0pMDd09n6ni04cxA_polGdFS9xxB0-iAbZkZSno0fyaI5Iu4O9ffNjwXDZErW2FInTuJpE70QVmuWlcUDelbJOZqgiMqEg4PMlEHvBkbnVivnopAJ14SkHzvdWvuzc_4UHqbJoSuitICAFZurAxmpIlmmSZ8HUVVI8rVUMZf0pGi8yVvCPPGvUPceRjt4HaB6TFPrGP7wXnbEVw60An4YERAxEaXOIgXQeyUYphE5w0">
+</div>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="bg-surface-container rounded-xl p-4 h-32 flex flex-col justify-between">
+<span class="text-label-caps text-on-surface-variant">HEART RATE</span>
+<div class="flex items-end gap-1">
+<span class="text-3xl font-bold">72</span>
+<span class="text-sm text-secondary mb-1">BPM</span>
+</div>
+</div>
+<div class="bg-surface-container rounded-xl p-4 h-32 flex flex-col justify-between">
+<span class="text-label-caps text-on-surface-variant">SLEEP</span>
+<div class="flex items-end gap-1">
+<span class="text-3xl font-bold">7h 20m</span>
+</div>
+</div>
+</div>
+<!-- Background Shared Bottom Nav (Disabled) -->
+<div class="fixed bottom-0 left-0 w-full flex gap-2 border-t border-outline-variant bg-surface-container px-4 pb-6 pt-2">
+<div class="flex-1 flex flex-col items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined">house</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined">shape_line</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-1 text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">chat_bubble</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined">person</span>
+</div>
+</div>
+</div>
+<!-- Overlay/Dimmer -->
+<div class="fixed inset-0 bg-black/40 z-40"></div>
+<!-- AI Chat Drawer (70% Height) -->
+<div class="fixed bottom-0 left-0 w-full h-[75%] glass-morphism rounded-t-[2.5rem] z-50 flex flex-col shadow-2xl bottom-sheet-transition overflow-hidden">
+<!-- Drawer Handle & Header -->
+<div class="pt-4 pb-2 px-6 flex flex-col items-center">
+<div class="w-12 h-1 bg-outline-variant rounded-full mb-6"></div>
+<div class="w-full flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div>
+<h2 class="text-headline-md leading-tight">FitAI Coach</h2>
+<div class="flex items-center gap-1">
+<div class="size-2 rounded-full bg-tertiary animate-pulse"></div>
+<span class="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold">Online Now</span>
+</div>
+</div>
+</div>
+<button class="size-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+</div>
+<!-- Context Chips Scroll -->
+<div class="px-6 py-2 flex gap-2 overflow-x-auto no-scrollbar">
+<div class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-full bg-surface-container-high px-4 border border-outline-variant/30">
+<span class="material-symbols-outlined text-primary text-lg">footprint</span>
+<p class="text-sm font-medium">8,432 Steps</p>
+</div>
+<div class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-full bg-surface-container-high px-4 border border-outline-variant/30">
+<span class="material-symbols-outlined text-secondary text-lg">local_fire_department</span>
+<p class="text-sm font-medium">1,850 Cal</p>
+</div>
+<div class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-full bg-surface-container-high px-4 border border-outline-variant/30">
+<span class="material-symbols-outlined text-tertiary text-lg">ads_click</span>
+<p class="text-sm font-medium">Muscle Gain</p>
+</div>
+</div>
+<!-- Message History -->
+<div class="flex-1 overflow-y-auto px-6 py-4 space-y-6 flex flex-col">
+<!-- AI Message -->
+<div class="flex items-start gap-3 max-w-[85%]">
+<div class="size-8 rounded-full bg-surface-variant shrink-0 overflow-hidden flex items-center justify-center">
+<span class="material-symbols-outlined text-sm text-primary">smart_toy</span>
+</div>
+<div class="glass-morphism px-4 py-3 rounded-2xl rounded-tl-none">
+<p class="text-body-lg text-on-surface">Great job on those 8k steps! You're only 200 calories away from your surplus goal. Would you like a high-protein snack recommendation?</p>
+<span class="text-[10px] text-on-surface-variant mt-2 block">10:42 AM</span>
+</div>
+</div>
+<!-- User Message -->
+<div class="flex items-start gap-3 max-w-[85%] self-end flex-row-reverse">
+<div class="size-8 rounded-full bg-primary shrink-0 flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-sm">person</span>
+</div>
+<div class="user-bubble px-4 py-3 rounded-2xl rounded-tr-none text-white shadow-lg">
+<p class="text-body-lg">Yes, please! Something quick for after my gym session.</p>
+<span class="text-[10px] opacity-70 mt-2 block text-right">10:43 AM</span>
+</div>
+</div>
+<!-- AI Typing Indicator -->
+<div class="flex items-start gap-3 max-w-[85%]">
+<div class="size-8 rounded-full bg-surface-variant shrink-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm text-primary">smart_toy</span>
+</div>
+<div class="glass-morphism px-5 py-4 rounded-2xl rounded-tl-none flex gap-1 items-center">
+<div class="size-1.5 rounded-full bg-primary/60 typing-dot"></div>
+<div class="size-1.5 rounded-full bg-primary/60 typing-dot"></div>
+<div class="size-1.5 rounded-full bg-primary/60 typing-dot"></div>
+</div>
+</div>
+</div>
+<!-- Quick Suggestion Chips -->
+<div class="px-6 py-2 flex gap-2 overflow-x-auto no-scrollbar pb-4">
+<button class="px-4 py-2 rounded-full border border-primary/40 bg-primary/5 text-primary text-sm font-medium whitespace-nowrap hover:bg-primary/10 transition-colors">Meal ideas?</button>
+<button class="px-4 py-2 rounded-full border border-primary/40 bg-primary/5 text-primary text-sm font-medium whitespace-nowrap hover:bg-primary/10 transition-colors">Workout tips?</button>
+<button class="px-4 py-2 rounded-full border border-primary/40 bg-primary/5 text-primary text-sm font-medium whitespace-nowrap hover:bg-primary/10 transition-colors">Recovery routine</button>
+</div>
+<!-- Input Area -->
+<div class="p-6 pt-2 pb-10 bg-surface-container-low border-t border-outline-variant/20">
+<div class="flex items-center gap-3 bg-surface-container-highest rounded-full px-2 py-2 shadow-inner border border-outline-variant/30">
+<button class="size-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">mic</span>
+</button>
+<input class="flex-1 bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-on-surface-variant text-body-lg" placeholder="Message FitAI Coach..." type="text">
+<button class="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg shadow-primary/20 active:scale-95 transition-transform">
+<span class="material-symbols-outlined">send</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Bottom Nav Logic (Shared Component Logic - Immuta-ish) -->
+<!-- We hide the actual nav because this is a "Process" screen (AI Coaching flow) -->
+<script>
+    // Simple micro-interaction for quick chips
+    document.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const ripple = document.createElement('div');
+        ripple.classList.add('ripple');
+        // interaction logic can go here
+      });
+    });
+  </script>
+</body></html>

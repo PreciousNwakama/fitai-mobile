@@ -1,0 +1,325 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>FitAI Community</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        body {
+            background-color: #0A0A1A;
+            color: #e7e0ee;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .glass-pill {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .active-gradient {
+            background: linear-gradient(135deg, #6c3ce1 0%, #cebdff 100%);
+            box-shadow: 0 4px 15px rgba(108, 60, 225, 0.4);
+        }
+        .animate-spring-up {
+            animation: springUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+        }
+        @keyframes springUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .orb-glow {
+            box-shadow: 0 0 20px rgba(108, 60, 225, 0.3);
+            animation: pulse-glow 3s infinite ease-in-out;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(108, 60, 225, 0.3); transform: scale(1); }
+            50% { box-shadow: 0 0 30px rgba(108, 60, 225, 0.6); transform: scale(1.05); }
+        }
+        ::-webkit-scrollbar { display: none; }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "error": "#ffb4ab",
+                        "tertiary-fixed-dim": "#47d6ff",
+                        "secondary-fixed": "#ffdad8",
+                        "tertiary-container": "#006a82",
+                        "surface": "#14121b",
+                        "on-secondary-fixed-variant": "#8c1520",
+                        "outline": "#948ea1",
+                        "secondary-fixed-dim": "#ffb3b0",
+                        "on-secondary-container": "#ff9e9b",
+                        "surface-container-low": "#1d1a24",
+                        "surface-dim": "#14121b",
+                        "on-primary-fixed": "#21005e",
+                        "surface-bright": "#3b3842",
+                        "primary-fixed-dim": "#cebdff",
+                        "inverse-on-surface": "#322f39",
+                        "on-primary": "#380094",
+                        "on-surface-variant": "#cbc3d7",
+                        "tertiary-fixed": "#b6ebff",
+                        "tertiary": "#47d6ff",
+                        "surface-tint": "#cebdff",
+                        "on-error": "#690005",
+                        "on-tertiary": "#003543",
+                        "on-tertiary-fixed-variant": "#004e60",
+                        "secondary-container": "#901822",
+                        "on-tertiary-fixed": "#001f28",
+                        "surface-container-lowest": "#0f0d16",
+                        "outline-variant": "#494455",
+                        "inverse-surface": "#e7e0ee",
+                        "surface-container": "#211e28",
+                        "error-container": "#93000a",
+                        "on-secondary-fixed": "#410006",
+                        "on-primary-fixed-variant": "#5110c6",
+                        "primary": "#cebdff",
+                        "primary-container": "#6c3ce1",
+                        "on-secondary": "#68000f",
+                        "surface-container-highest": "#36333d",
+                        "primary-fixed": "#e8ddff",
+                        "background": "#14121b",
+                        "on-surface": "#e7e0ee",
+                        "on-background": "#e7e0ee",
+                        "inverse-primary": "#6a39de",
+                        "secondary": "#ffb3b0",
+                        "on-primary-container": "#e2d6ff",
+                        "on-error-container": "#ffdad6",
+                        "surface-variant": "#36333d",
+                        "surface-container-high": "#2b2832",
+                        "on-tertiary-container": "#a4e6ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "gutter": "16px",
+                        "xs": "4px",
+                        "unit": "8px",
+                        "sm": "8px",
+                        "lg": "24px",
+                        "margin-desktop": "48px",
+                        "xl": "32px",
+                        "md": "16px",
+                        "margin-mobile": "20px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-background min-h-screen pb-32">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-margin-mobile h-16 bg-surface/5 backdrop-blur-md border-b border-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full overflow-hidden border border-primary/30">
+<img class="w-full h-full object-cover" data-alt="A professional close-up headshot of a fit user in a dark grey workout shirt, illuminated by subtle purple ambient studio lighting. The background is a clean, minimalist gym setting with high-end equipment. The overall aesthetic is polished, modern, and aligned with a premium fitness lifestyle app." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-jh_tMsQnF6wbmviNAD7DizPms1U_bMjEOs2HVm2e3RfYB9bHlt6OXndHACs91oEup13s2vuYpVlaYoUDnUmunw0LVSsqQ0XeygP5w6U7e4v45X5qgBWSQt_Dyx1jDU8cO3vqJXWlay_Jlvg7VDNxSNzaDIivqx2etZe2KZttvPCAKqJ4j5hxYmBZxCSi7kTNBurDsaUl07St0-zZUm3452q4p1FGb2eZRzskGeCP425lElxU7YRqBN0y3owsVnZnv44kj0453pg">
+</div>
+<h1 class="font-display-lg text-[24px] bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">FitAI</h1>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full glass-pill text-primary hover:opacity-80 transition-opacity active:scale-95 duration-200">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</header>
+<!-- Main Canvas -->
+<main class="pt-20 px-margin-mobile max-w-2xl mx-auto">
+<!-- Header Section -->
+<div class="mb-6">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Community</h2>
+<p class="font-body-sm text-on-surface-variant/70 mt-1">Join the conversation with the FitAI family.</p>
+</div>
+<!-- Filter Tabs -->
+<div class="flex gap-3 overflow-x-auto pb-6 -mx-1 px-1 scroll-smooth no-scrollbar">
+<button class="px-5 py-2 rounded-full font-label-caps text-label-caps active-gradient text-on-primary shadow-lg whitespace-nowrap">All</button>
+<button class="px-5 py-2 rounded-full font-label-caps text-label-caps glass-pill text-on-surface-variant whitespace-nowrap hover:bg-white/10 transition-colors">Recipes</button>
+<button class="px-5 py-2 rounded-full font-label-caps text-label-caps glass-pill text-on-surface-variant whitespace-nowrap hover:bg-white/10 transition-colors">Workouts</button>
+<button class="px-5 py-2 rounded-full font-label-caps text-label-caps glass-pill text-on-surface-variant whitespace-nowrap hover:bg-white/10 transition-colors">Nutrition</button>
+<button class="px-5 py-2 rounded-full font-label-caps text-label-caps glass-pill text-on-surface-variant whitespace-nowrap hover:bg-white/10 transition-colors">Motivation</button>
+</div>
+<!-- Post Cards Stack -->
+<section class="space-y-6">
+<!-- Post 1: Recipe -->
+<article class="glass-card rounded-[24px] p-md animate-spring-up overflow-hidden">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full border border-primary/20 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A macro portrait of a healthy lifestyle influencer with clear skin and focused eyes, softly lit by cool morning light. The background is a blurred high-end kitchen with stainless steel accents. This high-resolution image represents a premium fitness community member in a modern, luxurious digital health ecosystem." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZRmaqEKflhpj3Bt2syfHgXarZog8yBWe4wU-VyDk-pRG1D7_WGG7SqoPzmLmEE65_OlMQI7-JU-eZvcW7yjtfN5fVv6Etx9BuKowUoS11B9yVJ8rE0exCakT_02QE81YAp2AK6u-oGZy8YAdtbDZX_ONQUSlDrss-REENurtMmTfpUwSaOcTNjjQayoYIKMshLeomYeemvCn0DuAvh4xnjRI-h1GzE98mT0PLymejVjk8lfWiGfvse-SETqnORHRPh2l_zz8iY-4">
+</div>
+<div>
+<p class="font-body-lg font-bold text-on-surface leading-none">Sarah Chen</p>
+<p class="font-body-sm text-on-surface-variant/60 text-[12px] mt-1">2 hours ago</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Nutrition</span>
+</div>
+<p class="font-body-lg text-on-surface mb-4">Just mastered this high-protein poke bowl. Perfect for post-workout recovery! 🥗💪 #FitEating</p>
+<div class="rounded-xl overflow-hidden mb-4 border border-white/5 aspect-[1.79/1]">
+<img alt="Protein Poke Bowl" class="w-full h-full object-cover hover:scale-105 transition-transform duration-700" src="https://lh3.googleusercontent.com/aida/AP1WRLskQeTp7B-oz7K5nYBiBPuz88d3s1upbyFRsFtgmtDzntJh9L48XI-DdfWQN8aRplHWf3oC_n26A3Go2FQhWdCk2MvTDIb1SDMPpr5kFmiYQDXDluBjJvrXaccwfJ479OE0exNe-ybyMaKB8GBs1fUXAtpdMLaSbV9283ykq4vyzpP_j1TuMSrT2nErvlZEkFjaSL0lSnubeEWYw89KgWega3uOIHniS8ALeGL30wjy8GReUEEKc_PqrAM">
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-white/5">
+<div class="flex gap-4">
+<button class="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">favorite</span>
+<span class="text-[14px]">1.2k</span>
+</button>
+<button class="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">chat_bubble</span>
+<span class="text-[14px]">84</span>
+</button>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">share</span>
+</button>
+</div>
+</article>
+<!-- Post 2: Workout/Motivation -->
+<article class="glass-card rounded-[24px] p-md animate-spring-up" style="animation-delay: 0.1s;">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full border border-primary/20 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A close-up shot of a determined male athlete in his 30s, sweating slightly after an intense session, lit with sharp magenta and deep blue highlights. The aesthetic is ultra-modern and cinematic, suggesting high-performance and technological integration in a premium sports app environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDyA-rLpbyKU414pE19f8nAuAOltVaiAwPZ4lXnsrklsiiGyibtyFJX1ib6gOd_9SES7HpY8im8BV22y49ynMceElCgVeKlUqS6DJ1w7rF2U2CmRvCLWJy_IW5SduEfzuS1Ew_6eGAhpmfHml4umb_d3YkEyMS26KZM2rea0RjuUZvJsh84VntpYXJ6elgHty5CyIb-qaHA6J-a5kY9vCEKEfKATrS2EZ45miCG6x7j7AOgTPUHQZidjdO1_-MRhaewI8BGQrGfTCw">
+</div>
+<div>
+<p class="font-body-lg font-bold text-on-surface leading-none">Marcus Vane</p>
+<p class="font-body-sm text-on-surface-variant/60 text-[12px] mt-1">5 hours ago</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-container/40 text-primary border border-primary/30">Workouts</span>
+</div>
+<p class="font-body-lg text-on-surface mb-4">Nothing beats the feeling of a late-night run in the city. The energy is unmatched tonight. Stay focused, stay moving. 🔥</p>
+<div class="rounded-xl overflow-hidden mb-4 border border-white/5 h-[400px]">
+<img alt="Late night city run" class="w-full h-full object-cover hover:scale-105 transition-transform duration-700" src="https://lh3.googleusercontent.com/aida/AP1WRLvTgKAFeW2rqs_bPYVZtiepziyQx440cgFA0zPWg-F8p6POj118kmKJKeUPy5KRaWt1zEousqTTuX7db7CgCiikn_pwyKDK0yw9dW3RpRrcVa5WYCewGIlyVV1pkikGttkyc-VVqNI59kgg9mUZjG45Wp-HGdHTMl_jslxZPUKZ-Zs8fVuKAt_roImpX-R2Y6J2wlV7oWqtMoaNJXRX1fOmHxhQb0TtbDM7hoSWzEbgD4b4wHwHqoVBDX4">
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-white/5">
+<div class="flex gap-4">
+<button class="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">favorite</span>
+<span class="text-[14px] text-primary">3.5k</span>
+</button>
+<button class="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">chat_bubble</span>
+<span class="text-[14px]">215</span>
+</button>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">share</span>
+</button>
+</div>
+</article>
+<!-- Post 3: Short Text -->
+<article class="glass-card rounded-[24px] p-md animate-spring-up" style="animation-delay: 0.2s;">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full border border-primary/20 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Portrait of a smiling young woman with athletic gear, illuminated by soft golden hour light against a modern architectural background. The image has a clean, airy, high-end commercial feel with vibrant natural tones and a sense of wellness and community." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIhgrTfozsN_DtXgnzzgxnLJnwyfuE-BENJCcp-M0FOiZ8df2xZB8dDrIL5mqgdt-BcPbvH3TFDRpswKKUArgPzruB4xSoZzdST_PBqMqC86-Gm1xK-saHtj-TS2G_-2_MGAbVDdtk86txXKmSbbEaknMU09JCLwGRsPZ6eD38LY_6COhPahBXvXHimsLyXFVfb_xMJX4-fURPvQr_SBCb_GC--OvPVCPAsSjrOBJJnr6NvhktrppzqNLhxRRijwjaQyNfpZg23b0">
+</div>
+<div>
+<p class="font-body-lg font-bold text-on-surface leading-none">Elena Rossi</p>
+<p class="font-body-sm text-on-surface-variant/60 text-[12px] mt-1">Yesterday</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-secondary-container/40 text-secondary border border-secondary/30">Motivation</span>
+</div>
+<p class="font-headline-md text-headline-md text-on-surface mb-4 italic">"Consistency is the silent engine of greatness."</p>
+<p class="font-body-lg text-on-surface-variant/80 mb-4">Just a reminder for anyone struggling with their routine today. Even a 10-minute walk counts as showing up. You've got this!</p>
+<div class="flex items-center justify-between pt-2 border-t border-white/5">
+<div class="flex gap-4">
+<button class="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">favorite</span>
+<span class="text-[14px]">942</span>
+</button>
+<button class="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">chat_bubble</span>
+<span class="text-[14px]">45</span>
+</button>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">share</span>
+</button>
+</div>
+</article>
+</section>
+</main>
+<!-- NavigationDrawer / FAB -->
+<button class="fixed bottom-28 right-6 z-50 w-16 h-16 rounded-full flex items-center justify-center active-gradient text-on-primary shadow-xl hover:scale-110 active:scale-95 transition-all duration-300 orb-glow">
+<span class="material-symbols-outlined text-[32px]">add</span>
+</button>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[92%] z-50 flex justify-around items-center h-[85px] px-md bg-surface-container/30 backdrop-blur-3xl rounded-xl border border-white/12 shadow-[0_8px_32px_0_rgba(108,60,225,0.2)]">
+<a class="flex flex-col items-center justify-center text-on-surface-variant/60 hover:text-primary/80 transition-colors group" href="#">
+<span class="material-symbols-outlined text-[24px]">calendar_today</span>
+<span class="font-label-caps text-label-caps mt-1">Today</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant/60 hover:text-primary/80 transition-colors group" href="#">
+<span class="material-symbols-outlined text-[24px]">restaurant</span>
+<span class="font-label-caps text-label-caps mt-1">Fuel</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant/60 hover:text-primary/80 transition-colors group" href="#">
+<span class="material-symbols-outlined text-[24px]">fitness_center</span>
+<span class="font-label-caps text-label-caps mt-1">Move</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary filter drop-shadow-[0_0_8px_rgba(206,189,255,0.8)]" href="#">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">groups</span>
+<span class="font-label-caps text-label-caps mt-1">Community</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant/60 hover:text-primary/80 transition-colors group" href="#">
+<span class="material-symbols-outlined text-[24px]">person</span>
+<span class="font-label-caps text-label-caps mt-1">Profile</span>
+</a>
+</nav>
+<!-- Micro-interactions Script -->
+<script>
+        // Simple scroll behavior for header
+        window.addEventListener('scroll', () => {
+            const header = document.querySelector('header');
+            if (window.scrollY > 20) {
+                header.classList.add('bg-surface/80');
+                header.classList.remove('bg-surface/5');
+            } else {
+                header.classList.add('bg-surface/5');
+                header.classList.remove('bg-surface/80');
+            }
+        });
+
+        // Hover effect for cards
+        document.querySelectorAll('.glass-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
+    </script>
+</body></html>

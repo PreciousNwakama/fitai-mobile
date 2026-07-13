@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FitAI - Today Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary-fixed-variant": "#8c1520",
+                    "primary": "#cebdff",
+                    "on-surface-variant": "#cbc3d7",
+                    "on-secondary": "#68000f",
+                    "on-tertiary-fixed-variant": "#004e60",
+                    "secondary": "#ffb3b0",
+                    "surface-bright": "#3b3842",
+                    "on-tertiary-fixed": "#001f28",
+                    "tertiary-container": "#006a82",
+                    "secondary-container": "#901822",
+                    "error": "#ffb4ab",
+                    "background": "#14121b",
+                    "on-primary-fixed": "#21005e",
+                    "on-secondary-fixed": "#410006",
+                    "on-tertiary": "#003543",
+                    "outline": "#948ea1",
+                    "on-error": "#690005",
+                    "surface-container-lowest": "#0f0d16",
+                    "tertiary-fixed-dim": "#47d6ff",
+                    "primary-container": "#6c3ce1",
+                    "on-primary": "#380094",
+                    "inverse-surface": "#e7e0ee",
+                    "surface-container": "#211e28",
+                    "surface-container-low": "#1d1a24",
+                    "on-tertiary-container": "#a4e6ff",
+                    "inverse-on-surface": "#322f39",
+                    "on-error-container": "#ffdad6",
+                    "surface-dim": "#14121b",
+                    "outline-variant": "#494455",
+                    "surface-variant": "#36333d",
+                    "error-container": "#93000a",
+                    "surface-container-highest": "#36333d",
+                    "on-background": "#e7e0ee",
+                    "inverse-primary": "#6a39de",
+                    "surface": "#14121b",
+                    "on-surface": "#e7e0ee",
+                    "on-primary-container": "#e2d6ff",
+                    "secondary-fixed-dim": "#ffb3b0",
+                    "primary-fixed-dim": "#cebdff",
+                    "surface-tint": "#cebdff",
+                    "tertiary": "#47d6ff",
+                    "tertiary-fixed": "#b6ebff",
+                    "on-primary-fixed-variant": "#5110c6",
+                    "surface-container-high": "#2b2832",
+                    "on-secondary-container": "#ff9e9b",
+                    "secondary-fixed": "#ffdad8",
+                    "primary-fixed": "#e8ddff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "unit": "8px",
+                    "sm": "8px",
+                    "lg": "24px",
+                    "xl": "32px",
+                    "margin-mobile": "20px",
+                    "gutter": "16px",
+                    "xs": "4px",
+                    "margin-desktop": "48px",
+                    "md": "16px"
+            },
+            "fontFamily": {
+                    "headline-lg-mobile": ["Inter"],
+                    "label-caps": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "headline-lg": ["Inter"]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 1s ease-in-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .glass-morphism {
+            background: rgba(33, 30, 40, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        @keyframes pulse-ai {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(71, 214, 255, 0.4); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(71, 214, 255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(71, 214, 255, 0); }
+        }
+        .animate-pulse-ai {
+            animation: pulse-ai 2s infinite;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden pb-32">
+<!-- Header -->
+<header class="flex items-center justify-between p-margin-mobile pt-8">
+<div class="flex items-center gap-4">
+<div class="size-12 overflow-hidden rounded-full border-2 border-primary">
+<img class="h-full w-full object-cover" data-alt="A high-quality, professional headshot of a smiling athletic person with a soft bokeh background of a modern gym. The lighting is bright and warm, emphasizing healthy skin tones and a vibrant, energetic mood. The image is clean, modern, and fits the premium aesthetic of a high-tech fitness application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_AT12jSdWwF7xk-l8ovC6w_tGuaxH2rh49x_foynW_ebH2JO0uN_aJex8NXSG7pi786maNjfAP1MGMwwu69_LfkOYD7AdlLn6OcsL-TZuTZ9wUlEb1DVRbW_tQDhcy1A9ybT38f8eiNLj0eFXM-cL-KVfL0wPIViFZhSRcavm9pdu96v4AgN4GS3uR-iaUu7l6uHyjTHhQ-VdNYr6PaALNlTTN28ekG-iWFVFWsFjzkidN1obFpUZ0BJuQF2vmcqerkeMXopRZGk"/>
+</div>
+<div>
+<h1 class="text-headline-md text-on-surface">Good Morning, Alex!</h1>
+<p class="text-body-sm text-on-surface-variant" id="current-date">Monday, October 23</p>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="flex size-11 items-center justify-center rounded-full bg-surface-container-high text-on-surface">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</div>
+</header>
+<!-- Step Progress Centerpiece -->
+<section class="flex flex-col items-center justify-center py-xl relative">
+<div class="relative flex items-center justify-center size-64">
+<!-- SVG Ring -->
+<svg class="size-full">
+<circle class="text-surface-container-highest" cx="128" cy="128" fill="transparent" r="110" stroke="currentColor" stroke-width="12"></circle>
+<circle class="progress-ring-circle" cx="128" cy="128" fill="transparent" id="steps-ring" r="110" stroke="url(#gradient)" stroke-linecap="round" stroke-width="12" style="stroke-dasharray: 691; stroke-dashoffset: 262;"></circle>
+<defs>
+<lineargradient id="gradient" x1="0%" x2="100%" y1="0%" y2="0%">
+<stop offset="0%" stop-color="#47d6ff"></stop>
+<stop offset="100%" stop-color="#cebdff"></stop>
+</lineargradient>
+</defs>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="material-symbols-outlined text-tertiary text-4xl mb-1">footprint</span>
+<h2 class="text-display-lg text-on-surface">6,200</h2>
+<p class="text-body-sm text-on-surface-variant font-medium">/ 10,000 steps</p>
+</div>
+</div>
+<div class="mt-4 flex items-center gap-2 px-4 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container">
+<span class="material-symbols-outlined text-[18px]">trending_up</span>
+<span class="text-xs font-bold uppercase tracking-wider">62% of your goal</span>
+</div>
+</section>
+<!-- Stats Grid -->
+<section class="grid grid-cols-3 gap-md px-margin-mobile mb-xl">
+<!-- Calories -->
+<div class="flex flex-col gap-2 rounded-xl bg-surface-container p-4 border border-outline-variant/30">
+<div class="flex items-center gap-2 text-secondary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span class="text-xs font-semibold uppercase opacity-80">Calories</span>
+</div>
+<p class="text-headline-md leading-none">320 <span class="text-xs text-on-surface-variant font-normal">kcal</span></p>
+</div>
+<!-- Distance -->
+<div class="flex flex-col gap-2 rounded-xl bg-surface-container p-4 border border-outline-variant/30">
+<div class="flex items-center gap-2 text-tertiary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">location_on</span>
+<span class="text-xs font-semibold uppercase opacity-80">Distance</span>
+</div>
+<p class="text-headline-md leading-none">4.2 <span class="text-xs text-on-surface-variant font-normal">km</span></p>
+</div>
+<!-- Active Mins -->
+<div class="flex flex-col gap-2 rounded-xl bg-surface-container p-4 border border-outline-variant/30">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">schedule</span>
+<span class="text-xs font-semibold uppercase opacity-80">Active</span>
+</div>
+<p class="text-headline-md leading-none">45 <span class="text-xs text-on-surface-variant font-normal">min</span></p>
+</div>
+</section>
+<!-- Net Energy Card -->
+<section class="px-margin-mobile mb-xl">
+<div class="rounded-2xl bg-surface-container-high p-6 border border-outline-variant/50 relative overflow-hidden">
+<div class="flex justify-between items-center mb-6 relative z-10">
+<h3 class="text-headline-md">Net Energy</h3>
+<span class="px-3 py-1 rounded-full bg-on-secondary-container/20 text-secondary font-bold text-xs">Deficit: 450 kcal</span>
+</div>
+<div class="flex items-center gap-4 mb-4 relative z-10">
+<div class="flex-1">
+<div class="flex justify-between text-body-sm mb-1 text-on-surface-variant">
+<span>Consumed</span>
+<span class="text-on-surface font-semibold">1,400 kcal</span>
+</div>
+<div class="h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-secondary" style="width: 65%;"></div>
+</div>
+</div>
+<div class="flex-1">
+<div class="flex justify-between text-body-sm mb-1 text-on-surface-variant">
+<span>Burned</span>
+<span class="text-on-surface font-semibold">1,850 kcal</span>
+</div>
+<div class="h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-tertiary" style="width: 80%;"></div>
+</div>
+</div>
+</div>
+<!-- Subtle pattern -->
+<div class="absolute right-0 top-0 opacity-10 pointer-events-none">
+<span class="material-symbols-outlined text-[120px]">nutrition</span>
+</div>
+</div>
+</section>
+<!-- Action Buttons -->
+<section class="flex flex-col gap-md px-margin-mobile mb-xl">
+<button class="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#FF8B7E] to-[#901822] p-5 text-white shadow-lg transition-transform active:scale-[0.98]">
+<div class="flex items-center gap-4">
+<div class="flex size-12 items-center justify-center rounded-xl bg-white/20">
+<span class="material-symbols-outlined text-3xl">restaurant</span>
+</div>
+<div class="text-left">
+<span class="block text-xl font-bold">Log Food</span>
+<span class="block text-sm opacity-90">Keep track of your intake</span>
+</div>
+</div>
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+<button class="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#6c3ce1] to-[#380094] p-5 text-white shadow-lg transition-transform active:scale-[0.98]">
+<div class="flex items-center gap-4">
+<div class="flex size-12 items-center justify-center rounded-xl bg-white/20">
+<span class="material-symbols-outlined text-3xl">fitness_center</span>
+</div>
+<div class="text-left">
+<span class="block text-xl font-bold">Start Workout</span>
+<span class="block text-sm opacity-90">Hit your goals today</span>
+</div>
+</div>
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</section>
+<!-- Motivational Quote -->
+<section class="px-margin-mobile mt-4">
+<div class="rounded-xl border-t border-outline-variant/30 py-6 text-center">
+<p class="text-body-lg italic text-on-surface-variant transition-opacity duration-500" id="quote-text">"The only bad workout is the one that didn't happen."</p>
+<p class="text-xs text-primary font-bold uppercase mt-2 tracking-widest">— Motivation for Today</p>
+</div>
+</section>
+<!-- Floating Nav Dock -->
+<nav class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-md h-20 glass-morphism rounded-[32px] flex items-center justify-between px-6 z-50 shadow-2xl">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="text-[10px] font-bold uppercase">Home</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant opacity-60" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="text-[10px] font-bold uppercase">Stats</span>
+</a>
+<!-- AI Button (Centerpiece) -->
+<div class="relative -top-8">
+<button class="size-16 rounded-full bg-gradient-to-br from-tertiary to-primary flex items-center justify-center text-white shadow-xl animate-pulse-ai">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+</button>
+</div>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant opacity-60" href="#">
+<span class="material-symbols-outlined">explore</span>
+<span class="text-[10px] font-bold uppercase">Workouts</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant opacity-60" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-bold uppercase">Profile</span>
+</a>
+</nav>
+<!-- Background Atmospheric Element -->
+<div class="fixed top-0 left-0 w-full h-full pointer-events-none -z-10 overflow-hidden">
+<div class="absolute top-[-10%] right-[-10%] size-96 bg-primary/10 blur-[100px] rounded-full"></div>
+<div class="absolute bottom-[20%] left-[-10%] size-96 bg-tertiary/10 blur-[100px] rounded-full"></div>
+</div>
+</div>
+<script>
+        // Set Today's Date
+        const dateElement = document.getElementById('current-date');
+        const options = { weekday: 'long', month: 'long', day: 'numeric' };
+        dateElement.textContent = new Date().toLocaleDateString('en-US', options);
+
+        // Motivational Quote Rotation
+        const quotes = [
+            "\"The only bad workout is the one that didn't happen.\"",
+            "\"Consistency is the key to all progress.\"",
+            "\"Your only limit is you. Push harder.\"",
+            "\"Strength does not come from winning, but from struggling.\"",
+            "\"Fuel your body, feed your soul.\"",
+            "\"Small steps every day lead to big results.\""
+        ];
+        let quoteIndex = 0;
+        const quoteText = document.getElementById('quote-text');
+
+        setInterval(() => {
+            quoteText.style.opacity = 0;
+            setTimeout(() => {
+                quoteIndex = (quoteIndex + 1) % quotes.length;
+                quoteText.textContent = quotes[quoteIndex];
+                quoteText.style.opacity = 1;
+            }, 500);
+        }, 8000);
+
+        // Interactive Progress Ring Logic (Visual effect)
+        const ring = document.getElementById('steps-ring');
+        const radius = ring.r.baseVal.value;
+        const circumference = radius * 2 * Math.PI;
+        
+        function setProgress(percent) {
+            const offset = circumference - (percent / 100 * circumference);
+            ring.style.strokeDashoffset = offset;
+        }
+
+        // Initialize with 62%
+        setProgress(62);
+    </script>
+</body></html>

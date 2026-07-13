@@ -1,0 +1,215 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>FitAI - Welcome</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-fixed": "#e8ddff",
+                    "secondary-fixed": "#ffdad8",
+                    "on-secondary-container": "#ff9e9b",
+                    "surface-container-high": "#2b2832",
+                    "on-primary-fixed-variant": "#5110c6",
+                    "tertiary-fixed": "#b6ebff",
+                    "tertiary": "#47d6ff",
+                    "primary-fixed-dim": "#cebdff",
+                    "surface-tint": "#cebdff",
+                    "secondary-fixed-dim": "#ffb3b0",
+                    "on-surface": "#e7e0ee",
+                    "on-primary-container": "#e2d6ff",
+                    "surface": "#14121b",
+                    "inverse-primary": "#6a39de",
+                    "on-background": "#e7e0ee",
+                    "surface-container-highest": "#36333d",
+                    "error-container": "#93000a",
+                    "outline-variant": "#494455",
+                    "surface-variant": "#36333d",
+                    "surface-dim": "#14121b",
+                    "on-tertiary-container": "#a4e6ff",
+                    "inverse-on-surface": "#322f39",
+                    "on-error-container": "#ffdad6",
+                    "surface-container-low": "#1d1a24",
+                    "inverse-surface": "#e7e0ee",
+                    "surface-container": "#211e28",
+                    "primary-container": "#6c3ce1",
+                    "on-primary": "#380094",
+                    "on-error": "#690005",
+                    "surface-container-lowest": "#0f0d16",
+                    "tertiary-fixed-dim": "#47d6ff",
+                    "outline": "#948ea1",
+                    "on-tertiary": "#003543",
+                    "on-secondary-fixed": "#410006",
+                    "on-primary-fixed": "#21005e",
+                    "background": "#0A0A1A",
+                    "error": "#ffb4ab",
+                    "secondary-container": "#901822",
+                    "tertiary-container": "#006a82",
+                    "on-tertiary-fixed": "#001f28",
+                    "surface-bright": "#3b3842",
+                    "on-tertiary-fixed-variant": "#004e60",
+                    "secondary": "#ffb3b0",
+                    "on-secondary": "#68000f",
+                    "on-surface-variant": "#cbc3d7",
+                    "on-secondary-fixed-variant": "#8c1520",
+                    "primary": "#cebdff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "xl": "32px",
+                    "lg": "24px",
+                    "margin-desktop": "48px",
+                    "md": "16px",
+                    "xs": "4px",
+                    "margin-mobile": "20px",
+                    "gutter": "16px",
+                    "sm": "8px",
+                    "unit": "8px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "label-caps": ["Inter"],
+                    "headline-lg-mobile": ["Inter"]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        .glass-card {
+            background: rgba(10, 10, 26, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        }
+
+        .spring-btn {
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .spring-btn:active {
+            transform: scale(0.94);
+        }
+
+        .cta-gradient {
+            background: linear-gradient(135deg, #6c3ce1 0%, #4a28a3 100%);
+            box-shadow: 0 10px 30px -10px rgba(108, 60, 225, 0.5);
+        }
+
+        /* Sliding Background Animation */
+        .sliding-bg-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            background: #0A0A1A;
+        }
+
+        .sliding-strip {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            animation: slideVertical 60s linear infinite;
+        }
+
+        .sliding-image {
+            width: 100%;
+            height: 100vh;
+            object-fit: cover;
+            flex-shrink: 0;
+            filter: brightness(0.6);
+        }
+
+        @keyframes slideVertical {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-400vh); }
+        }
+
+        body {
+            min-height: 100dvh;
+            background: #0A0A1A;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-sans overflow-hidden">
+<!-- Sliding Background -->
+<div class="sliding-bg-container">
+<div class="sliding-strip">
+<img alt="Background 1" class="sliding-image" src="https://lh3.googleusercontent.com/aida/AP1WRLvTgKAFeW2rqs_bPYVZtiepziyQx440cgFA0zPWg-F8p6POj118kmKJKeUPy5KRaWt1zEousqTTuX7db7CgCiikn_pwyKDK0yw9dW3RpRrcVa5WYCewGIlyVV1pkikGttkyc-VVqNI59kgg9mUZjG45Wp-HGdHTMl_jslxZPUKZ-Zs8fVuKAt_roImpX-R2Y6J2wlV7oWqtMoaNJXRX1fOmHxhQb0TtbDM7hoSWzEbgD4b4wHwHqoVBDX4">
+<img alt="Background 2" class="sliding-image" src="https://lh3.googleusercontent.com/aida/AP1WRLskQeTp7B-oz7K5nYBiBPuz88d3s1upbyFRsFtgmtDzntJh9L48XI-DdfWQN8aRplHWf3oC_n26A3Go2FQhWdCk2MvTDIb1SDMPpr5kFmiYQDXDluBjJvrXaccwfJ479OE0exNe-ybyMaKB8GBs1fUXAtpdMLaSbV9283ykq4vyzpP_j1TuMSrT2nErvlZEkFjaSL0lSnubeEWYw89KgWega3uOIHniS8ALeGL30wjy8GReUEEKc_PqrAM">
+<img alt="Background 3" class="sliding-image" src="https://lh3.googleusercontent.com/aida/AP1WRLt7Y2KWLQA3ECE06BEBSJRAvSIFguliPYJrT5veGuwZkAkCKCWALic7s3ntQtbUNei22IcyIdvGbM7VwIXjHWQzg73jrxw4QXEclmhwq2oz5RZdz0yY3pr18IvcQd-dN-gx7mtMixxd1uaEJhsWQLV0cVimZQ9gMntvkN5Yfxem-uYnGWEY91oay8VkjN3ZCBnsez20zXnsmxj2ZYdVxZwyf91b41GIY0kE5ic5of-eeN4lxkUJY2ZmUQs">
+<img alt="Background 4" class="sliding-image" src="https://lh3.googleusercontent.com/aida/AP1WRLsWIv7DEbv0h67sY5qZMz3xjs7bX8grQsT3p1dseQCLnYIkwSgLKXIRX-aw_tyMoL6bhbpqtA_Tx2JzssuWiw-kBwvoM2YO9f48Qm6iOvjyvgjx5XUZ6voUI6vfklMueKz8wVdW8Rtim9ETN5LAIqBiVqZcfY_9D7LeswMZ9gicux9krTDIdmsEXxwlnP4c093LJqBxAHg38_rROtWZyUZpzA1--Vqh30ZmhyO8vpE3oynLiS2wxNjF1g">
+<!-- Duplicate for seamless loop -->
+<img alt="Background 1 Loop" class="sliding-image" src="https://lh3.googleusercontent.com/aida/AP1WRLvTgKAFeW2rqs_bPYVZtiepziyQx440cgFA0zPWg-F8p6POj118kmKJKeUPy5KRaWt1zEousqTTuX7db7CgCiikn_pwyKDK0yw9dW3RpRrcVa5WYCewGIlyVV1pkikGttkyc-VVqNI59kgg9mUZjG45Wp-HGdHTMl_jslxZPUKZ-Zs8fVuKAt_roImpX-R2Y6J2wlV7oWqtMoaNJXRX1fOmHxhQb0TtbDM7hoSWzEbgD4b4wHwHqoVBDX4">
+</div>
+<div class="fixed inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/80"></div>
+</div>
+<div class="relative flex h-screen w-full flex-col z-10">
+<!-- Header -->
+<div class="flex items-center p-6 justify-end">
+<button class="flex items-center justify-end focus:outline-none hover:opacity-80 transition-opacity">
+<p class="text-white text-base font-bold leading-normal tracking-[0.015em] shrink-0 drop-shadow-md">Skip</p>
+</button>
+</div>
+<!-- Main Content: Floating Card Centered -->
+<div class="flex-1 flex items-center justify-center px-6">
+<div class="glass-card rounded-[32px] w-full max-w-sm p-8 flex flex-col items-center text-center space-y-8 animate-in zoom-in-95 fade-in duration-700">
+<!-- Branding -->
+<div class="space-y-3">
+<h1 class="text-white text-[44px] font-extrabold tracking-tight leading-tight">
+                        Fit<span class="text-[#6c3ce1]">AI</span>
+</h1>
+<p class="text-on-surface-variant text-base font-medium max-w-[240px] mx-auto leading-relaxed">
+                        Your All-in-One Health &amp; Fitness Companion
+                    </p>
+</div>
+<!-- Actions -->
+<div class="w-full flex flex-col space-y-5">
+<button class="spring-btn cta-gradient h-14 w-full rounded-full flex items-center justify-center text-white font-bold text-lg shadow-xl hover:brightness-110">
+                        Get Started
+                    </button>
+<a class="text-white/70 font-semibold text-sm hover:text-white transition-colors" href="#">
+                        Already have an account? Log In
+                    </a>
+</div>
+<!-- Progress Indicators -->
+<div class="flex justify-center gap-2">
+<div class="w-8 h-1 rounded-full bg-[#6c3ce1]"></div>
+<div class="w-2 h-1 rounded-full bg-white/20"></div>
+<div class="w-2 h-1 rounded-full bg-white/20"></div>
+</div>
+</div>
+</div>
+<!-- Spacer for Bottom Padding -->
+<div class="h-20"></div>
+</div>
+<!-- Floating AI Button (Lower Right) -->
+<div class="fixed bottom-8 right-6 z-50">
+<button class="w-14 h-14 rounded-full bg-[#6c3ce1]/80 backdrop-blur-md text-white flex items-center justify-center shadow-2xl spring-btn border border-white/10 group">
+<div class="absolute inset-0 rounded-full bg-[#6c3ce1] animate-ping opacity-20 group-hover:opacity-40"></div>
+<span class="material-symbols-outlined text-2xl" data-icon="smart_toy">smart_toy</span>
+</button>
+</div>
+</body></html>

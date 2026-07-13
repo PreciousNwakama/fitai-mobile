@@ -1,0 +1,325 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>FitAI - Fuel Tracking</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary": "#ffb3b0",
+                        "on-background": "#e7e0ee",
+                        "error-container": "#93000a",
+                        "tertiary-fixed-dim": "#47d6ff",
+                        "surface-container": "#211e28",
+                        "inverse-surface": "#e7e0ee",
+                        "on-primary-fixed": "#21005e",
+                        "on-error": "#690005",
+                        "surface-container-low": "#1d1a24",
+                        "secondary-fixed-dim": "#ffb3b0",
+                        "secondary-container": "#901822",
+                        "inverse-primary": "#6a39de",
+                        "primary-container": "#6c3ce1",
+                        "background": "#0A0A1A",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface": "#14121b",
+                        "on-secondary-fixed-variant": "#8c1520",
+                        "on-primary-container": "#e2d6ff",
+                        "outline": "#948ea1",
+                        "on-surface": "#e7e0ee",
+                        "surface-container-high": "#2b2832",
+                        "tertiary-fixed": "#b6ebff",
+                        "on-secondary-fixed": "#410006",
+                        "surface-bright": "#3b3842",
+                        "on-primary": "#380094",
+                        "on-tertiary-fixed": "#001f28",
+                        "on-error-container": "#ffdad6",
+                        "surface-container-highest": "#36333d",
+                        "tertiary-container": "#006a82",
+                        "surface-dim": "#14121b",
+                        "secondary-fixed": "#ffdad8",
+                        "on-tertiary-container": "#a4e6ff",
+                        "primary-fixed": "#e8ddff",
+                        "on-tertiary-fixed-variant": "#004e60",
+                        "tertiary": "#47d6ff",
+                        "inverse-on-surface": "#322f39",
+                        "on-surface-variant": "#cbc3d7",
+                        "primary": "#cebdff",
+                        "on-secondary-container": "#ff9e9b",
+                        "primary-fixed-dim": "#cebdff",
+                        "outline-variant": "#494455",
+                        "surface-variant": "#36333d",
+                        "surface-tint": "#cebdff",
+                        "error": "#ffb4ab",
+                        "on-primary-fixed-variant": "#5110c6",
+                        "on-tertiary": "#003543",
+                        "on-secondary": "#68000f",
+                        "vivid-purple": "#6C3CE1",
+                        "vivid-coral": "#FF6B6B",
+                        "vivid-mint": "#00D2FF"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "16px",
+                        "xl": "24px",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "24px",
+                        "sm": "8px",
+                        "margin-mobile": "20px",
+                        "unit": "8px",
+                        "margin-desktop": "48px",
+                        "gutter": "16px",
+                        "xs": "4px",
+                        "xl": "32px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "label-caps": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "700"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #0A0A1A;
+            color: #e7e0ee;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .glass-panel-deep {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .vivid-glow-purple {
+            box-shadow: 0 0 20px rgba(108, 60, 225, 0.3);
+        }
+        .vivid-glow-coral {
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.3);
+        }
+        .vivid-glow-mint {
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.3);
+        }
+        .primary-gradient {
+            background: linear-gradient(135deg, #6C3CE1 0%, #cebdff 100%);
+            border-top: 1px solid rgba(255,255,255,0.3);
+            border-bottom: 2px solid rgba(0,0,0,0.3);
+        }
+        .orb-pulse {
+            animation: orb-pulse 4s infinite ease-in-out;
+        }
+        @keyframes orb-pulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(108, 60, 225, 0.2); }
+            50% { box-shadow: 0 0 30px rgba(108, 60, 225, 0.5); }
+        }
+        .scroll-hide::-webkit-scrollbar { display: none; }
+        .scroll-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background min-h-screen pb-32">
+<!-- Top App Bar -->
+<header class="fixed top-0 w-full z-50 glass-panel h-[64px] flex justify-between items-center px-margin-mobile">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full border border-white/20 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Close-up professional portrait of a fit person in athletic wear, high-key studio lighting with a soft violet glow in the background. The aesthetic is clean, premium, and focused, matching the high-performance lifestyle of a FitAI user." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-Zq9uhLhk41SgqEPx4on0j3L153qyGBu0HwkjVQeVOn1v8BOF6UeCWMyXghaXzIcN5oKzLUs2xkR--n8KWcuU4XbjxIdvjx19uYt9eRusqc_Q9SN8a6lXl769cyow2gl26umc8YGMm8tQ5IcXTWL79_1gl5xKYxL5NbT0qIvWxnmIKBMv_nmUUvmAAdwzssOnP4UuBIZ-SMFd6c3VXxmuaZeh0mMwguih3D6vxpVkk3igIKcIQeKADM26He_NLqo7onnZCvsCTQY">
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Fuel</h1>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:opacity-80 transition-opacity active:scale-95">
+<span class="material-symbols-outlined">calendar_today</span>
+</button>
+<button class="text-on-surface-variant hover:opacity-80 transition-opacity active:scale-95 relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-vivid-coral rounded-full"></span>
+</button>
+</div>
+</header>
+<main class="pt-[80px] px-margin-mobile space-y-lg">
+<!-- Date Selector -->
+<section class="flex justify-between items-center py-sm">
+<div class="flex gap-lg scroll-hide overflow-x-auto">
+<button class="font-label-caps text-label-caps text-on-surface-variant/60 whitespace-nowrap">Yesterday</button>
+<button class="font-label-caps text-label-caps text-primary relative pb-1 whitespace-nowrap">
+                    Today, Oct 24
+                    <span class="absolute bottom-0 left-0 w-full h-[2px] bg-primary rounded-full"></span>
+</button>
+<button class="font-label-caps text-label-caps text-on-surface-variant/60 whitespace-nowrap">Tomorrow</button>
+</div>
+</section>
+<!-- Daily Summary Card -->
+<section class="glass-panel rounded-xl p-lg space-y-md shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+<div class="flex justify-between items-start">
+<div>
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-1">CALORIE INTAKE</p>
+<h2 class="font-display-lg text-[36px] leading-tight text-on-surface">1,450<span class="text-on-surface-variant text-headline-md">/2,200</span></h2>
+</div>
+<div class="bg-vivid-purple/20 text-primary px-3 py-1 rounded-full font-label-caps text-[10px] border border-vivid-purple/30">
+                    750 REMAINING
+                </div>
+</div>
+<!-- Main Progress Bar -->
+<div class="w-full h-3 bg-white/5 rounded-full overflow-hidden">
+<div class="h-full bg-vivid-purple vivid-glow-purple rounded-full" style="width: 65%;"></div>
+</div>
+<!-- Macro Grid -->
+<div class="grid grid-cols-3 gap-md pt-sm">
+<div class="space-y-xs">
+<p class="font-label-caps text-[10px] text-on-surface-variant">PROTEIN</p>
+<div class="w-full h-1 bg-white/5 rounded-full">
+<div class="h-full bg-vivid-coral vivid-glow-coral rounded-full" style="width: 80%;"></div>
+</div>
+<p class="font-headline-md text-sm text-on-surface">115g <span class="text-[10px] opacity-60">/150g</span></p>
+</div>
+<div class="space-y-xs">
+<p class="font-label-caps text-[10px] text-on-surface-variant">CARBS</p>
+<div class="w-full h-1 bg-white/5 rounded-full">
+<div class="h-full bg-vivid-mint vivid-glow-mint rounded-full" style="width: 45%;"></div>
+</div>
+<p class="font-headline-md text-sm text-on-surface">160g <span class="text-[10px] opacity-60">/250g</span></p>
+</div>
+<div class="space-y-xs">
+<p class="font-label-caps text-[10px] text-on-surface-variant">FAT</p>
+<div class="w-full h-1 bg-white/5 rounded-full">
+<div class="h-full bg-vivid-purple vivid-glow-purple rounded-full" style="width: 60%;"></div>
+</div>
+<p class="font-headline-md text-sm text-on-surface">48g <span class="text-[10px] opacity-60">/70g</span></p>
+</div>
+</div>
+</section>
+<!-- Water Tracking -->
+<section class="glass-panel rounded-xl p-md flex items-center justify-between">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full bg-vivid-mint/10 flex items-center justify-center text-vivid-mint border border-vivid-mint/20">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">water_drop</span>
+</div>
+<div>
+<p class="font-label-caps text-[10px] text-on-surface-variant">WATER INTAKE</p>
+<h3 class="font-headline-md text-headline-md text-on-surface">1.8L <span class="text-on-surface-variant text-sm">/ 2.5L</span></h3>
+</div>
+</div>
+<button class="bg-white/10 hover:bg-white/20 text-on-surface w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-90 border border-white/10">
+<span class="material-symbols-outlined">add</span>
+</button>
+</section>
+<!-- Search & Scan -->
+<section class="flex gap-sm">
+<div class="glass-panel flex-1 rounded-full h-12 flex items-center px-lg gap-sm group focus-within:border-primary transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant/60">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-on-surface w-full font-body-sm placeholder:text-on-surface-variant/40" placeholder="Search foods..." type="text">
+</div>
+<button class="glass-panel w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors active:scale-90">
+<span class="material-symbols-outlined">barcode_scanner</span>
+</button>
+</section>
+<!-- Meal Categories -->
+<section class="flex gap-sm scroll-hide overflow-x-auto pb-xs">
+<button class="px-md py-2 rounded-full bg-primary-container text-on-primary-container font-label-caps text-label-caps vivid-glow-purple">Breakfast</button>
+<button class="px-md py-2 rounded-full glass-panel text-on-surface-variant font-label-caps text-label-caps">Lunch</button>
+<button class="px-md py-2 rounded-full glass-panel text-on-surface-variant font-label-caps text-label-caps">Dinner</button>
+<button class="px-md py-2 rounded-full glass-panel text-on-surface-variant font-label-caps text-label-caps">Snack</button>
+</section>
+<!-- Food List -->
+<section class="space-y-sm">
+<!-- Food Item 1 -->
+<div class="glass-panel rounded-xl p-sm flex gap-md items-center group active:scale-[0.98] transition-transform">
+<div class="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 border border-white/10">
+<img class="w-full h-full object-cover" data-alt="A gourmet, freshly cooked omelette with vibrant green spinach and feta cheese, served on a minimalist matte black ceramic plate. High-contrast studio lighting emphasizes the fluffy texture and glistening healthy oils, shot from a top-down angle to match the FitAI premium food photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYHTep_U6faGAKRqcbMAHN1562Kz4bgYZdwQfBrUXooPka3MKmhrNpaAROkCbLOYFWLTi0yfPPvvMXn9wffoKK96R0IaM4-9uPM8-hkKnLWAQlSh_797H_sJRgnvh9QADWJa9HtljiN0lz1nSdFGW1IoVwYvlEwNc7XZYaT2AlcHpwYsWC6iZB0RlwzIN9DnD_Ie_1UsiUOmm3MmWgiOoqo4kD6ZYIRpMbqPBnuELuRMGT4nw0NJGuDDGpXi3WH0fuBM__gepuLWI">
+</div>
+<div class="flex-1">
+<h4 class="font-headline-md text-body-lg text-on-surface group-hover:text-primary transition-colors">Omelette with Spinach</h4>
+<p class="font-body-sm text-on-surface-variant">1 serving • 340 kcal</p>
+</div>
+<button class="p-sm text-on-surface-variant/40 hover:text-vivid-coral transition-colors">
+<span class="material-symbols-outlined">remove_circle_outline</span>
+</button>
+</div>
+<!-- Food Item 2 -->
+<div class="glass-panel rounded-xl p-sm flex gap-md items-center group active:scale-[0.98] transition-transform">
+<div class="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 border border-white/10">
+<img class="w-full h-full object-cover" data-alt="A beautifully layered Greek yogurt bowl topped with ripe, glossy blueberries and raspberries. The image features a shallow depth of field, highlighting the creamy texture of the yogurt and the crystalline frost on the berries, illuminated by cool-toned morning light for a refreshing and healthy aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvPrpVWrc0HGrNnD1P1RGarItwzL7hFQinEsXvm0NPvlME2C9popmE4WdSK1ejMe-orVLf7GMQto0y2d-EeP5otkZOGwY1j5JMTvUhJjyUIw2X-Cu7Yu8Z4oaBkUa7UfaQqPi1KoILqlWQHePa3oABtw_B2_pgAKiCmgpuU47SBH8E8fEkhw8tPRLubcMvZvM0kzdANH4EYCN04Pe8FI2AG1C7HQEr6ns_xVKF4QcW89pS4jXD4UoaHORb8vA0B8B7t8NdVoJDSjw">
+</div>
+<div class="flex-1">
+<h4 class="font-headline-md text-body-lg text-on-surface group-hover:text-primary transition-colors">Greek Yogurt &amp; Berries</h4>
+<p class="font-body-sm text-on-surface-variant">250g • 185 kcal</p>
+</div>
+<button class="p-sm text-on-surface-variant/40 hover:text-vivid-coral transition-colors">
+<span class="material-symbols-outlined">remove_circle_outline</span>
+</button>
+</div>
+</section>
+<!-- Bottom Action -->
+<section class="pb-lg">
+<button class="w-full primary-gradient h-14 rounded-xl flex items-center justify-center gap-sm text-on-primary font-headline-md text-headline-md shadow-2xl active:scale-95 transition-transform">
+<span class="material-symbols-outlined">add</span>
+                Add Food Item
+            </button>
+</section>
+</main>
+<!-- Floating AI Orb (Indicator of Intelligence) -->
+<div class="fixed bottom-[115px] right-6 z-[60]">
+<button class="w-14 h-14 rounded-full glass-panel-deep flex items-center justify-center orb-pulse text-primary border border-primary/30">
+<span class="material-symbols-outlined text-[32px]">auto_awesome</span>
+</button>
+</div>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-4 left-0 right-0 mx-auto w-[92%] z-50 flex justify-around items-center px-lg h-[85px] rounded-full glass-panel-deep shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+<button class="flex items-center justify-center text-on-surface-variant/60 hover:text-primary transition-colors active:scale-[0.97]">
+<span class="material-symbols-outlined">fitness_center</span>
+</button>
+<button class="flex items-center justify-center text-on-surface-variant/60 hover:text-primary transition-colors active:scale-[0.97]">
+<span class="material-symbols-outlined">bolt</span>
+</button>
+<!-- ACTIVE ITEM: Fuel -->
+<button class="flex items-center justify-center bg-primary-container text-on-primary-container rounded-full w-12 h-12 shadow-[0_0_20px_rgba(206,189,255,0.3)] transition-all">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">analytics</span>
+</button>
+<button class="flex items-center justify-center text-on-surface-variant/60 hover:text-primary transition-colors active:scale-[0.97]">
+<span class="material-symbols-outlined">person</span>
+</button>
+</nav>
+<script>
+        // Simple Micro-interactions for glass hover effects
+        document.querySelectorAll('.glass-panel').forEach(panel => {
+            panel.addEventListener('touchstart', () => {
+                panel.style.background = 'rgba(255, 255, 255, 0.08)';
+            });
+            panel.addEventListener('touchend', () => {
+                panel.style.background = 'rgba(255, 255, 255, 0.05)';
+            });
+        });
+    </script>
+</body></html>

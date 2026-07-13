@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Camera,
   ChevronLeft,
+  CircleUserRound,
   Dumbbell,
   FileText,
   Flame,
@@ -15,7 +16,6 @@ import {
   Clock3,
   Bookmark,
   Heart,
-  Image,
   PieChart,
   Languages,
   MapPin,
@@ -35,7 +35,7 @@ import {
   type LucideIcon
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image as RNImage, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
@@ -829,14 +829,12 @@ export function CommunityFeedScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
-  const [draftCategory, setDraftCategory] = useState<Exclude<CommunityCategory, "All">>("Progress");
+  const [draftCategory, setDraftCategory] = useState<Exclude<CommunityCategory, "All">>("Nutrition");
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [feedStatus, setFeedStatus] = useState<string>();
 
   const authorName = user?.email?.split("@")[0] || "FitAI Member";
   const filteredPosts = useMemo(() => filterCommunityPosts(posts, selectedCategory), [posts, selectedCategory]);
-  const totalComments = posts.reduce((total, post) => total + post.comments.length, 0);
-  const savedCount = posts.filter((post) => post.saved).length;
 
   useEffect(() => {
     let active = true;
@@ -897,91 +895,77 @@ export function CommunityFeedScreen() {
   }
 
   return (
-    <AppScreen contentStyle={styles.analysisScreen}>
-      <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>Community</Text>
-      </View>
-
-      <Card style={styles.chatHeroCard}>
-        <View style={styles.heroTop}>
-          <View style={[styles.heroIcon, { backgroundColor: theme.colors.primary }]}>
-            <UsersRound color={theme.colors.onPrimary} size={28} />
+    <AppScreen scroll={false} contentStyle={styles.communityShell}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.communityScreen}>
+        <View style={styles.communityTopBar}>
+        <View style={styles.communityBrandRow}>
+          <View style={styles.communityAppAvatar}>
+            <Text style={styles.communityAppAvatarText}>F</Text>
           </View>
-          <View style={styles.chatHeroCopy}>
-            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>Wellness Circle</Text>
-            <Text style={styles.chatTitle}>Share wins, meals, workouts, and momentum.</Text>
-            <Text style={styles.chatSubtitle}>Local preview feed for now. Realtime posts and image uploads can come later.</Text>
-          </View>
+          <Text style={styles.communityBrand}>FitAI</Text>
         </View>
-      </Card>
-
-      <View style={styles.statGrid}>
-        <MetricCard icon={UsersRound} label="Posts" value={`${posts.length}`} unit="local" color={theme.colors.primary} style={styles.statMetricCard} />
-        <MetricCard icon={MessageCircle} label="Comments" value={`${totalComments}`} unit="total" color={theme.colors.secondary} style={styles.statMetricCard} />
-      </View>
-
-      <Card style={styles.analysisCard}>
-        <View style={styles.communityActionRow}>
-          <View style={styles.statusCopy}>
-            <Text style={styles.statusTitle}>Posting as {authorName}</Text>
-            <Text style={styles.statusText}>{savedCount} saved post{savedCount === 1 ? "" : "s"} on this device.</Text>
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => setComposerOpen((open) => !open)} style={styles.compactIconButton}>
-            <Plus color={theme.colors.onPrimary} size={20} />
-          </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.communityGlassIcon}>
+          <Bell color="#cebdff" size={20} />
+        </Pressable>
         </View>
+
+        <View style={styles.communityHeaderBlock}>
+          <Text style={styles.communityTitle}>Community</Text>
+          <Text style={styles.communitySubtitle}>Join the conversation with the FitAI family.</Text>
+        </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityFilters}>
+          {communityCategories.map((category) => {
+            const selected = selectedCategory === category;
+            return (
+              <Pressable
+                key={category}
+                accessibilityRole="button"
+                onPress={() => setSelectedCategory(category)}
+                style={[styles.communityFilterPill, selected && styles.communityFilterPillActive]}
+              >
+                <Text style={[styles.communityFilterText, selected && styles.communityFilterTextActive]}>{category}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {feedStatus ? <Text style={styles.communityStatusText}>{feedStatus}</Text> : null}
 
         {composerOpen ? (
-          <View style={styles.composerPanel}>
-            <View style={styles.optionGrid}>
-              {communityCategories.filter((category) => category !== "All").map((category) => (
-                <PreferenceChip
-                  key={category}
-                  label={category}
-                  selected={draftCategory === category}
-                  onPress={() => setDraftCategory(category)}
-                />
-              ))}
-            </View>
-            <TextInput
-              value={draftTitle}
-              onChangeText={setDraftTitle}
-              placeholder="Post title"
-              placeholderTextColor={theme.colors.onSurfaceVariant}
-              style={styles.communityTitleInput}
-            />
-            <TextInput
-              multiline
-              value={draftBody}
-              onChangeText={setDraftBody}
-              placeholder="Share a quick update..."
-              placeholderTextColor={theme.colors.onSurfaceVariant}
-              style={styles.communityBodyInput}
-            />
-            <PrimaryButton onPress={handleCreatePost}>Post Update</PrimaryButton>
+          <View style={styles.communityComposer}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityComposerCategories}>
+            {communityCategories.filter((category) => category !== "All").map((category) => (
+              <Pressable
+                key={category}
+                accessibilityRole="button"
+                onPress={() => setDraftCategory(category)}
+                style={[styles.communityMiniPill, draftCategory === category && styles.communityMiniPillActive]}
+              >
+                <Text style={[styles.communityMiniPillText, draftCategory === category && styles.communityMiniPillTextActive]}>{category}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <TextInput
+            value={draftTitle}
+            onChangeText={setDraftTitle}
+            placeholder="Post title"
+            placeholderTextColor="rgba(203,195,215,0.52)"
+            style={styles.communityDarkInput}
+          />
+          <TextInput
+            multiline
+            value={draftBody}
+            onChangeText={setDraftBody}
+            placeholder="Share a quick update..."
+            placeholderTextColor="rgba(203,195,215,0.52)"
+            style={[styles.communityDarkInput, styles.communityDarkBodyInput]}
+          />
+          <PrimaryButton onPress={handleCreatePost}>Post Update</PrimaryButton>
           </View>
         ) : null}
-      </Card>
 
-      <Card style={styles.analysisCard}>
-        <SectionHeader title="Feed Filters" actionLabel={selectedCategory} />
-        <View style={styles.optionGrid}>
-          {communityCategories.map((category) => (
-            <PreferenceChip
-              key={category}
-              label={category}
-              selected={selectedCategory === category}
-              onPress={() => setSelectedCategory(category)}
-            />
-          ))}
-        </View>
-      </Card>
-
-      {feedStatus ? <Text style={styles.scannerStatusText}>{feedStatus}</Text> : null}
-
-      <View style={styles.section}>
-        <SectionHeader title="Latest Posts" actionLabel={`${filteredPosts.length} shown`} />
+        <View style={styles.communityPostStack}>
         {filteredPosts.length ? (
           filteredPosts.map((post) => (
             <CommunityPostCard
@@ -995,19 +979,31 @@ export function CommunityFeedScreen() {
             />
           ))
         ) : (
-          <Card>
-            <Text style={styles.emptyText}>No posts in this category yet. Start the conversation with a quick update.</Text>
-          </Card>
+          <View style={styles.communityEmptyCard}>
+            <Text style={styles.communityEmptyText}>No posts in this category yet. Start the conversation with a quick update.</Text>
+          </View>
         )}
-      </View>
-
-      <Card style={styles.statusCard}>
-        <ShieldAlert color={theme.colors.primary} size={22} />
-        <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>Community safety later</Text>
-          <Text style={styles.statusText}>This local feed previews the experience. Before launch, public community needs auth-backed posts, image moderation, reporting, and privacy controls.</Text>
         </View>
-      </Card>
+
+        <View style={styles.communitySafetyCard}>
+          <ShieldAlert color="#cebdff" size={20} />
+          <Text style={styles.communitySafetyText}>Public community launch will add reporting, moderation, and privacy controls.</Text>
+        </View>
+
+        <View style={styles.communityBottomSpace} />
+      </ScrollView>
+
+      <Pressable accessibilityRole="button" onPress={() => setComposerOpen((open) => !open)} style={({ pressed }) => [styles.communityFab, pressed && styles.communityFabPressed]}>
+        <Plus color="#ffffff" size={30} />
+      </Pressable>
+
+      <View style={styles.communityDock}>
+        <CommunityDockItem icon={CalendarDays} label="Today" onPress={() => navigation.navigate("Main", { screen: "Today" })} />
+        <CommunityDockItem icon={Salad} label="Fuel" onPress={() => navigation.navigate("Main", { screen: "Fuel" })} />
+        <CommunityDockItem icon={Dumbbell} label="Move" onPress={() => navigation.navigate("Main", { screen: "Move" })} />
+        <CommunityDockItem icon={UsersRound} label="Community" active />
+        <CommunityDockItem icon={CircleUserRound} label="Profile" onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
+      </View>
     </AppScreen>
   );
 }
@@ -1030,62 +1026,94 @@ function CommunityPostCard({
   const latestComment = post.comments.at(-1);
 
   return (
-    <Card style={styles.communityPostCard}>
-      <View style={styles.communityPostHeader}>
-        <View style={[styles.communityAvatar, { backgroundColor: post.accentColor }]}>
-          <Text style={styles.communityAvatarText}>{post.authorInitials}</Text>
+    <View style={styles.communityPostCardDark}>
+      <View style={styles.communityPostHeaderDark}>
+        <View style={styles.communityAuthorRow}>
+          <View style={styles.communityAvatarDark}>
+            {post.avatarUrl ? (
+              <RNImage source={{ uri: post.avatarUrl }} resizeMode="cover" style={styles.communityAvatarImage} />
+            ) : (
+              <Text style={styles.communityAvatarTextDark}>{post.authorInitials}</Text>
+            )}
+          </View>
+          <View style={styles.communityAuthorCopy}>
+            <Text style={styles.communityAuthorName}>{post.authorName}</Text>
+            <Text style={styles.communityPostMeta}>{formatCommunityTime(post.createdAt)} ago</Text>
+          </View>
         </View>
-        <View style={styles.statusCopy}>
-          <Text style={styles.gymName}>{post.authorName}</Text>
-          <Text style={styles.gymMeta}>{post.category} - {formatCommunityTime(post.createdAt)} ago</Text>
+        <View style={[styles.communityCategoryBadge, { borderColor: `${post.accentColor}66`, backgroundColor: `${post.accentColor}24` }]}>
+          <Text style={[styles.communityCategoryText, { color: post.accentColor }]}>{post.category}</Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={onSave} style={[styles.saveButton, post.saved && styles.saveButtonActive]}>
-          <Bookmark color={post.saved ? theme.colors.onPrimary : theme.colors.onSurfaceVariant} size={18} fill={post.saved ? theme.colors.onPrimary : "transparent"} />
-        </Pressable>
-      </View>
-
-      <View style={[styles.communityImagePreview, { backgroundColor: `${post.accentColor}18` }]}>
-        <Image color={post.accentColor} size={24} />
-        <Text style={[styles.communityImageText, { color: post.accentColor }]}>{post.category}</Text>
       </View>
 
       <View>
-        <Text style={styles.communityPostTitle}>{post.title}</Text>
-        <Text style={styles.communityPostBody}>{post.body}</Text>
+        <Text style={[styles.communityPostTitleDark, post.category === "Motivation" && styles.communityQuoteTitle]}>
+          {post.category === "Motivation" ? `"${post.title}"` : post.title}
+        </Text>
+        <Text style={styles.communityPostBodyDark}>{post.body}</Text>
       </View>
 
-      <View style={styles.communityReactionRow}>
-        <Pressable accessibilityRole="button" onPress={onLike} style={[styles.reactionButton, post.liked && styles.reactionButtonActive]}>
-          <Heart color={post.liked ? theme.colors.tertiary : theme.colors.onSurfaceVariant} size={18} fill={post.liked ? theme.colors.tertiary : "transparent"} />
-          <Text style={[styles.reactionText, post.liked && styles.reactionTextActive]}>{post.likes}</Text>
-        </Pressable>
-        <View style={styles.reactionButton}>
-          <MessageCircle color={theme.colors.onSurfaceVariant} size={18} />
-          <Text style={styles.reactionText}>{post.comments.length}</Text>
-        </View>
-      </View>
-
-      {latestComment ? (
-        <View style={styles.commentPreview}>
-          <Text style={styles.commentAuthor}>{latestComment.authorName}</Text>
-          <Text style={styles.commentText}>{latestComment.text}</Text>
+      {post.imageUrl ? (
+        <View style={[styles.communityPostImageFrame, post.imageTall && styles.communityPostImageFrameTall]}>
+          <RNImage source={{ uri: post.imageUrl }} resizeMode="cover" style={styles.communityPostImage} />
         </View>
       ) : null}
 
-      <View style={styles.commentComposer}>
+      {latestComment ? (
+        <View style={styles.communityCommentPreviewDark}>
+          <Text style={styles.communityCommentAuthorDark}>{latestComment.authorName}</Text>
+          <Text style={styles.communityCommentTextDark}>{latestComment.text}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.communityReactionRowDark}>
+        <View style={styles.communityReactionLeft}>
+          <Pressable accessibilityRole="button" onPress={onLike} style={styles.communityReactionButtonDark}>
+            <Heart color={post.liked ? "#cebdff" : "rgba(231,224,238,0.62)"} size={18} fill={post.liked ? "#cebdff" : "transparent"} />
+            <Text style={[styles.communityReactionTextDark, post.liked && styles.communityReactionTextActiveDark]}>{formatCommunityCount(post.likes)}</Text>
+          </Pressable>
+          <View style={styles.communityReactionButtonDark}>
+            <MessageCircle color="rgba(231,224,238,0.62)" size={18} />
+            <Text style={styles.communityReactionTextDark}>{post.comments.length}</Text>
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" onPress={onSave} style={styles.communityReactionButtonDark}>
+          <Bookmark color={post.saved ? "#cebdff" : "rgba(231,224,238,0.62)"} size={18} fill={post.saved ? "#cebdff" : "transparent"} />
+        </Pressable>
+      </View>
+
+      <View style={styles.communityCommentComposerDark}>
         <TextInput
           value={commentDraft}
           onChangeText={onCommentDraftChange}
           placeholder="Add a supportive comment..."
-          placeholderTextColor={theme.colors.onSurfaceVariant}
-          style={styles.commentInput}
+          placeholderTextColor="rgba(203,195,215,0.48)"
+          style={styles.communityCommentInputDark}
         />
-        <Pressable accessibilityRole="button" onPress={onAddComment} style={styles.commentSendButton}>
-          <Send color={theme.colors.onPrimary} size={16} />
+        <Pressable accessibilityRole="button" onPress={onAddComment} style={styles.communityCommentSendDark}>
+          <Send color="#ffffff" size={15} />
         </Pressable>
       </View>
-    </Card>
+    </View>
   );
+}
+
+function CommunityDockItem({ icon: Icon, label, active, onPress }: { icon: LucideIcon; label: string; active?: boolean; onPress?: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.communityDockItem}>
+      <Icon color={active ? "#cebdff" : "rgba(231,224,238,0.56)"} size={19} />
+      <Text style={[styles.communityDockLabel, active && styles.communityDockLabelActive]}>{label}</Text>
+      {active ? <View style={styles.communityDockIndicator} /> : null}
+    </Pressable>
+  );
+}
+
+function formatCommunityCount(value: number) {
+  if (value >= 1000) {
+    return `${Number.parseFloat((value / 1000).toFixed(1))}k`;
+  }
+
+  return `${value}`;
 }
 
 export function SettingsLanguageScreen() {
@@ -1685,6 +1713,440 @@ const styles = StyleSheet.create({
   analysisScreen: {
     gap: theme.spacing.md,
     paddingBottom: theme.spacing.xl
+  },
+  communityShell: {
+    flex: 1,
+    paddingHorizontal: 0,
+    backgroundColor: "#0a0a1a"
+  },
+  communityScreen: {
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.containerPadding,
+    paddingTop: theme.spacing.md,
+    paddingBottom: 148,
+    backgroundColor: "#0a0a1a"
+  },
+  communityTopBar: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between"
+  },
+  communityBrandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
+  },
+  communityAppAvatar: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.34)",
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  communityAppAvatarText: {
+    color: "#cebdff",
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  communityBrand: {
+    color: "#cebdff",
+    fontSize: theme.typography.headlineMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.headlineMd.lineHeight
+  },
+  communityGlassIcon: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  communityHeaderBlock: {
+    gap: theme.spacing.xs
+  },
+  communityTitle: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.headlineLgMobile.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.headlineLgMobile.lineHeight
+  },
+  communitySubtitle: {
+    color: "rgba(203,195,215,0.7)",
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  communityFilters: {
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm
+  },
+  communityFilterPill: {
+    minHeight: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.lg,
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  communityFilterPillActive: {
+    borderColor: "rgba(206,189,255,0.54)",
+    backgroundColor: "#6c3ce1",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.36,
+    shadowRadius: 14,
+    elevation: 6
+  },
+  communityFilterText: {
+    color: "rgba(231,224,238,0.68)",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight
+  },
+  communityFilterTextActive: {
+    color: "#ffffff"
+  },
+  communityStatusText: {
+    color: "#cebdff",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "700",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  communityComposer: {
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  communityComposerCategories: {
+    gap: theme.spacing.sm
+  },
+  communityMiniPill: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)"
+  },
+  communityMiniPillActive: {
+    backgroundColor: "rgba(108,60,225,0.72)",
+    borderColor: "rgba(206,189,255,0.4)"
+  },
+  communityMiniPillText: {
+    color: "rgba(231,224,238,0.72)",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelSm.lineHeight
+  },
+  communityMiniPillTextActive: {
+    color: "#ffffff"
+  },
+  communityDarkInput: {
+    minHeight: 48,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.lg,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    color: "#e7e0ee",
+    backgroundColor: "rgba(255,255,255,0.06)",
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  communityDarkBodyInput: {
+    minHeight: 96,
+    textAlignVertical: "top"
+  },
+  communityPostStack: {
+    gap: theme.spacing.lg
+  },
+  communityPostCardDark: {
+    overflow: "hidden",
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.055)",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.16,
+    shadowRadius: 28,
+    elevation: 6
+  },
+  communityPostHeaderDark: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  communityAuthorRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
+  },
+  communityAvatarDark: {
+    overflow: "hidden",
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.24)",
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  communityAvatarImage: {
+    width: "100%",
+    height: "100%"
+  },
+  communityAvatarTextDark: {
+    color: "#ffffff",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  communityAuthorCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2
+  },
+  communityAuthorName: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  communityPostMeta: {
+    color: "rgba(203,195,215,0.55)",
+    fontSize: theme.typography.labelSm.fontSize,
+    lineHeight: theme.typography.labelSm.lineHeight
+  },
+  communityCategoryBadge: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 5,
+    borderRadius: theme.radii.full,
+    borderWidth: 1
+  },
+  communityCategoryText: {
+    fontSize: 10,
+    fontWeight: "900",
+    textTransform: "uppercase"
+  },
+  communityPostTitleDark: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.bodyMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  communityQuoteTitle: {
+    fontSize: theme.typography.headlineMd.fontSize,
+    fontStyle: "italic",
+    lineHeight: theme.typography.headlineMd.lineHeight
+  },
+  communityPostBodyDark: {
+    marginTop: theme.spacing.xs,
+    color: "rgba(231,224,238,0.76)",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "600",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  communityPostImageFrame: {
+    overflow: "hidden",
+    width: "100%",
+    aspectRatio: 1.78,
+    borderRadius: theme.radii.lg,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  communityPostImageFrameTall: {
+    aspectRatio: 0.72
+  },
+  communityPostImage: {
+    width: "100%",
+    height: "100%"
+  },
+  communityCommentPreviewDark: {
+    gap: 2,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  communityCommentAuthorDark: {
+    color: "#cebdff",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight
+  },
+  communityCommentTextDark: {
+    color: "rgba(231,224,238,0.72)",
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  communityReactionRowDark: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.06)"
+  },
+  communityReactionLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
+  },
+  communityReactionButtonDark: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6
+  },
+  communityReactionTextDark: {
+    color: "rgba(231,224,238,0.62)",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "700",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  communityReactionTextActiveDark: {
+    color: "#cebdff"
+  },
+  communityCommentComposerDark: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.xs
+  },
+  communityCommentInputDark: {
+    flex: 1,
+    minHeight: 42,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    color: "#e7e0ee",
+    backgroundColor: "rgba(255,255,255,0.06)",
+    fontSize: theme.typography.labelMd.fontSize
+  },
+  communityCommentSendDark: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: "#6c3ce1"
+  },
+  communityEmptyCard: {
+    padding: theme.spacing.lg,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.055)"
+  },
+  communityEmptyText: {
+    color: "rgba(231,224,238,0.74)",
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  communitySafetyCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  communitySafetyText: {
+    flex: 1,
+    color: "rgba(231,224,238,0.68)",
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  communityBottomSpace: {
+    height: theme.spacing.xl
+  },
+  communityFab: {
+    position: "absolute",
+    right: theme.spacing.xl,
+    bottom: 104,
+    zIndex: 4,
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "#6c3ce1",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.48,
+    shadowRadius: 24,
+    elevation: 10
+  },
+  communityFabPressed: {
+    transform: [{ scale: 0.94 }]
+  },
+  communityDock: {
+    position: "absolute",
+    left: theme.spacing.md,
+    right: theme.spacing.md,
+    bottom: theme.spacing.md,
+    zIndex: 3,
+    minHeight: 74,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(15,13,22,0.92)",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
+    elevation: 10
+  },
+  communityDockItem: {
+    position: "relative",
+    minWidth: 52,
+    minHeight: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2
+  },
+  communityDockLabel: {
+    color: "rgba(231,224,238,0.56)",
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 14
+  },
+  communityDockLabelActive: {
+    color: "#cebdff"
+  },
+  communityDockIndicator: {
+    position: "absolute",
+    top: -7,
+    width: 30,
+    height: 3,
+    borderRadius: theme.radii.full,
+    backgroundColor: "#cebdff"
   },
   header: {
     minHeight: 64,

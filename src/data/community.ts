@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export type CommunityCategory = "All" | "Nutrition" | "Workout" | "Progress" | "Mindset";
+export type CommunityCategory = "All" | "Recipes" | "Workouts" | "Nutrition" | "Motivation";
 
 export type CommunityComment = {
   id: string;
@@ -22,57 +22,65 @@ export type CommunityPost = {
   saved: boolean;
   liked: boolean;
   accentColor: string;
+  avatarUrl?: string;
+  imageUrl?: string;
+  imageTall?: boolean;
 };
 
-export const communityCategories: CommunityCategory[] = ["All", "Nutrition", "Workout", "Progress", "Mindset"];
+export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Workouts", "Nutrition", "Motivation"];
 
 const communityPostsKey = "fitai:community:posts";
 
 const mockCommunityPosts: CommunityPost[] = [
   {
     id: "protein-breakfast",
-    authorName: "Maya Chen",
-    authorInitials: "MC",
+    authorName: "Sarah Chen",
+    authorInitials: "SC",
     category: "Nutrition",
-    title: "Protein oats finally clicked",
-    body: "Swapped sweet cereal for oats, Greek yogurt, berries, and cinnamon. Same comfort, much better energy.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 42).toISOString(),
-    likes: 34,
+    title: "Just mastered this high-protein poke bowl",
+    body: "Perfect for post-workout recovery. Fresh, filling, and still light enough to keep the afternoon moving.",
+    createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+    likes: 1200,
     comments: [
       {
         id: "protein-breakfast-1",
         authorName: "Jordan",
-        text: "This is the easiest breakfast upgrade.",
-        createdAt: new Date(Date.now() - 1000 * 60 * 20).toISOString()
+        text: "That bowl looks unreal. Saving this for tomorrow.",
+        createdAt: new Date(Date.now() - 1000 * 60 * 80).toISOString()
       }
     ],
     saved: false,
     liked: false,
-    accentColor: "#006b5f"
+    accentColor: "#10b981",
+    avatarUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBZRmaqEKflhpj3Bt2syfHgXarZog8yBWe4wU-VyDk-pRG1D7_WGG7SqoPzmLmEE65_OlMQI7-JU-eZvcW7yjtfN5fVv6Etx9BuKowUoS11B9yVJ8rE0exCakT_02QE81YAp2AK6u-oGZy8YAdtbDZX_ONQUSlDrss-REENurtMmTfpUwSaOcTNjjQayoYIKMshLeomYeemvCn0DuAvh4xnjRI-h1GzE98mT0PLymejVjk8lfWiGfvse-SETqnORHRPh2l_zz8iY-4",
+    imageUrl: "https://lh3.googleusercontent.com/aida/AP1WRLskQeTp7B-oz7K5nYBiBPuz88d3s1upbyFRsFtgmtDzntJh9L48XI-DdfWQN8aRplHWf3oC_n26A3Go2FQhWdCk2MvTDIb1SDMPpr5kFmiYQDXDluBjJvrXaccwfJ479OE0exNe-ybyMaKB8GBs1fUXAtpdMLaSbV9283ykq4vyzpP_j1TuMSrT2nErvlZEkFjaSL0lSnubeEWYw89KgWega3uOIHniS8ALeGL30wjy8GReUEEKc_PqrAM"
   },
   {
     id: "zone-two-run",
-    authorName: "Andre Lewis",
-    authorInitials: "AL",
-    category: "Workout",
-    title: "Kept the run easy today",
-    body: "The win was not going faster. 28 minutes in zone 2 and I actually feel better after.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    likes: 58,
+    authorName: "Marcus Vane",
+    authorInitials: "MV",
+    category: "Workouts",
+    title: "Late-night city run",
+    body: "Nothing beats the feeling of a late-night run in the city. The energy is unmatched tonight. Stay focused, stay moving.",
+    createdAt: new Date(Date.now() - 1000 * 60 * 300).toISOString(),
+    likes: 3500,
     comments: [],
     saved: true,
     liked: true,
-    accentColor: "#0058be"
+    accentColor: "#8b5cf6",
+    avatarUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDyA-rLpbyKU414pE19f8nAuAOltVaiAwPZ4lXnsrklsiiGyibtyFJX1ib6gOd_9SES7HpY8im8BV22y49ynMceElCgVeKlUqS6DJ1w7rF2U2CmRvCLWJy_IW5SduEfzuS1Ew_6eGAhpmfHml4umb_d3YkEyMS26KZM2rea0RjuUZvJsh84VntpYXJ6elgHty5CyIb-qaHA6J-a5kY9vCEKEfKATrS2EZ45miCG6x7j7AOgTPUHQZidjdO1_-MRhaewI8BGQrGfTCw",
+    imageUrl: "https://lh3.googleusercontent.com/aida/AP1WRLvTgKAFeW2rqs_bPYVZtiepziyQx440cgFA0zPWg-F8p6POj118kmKJKeUPy5KRaWt1zEousqTTuX7db7CgCiikn_pwyKDK0yw9dW3RpRrcVa5WYCewGIlyVV1pkikGttkyc-VVqNI59kgg9mUZjG45Wp-HGdHTMl_jslxZPUKZ-Zs8fVuKAt_roImpX-R2Y6J2wlV7oWqtMoaNJXRX1fOmHxhQb0TtbDM7hoSWzEbgD4b4wHwHqoVBDX4",
+    imageTall: true
   },
   {
     id: "weekly-checkin",
-    authorName: "Priya Singh",
-    authorInitials: "PS",
-    category: "Progress",
-    title: "Three workouts logged this week",
-    body: "Not perfect, but consistent. The calendar view is making it easier to see the pattern.",
+    authorName: "Elena Rossi",
+    authorInitials: "ER",
+    category: "Motivation",
+    title: "Consistency is the silent engine of greatness.",
+    body: "Just a reminder for anyone struggling with their routine today. Even a 10-minute walk counts as showing up. You've got this!",
     createdAt: new Date(Date.now() - 1000 * 60 * 220).toISOString(),
-    likes: 41,
+    likes: 942,
     comments: [
       {
         id: "weekly-checkin-1",
@@ -83,7 +91,8 @@ const mockCommunityPosts: CommunityPost[] = [
     ],
     saved: false,
     liked: false,
-    accentColor: "#a43073"
+    accentColor: "#ff7a90",
+    avatarUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBIhgrTfozsN_DtXgnzzgxnLJnwyfuE-BENJCcp-M0FOiZ8df2xZB8dDrIL5mqgdt-BcPbvH3TFDRpswKKUArgPzruB4xSoZzdST_PBqMqC86-Gm1xK-saHtj-TS2G_-2_MGAbVDdtk86txXKmSbbEaknMU09JCLwGRsPZ6eD38LY_6COhPahBXvXHimsLyXFVfb_xMJX4-fURPvQr_SBCb_GC--OvPVCPAsSjrOBJJnr6NvhktrppzqNLhxRRijwjaQyNfpZg23b0"
   }
 ];
 
@@ -214,12 +223,12 @@ function buildInitials(name: string) {
 function getCategoryAccent(category: Exclude<CommunityCategory, "All">) {
   switch (category) {
     case "Nutrition":
-      return "#006b5f";
-    case "Workout":
-      return "#0058be";
-    case "Progress":
-      return "#a43073";
-    case "Mindset":
-      return "#f97316";
+      return "#10b981";
+    case "Recipes":
+      return "#47d6ff";
+    case "Workouts":
+      return "#8b5cf6";
+    case "Motivation":
+      return "#ff7a90";
   }
 }

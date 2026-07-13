@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FitAI - Gym Finder</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary": "#68000f",
+                        "error-container": "#93000a",
+                        "surface-container": "#211e28",
+                        "surface-bright": "#3b3842",
+                        "on-secondary-fixed-variant": "#8c1520",
+                        "on-background": "#e7e0ee",
+                        "surface-container-low": "#1d1a24",
+                        "secondary-container": "#901822",
+                        "surface-container-lowest": "#0f0d16",
+                        "on-primary": "#380094",
+                        "surface-container-high": "#2b2832",
+                        "tertiary-fixed-dim": "#47d6ff",
+                        "on-secondary-fixed": "#410006",
+                        "on-primary-fixed": "#21005e",
+                        "primary-fixed": "#e8ddff",
+                        "inverse-surface": "#e7e0ee",
+                        "on-primary-fixed-variant": "#5110c6",
+                        "on-tertiary-container": "#a4e6ff",
+                        "surface-dim": "#14121b",
+                        "primary-container": "#6c3ce1",
+                        "primary-fixed-dim": "#cebdff",
+                        "surface-container-highest": "#36333d",
+                        "on-tertiary": "#003543",
+                        "on-error": "#690005",
+                        "on-primary-container": "#e2d6ff",
+                        "background": "#0A0A1A",
+                        "tertiary-fixed": "#b6ebff",
+                        "outline": "#948ea1",
+                        "inverse-primary": "#6a39de",
+                        "outline-variant": "#494455",
+                        "secondary": "#ffb3b0",
+                        "inverse-on-surface": "#322f39",
+                        "on-surface": "#e7e0ee",
+                        "on-tertiary-fixed-variant": "#004e60",
+                        "surface-variant": "#36333d",
+                        "on-secondary-container": "#ff9e9b",
+                        "primary": "#cebdff",
+                        "surface": "#14121b",
+                        "secondary-fixed-dim": "#ffb3b0",
+                        "tertiary-container": "#006a82",
+                        "error": "#ffb4ab",
+                        "surface-tint": "#cebdff",
+                        "on-surface-variant": "#cbc3d7",
+                        "secondary-fixed": "#ffdad8",
+                        "on-error-container": "#ffdad6",
+                        "tertiary": "#47d6ff",
+                        "on-tertiary-fixed": "#001f28"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass {
+            background: rgba(33, 27, 49, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .pulse-blue {
+            box-shadow: 0 0 0 0 rgba(110, 60, 225, 0.7);
+            animation: pulse-blue 2s infinite;
+        }
+        @keyframes pulse-blue {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(110, 60, 225, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(110, 60, 225, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(110, 60, 225, 0); }
+        }
+        #bottom-sheet {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface font-['Inter'] selection:bg-primary/30 overflow-hidden">
+<!-- Main Container -->
+<div class="relative flex h-screen w-full flex-col bg-[#161221] overflow-hidden">
+<!-- Header (Shared TopAppBar inspired structure) -->
+<header class="z-50 glass flex items-center p-4 justify-between">
+<div class="flex items-center gap-3">
+<div class="text-primary flex size-10 shrink-0 items-center justify-center bg-primary/10 rounded-full" data-icon="MapPin" data-size="24px">
+<span class="material-symbols-outlined">location_on</span>
+</div>
+<div>
+<h2 class="text-white text-lg font-bold leading-tight">Find Gyms</h2>
+<p class="text-xs text-on-surface-variant flex items-center gap-1">
+                        Downtown Manhattan, NY <span class="material-symbols-outlined text-[12px]">expand_more</span>
+</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="flex size-10 items-center justify-center rounded-full glass hover:bg-white/10 transition-colors">
+<span class="material-symbols-outlined text-white">notifications</span>
+</button>
+<button class="flex size-10 items-center justify-center rounded-full glass hover:bg-white/10 transition-colors">
+<span class="material-symbols-outlined text-white">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Map View Area -->
+<main class="relative flex-1 w-full overflow-hidden">
+<!-- Simulated Dark Mode Map -->
+<div class="absolute inset-0 z-0 bg-[#0A0A1A]" data-alt="A cinematic, high-detail dark mode map of Manhattan New York at night. The streets are illuminated with neon purple and deep indigo glow. Buildings are rendered as sleek dark silhouettes with glowing windows. Multiple vibrant coral and orange pins mark gym locations across the grid, creating a high-tech, futuristic aesthetic consistent with a premium fitness application." data-location="Manhattan New York" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAAAaq_dINNp-ERG-ER6jJSHvKM3ZDPvPiLTir62Id1UB1UBncqrUD_Qrcn3AYUjqGs4mZAUUQh79UHVzNR2vU7sRCYI1woOdftclDG2LQ0zpP1hIMJ4i7platN8GDJa7VFj-mRMavG320U7ebczs9zG0uCJYVxhe4khUB3-pdO3hDbgqOzv5PW0d8ZtkybMYhJs8pMZ_SPhGFChx8sOgfzSF5_3wdhtCfi1hlzcrREZSoGKiPXJApoGtWItI5bto1aEMNCjahmIyo')">
+<!-- Map Overlay Graphics (Pins) -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+<div class="size-4 bg-primary rounded-full pulse-blue border-2 border-white shadow-lg shadow-primary/50"></div>
+</div>
+<!-- Gym Pins -->
+<div class="absolute top-[30%] left-[40%] group cursor-pointer">
+<div class="relative flex flex-col items-center">
+<div class="glass px-2 py-1 rounded-lg text-[10px] font-bold text-white mb-1 opacity-0 group-hover:opacity-100 transition-opacity">Titan Gym</div>
+<span class="material-symbols-outlined text-secondary text-3xl drop-shadow-md" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+</div>
+<div class="absolute top-[55%] left-[65%] group cursor-pointer">
+<div class="relative flex flex-col items-center">
+<div class="glass px-2 py-1 rounded-lg text-[10px] font-bold text-white mb-1 opacity-0 group-hover:opacity-100 transition-opacity">Iron Vault</div>
+<span class="material-symbols-outlined text-secondary text-3xl drop-shadow-md" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+</div>
+<div class="absolute top-[45%] left-[25%] group cursor-pointer">
+<div class="relative flex flex-col items-center">
+<div class="glass px-2 py-1 rounded-lg text-[10px] font-bold text-white mb-1 opacity-0 group-hover:opacity-100 transition-opacity">Zen Fitness</div>
+<span class="material-symbols-outlined text-secondary text-3xl drop-shadow-md" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+</div>
+</div>
+<!-- Floating Search Bar -->
+<div class="absolute top-6 left-4 right-4 z-40 px-2">
+<div class="glass h-14 w-full max-w-md mx-auto rounded-2xl flex items-center px-4 gap-3 shadow-2xl">
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-white placeholder:text-on-surface-variant flex-1 text-base" placeholder="Search for gyms..." type="text"/>
+<button class="size-8 rounded-full flex items-center justify-center hover:bg-white/10 text-primary">
+<span class="material-symbols-outlined">mic</span>
+</button>
+</div>
+</div>
+<!-- Floating Filter Button -->
+<div class="absolute bottom-32 right-6 z-40">
+<button class="glass size-14 rounded-2xl flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-transform group">
+<span class="material-symbols-outlined text-white group-hover:rotate-180 transition-transform duration-500">tune</span>
+</button>
+</div>
+<!-- Gym List Bottom Sheet -->
+<div class="absolute bottom-0 left-0 right-0 z-50 glass rounded-t-[32px] h-[663px] translate-y-[548px] flex flex-col shadow-[0_-10px_40px_rgba(0,0,0,0.5)]" id="bottom-sheet">
+<!-- Drag Handle Area -->
+<div class="w-full flex flex-col items-center pt-3 pb-6 cursor-grab active:cursor-grabbing" id="sheet-handle">
+<div class="w-12 h-1.5 rounded-full bg-outline-variant/50"></div>
+<div class="mt-4 px-6 w-full flex justify-between items-center">
+<h3 class="text-white font-bold text-lg">Gyms Nearby</h3>
+<span class="text-primary text-sm font-medium">12 results</span>
+</div>
+</div>
+<!-- Scrollable Content -->
+<div class="flex-1 overflow-y-auto px-4 pb-20 no-scrollbar space-y-4">
+<!-- Gym Card 1 -->
+<div class="glass-card p-4 rounded-2xl flex gap-4 hover:border-primary/30 transition-colors">
+<div class="size-20 rounded-xl shrink-0 bg-surface-container overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A bright, modern luxury gym interior with high-end equipment, sleek industrial design, purple ambient lighting, and large windows. The space is exceptionally clean and professional with a premium feel, focusing on high-tech strength training machines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAphF1sgrKqh06VTyTuFE7xJwQ1YSx5RiNJrCI6rhKsm45xFi-pqhFmgeUgzBPkKuWc7BTQ1HqIb9LHKoh-B6x63y76UcdpWsM_yHFjgy2Cbx_-cgiYIhGi5OOKJozkdfjv1HNiusMggDlygDDZjfLEeV-Lc8StmDns22ZUkGJs48ZrGEDQFW5csU5Vs4WQqAOET-IOm00qcxGsbq3eObdrIDQVZj_1mWtCAjnMuGGHRDZDUrWzfy36K8IF6KBhgBUWZIJDBHkQB4w"/>
+</div>
+<div class="flex-1 flex flex-col">
+<div class="flex justify-between items-start">
+<h4 class="text-white font-bold text-base leading-none">Titan Performance Center</h4>
+<div class="flex items-center gap-0.5 text-secondary">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-bold">4.9</span>
+</div>
+</div>
+<p class="text-primary text-xs font-semibold mt-1">0.8 km away</p>
+<p class="text-on-surface-variant text-[11px] leading-tight mt-2 line-clamp-1">128 Hudson St, Manhattan, NY 10013</p>
+<div class="mt-3 flex items-center justify-between">
+<span class="text-[10px] px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface border border-white/5">Open 24/7</span>
+<button class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-primary-container to-secondary-container hover:brightness-110 transition-all shadow-lg shadow-primary/20 flex items-center gap-1">
+                                    Directions <span class="material-symbols-outlined text-sm">near_me</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Gym Card 2 -->
+<div class="glass-card p-4 rounded-2xl flex gap-4 hover:border-primary/30 transition-colors">
+<div class="size-20 rounded-xl shrink-0 bg-surface-container overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="An energetic fitness studio specializing in high-intensity training. The room features vibrant coral accent walls, rubber flooring, and multiple rows of dumbbells. The atmosphere is gritty yet modern, illuminated by warm orange spotlights and cool purple neon tubes." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBEEUVcWllYua66A2bSYYx3Vsg3rK_LwPIuXHvcsiny6VnBMTbQ44t35ytRQKVJ8kJOKYH0bapNaB0Y9sHnOA9iuyyTqyBoDU5xPrZCD7JGyseC8Oada9WkpY8rHUeLqL0zHbYEMPMZBTTNNga_1-bUPBiq91zfQgqRAIKtOwl1ZH4nEi-VNjw8nlQHUltzp9t4g20WYQyzYfY5_RP9AO-hzr6Wt3U3Ck1v8OKMgpEvLIkCWxCgYC3JeFxG1iKY4Iiyf8erYK-I3AY"/>
+</div>
+<div class="flex-1 flex flex-col">
+<div class="flex justify-between items-start">
+<h4 class="text-white font-bold text-base leading-none">The Iron Vault</h4>
+<div class="flex items-center gap-0.5 text-secondary">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-bold">4.7</span>
+</div>
+</div>
+<p class="text-primary text-xs font-semibold mt-1">1.2 km away</p>
+<p class="text-on-surface-variant text-[11px] leading-tight mt-2 line-clamp-1">56 Canal St, New York, NY 10002</p>
+<div class="mt-3 flex items-center justify-between">
+<span class="text-[10px] px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface border border-white/5">Closes at 11 PM</span>
+<button class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-primary-container to-secondary-container hover:brightness-110 transition-all shadow-lg shadow-primary/20 flex items-center gap-1">
+                                    Directions <span class="material-symbols-outlined text-sm">near_me</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Gym Card 3 -->
+<div class="glass-card p-4 rounded-2xl flex gap-4 hover:border-primary/30 transition-colors">
+<div class="size-20 rounded-xl shrink-0 bg-surface-container overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A tranquil, minimalist yoga and fitness sanctuary with wooden floors and soft, diffused lighting. The design is peaceful, with plenty of indoor plants and large glass walls overlooking a city park at dusk. The mood is serene and rejuvenating, using a palette of soft purples and deep greys." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJYngbDDrBXorRoy6revtDBV25CMJBvGa4-P3BCmil_hZBPFoMxRmV-vOVTct5cLKyFHwY9aV4YCcIGOary8DyfCkcyw3PNtcv9DkMvxe9Y8EUYr5AKl_nz2_0M1gV8DQtl8ske2ilKOUBZeQvr9v4UDp5Lya9EeDLbcGs_4Z8Q-gHSytJVz4-dig7sX_llcgv18DofK4GTYNaYtzFBceExaEpfq3m-0NQ0S1yQ-nEe_DsoFF3VYL-gjL1OmEWFm5LZ3uQPIGXxVE"/>
+</div>
+<div class="flex-1 flex flex-col">
+<div class="flex justify-between items-start">
+<h4 class="text-white font-bold text-base leading-none">Zen Fitness Sanctuary</h4>
+<div class="flex items-center gap-0.5 text-secondary">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-bold">4.8</span>
+</div>
+</div>
+<p class="text-primary text-xs font-semibold mt-1">1.5 km away</p>
+<p class="text-on-surface-variant text-[11px] leading-tight mt-2 line-clamp-1">210 Bowery, New York, NY 10012</p>
+<div class="mt-3 flex items-center justify-between">
+<span class="text-[10px] px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface border border-white/5">Limited Spots</span>
+<button class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-primary-container to-secondary-container hover:brightness-110 transition-all shadow-lg shadow-primary/20 flex items-center gap-1">
+                                    Directions <span class="material-symbols-outlined text-sm">near_me</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Bottom NavBar (Shared Component Integrity) -->
+<div class="flex gap-2 border-t border-[#2f2645] bg-[#211b31] px-4 pb-3 pt-2 z-[60]">
+<a class="just flex flex-1 flex-col items-center justify-end gap-1 text-[#a396c5]" href="#">
+<div class="text-[#a396c5] flex h-8 items-center justify-center" data-icon="House" data-size="24px" data-weight="regular">
+<span class="material-symbols-outlined">home</span>
+</div>
+<p class="text-[#a396c5] text-xs font-medium leading-normal tracking-[0.015em]">Home</p>
+</a>
+<a class="just flex flex-1 flex-col items-center justify-end gap-1 rounded-full text-white" href="#">
+<div class="text-white flex h-8 items-center justify-center" data-icon="Barbell" data-size="24px" data-weight="fill">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">fitness_center</span>
+</div>
+<p class="text-white text-xs font-medium leading-normal tracking-[0.015em]">Gyms</p>
+</a>
+<a class="just flex flex-1 flex-col items-center justify-end gap-1 text-[#a396c5]" href="#">
+<div class="text-[#a396c5] flex h-8 items-center justify-center" data-icon="Timer" data-size="24px" data-weight="regular">
+<span class="material-symbols-outlined">timer</span>
+</div>
+<p class="text-[#a396c5] text-xs font-medium leading-normal tracking-[0.015em]">Workouts</p>
+</a>
+<a class="just flex flex-1 flex-col items-center justify-end gap-1 text-[#a396c5]" href="#">
+<div class="text-[#a396c5] flex h-8 items-center justify-center" data-icon="User" data-size="24px" data-weight="regular">
+<span class="material-symbols-outlined">person</span>
+</div>
+<p class="text-[#a396c5] text-xs font-medium leading-normal tracking-[0.015em]">Profile</p>
+</a>
+</div>
+</div>
+<script>
+        // Simple Interaction for Bottom Sheet
+        const sheet = document.getElementById('bottom-sheet');
+        const handle = document.getElementById('sheet-handle');
+        let isExpanded = false;
+
+        handle.addEventListener('click', () => {
+            if (isExpanded) {
+                sheet.style.transform = 'translateY(62vh)';
+                isExpanded = false;
+            } else {
+                sheet.style.transform = 'translateY(15vh)';
+                isExpanded = true;
+            }
+        });
+
+        // Touch handling for a more native feel
+        let startY = 0;
+        let currentY = 0;
+
+        handle.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].clientY;
+        });
+
+        handle.addEventListener('touchmove', (e) => {
+            const touchY = e.touches[0].clientY;
+            const deltaY = touchY - startY;
+            if (isExpanded && deltaY > 0) {
+                sheet.style.transform = `translateY(${15 + (deltaY / window.innerHeight * 100)}vh)`;
+            } else if (!isExpanded && deltaY < 0) {
+                sheet.style.transform = `translateY(${62 + (deltaY / window.innerHeight * 100)}vh)`;
+            }
+        });
+
+        handle.addEventListener('touchend', (e) => {
+            const touchY = e.changedTouches[0].clientY;
+            const deltaY = touchY - startY;
+            if (Math.abs(deltaY) > 50) {
+                if (deltaY < 0) {
+                    sheet.style.transform = 'translateY(15vh)';
+                    isExpanded = true;
+                } else {
+                    sheet.style.transform = 'translateY(62vh)';
+                    isExpanded = false;
+                }
+            } else {
+                sheet.style.transform = isExpanded ? 'translateY(15vh)' : 'translateY(62vh)';
+            }
+        });
+    </script>
+</body></html>

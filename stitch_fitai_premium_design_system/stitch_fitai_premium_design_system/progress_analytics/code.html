@@ -1,0 +1,380 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        :root {
+            --spring-easing: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        body {
+            background-color: #0A0A1A;
+            color: #e7e0ee;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .glass-panel-thick {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .active-glow {
+            box-shadow: 0 0 20px rgba(108, 60, 225, 0.3);
+        }
+        .spring-hover {
+            transition: transform 0.3s var(--spring-easing);
+        }
+        .spring-hover:active {
+            transform: scale(0.95);
+        }
+        .orb-pulse {
+            animation: orb-glow 4s infinite ease-in-out;
+        }
+        @keyframes orb-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(206, 189, 255, 0.4), 0 0 30px rgba(255, 179, 176, 0.2); }
+            50% { box-shadow: 0 0 30px rgba(206, 189, 255, 0.8), 0 0 50px rgba(255, 179, 176, 0.4); }
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-on-surface": "#322f39",
+                        "secondary": "#ffb3b0",
+                        "surface": "#14121b",
+                        "on-background": "#e7e0ee",
+                        "secondary-container": "#901822",
+                        "on-secondary-container": "#ff9e9b",
+                        "secondary-fixed-dim": "#ffb3b0",
+                        "on-error": "#690005",
+                        "outline-variant": "#494455",
+                        "surface-variant": "#36333d",
+                        "error": "#ffb4ab",
+                        "surface-dim": "#14121b",
+                        "surface-container": "#211e28",
+                        "surface-container-lowest": "#0f0d16",
+                        "outline": "#948ea1",
+                        "on-secondary-fixed-variant": "#8c1520",
+                        "primary-fixed": "#e8ddff",
+                        "on-primary": "#380094",
+                        "on-primary-container": "#e2d6ff",
+                        "on-surface": "#e7e0ee",
+                        "tertiary-fixed": "#b6ebff",
+                        "tertiary-container": "#006a82",
+                        "inverse-primary": "#6a39de",
+                        "on-surface-variant": "#cbc3d7",
+                        "tertiary": "#47d6ff",
+                        "tertiary-fixed-dim": "#47d6ff",
+                        "error-container": "#93000a",
+                        "on-tertiary-fixed-variant": "#004e60",
+                        "on-tertiary-container": "#a4e6ff",
+                        "on-error-container": "#ffdad6",
+                        "background": "#14121b",
+                        "inverse-surface": "#e7e0ee",
+                        "surface-container-highest": "#36333d",
+                        "on-secondary-fixed": "#410006",
+                        "surface-tint": "#cebdff",
+                        "on-tertiary": "#003543",
+                        "primary-fixed-dim": "#cebdff",
+                        "secondary-fixed": "#ffdad8",
+                        "on-tertiary-fixed": "#001f28",
+                        "on-primary-fixed": "#21005e",
+                        "surface-bright": "#3b3842",
+                        "on-secondary": "#68000f",
+                        "on-primary-fixed-variant": "#5110c6",
+                        "primary-container": "#6c3ce1",
+                        "primary": "#cebdff",
+                        "surface-container-low": "#1d1a24",
+                        "surface-container-high": "#2b2832"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "lg": "24px",
+                        "sm": "8px",
+                        "unit": "8px",
+                        "xl": "32px",
+                        "xs": "4px",
+                        "gutter": "16px",
+                        "margin-mobile": "20px",
+                        "margin-desktop": "48px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "700"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="pb-32">
+<!-- Top App Bar -->
+<header class="fixed top-0 left-0 right-0 z-50 bg-surface/5 backdrop-blur-[20px] border-b border-white/12 h-16 flex justify-between items-center px-margin-mobile shadow-[0_0_40px_rgba(108,60,225,0.2)]">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full overflow-hidden border border-primary/30">
+<img class="w-full h-full object-cover" data-alt="A sophisticated close-up portrait of a fitness enthusiast with cinematic side-lighting, reflecting a premium and high-tech wellness aesthetic. The background is a dark, moody gym environment with subtle violet and teal neon accents, perfectly matching a luxury spatial glassmorphism UI design." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDL1Q7AC5rj-LNtl4Wo-hOek-NVHoUn6gZ6mvLO9chlLmDeVNeOekTbzmQNVY1QDdRnQPklPa0FjEa18f3ekFxOl7X9RFyildcOoEWCKW6cc0Q0Q8fGNDNfAEwE-MhKSVNccb17Ecxs0mgvqWtIQyFO3pe0-g6G6Y_1L26d4ImQ63NvKZ-tUHMbfqKgc8zScC2wGUDDElrn6ldS5rtM1twMvhK0JdmhVGwbfe9QFZJI2UrRKvRjF1ZBren23KOA0gq85VnTP8b0QYA">
+</div>
+<h1 class="font-headline-md text-headline-md text-primary">Progress</h1>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-primary hover:bg-white/10 transition-colors p-2 rounded-full">notifications</button>
+</div>
+</header>
+<main class="mt-20 px-margin-mobile space-y-lg max-w-screen-xl mx-auto">
+<!-- Filter Pills -->
+<div class="flex justify-center">
+<div class="glass-panel-thick rounded-full p-1 flex items-center gap-1">
+<button class="px-6 py-2 rounded-full font-label-caps text-label-caps bg-primary text-on-primary">Week</button>
+<button class="px-6 py-2 rounded-full font-label-caps text-label-caps text-on-surface-variant hover:bg-white/5 transition-colors">Month</button>
+<button class="px-6 py-2 rounded-full font-label-caps text-label-caps text-on-surface-variant hover:bg-white/5 transition-colors">Quarter</button>
+</div>
+</div>
+<!-- Summary Stats Row -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+<!-- Steps Card -->
+<div class="glass-panel rounded-xl p-md flex flex-col justify-between h-32 relative overflow-hidden">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Total Steps</span>
+<div class="flex items-center text-tertiary text-xs">
+<span class="material-symbols-outlined text-sm">arrow_upward</span>
+<span>12%</span>
+</div>
+</div>
+<div class="mt-auto">
+<p class="font-headline-lg text-headline-lg text-primary">64,280</p>
+<p class="font-body-sm text-body-sm text-outline">Avg: 9,182/day</p>
+</div>
+</div>
+<!-- Calories Card -->
+<div class="glass-panel rounded-xl p-md flex flex-col justify-between h-32">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Calories Burned</span>
+<div class="flex items-center text-secondary text-xs">
+<span class="material-symbols-outlined text-sm">arrow_downward</span>
+<span>4%</span>
+</div>
+</div>
+<div class="mt-auto">
+<p class="font-headline-lg text-headline-lg text-secondary">18,450</p>
+<p class="font-body-sm text-body-sm text-outline">Active energy</p>
+</div>
+</div>
+<!-- Workouts Card -->
+<div class="glass-panel rounded-xl p-md flex flex-col justify-between h-32">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Workouts</span>
+<div class="flex items-center text-tertiary text-xs">
+<span class="material-symbols-outlined text-sm">arrow_upward</span>
+<span>20%</span>
+</div>
+</div>
+<div class="mt-auto">
+<p class="font-headline-lg text-headline-lg text-tertiary">12</p>
+<p class="font-body-sm text-body-sm text-outline">This week</p>
+</div>
+</div>
+</div>
+<!-- Detailed Step Trends Line Chart (Visual Representation) -->
+<div class="glass-panel rounded-xl p-lg space-y-md">
+<div class="flex justify-between items-center">
+<h3 class="font-headline-md text-headline-md text-on-surface">Step Trends</h3>
+<span class="font-body-sm text-body-sm text-outline">Oct 23 - Oct 29</span>
+</div>
+<div class="h-48 w-full relative flex items-end justify-between px-2 pt-4">
+<!-- Simple SVG Chart Representation -->
+<svg class="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 400 100">
+<defs>
+<linearGradient id="stepGradient" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="rgba(206, 189, 255, 0.4)"></stop>
+<stop offset="100%" stop-color="rgba(206, 189, 255, 0)"></stop>
+</linearGradient>
+</defs>
+<path d="M0,80 Q50,20 100,50 T200,30 T300,60 T400,20 L400,100 L0,100 Z" fill="url(#stepGradient)"></path>
+<path d="M0,80 Q50,20 100,50 T200,30 T300,60 T400,20" fill="none" stroke="#cebdff" stroke-width="2"></path>
+</svg>
+<div class="z-10 flex flex-col items-center">
+<div class="w-1 h-1 rounded-full bg-primary mb-1"></div>
+<span class="text-[10px] text-outline">M</span>
+</div>
+<div class="z-10 flex flex-col items-center">
+<div class="w-1 h-1 rounded-full bg-primary mb-1"></div>
+<span class="text-[10px] text-outline">T</span>
+</div>
+<div class="z-10 flex flex-col items-center">
+<div class="w-1 h-1 rounded-full bg-primary mb-1"></div>
+<span class="text-[10px] text-outline">W</span>
+</div>
+<div class="z-10 flex flex-col items-center">
+<div class="w-1 h-1 rounded-full bg-primary mb-1"></div>
+<span class="text-[10px] text-outline">T</span>
+</div>
+<div class="z-10 flex flex-col items-center">
+<div class="w-1 h-1 rounded-full bg-primary mb-1"></div>
+<span class="text-[10px] text-outline">F</span>
+</div>
+<div class="z-10 flex flex-col items-center">
+<div class="w-1 h-1 rounded-full bg-primary mb-1"></div>
+<span class="text-[10px] text-outline">S</span>
+</div>
+<div class="z-10 flex flex-col items-center">
+<div class="w-1 h-1 rounded-full bg-primary mb-1"></div>
+<span class="text-[10px] text-outline">S</span>
+</div>
+</div>
+</div>
+<!-- Progress Rings Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<!-- Calorie Balance Chart -->
+<div class="glass-panel rounded-xl p-lg space-y-md">
+<h3 class="font-headline-md text-headline-md text-on-surface">Calorie Balance</h3>
+<div class="h-40 flex items-center justify-center relative">
+<!-- Placeholder Dual Line Chart -->
+<svg class="w-full h-full" viewBox="0 0 200 100">
+<!-- Burned Line (Coral/Secondary) -->
+<path d="M0,80 C30,75 60,30 100,50 S170,10 200,40" fill="none" stroke="#ffb3b0" stroke-dasharray="2 2" stroke-width="2"></path>
+<!-- Consumed Line (Mint/Tertiary) -->
+<path d="M0,90 C40,85 80,60 120,70 S180,50 200,60" fill="none" stroke="#47d6ff" stroke-width="2"></path>
+</svg>
+<div class="absolute bottom-0 left-0 flex gap-4">
+<div class="flex items-center gap-1">
+<div class="w-2 h-2 rounded-full bg-tertiary"></div>
+<span class="text-[10px] text-outline">Consumed</span>
+</div>
+<div class="flex items-center gap-1">
+<div class="w-2 h-2 rounded-full bg-secondary"></div>
+<span class="text-[10px] text-outline">Burned</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Goal Progress Rings -->
+<div class="glass-panel rounded-xl p-lg flex flex-col justify-center items-center space-y-lg relative overflow-hidden">
+<h3 class="font-headline-md text-headline-md text-on-surface self-start">Goal Progress</h3>
+<div class="flex justify-around w-full gap-md">
+<!-- Ring 1: Steps -->
+<div class="flex flex-col items-center gap-2">
+<div class="relative w-20 h-20">
+<svg class="w-full h-full transform -rotate-90">
+<circle cx="40" cy="40" fill="transparent" r="32" stroke="rgba(255,255,255,0.05)" stroke-width="6"></circle>
+<circle cx="40" cy="40" fill="transparent" r="32" stroke="#47d6ff" stroke-dasharray="201" stroke-dashoffset="40" stroke-linecap="round" stroke-width="6"></circle>
+</svg>
+<span class="absolute inset-0 flex items-center justify-center font-label-caps text-[14px] text-tertiary">80%</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant">STEPS</span>
+</div>
+<!-- Ring 2: Calories -->
+<div class="flex flex-col items-center gap-2">
+<div class="relative w-20 h-20">
+<svg class="w-full h-full transform -rotate-90">
+<circle cx="40" cy="40" fill="transparent" r="32" stroke="rgba(255,255,255,0.05)" stroke-width="6"></circle>
+<circle cx="40" cy="40" fill="transparent" r="32" stroke="#ffb3b0" stroke-dasharray="201" stroke-dashoffset="70" stroke-linecap="round" stroke-width="6"></circle>
+</svg>
+<span class="absolute inset-0 flex items-center justify-center font-label-caps text-[14px] text-secondary">65%</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant">CALORIES</span>
+</div>
+<!-- Ring 3: Workouts -->
+<div class="flex flex-col items-center gap-2">
+<div class="relative w-20 h-20">
+<svg class="w-full h-full transform -rotate-90">
+<circle cx="40" cy="40" fill="transparent" r="32" stroke="rgba(255,255,255,0.05)" stroke-width="6"></circle>
+<circle cx="40" cy="40" fill="transparent" r="32" stroke="#cebdff" stroke-dasharray="201" stroke-dashoffset="15" stroke-linecap="round" stroke-width="6"></circle>
+</svg>
+<span class="absolute inset-0 flex items-center justify-center font-label-caps text-[14px] text-primary">92%</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant">WORKOUTS</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Export Action -->
+<button class="w-full h-14 bg-primary-container text-on-primary-container rounded-xl flex items-center justify-center gap-2 font-headline-md text-headline-md spring-hover shadow-[0_4px_12px_rgba(108,60,225,0.4)]">
+<span class="material-symbols-outlined">ios_share</span>
+            Export Report
+        </button>
+</main>
+<!-- Floating AI Orb -->
+<div class="fixed bottom-24 right-6 z-[100]">
+<button class="w-14 h-14 rounded-full glass-panel-thick flex items-center justify-center orb-pulse border-primary/40 group active:scale-90 transition-all">
+<span class="material-symbols-outlined text-primary text-3xl group-hover:scale-110 transition-transform">auto_awesome</span>
+</button>
+</div>
+<!-- Bottom Nav Bar -->
+<nav class="fixed bottom-4 left-0 right-0 mx-auto w-[92%] z-50 flex justify-around items-center px-4 bg-surface/10 backdrop-blur-[30px] h-[85px] rounded-xl border border-white/12 shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary/80 transition-all" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-caps text-[10px]">Today</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary/80 transition-all" href="#">
+<span class="material-symbols-outlined">nutrition</span>
+<span class="font-label-caps text-[10px]">Fuel</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary/80 transition-all" href="#">
+<span class="material-symbols-outlined">fitness_center</span>
+<span class="font-label-caps text-[10px]">Move</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary drop-shadow-[0_0_10px_rgba(206,189,255,0.8)] scale-110" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">analytics</span>
+<span class="font-label-caps text-[10px]">Progress</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary/80 transition-all" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-caps text-[10px]">Profile</span>
+</a>
+</nav>
+<script>
+        // Simple interactive elements
+        document.querySelectorAll('.glass-panel').forEach(panel => {
+            panel.addEventListener('mouseenter', () => {
+                panel.classList.add('active-glow');
+            });
+            panel.addEventListener('mouseleave', () => {
+                panel.classList.remove('active-glow');
+            });
+        });
+
+        // Toggle pill buttons
+        const pills = document.querySelectorAll('.glass-panel-thick button');
+        pills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                pills.forEach(p => {
+                    p.classList.remove('bg-primary', 'text-on-primary');
+                    p.classList.add('text-on-surface-variant');
+                });
+                pill.classList.remove('text-on-surface-variant');
+                pill.classList.add('bg-primary', 'text-on-primary');
+            });
+        });
+    </script>
+</body></html>

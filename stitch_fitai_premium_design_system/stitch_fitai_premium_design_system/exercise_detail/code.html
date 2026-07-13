@@ -1,0 +1,316 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>FitAI - Exercise Detail</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        :root {
+            --spring-easing: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        body {
+            background-color: #0A0A1A;
+            color: #e7e0ee;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass-surface {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .glass-surface-thick {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .electric-glow {
+            box-shadow: 0 0 40px rgba(108, 60, 225, 0.2);
+        }
+        .button-lift {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #5110c6;
+            transition: all 0.2s var(--spring-easing);
+        }
+        .button-lift:active {
+            transform: scale(0.97) translateY(2px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #5110c6;
+        }
+        .timer-ring {
+            transition: stroke-dashoffset 1s linear;
+        }
+        @keyframes pulse-orb {
+            0% { box-shadow: 0 0 10px rgba(108, 60, 225, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(206, 189, 255, 0.6); }
+            100% { box-shadow: 0 0 10px rgba(108, 60, 225, 0.4); }
+        }
+        .ai-orb {
+            animation: pulse-orb 3s infinite ease-in-out;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed-dim": "#47d6ff",
+                        "on-tertiary-container": "#a4e6ff",
+                        "on-secondary": "#68000f",
+                        "surface-container-highest": "#36333d",
+                        "secondary": "#ffb3b0",
+                        "outline-variant": "#494455",
+                        "on-secondary-container": "#ff9e9b",
+                        "primary-fixed": "#e8ddff",
+                        "on-secondary-fixed": "#410006",
+                        "background": "#14121b",
+                        "surface-container-low": "#1d1a24",
+                        "on-tertiary-fixed-variant": "#004e60",
+                        "on-surface-variant": "#cbc3d7",
+                        "surface-container-lowest": "#0f0d16",
+                        "on-background": "#e7e0ee",
+                        "outline": "#948ea1",
+                        "on-error": "#690005",
+                        "surface-container-high": "#2b2832",
+                        "secondary-fixed": "#ffdad8",
+                        "inverse-on-surface": "#322f39",
+                        "surface-variant": "#36333d",
+                        "on-tertiary": "#003543",
+                        "surface-tint": "#cebdff",
+                        "inverse-surface": "#e7e0ee",
+                        "on-primary-fixed-variant": "#5110c6",
+                        "inverse-primary": "#6a39de",
+                        "secondary-container": "#901822",
+                        "surface-dim": "#14121b",
+                        "primary-fixed-dim": "#cebdff",
+                        "tertiary-container": "#006a82",
+                        "surface-bright": "#3b3842",
+                        "on-error-container": "#ffdad6",
+                        "surface-container": "#211e28",
+                        "on-surface": "#e7e0ee",
+                        "on-secondary-fixed-variant": "#8c1520",
+                        "on-tertiary-fixed": "#001f28",
+                        "error": "#ffb4ab",
+                        "primary-container": "#6c3ce1",
+                        "error-container": "#93000a",
+                        "primary": "#cebdff",
+                        "on-primary-fixed": "#21005e",
+                        "tertiary-fixed": "#b6ebff",
+                        "tertiary": "#47d6ff",
+                        "on-primary": "#380094",
+                        "on-primary-container": "#e2d6ff",
+                        "secondary-fixed-dim": "#ffb3b0",
+                        "surface": "#14121b"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "sm": "8px",
+                        "margin-mobile": "20px",
+                        "lg": "24px",
+                        "gutter": "16px",
+                        "unit": "8px",
+                        "margin-desktop": "48px",
+                        "xs": "4px",
+                        "xl": "32px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "body-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="min-h-screen flex flex-col items-center pb-32">
+<!-- Header Navigation -->
+<header class="w-full h-16 bg-surface/5 backdrop-blur-[20px] border-b border-white/12 flex justify-between items-center px-margin-mobile fixed top-0 z-50">
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors active:scale-95 duration-200">
+<span class="material-symbols-outlined text-primary">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-primary">Lower Body Flow</h1>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant">info</span>
+</button>
+</header>
+<!-- Content Canvas -->
+<main class="w-full max-w-md mt-16 px-margin-mobile flex flex-col gap-lg">
+<!-- Progress Module -->
+<div class="mt-lg">
+<div class="flex justify-between items-end mb-sm">
+<span class="font-label-caps text-label-caps text-on-surface-variant">WORKOUT PROGRESS</span>
+<span class="font-headline-md text-headline-md text-primary">3 <span class="text-on-surface-variant font-body-sm text-body-sm">/ 8</span></span>
+</div>
+<div class="h-2 w-full bg-white/5 rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-tertiary w-[37.5%] rounded-full shadow-[0_0_10px_rgba(206,189,255,0.5)]"></div>
+</div>
+</div>
+<!-- Main Exercise Card -->
+<section class="glass-surface rounded-xl overflow-hidden flex flex-col electric-glow">
+<!-- Animated Preview Placeholder -->
+<div class="relative w-full aspect-video bg-surface-container-highest overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-b from-transparent to-black/40 z-10"></div>
+<div class="w-full h-full bg-cover bg-center" data-alt="A cinematic 3D digital animation of a muscular fitness model performing a 90/90 hamstring stretch. The setting is a minimalist, high-end spatial studio with translucent glass floors and a deep cosmic background. Lighting is a mix of soft electric purple rim lights and sharp mint green accents. The style is hyper-realistic with visionOS glassmorphism effects and subtle particle glow around the movements." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDZcfVHaeHbL2OP4F_pAg0-_HuFG_0kDhJHVQYkATc3PJsOEy7kTLGR-p2nVsurmY4iBVwltKMawi592RlzxFAUr1cmKbYTFDxdB2RA5WZjdLJBxnR9fRw8ZhS683Cnf0U-KT1WpavXP0FLx1d7uuCQi_aryNvsPxpPU5EMaTHq4eaT3kWSLxBLP5EfA11bipUNWmhAkR0y6euztqIBaPzgcf5XcWrMSLofZ160QGCW-ORXoxhCcDXJwZDFsDd1zAfBI6mBqfhkLVA')"></div>
+<!-- Play Overlay/Control -->
+<div class="absolute inset-0 flex items-center justify-center z-20">
+<div class="w-16 h-16 rounded-full glass-surface-thick flex items-center justify-center ai-orb cursor-pointer">
+<span class="material-symbols-outlined text-primary text-3xl">play_arrow</span>
+</div>
+</div>
+</div>
+<!-- Exercise Info -->
+<div class="p-lg flex flex-col gap-md">
+<div class="flex flex-col gap-xs">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-background">90/90 Hamstring</h2>
+<div class="flex gap-sm">
+<span class="px-sm py-1 bg-primary/10 border border-primary/20 rounded text-[10px] font-bold text-primary uppercase tracking-wider">Stretching</span>
+<span class="px-sm py-1 bg-tertiary/10 border border-tertiary/20 rounded text-[10px] font-bold text-tertiary uppercase tracking-wider">Hamstrings</span>
+</div>
+</div>
+<!-- Stats Grid -->
+<div class="grid grid-cols-3 gap-gutter mt-sm">
+<div class="glass-surface-thick rounded-lg p-md flex flex-col items-center justify-center border-white/5">
+<span class="font-label-caps text-label-caps text-on-surface-variant mb-1">SETS</span>
+<span class="font-headline-md text-headline-md text-primary">3</span>
+</div>
+<div class="glass-surface-thick rounded-lg p-md flex flex-col items-center justify-center border-white/5">
+<span class="font-label-caps text-label-caps text-on-surface-variant mb-1">REPS</span>
+<span class="font-headline-md text-headline-md text-primary">12</span>
+</div>
+<div class="glass-surface-thick rounded-lg p-md flex flex-col items-center justify-center border-white/5">
+<span class="font-label-caps text-label-caps text-on-surface-variant mb-1">REST</span>
+<span class="font-headline-md text-headline-md text-primary">60s</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Tracker & Timer Layout -->
+<section class="flex gap-lg items-center justify-between">
+<!-- Set Tracker -->
+<div class="flex flex-col gap-sm">
+<span class="font-label-caps text-label-caps text-on-surface-variant">CURRENT SET</span>
+<div class="flex gap-md">
+<div class="w-4 h-4 rounded-full bg-primary shadow-[0_0_8px_rgba(206,189,255,1)]"></div>
+<div class="w-4 h-4 rounded-full bg-white/10"></div>
+<div class="w-4 h-4 rounded-full bg-white/10"></div>
+</div>
+</div>
+<!-- Rest Timer Circle -->
+<div class="relative w-24 h-24 flex items-center justify-center">
+<svg class="w-full h-full -rotate-90">
+<circle cx="48" cy="48" fill="transparent" r="40" stroke="rgba(255,255,255,0.05)" stroke-width="6"></circle>
+<circle class="timer-ring" cx="48" cy="48" fill="transparent" id="timer-progress" r="40" stroke="#cebdff" stroke-dasharray="251.2" stroke-dashoffset="62.8" stroke-width="6" style="stroke-linecap: round;"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="font-headline-md text-headline-md text-on-background leading-none">45s</span>
+<span class="text-[8px] font-bold text-on-surface-variant uppercase mt-1">REST</span>
+</div>
+</div>
+</section>
+<!-- Actions -->
+<div class="flex flex-col gap-md">
+<button class="w-full h-16 bg-gradient-to-r from-primary-container to-primary text-on-primary-container rounded-xl font-headline-md text-headline-md button-lift flex items-center justify-center gap-sm">
+                Complete Set
+                <span class="material-symbols-outlined">check_circle</span>
+</button>
+<!-- Next Exercise Preview -->
+<div class="glass-surface p-md rounded-xl flex items-center gap-md border-white/5 opacity-80 hover:opacity-100 transition-opacity cursor-pointer">
+<div class="w-16 h-16 rounded-lg bg-surface-container-high overflow-hidden flex-shrink-0">
+<div class="w-full h-full bg-cover bg-center" data-alt="A sleek digital illustration of a fitness exercise called 'Glute Bridge'. The visual style uses thin glowing lines of emerald green against a deep dark background, with a soft blur effect on the edges. The composition is artistic and minimalist, emphasizing the anatomical form and fluid motion of the workout." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDJDr2IzRCnFq4_ma-WfaPbF9gjqxEgfkX53kN9lQ7gOmq9SxSLWCFLGAJabeqItAvpVIFsm_ahT_vV5X6uWQJ0ZEwp3kOjGdMV98pwboAGVUCzO3fgdVtWu7dY8xyZaBwxJteUgYXP1m_gduJYj7ue6belVn9nXPNKmcFFIuqABKo54XJQMIZhbYyxgqlpMk9CXFSN-OD_zoad5PAW4gOYO9Bh7gHjBtvnWkVQ2BQKTzrHP1INdoWU_r4qbKVLoYQi9JGTE_z1OA8')"></div>
+</div>
+<div class="flex flex-col flex-grow">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-[2px]">Next Exercise</span>
+<span class="font-body-lg text-body-lg text-on-background font-bold">Glute Bridge Hold</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+</div>
+</div>
+</main>
+<!-- Bottom Nav Bar (Manual Render for Contextual Fit) -->
+<nav class="fixed bottom-4 left-0 right-0 mx-auto w-[92%] z-50 bg-surface/10 backdrop-blur-[30px] border border-white/12 h-[85px] rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.3)] flex justify-around items-center px-4">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary/80 transition-all" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-caps text-label-caps mt-1 uppercase">Today</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary/80 transition-all" href="#">
+<span class="material-symbols-outlined">nutrition</span>
+<span class="font-label-caps text-label-caps mt-1 uppercase">Fuel</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary drop-shadow-[0_0_10px_rgba(206,189,255,0.8)] scale-110" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">fitness_center</span>
+<span class="font-label-caps text-label-caps mt-1 uppercase">Move</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary/80 transition-all" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-caps text-label-caps mt-1 uppercase">Progress</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary/80 transition-all" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-caps text-label-caps mt-1 uppercase">Profile</span>
+</a>
+</nav>
+<!-- AI Voice Floating Orb -->
+<div class="fixed bottom-32 right-6 z-[100] w-14 h-14 rounded-full glass-surface-thick flex items-center justify-center ai-orb cursor-pointer border-primary/40">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-tertiary blur-[4px] opacity-70 animate-pulse"></div>
+<span class="material-symbols-outlined text-white absolute">mic</span>
+</div>
+<script>
+        // Micro-interaction for the timer
+        let secondsLeft = 45;
+        const totalSeconds = 60;
+        const timerText = document.querySelector('.leading-none');
+        const timerRing = document.getElementById('timer-progress');
+        const dashArray = 251.2;
+
+        function updateTimer() {
+            if (secondsLeft > 0) {
+                secondsLeft--;
+                timerText.textContent = `${secondsLeft}s`;
+                const offset = dashArray - (secondsLeft / totalSeconds) * dashArray;
+                timerRing.style.strokeDashoffset = offset;
+            }
+        }
+
+        setInterval(updateTimer, 1000);
+
+        // Simulated haptic on "Complete Set"
+        const completeBtn = document.querySelector('.button-lift');
+        completeBtn.addEventListener('click', () => {
+            completeBtn.classList.add('scale-95');
+            setTimeout(() => completeBtn.classList.remove('scale-95'), 150);
+            
+            // Random celebration effect could be added here
+        });
+    </script>
+</body></html>

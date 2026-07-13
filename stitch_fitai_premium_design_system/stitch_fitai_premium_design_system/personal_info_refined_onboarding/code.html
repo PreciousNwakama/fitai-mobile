@@ -1,0 +1,282 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>FitAI Onboarding - Personal Info</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary-fixed-dim": "#47d6ff",
+                    "on-tertiary-container": "#a4e6ff",
+                    "on-secondary": "#68000f",
+                    "surface-container-highest": "#36333d",
+                    "secondary": "#ffb3b0",
+                    "outline-variant": "#494455",
+                    "on-secondary-container": "#ff9e9b",
+                    "primary-fixed": "#e8ddff",
+                    "on-secondary-fixed": "#410006",
+                    "background": "#0A0A1A",
+                    "surface-container-low": "#1d1a24",
+                    "on-tertiary-fixed-variant": "#004e60",
+                    "on-surface-variant": "#cbc3d7",
+                    "surface-container-lowest": "#0f0d16",
+                    "on-background": "#e7e0ee",
+                    "outline": "#948ea1",
+                    "on-error": "#690005",
+                    "surface-container-high": "#2b2832",
+                    "secondary-fixed": "#ffdad8",
+                    "inverse-on-surface": "#322f39",
+                    "surface-variant": "#36333d",
+                    "on-tertiary": "#003543",
+                    "surface-tint": "#cebdff",
+                    "inverse-surface": "#e7e0ee",
+                    "on-primary-fixed-variant": "#5110c6",
+                    "inverse-primary": "#6a39de",
+                    "secondary-container": "#901822",
+                    "surface-dim": "#14121b",
+                    "primary-fixed-dim": "#cebdff",
+                    "tertiary-container": "#006a82",
+                    "surface-bright": "#3b3842",
+                    "on-error-container": "#ffdad6",
+                    "surface-container": "#211e28",
+                    "on-surface": "#e7e0ee",
+                    "on-secondary-fixed-variant": "#8c1520",
+                    "on-tertiary-fixed": "#001f28",
+                    "error": "#ffb4ab",
+                    "primary-container": "#6c3ce1",
+                    "error-container": "#93000a",
+                    "primary": "#cebdff",
+                    "on-primary-fixed": "#21005e",
+                    "tertiary-fixed": "#b6ebff",
+                    "tertiary": "#47d6ff",
+                    "on-primary": "#380094",
+                    "on-primary-container": "#e2d6ff",
+                    "secondary-fixed-dim": "#ffb3b0",
+                    "surface": "#14121b"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "sm": "8px",
+                    "margin-mobile": "20px",
+                    "lg": "24px",
+                    "gutter": "16px",
+                    "unit": "8px",
+                    "margin-desktop": "48px",
+                    "xs": "4px",
+                    "xl": "32px",
+                    "md": "16px"
+            },
+            "fontFamily": {
+                    "label-caps": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "body-sm": ["Inter"]
+            },
+            "fontSize": {
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "700"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #0A0A1A;
+            color: #e7e0ee;
+            overflow-x: hidden;
+            min-height: max(884px, 100dvh);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-input:focus-within {
+            border-color: #cebdff;
+            box-shadow: 0 0 15px rgba(206, 189, 255, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6c3ce1, #cebdff);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(108, 60, 225, 0.4);
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .spring-animate {
+            animation: springIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.2);
+        }
+
+        @keyframes springIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .orb-glow {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(108, 60, 225, 0.15) 0%, transparent 70%);
+            filter: blur(40px);
+            z-index: -1;
+        }
+
+        .segmented-btn.active {
+            background: rgba(206, 189, 255, 0.2);
+            border: 1px solid rgba(206, 189, 255, 0.4);
+            color: #cebdff;
+        }
+    </style>
+</head>
+<body class="flex flex-col font-body-lg text-body-lg p-margin-mobile">
+<!-- Atmospheric background elements -->
+<div class="orb-glow top-[-100px] right-[-100px]"></div>
+<div class="orb-glow bottom-[-50px] left-[-100px]" style="background: radial-gradient(circle, rgba(255, 179, 176, 0.1) 0%, transparent 70%);"></div>
+<!-- Top Navigation Area -->
+<header class="flex items-center justify-between w-full h-16 mb-md">
+<button class="w-10 h-10 flex items-center justify-center rounded-full glass-panel hover:bg-white/10 transition-colors">
+<span class="material-symbols-outlined text-primary">arrow_back</span>
+</button>
+<!-- Progress Indicator -->
+<div class="flex gap-2">
+<div class="w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_8px_#cebdff]"></div>
+<div class="w-2.5 h-2.5 rounded-full bg-white/10"></div>
+<div class="w-2.5 h-2.5 rounded-full bg-white/10"></div>
+<div class="w-2.5 h-2.5 rounded-full bg-white/10"></div>
+</div>
+<div class="w-10"></div> <!-- Spacer for symmetry -->
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow flex flex-col max-w-md mx-auto w-full spring-animate">
+<div class="mb-xl">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-xs">Tell us about yourself</h1>
+<p class="text-on-surface-variant font-body-lg text-body-lg">We'll personalize your fitness journey</p>
+</div>
+<form class="space-y-md flex-grow">
+<!-- Full Name -->
+<div class="space-y-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant ml-1">Full Name</label>
+<div class="glass-input rounded-xl flex items-center px-md py-sm">
+<span class="material-symbols-outlined text-outline mr-md">person</span>
+<input class="bg-transparent border-none outline-none text-on-surface placeholder:text-outline/50 w-full focus:ring-0" placeholder="John Doe" type="text">
+</div>
+</div>
+<!-- Age & Gender Row -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+<div class="space-y-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant ml-1">Age</label>
+<div class="glass-input rounded-xl flex items-center px-md py-sm">
+<span class="material-symbols-outlined text-outline mr-md">calendar_month</span>
+<input class="bg-transparent border-none outline-none text-on-surface placeholder:text-outline/50 w-full focus:ring-0" placeholder="25" type="number">
+</div>
+</div>
+<div class="space-y-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant ml-1">Gender</label>
+<div class="glass-input rounded-xl flex p-1 h-[48px] gap-1">
+<button class="flex-1 rounded-lg text-[10px] font-label-caps flex items-center justify-center transition-all segmented-btn active" type="button">Male</button>
+<button class="flex-1 rounded-lg text-[10px] font-label-caps flex items-center justify-center transition-all segmented-btn" type="button">Female</button>
+<button class="flex-1 rounded-lg text-[10px] font-label-caps flex items-center justify-center transition-all segmented-btn" type="button">NB</button>
+<button class="flex-1 rounded-lg text-[10px] font-label-caps flex items-center justify-center transition-all segmented-btn" type="button">Skip</button>
+</div>
+</div>
+</div>
+<!-- Height -->
+<div class="space-y-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant ml-1">Height</label>
+<div class="glass-input rounded-xl flex items-center px-md py-sm">
+<span class="material-symbols-outlined text-outline mr-md">straighten</span>
+<input class="bg-transparent border-none outline-none text-on-surface placeholder:text-outline/50 w-full focus:ring-0" placeholder="180" type="number">
+<div class="flex items-center gap-2 border-l border-white/12 pl-md ml-md">
+<span class="text-primary font-label-caps cursor-pointer">cm</span>
+<span class="text-outline/30 font-label-caps cursor-pointer">ft</span>
+</div>
+</div>
+</div>
+<!-- Weight -->
+<div class="space-y-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant ml-1">Weight</label>
+<div class="glass-input rounded-xl flex items-center px-md py-sm">
+<span class="material-symbols-outlined text-outline mr-md">scale</span>
+<input class="bg-transparent border-none outline-none text-on-surface placeholder:text-outline/50 w-full focus:ring-0" placeholder="75" type="number">
+<div class="flex items-center gap-2 border-l border-white/12 pl-md ml-md">
+<span class="text-primary font-label-caps cursor-pointer">kg</span>
+<span class="text-outline/30 font-label-caps cursor-pointer">lb</span>
+</div>
+</div>
+</div>
+</form>
+<!-- Decorative AI Ornament -->
+<div class="relative w-full h-32 flex items-center justify-center pointer-events-none opacity-40 mt-md">
+<div class="w-12 h-12 rounded-full glass-panel border-primary/30 flex items-center justify-center animate-pulse">
+<span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div class="absolute w-24 h-24 rounded-full border border-primary/20 animate-[spin_10s_linear_infinite]"></div>
+</div>
+<!-- Action Area -->
+<footer class="mt-auto pt-lg space-y-md">
+<button class="w-full h-14 rounded-xl btn-primary text-on-primary font-headline-md flex items-center justify-center gap-md">
+                Continue
+                <span class="material-symbols-outlined">chevron_right</span>
+</button>
+<p class="text-center text-body-sm text-outline px-xl">
+                By continuing, you agree to our <span class="text-primary">Terms of Service</span> and <span class="text-primary">Privacy Policy</span>.
+            </p>
+</footer>
+</main>
+<script>
+        // Micro-interactions for Segmented Control
+        const buttons = document.querySelectorAll('.segmented-btn');
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                buttons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => btn.style.transform = 'scale(1)', 100);
+            });
+        });
+
+        // Toggle logic for units
+        const unitContainers = document.querySelectorAll('.border-l.pl-md.ml-md');
+        unitContainers.forEach(container => {
+            container.addEventListener('click', (e) => {
+                const spans = container.querySelectorAll('span');
+                spans.forEach(s => s.classList.toggle('text-primary'));
+                spans.forEach(s => s.classList.toggle('text-outline/30'));
+            });
+        });
+
+        // Button Click Effect
+        const primaryBtn = document.querySelector('.btn-primary');
+        primaryBtn.addEventListener('mousedown', () => primaryBtn.style.transform = 'scale(0.96)');
+        primaryBtn.addEventListener('mouseup', () => primaryBtn.style.transform = 'scale(1)');
+    </script>
+</body></html>
