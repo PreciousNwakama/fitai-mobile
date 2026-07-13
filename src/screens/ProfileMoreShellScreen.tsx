@@ -1,12 +1,16 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   Bell,
+  Bot,
   CalendarDays,
-  ChevronLeft,
-  Dumbbell,
+  ChevronRight,
   Globe2,
+  HelpCircle,
+  LockKeyhole,
   LogOut,
+  Mail,
   MapPin,
   MessageCircle,
   Moon,
@@ -14,38 +18,47 @@ import {
   Scale,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2
 } from "lucide-react-native";
-import { Modal, StyleSheet, Text, View } from "react-native";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
-import { AppScreen, Card, IconButton, ListRow, PrimaryButton, SecondaryButton, SectionHeader } from "../components";
+import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
 import { useAuth } from "../data/auth";
 import { getProfileCompletion, useProfile } from "../data/profile";
-import { todaySummary } from "../data/mockHealth";
 import type { RootStackParamList } from "../navigation";
-import { theme } from "../theme";
+import { HapticService } from "../services/HapticService";
 import { useFitAITheme } from "../theme/ThemeProvider";
+
+const headerAvatarUrl =
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuCzX1h7KWmSd6fKBYrPSGQZ44eRlX87rK0GtOKjHBJfFT2FNSz7MDY7TvW3GRy3JeV68RaxX23nqOPiVephUOLWMcONdAROJ-4Hvm9H1m5RhJcJMrafV9M9rTPCqqREnxYFOUD11Ytup9aWLc7KQe3OyKApp0CNMSDO2V2pmMvPJCKZCS-gL9LQbus9TYvNY3go4o1JvHpmS_4LXT9fhmhMoZ-9YhjP5FDdy5JUsTnFAPJseCTnEzQD0RTXp5FcDgsK2LV0alsRjQk";
+
+const profileAvatarUrl =
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuCaimJnbxOZ2udbkDmlflRqPl6yWHcQh_iRRSuPfNQD0TvOf2WgjfsBNrcYCypMies8OjKS8x6HEVdktm8ZBG4CSFg_ZNuFqQgfz4_frkOuuzhR6FCJOKcf6wnzYeaPGiutvIJH_3ji1dRqjpoCy3M2z0UrZf7Xq71UeIToRcDMrB0p7Im7GxeqjFkBv5KneDish7Jw866M5KISRJLvOEoybvSmzz5TGnH89bu8ltIOloHCwJJQAUicxXJiORcCdebhgc28Dxh-9mk";
 
 export function ProfileMoreShellScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const { profile, loading, error } = useProfile();
-  const { theme: activeTheme, isDark, toggleTheme } = useFitAITheme();
+  const { isDark, toggleTheme } = useFitAITheme();
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  const [signOutSubmitting, setSignOutSubmitting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | undefined>();
-  const accountLabel = profile.fullName || auth.user?.email?.split("@")[0] || "FitAI Member";
-  const avatarInitial = accountLabel.slice(0, 1).toUpperCase();
-  const completion = getProfileCompletion(profile);
-  const status = profile.onboardingCompleted
-    ? `${completion.percentage}% complete`
-    : profile.onboardingSkipped
-      ? "Skipped for now"
-      : "Not started";
 
-  async function deleteAccount() {
+  const completion = getProfileCompletion(profile);
+  const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
+  const accountEmail = profile.email || auth.user?.email || "No email connected";
+  const goalText = profile.goal ? profile.goal.toUpperCase() : profile.onboardingSkipped ? "PROFILE SKIPPED" : "SET YOUR GOAL";
+  const weight = profile.weightKg ? round(profile.weightKg) : undefined;
+  const height = profile.heightCm ? round(profile.heightCm) : undefined;
+  const goalWeight = weight ? Math.max(40, weight - (profile.fitnessGoal === "lose_fat" ? 4 : 0)) : undefined;
+
+  async function handleDeleteAccount() {
     setDeleteSubmitting(true);
     setDeleteError(undefined);
 
@@ -53,301 +66,856 @@ export function ProfileMoreShellScreen() {
       await auth.deleteAccount();
       setDeleteModalVisible(false);
     } catch (accountError) {
-      setDeleteError(accountError instanceof Error ? accountError.message : "Could not delete this account.");
+      setDeleteError(accountError instanceof Error ? accountError.message : "Failed to delete account. Please try again.");
     } finally {
       setDeleteSubmitting(false);
     }
   }
 
+  async function handleSignOut() {
+    setSignOutSubmitting(true);
+
+    try {
+      await auth.signOut();
+      setSignOutModalVisible(false);
+    } finally {
+      setSignOutSubmitting(false);
+    }
+  }
+
+  function toggleNotifications() {
+    HapticService.selection();
+    setNotificationsEnabled((current) => !current);
+  }
+
+  if (loading) {
+    return (
+      <AppScreen scroll={false} contentStyle={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#6c3ce1" />
+        <Text style={styles.loadingText}>Loading profile...</Text>
+      </AppScreen>
+    );
+  }
+
   return (
-    <AppScreen contentStyle={styles.screen}>
-      <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={activeTheme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={[styles.headerTitle, { color: activeTheme.colors.primary }]}>Profile & More</Text>
-      </View>
-
-      <Card style={styles.profileCard}>
-        <View style={[styles.avatar, { backgroundColor: activeTheme.colors.primary }]}>
-          <Text style={[styles.avatarText, { color: activeTheme.colors.onPrimary }]}>{avatarInitial}</Text>
-        </View>
-        <View style={styles.profileCopy}>
-          <Text style={[styles.name, { color: activeTheme.colors.onSurface }]}>{accountLabel}</Text>
-          <Text style={[styles.meta, { color: activeTheme.colors.onSurfaceVariant }]}>
-            {auth.user?.email ? auth.user.email : `Onboarding: ${status}`}
-          </Text>
-        </View>
-        <View style={[styles.streakPill, { backgroundColor: activeTheme.colors.primaryFixed }]}>
-          <Text style={[styles.streakText, { color: activeTheme.colors.onPrimaryFixed }]}>12 day streak</Text>
-        </View>
-      </Card>
-
-      {loading || error ? (
-        <Card style={[styles.syncCard, { backgroundColor: activeTheme.colors.surfaceContainerLow }]}>
-          <Text style={[styles.syncTitle, { color: activeTheme.colors.primary }]}>{loading ? "Syncing profile" : "Profile sync note"}</Text>
-          <Text style={[styles.syncText, { color: activeTheme.colors.onSurfaceVariant }]}>{loading ? "Checking Supabase profile data..." : error}</Text>
-        </Card>
-      ) : null}
-
-      <View style={styles.metricsGrid}>
-        <ProfileMetric label="Weight" value={profile.weightKg ? `${profile.weightKg} kg` : todaySummary.currentWeight} />
-        <ProfileMetric label="Height" value={profile.heightCm ? `${profile.heightCm} cm` : "Not set" } />
-        <ProfileMetric label="Age" value={profile.age ? `${profile.age}` : "Not set" } />
-        <ProfileMetric label="Gender" value={profile.gender || "Not set"} />
-      </View>
-
-      <View style={styles.section}>
-        <SectionHeader title="Profile Setup" />
-        <Card>
-          <ListRow
-            icon={Pencil}
-            title="Edit onboarding info"
-            subtitle="Age, gender, height, weight, goal, and activity"
-            value={`${completion.completed}/${completion.total}`}
-            onPress={() => navigation.navigate("EditOnboarding")}
-          />
-          <View style={styles.divider} />
-          <ListRow
-            icon={Dumbbell}
-            title={profile.goal ?? "Fitness goal not set"}
-            subtitle={profile.activityLabel ?? "Activity level not set"}
-            value={profile.weightKg ? `${profile.weightKg} kg` : undefined}
-          />
-        </Card>
-      </View>
-
-      <View style={styles.section}>
-        <SectionHeader title="More" />
-        <Card>
-          <ListRow icon={Scale} title="Body Report" subtitle="BMI, BMR, TDEE, and wellness estimate" onPress={() => navigation.navigate("BodyReport")} />
-          <View style={styles.divider} />
-          <ListRow icon={CalendarDays} title="Activity Calendar" subtitle="Weekly logs and optional device calendar sync" onPress={() => navigation.navigate("ActivityCalendar")} />
-          <View style={styles.divider} />
-          <ListRow icon={MapPin} title="Gym Finder" subtitle="Search preview locations and open directions" onPress={() => navigation.navigate("GymFinder")} />
-          <View style={styles.divider} />
-          <ListRow icon={MessageCircle} title="Community" subtitle="Local wellness feed with posts and comments" onPress={() => navigation.navigate("CommunityFeed")} />
-        </Card>
-      </View>
-
-      <View style={styles.section}>
-        <SectionHeader title="Settings" />
-        <Card>
-          <ListRow
-            icon={isDark ? Moon : Sun}
-            title="Appearance"
-            subtitle={isDark ? "Dark glass mode is active" : "Light glass mode is active"}
-            value={isDark ? "Dark" : "Light"}
-            onPress={() => {
-              void toggleTheme();
-            }}
-          />
-          <View style={[styles.divider, { backgroundColor: activeTheme.colors.outlineVariant }]} />
-          <ListRow icon={Bell} title="Notifications" subtitle="Daily summaries and local reminders" onPress={() => navigation.navigate("SettingsLanguage")} />
-          <View style={[styles.divider, { backgroundColor: activeTheme.colors.outlineVariant }]} />
-          <ListRow icon={Globe2} title="Language" subtitle="Language, units, and preferences" onPress={() => navigation.navigate("SettingsLanguage")} />
-          <View style={[styles.divider, { backgroundColor: activeTheme.colors.outlineVariant }]} />
-          <ListRow icon={Settings} title="Connected Apps" subtitle="HealthKit and Health Connect controls" onPress={() => navigation.navigate("SettingsLanguage")} />
-        </Card>
-      </View>
-
-      <Card>
-        <ListRow icon={ShieldCheck} title="Privacy and safety" subtitle="Informational guidance, not medical advice" />
-        <View style={styles.divider} />
-        <ListRow
-          icon={Trash2}
-          title="Delete Account"
-          subtitle="Permanently remove your account and FitAI data"
-          color={activeTheme.colors.error}
-          onPress={() => setDeleteModalVisible(true)}
-        />
-        <View style={[styles.divider, { backgroundColor: activeTheme.colors.outlineVariant }]} />
-        <ListRow
-          icon={LogOut}
-          title="Logout"
-          subtitle={auth.user ? "End the current Supabase session" : "No active session in preview mode"}
-          color={activeTheme.colors.error}
-          onPress={async () => {
-            await auth.signOut();
-          }}
-        />
-      </Card>
-
-      <Modal transparent animationType="fade" visible={deleteModalVisible} onRequestClose={() => setDeleteModalVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <Card style={styles.modalCard}>
-            <Text style={[styles.modalTitle, { color: activeTheme.colors.error }]}>Delete Account</Text>
-            <Text style={[styles.modalText, { color: activeTheme.colors.onSurfaceVariant }]}>
-              Are you sure? This action is permanent and cannot be undone. FitAI will remove your account and connected profile data.
-            </Text>
-            {deleteError ? <Text style={[styles.errorText, { color: activeTheme.colors.error }]}>{deleteError}</Text> : null}
-            <View style={styles.modalActions}>
-              <SecondaryButton disabled={deleteSubmitting} onPress={() => setDeleteModalVisible(false)} style={styles.modalButton}>
-                Cancel
-              </SecondaryButton>
-              <PrimaryButton disabled={deleteSubmitting} onPress={deleteAccount} style={[styles.modalButton, styles.deleteButton]}>
-                {deleteSubmitting ? "Deleting..." : "Delete"}
-              </PrimaryButton>
+    <AppScreen scroll={false} contentStyle={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>FitAI</Text>
+          <View style={styles.headerRight}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SettingsLanguage")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+              <Bell color="#948ea1" size={20} />
+            </Pressable>
+            <View style={styles.headerAvatar}>
+              <Image source={{ uri: headerAvatarUrl }} style={styles.headerAvatarImage} />
             </View>
-          </Card>
+          </View>
         </View>
-      </Modal>
+
+        {error ? (
+          <View style={styles.statusCard}>
+            <Text style={styles.statusTitle}>Profile sync note</Text>
+            <Text style={styles.statusText}>{error}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.profileHero}>
+          <View style={styles.profileImageContainer}>
+            <View style={styles.profileImageWrapper}>
+              <View style={styles.profileImageGlow} />
+              <Image source={{ uri: profileAvatarUrl }} style={styles.profileImage} />
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("EditOnboarding")} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
+              <Pencil color="#ffffff" size={16} />
+            </Pressable>
+          </View>
+          <Text style={styles.profileName}>{accountName}</Text>
+          <Text style={styles.profileEmail}>{accountEmail}</Text>
+          <View style={styles.goalBadge}>
+            <View style={styles.goalDot} />
+            <Text style={styles.goalText}>{goalText}</Text>
+          </View>
+        </View>
+
+        <View style={styles.statsRow}>
+          <ProfileStat label="Weight" value={weight ? `${weight}` : "--"} unit="kg" />
+          <ProfileStat label="Height" value={height ? `${height}` : "--"} unit="cm" />
+          <ProfileStat label="Goal" value={goalWeight ? `${goalWeight}` : "--"} unit="kg" accent />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account</Text>
+          <MenuItem icon={<LockKeyhole color="#948ea1" size={19} />} title="Change Password" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <MenuItem icon={<Mail color="#948ea1" size={19} />} title="Email Preferences" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <MenuItem icon={<Pencil color="#948ea1" size={19} />} title="Edit onboarding info" subtitle={`${completion.completed}/${completion.total} profile fields complete`} onPress={() => navigation.navigate("EditOnboarding")} />
+          <MenuItem danger icon={<Trash2 color="#ff6b6b" size={19} />} title="Delete Account" onPress={() => setDeleteModalVisible(true)} />
+        </View>
+
+        <View style={styles.preferencesSection}>
+          <PreferenceRow label="Language" value="EN" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <View style={styles.preferenceItem}>
+            <Text style={styles.preferenceLabel}>Notifications</Text>
+            <Switch
+              value={notificationsEnabled}
+              onValueChange={toggleNotifications}
+              trackColor={{ false: "rgba(255,255,255,0.12)", true: "#6c3ce1" }}
+              thumbColor="#ffffff"
+            />
+          </View>
+          <View style={styles.preferenceItem}>
+            <Text style={styles.preferenceLabel}>Appearance</Text>
+            <View style={styles.themeToggle}>
+              <Pressable accessibilityRole="button" onPress={() => !isDark ? undefined : void toggleTheme()} style={({ pressed }) => [styles.themeOption, !isDark && styles.themeOptionActive, pressed && styles.pressed]}>
+                <Sun color={!isDark ? "#ffffff" : "#948ea1"} size={16} />
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => isDark ? undefined : void toggleTheme()} style={({ pressed }) => [styles.themeOption, isDark && styles.themeOptionActive, pressed && styles.pressed]}>
+                <Moon color={isDark ? "#ffffff" : "#948ea1"} size={16} />
+              </Pressable>
+            </View>
+          </View>
+          <View style={styles.preferenceItem}>
+            <Text style={styles.preferenceLabel}>Units</Text>
+            <View style={styles.unitToggle}>
+              <Text style={[styles.unitText, profile.units !== "imperial" && styles.unitTextActive]}>METRIC</Text>
+              <Text style={[styles.unitText, profile.units === "imperial" && styles.unitTextActive]}>IMPERIAL</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Tools</Text>
+          <MenuItem icon={<Scale color="#cebdff" size={19} />} title="Body Report" subtitle="BMI, BMR, TDEE, and wellness estimate" onPress={() => navigation.navigate("BodyReport")} />
+          <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title="Activity Calendar" subtitle="Weekly logs and optional calendar sync" onPress={() => navigation.navigate("ActivityCalendar")} />
+          <MenuItem icon={<MapPin color="#cebdff" size={19} />} title="Gym Finder" subtitle="Search nearby gyms and open directions" onPress={() => navigation.navigate("GymFinder")} />
+          <MenuItem icon={<MessageCircle color="#cebdff" size={19} />} title="Community" subtitle="Wellness feed with recipes and motivation" onPress={() => navigation.navigate("CommunityFeed")} />
+          <MenuItem icon={<Settings color="#cebdff" size={19} />} title="Connected Apps" subtitle="Health sync, language, reminders, and units" onPress={() => navigation.navigate("SettingsLanguage")} />
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("AICoachChat")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
+          <LinearGradient colors={["rgba(108,60,225,0.16)", "rgba(108,60,225,0.04)"]} style={styles.upgradeGradient}>
+            <View style={styles.upgradeHeader}>
+              <Sparkles color="#cebdff" size={22} />
+              <Text style={styles.upgradeTitle}>Upgrade to Premium</Text>
+            </View>
+            <View style={styles.upgradeFeatures}>
+              <UpgradeFeature text="AI Chat" />
+              <UpgradeFeature text="Advanced Reports" />
+              <UpgradeFeature text="PDF Export" />
+            </View>
+            <View style={styles.upgradeButton}>
+              <Text style={styles.upgradeButtonText}>Get Full Access</Text>
+            </View>
+          </LinearGradient>
+        </Pressable>
+
+        <View style={styles.footer}>
+          <View style={styles.footerLinks}>
+            <FooterLink icon={<HelpCircle color="rgba(255,255,255,0.36)" size={16} />} label="Help" />
+            <FooterLink icon={<ShieldCheck color="rgba(255,255,255,0.36)" size={16} />} label="Privacy" />
+            <FooterLink icon={<Globe2 color="rgba(255,255,255,0.36)" size={16} />} label="Terms" />
+          </View>
+          <Text style={styles.footerVersion}>Version 1.0.0</Text>
+          <Pressable accessibilityRole="button" onPress={() => setSignOutModalVisible(true)} style={({ pressed }) => [styles.signOutButton, pressed && styles.pressed]}>
+            <LogOut color="rgba(255,107,107,0.8)" size={17} />
+            <Text style={styles.signOutText}>Sign Out</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.bottomSpacer} />
+      </ScrollView>
+
+      <Pressable accessibilityRole="button" accessibilityLabel="Open FitAI coach" onPress={() => navigation.navigate("AICoachChat")} style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}>
+        <View style={styles.aiOrbGlow} />
+        <View style={styles.aiOrbInner}>
+          <Bot color="#6c3ce1" size={27} />
+        </View>
+      </Pressable>
+
+      <ConfirmModal
+        visible={deleteModalVisible}
+        title="Delete Account"
+        message="Are you sure you want to delete your account? This action cannot be undone and all your FitAI data will be permanently removed."
+        confirmLabel={deleteSubmitting ? "Deleting..." : "Delete"}
+        destructive
+        loading={deleteSubmitting}
+        error={deleteError}
+        onCancel={() => setDeleteModalVisible(false)}
+        onConfirm={handleDeleteAccount}
+      />
+
+      <ConfirmModal
+        visible={signOutModalVisible}
+        title="Sign Out"
+        message="Are you sure you want to sign out of FitAI?"
+        confirmLabel={signOutSubmitting ? "Signing out..." : "Sign Out"}
+        destructive
+        loading={signOutSubmitting}
+        onCancel={() => setSignOutModalVisible(false)}
+        onConfirm={handleSignOut}
+      />
     </AppScreen>
   );
 }
 
-function ProfileMetric({ label, value }: { label: string; value: string }) {
-  const { theme: activeTheme } = useFitAITheme();
-
+function ProfileStat({ label, value, unit, accent }: { label: string; value: string; unit: string; accent?: boolean }) {
   return (
-    <Card style={styles.metricCard}>
-      <Text style={[styles.metricLabel, { color: activeTheme.colors.onSurfaceVariant }]}>{label}</Text>
-      <Text style={[styles.metricValue, { color: activeTheme.colors.onSurface }]}>{value}</Text>
-    </Card>
+    <View style={styles.statItem}>
+      <Text style={styles.statLabel}>{label}</Text>
+      <View style={[styles.statBox, accent && styles.statBoxAccent]}>
+        <Text style={[styles.statValue, accent && styles.statValueAccent]}>{value}</Text>
+        <Text style={styles.statUnit}>{unit}</Text>
+      </View>
+    </View>
   );
 }
 
+function MenuItem({
+  icon,
+  title,
+  subtitle,
+  danger,
+  onPress
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle?: string;
+  danger?: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, danger && styles.menuItemDanger, pressed && styles.pressed]}>
+      <View style={styles.menuLeft}>
+        <View style={styles.menuIcon}>{icon}</View>
+        <View style={styles.menuCopy}>
+          <Text style={[styles.menuText, danger && styles.menuTextDanger]}>{title}</Text>
+          {subtitle ? <Text style={styles.menuSubtitle}>{subtitle}</Text> : null}
+        </View>
+      </View>
+      <ChevronRight color={danger ? "rgba(255,107,107,0.55)" : "rgba(255,255,255,0.22)"} size={18} />
+    </Pressable>
+  );
+}
+
+function PreferenceRow({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.preferenceItem, pressed && styles.pressed]}>
+      <Text style={styles.preferenceLabel}>{label}</Text>
+      <Text style={styles.preferenceValue}>{value}</Text>
+    </Pressable>
+  );
+}
+
+function UpgradeFeature({ text }: { text: string }) {
+  return (
+    <View style={styles.upgradeFeature}>
+      <View style={styles.upgradeFeatureDot} />
+      <Text style={styles.upgradeFeatureText}>{text}</Text>
+    </View>
+  );
+}
+
+function FooterLink({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.footerLinkButton, pressed && styles.pressed]}>
+      {icon}
+      <Text style={styles.footerLink}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ConfirmModal({
+  visible,
+  title,
+  message,
+  confirmLabel,
+  destructive,
+  loading,
+  error,
+  onCancel,
+  onConfirm
+}: {
+  visible: boolean;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  loading?: boolean;
+  error?: string;
+  onCancel: () => void;
+  onConfirm: () => void | Promise<void>;
+}) {
+  return (
+    <Modal transparent animationType="fade" visible={visible} onRequestClose={onCancel}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalCard}>
+          <Text style={[styles.modalTitle, destructive && styles.modalTitleDanger]}>{title}</Text>
+          <Text style={styles.modalText}>{message}</Text>
+          {error ? <Text style={styles.modalError}>{error}</Text> : null}
+          <View style={styles.modalActions}>
+            <SecondaryButton disabled={loading} onPress={onCancel} style={styles.modalButton}>
+              Cancel
+            </SecondaryButton>
+            <PrimaryButton disabled={loading} onPress={onConfirm} style={[styles.modalButton, destructive && styles.modalButtonDanger]}>
+              {confirmLabel}
+            </PrimaryButton>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function round(value: number) {
+  return Math.round(value * 10) / 10;
+}
+
 const styles = StyleSheet.create({
-  screen: {
-    gap: theme.spacing.lg
+  container: {
+    flex: 1,
+    backgroundColor: "#14121b",
+    paddingHorizontal: 0
   },
-  header: {
-    minHeight: 64,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.sm
+  scrollContent: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 120
   },
-  headerTitle: {
-    color: theme.colors.primary,
-    fontSize: theme.typography.headlineMd.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.headlineMd.lineHeight
-  },
-  profileCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.md
-  },
-  avatar: {
-    width: 64,
-    height: 64,
+  loadingContainer: {
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.primary
+    backgroundColor: "#14121b"
   },
-  avatarText: {
-    color: theme.colors.onPrimary,
-    fontSize: theme.typography.headlineMd.fontSize,
-    fontWeight: "800"
+  loadingText: {
+    color: "#948ea1",
+    marginTop: 12,
+    fontSize: 16
   },
-  profileCopy: {
-    flex: 1
-  },
-  name: {
-    color: theme.colors.onSurface,
-    fontSize: theme.typography.headlineMd.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.headlineMd.lineHeight
-  },
-  meta: {
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.bodyMd.fontSize,
-    lineHeight: theme.typography.bodyMd.lineHeight
-  },
-  streakPill: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.primaryFixed
-  },
-  streakText: {
-    color: theme.colors.onPrimaryFixed,
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.labelSm.lineHeight,
-    textTransform: "uppercase"
-  },
-  metricsGrid: {
+  header: {
+    minHeight: 52,
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing.md
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6
   },
-  syncCard: {
-    gap: theme.spacing.xs,
-    backgroundColor: "rgba(206,189,255,0.14)"
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "900",
+    letterSpacing: 0,
+    color: "#e7e0ee"
   },
-  syncTitle: {
-    color: theme.colors.primary,
-    fontSize: theme.typography.labelMd.fontSize,
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14
+  },
+  headerButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  headerAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    padding: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  headerAvatarImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 16
+  },
+  statusCard: {
+    padding: 16,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    marginTop: 8
+  },
+  statusTitle: {
+    color: "#cebdff",
+    fontSize: 13,
     fontWeight: "800",
-    lineHeight: theme.typography.labelMd.lineHeight
-  },
-  syncText: {
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight
-  },
-  metricCard: {
-    minWidth: "45%",
-    flex: 1,
-    gap: theme.spacing.xs
-  },
-  metricLabel: {
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.labelSm.lineHeight,
     textTransform: "uppercase"
   },
-  metricValue: {
-    color: theme.colors.onSurface,
-    fontSize: theme.typography.bodyLg.fontSize,
+  statusText: {
+    color: "#948ea1",
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 4
+  },
+  profileHero: {
+    alignItems: "center",
+    paddingVertical: 24
+  },
+  profileImageContainer: {
+    position: "relative",
+    marginBottom: 16
+  },
+  profileImageWrapper: {
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    padding: 8,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    shadowColor: "#000",
+    shadowOffset: { width: 8, height: 8 },
+    shadowOpacity: 0.42,
+    shadowRadius: 16,
+    elevation: 8
+  },
+  profileImageGlow: {
+    position: "absolute",
+    top: -20,
+    left: -20,
+    right: -20,
+    bottom: -20,
+    borderRadius: 90,
+    backgroundColor: "rgba(108,60,225,0.07)",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 40,
+    elevation: 10
+  },
+  profileImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 62
+  },
+  editButton: {
+    position: "absolute",
+    bottom: 8,
+    right: 8,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#6c3ce1",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  profileName: {
+    fontSize: 28,
     fontWeight: "800",
-    lineHeight: theme.typography.bodyLg.lineHeight
+    color: "#e7e0ee",
+    textAlign: "center"
+  },
+  profileEmail: {
+    fontSize: 16,
+    fontWeight: "400",
+    color: "#948ea1",
+    marginTop: 4,
+    textAlign: "center"
+  },
+  goalBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    marginTop: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  goalDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#6c3ce1"
+  },
+  goalText: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1,
+    color: "#e7e0ee"
+  },
+  statsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 16
+  },
+  statItem: {
+    flex: 1,
+    alignItems: "center"
+  },
+  statLabel: {
+    fontSize: 10,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 1.5,
+    color: "#948ea1",
+    marginBottom: 8
+  },
+  statBox: {
+    width: "100%",
+    minHeight: 80,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  statBoxAccent: {
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.35)"
+  },
+  statValue: {
+    fontSize: 21,
+    fontWeight: "800",
+    color: "#e7e0ee"
+  },
+  statValueAccent: {
+    color: "#8b5cf6"
+  },
+  statUnit: {
+    fontSize: 10,
+    color: "rgba(255,255,255,0.42)",
+    marginTop: 2
   },
   section: {
-    gap: theme.spacing.md
+    marginTop: 16,
+    gap: 12
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: theme.colors.outlineVariant
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#948ea1"
+  },
+  menuItem: {
+    minHeight: 72,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  menuItemDanger: {
+    borderWidth: 1,
+    borderColor: "rgba(255,107,107,0.22)"
+  },
+  menuLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  menuIcon: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 17,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  menuCopy: {
+    flex: 1
+  },
+  menuText: {
+    fontSize: 17,
+    fontWeight: "500",
+    color: "#e7e0ee"
+  },
+  menuTextDanger: {
+    color: "rgba(255,107,107,0.84)"
+  },
+  menuSubtitle: {
+    marginTop: 2,
+    color: "rgba(255,255,255,0.42)",
+    fontSize: 12,
+    lineHeight: 17
+  },
+  preferencesSection: {
+    marginTop: 16,
+    padding: 24,
+    borderRadius: 40,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  preferenceItem: {
+    minHeight: 48,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 8
+  },
+  preferenceLabel: {
+    fontSize: 17,
+    fontWeight: "500",
+    color: "#e7e0ee"
+  },
+  preferenceValue: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#6c3ce1"
+  },
+  themeToggle: {
+    flexDirection: "row",
+    gap: 4,
+    padding: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  themeOption: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  themeOptionActive: {
+    backgroundColor: "#6c3ce1"
+  },
+  unitToggle: {
+    flexDirection: "row",
+    gap: 10
+  },
+  unitText: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: "rgba(255,255,255,0.22)"
+  },
+  unitTextActive: {
+    color: "#6c3ce1"
+  },
+  upgradeCard: {
+    marginTop: 18,
+    borderRadius: 40,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  upgradeGradient: {
+    padding: 30,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  upgradeHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 12
+  },
+  upgradeTitle: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: "#e7e0ee"
+  },
+  upgradeFeatures: {
+    gap: 8,
+    marginBottom: 22
+  },
+  upgradeFeature: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9
+  },
+  upgradeFeatureDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#6c3ce1"
+  },
+  upgradeFeatureText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "rgba(255,255,255,0.64)"
+  },
+  upgradeButton: {
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+    borderRadius: 16,
+    backgroundColor: "#6c3ce1",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 10
+  },
+  upgradeButtonText: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "900"
+  },
+  footer: {
+    alignItems: "center",
+    paddingVertical: 24,
+    gap: 16
+  },
+  footerLinks: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 22
+  },
+  footerLinkButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6
+  },
+  footerLink: {
+    fontSize: 12,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    color: "rgba(255,255,255,0.36)"
+  },
+  footerVersion: {
+    fontSize: 10,
+    letterSpacing: 0.5,
+    color: "rgba(255,255,255,0.22)",
+    textTransform: "uppercase"
+  },
+  signOutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,107,107,0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(255,107,107,0.22)"
+  },
+  signOutText: {
+    color: "rgba(255,107,107,0.82)",
+    fontSize: 14,
+    fontWeight: "800"
+  },
+  aiOrb: {
+    position: "absolute",
+    bottom: 128,
+    right: 32,
+    zIndex: 60
+  },
+  aiOrbGlow: {
+    position: "absolute",
+    top: -8,
+    left: -8,
+    right: -8,
+    bottom: -8,
+    borderRadius: 36,
+    backgroundColor: "rgba(108,60,225,0.12)",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 30,
+    elevation: 6
+  },
+  aiOrbInner: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    elevation: 4
   },
   modalOverlay: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: theme.spacing.lg,
-    backgroundColor: "rgba(10, 20, 22, 0.42)"
+    padding: 24,
+    backgroundColor: "rgba(10,8,18,0.62)"
   },
   modalCard: {
     width: "100%",
     maxWidth: 420,
-    gap: theme.spacing.md
+    padding: 22,
+    borderRadius: 28,
+    backgroundColor: "#211e28",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)"
   },
   modalTitle: {
-    color: theme.colors.error,
-    fontSize: theme.typography.headlineMd.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.headlineMd.lineHeight
+    color: "#e7e0ee",
+    fontSize: 24,
+    fontWeight: "900"
+  },
+  modalTitleDanger: {
+    color: "#ff6b6b"
   },
   modalText: {
-    color: theme.colors.onSurfaceVariant,
-    fontSize: theme.typography.bodyMd.fontSize,
-    lineHeight: theme.typography.bodyMd.lineHeight
+    marginTop: 10,
+    color: "#cbc3d7",
+    fontSize: 15,
+    lineHeight: 22
+  },
+  modalError: {
+    marginTop: 12,
+    color: "#ff6b6b",
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: "700"
   },
   modalActions: {
     flexDirection: "row",
-    gap: theme.spacing.sm
+    gap: 10,
+    marginTop: 20
   },
   modalButton: {
     flex: 1
   },
-  deleteButton: {
-    backgroundColor: theme.colors.error
+  modalButtonDanger: {
+    backgroundColor: "#ff6b6b"
   },
-  errorText: {
-    color: theme.colors.error,
-    fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "700",
-    lineHeight: theme.typography.labelMd.lineHeight
+  pressed: {
+    opacity: 0.78,
+    transform: [{ scale: 0.985 }]
+  },
+  bottomSpacer: {
+    height: 28
   }
 });
