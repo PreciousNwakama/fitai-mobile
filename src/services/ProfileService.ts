@@ -191,6 +191,7 @@ async function upsertProfile(user: User, data: OnboardingProfileInput, onboardin
     units: "metric",
     onboarding_completed: onboardingCompleted,
     onboarding_skipped: false,
+    onboarding_step: onboardingCompleted ? 4 : 2,
     updated_at: new Date().toISOString()
   });
 

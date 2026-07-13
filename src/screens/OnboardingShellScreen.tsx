@@ -1,7 +1,7 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CalendarDays, Check, ChevronLeft, Dumbbell, Flame, HeartPulse, Leaf, Ruler, Scale, Sparkles, Timer, UserRound } from "lucide-react-native";
+import { CalendarDays, ChevronLeft, Dumbbell, HeartPulse, Leaf, Ruler, Scale, Sparkles, Timer, UserRound } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +13,7 @@ import {
   type KeyboardTypeOptions
 } from "react-native";
 
-import { AppScreen, Card, MetricCard, PrimaryButton, SecondaryButton } from "../components";
+import { AppScreen, Card, PrimaryButton, SecondaryButton } from "../components";
 import {
   activityLevels,
   fitnessGoals,
@@ -23,7 +23,7 @@ import {
   useProfile
 } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
-import { calculateTargets, savePersonalInfoDraft, type PersonalInfoDraftInput } from "../services/ProfileService";
+import { savePersonalInfoDraft, type PersonalInfoDraftInput } from "../services/ProfileService";
 import { useAuth } from "../data/auth";
 import { theme } from "../theme";
 
@@ -45,6 +45,29 @@ const genderChoices: Array<{ id: GenderChoice; label: string }> = [
   { id: "skip", label: "Skip" }
 ];
 
+const activityVisuals: Record<ActivityLevelId, { icon: string; description: string }> = {
+  sedentary: {
+    icon: "💻",
+    description: "Little to no exercise, office job"
+  },
+  lightly_active: {
+    icon: "🚶",
+    description: "Light exercise 1-3 days/week"
+  },
+  moderately_active: {
+    icon: "💪",
+    description: "Moderate exercise 3-5 days/week"
+  },
+  very_active: {
+    icon: "⚡",
+    description: "Hard exercise 6-7 days/week"
+  },
+  extra_active: {
+    icon: "🏃",
+    description: "Very intense exercise or physical job"
+  }
+};
+
 const goalIcons: Record<FitnessGoalId, typeof Leaf> = {
   lose_fat: Leaf,
   build_muscle: Dumbbell,
@@ -65,7 +88,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
   const [heightUnit, setHeightUnit] = useState<HeightUnit>("cm");
   const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [fitnessGoal, setFitnessGoal] = useState<FitnessGoalId | undefined>(profile.fitnessGoal);
-  const [activityLevel, setActivityLevel] = useState<ActivityLevelId | undefined>(profile.activityLevel);
+  const [activityLevel, setActivityLevel] = useState<ActivityLevelId | undefined>(profile.activityLevel ?? "moderately_active");
   const [savingDraft, setSavingDraft] = useState(false);
   const [message, setMessage] = useState("");
   const currentStep = steps[stepIndex];
@@ -83,12 +106,6 @@ export function OnboardingShellScreen({ navigation }: Props) {
     fitnessGoal,
     activityLevel
   });
-  const targets = useMemo(
-    () => (parsedInput ? calculateTargets(parsedInput) : undefined),
-    [parsedInput]
-  );
-  const progress = (stepIndex + 1) / steps.length;
-
   async function next() {
     setMessage("");
 
@@ -164,13 +181,31 @@ export function OnboardingShellScreen({ navigation }: Props) {
           <Pressable accessibilityRole="button" onPress={back} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
             <ChevronLeft color="#cebdff" size={21} />
           </Pressable>
-          <View style={styles.progressDots}>
-            {Array.from({ length: 4 }).map((_, index) => (
-              <View key={index} style={[styles.progressDot, index <= stepIndex && styles.progressDotActive]} />
-            ))}
-          </View>
+          {currentStep === "activity" ? (
+            <View style={styles.premiumBadge}>
+              <Text style={styles.premiumBadgeText}>FitAI Premium</Text>
+            </View>
+          ) : (
+            <View style={styles.progressDots}>
+              {Array.from({ length: 4 }).map((_, index) => (
+                <View key={index} style={[styles.progressDot, index <= stepIndex && styles.progressDotActive]} />
+              ))}
+            </View>
+          )}
           <View style={styles.headerSpacer} />
         </View>
+
+        {currentStep === "activity" ? (
+          <View style={styles.activityProgressContainer}>
+            <View style={styles.activityProgressHeader}>
+              <Text style={styles.activityProgressLabel}>Step 3 of 5</Text>
+              <Text style={styles.activityProgressPercent}>60% Complete</Text>
+            </View>
+            <View style={styles.activityProgressTrack}>
+              <View style={styles.activityProgressFill} />
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.header}>
           <Text style={styles.eyebrow}>Profile setup</Text>
@@ -202,28 +237,27 @@ export function OnboardingShellScreen({ navigation }: Props) {
       ) : null}
 
       {currentStep === "activity" ? (
-        <>
-          <ActivityLevelStep selectedActivity={activityLevel} onSelectActivity={setActivityLevel} />
-          <TargetPreviewStep targets={targets} />
-        </>
+        <ActivityLevelStep selectedActivity={activityLevel} onSelectActivity={setActivityLevel} />
       ) : null}
 
       {message || error ? <Text style={styles.message}>{message || error}</Text> : null}
 
       {currentStep === "personal" ? <PersonalInfoDecoration /> : null}
 
-      <View style={styles.actions}>
-        <SecondaryButton disabled={saving || savingDraft} onPress={back}>
-          {stepIndex === 0 ? "Back" : "Previous"}
-        </SecondaryButton>
-        {currentStep === "activity" ? (
-          <PrimaryButton disabled={!parsedInput || saving} onPress={finish}>
-            {saving ? "Saving..." : "Finish"}
+      {currentStep === "activity" ? (
+        <View style={styles.activityActionContainer}>
+          <PrimaryButton disabled={!parsedInput || saving} onPress={finish} style={styles.activityContinueButton}>
+            {saving ? "Saving..." : "Continue ->"}
           </PrimaryButton>
-        ) : (
+        </View>
+      ) : (
+        <View style={styles.actions}>
+          <SecondaryButton disabled={saving || savingDraft} onPress={back}>
+            {stepIndex === 0 ? "Back" : "Previous"}
+          </SecondaryButton>
           <PrimaryButton disabled={savingDraft} onPress={() => void next()}>{savingDraft ? "Saving..." : "Continue ->"}</PrimaryButton>
-        )}
-      </View>
+        </View>
+      )}
       {currentStep === "personal" ? (
         <Text style={styles.termsText}>
           By continuing, you agree to our <Text style={styles.termsLink}>Terms of Service</Text> and <Text style={styles.termsLink}>Privacy Policy</Text>.
@@ -343,49 +377,20 @@ function ActivityLevelStep({
 }) {
   return (
     <View style={styles.activityList}>
-      {activityLevels.map((activityLevel) => (
-        <ActivityOption
-          key={activityLevel.id}
-          title={activityLevel.label}
-          description={activityLevel.description}
-          selected={selectedActivity === activityLevel.id}
-          onPress={() => onSelectActivity(activityLevel.id)}
-        />
-      ))}
-    </View>
-  );
-}
+      {activityLevels.map((activityLevel) => {
+        const visual = activityVisuals[activityLevel.id];
 
-function TargetPreviewStep({ targets }: { targets?: ReturnType<typeof calculateTargets> }) {
-  if (!targets) {
-    return (
-      <Card style={styles.formCard}>
-        <Text style={styles.sectionTitle}>Complete previous steps to preview your targets.</Text>
-      </Card>
-    );
-  }
-
-  return (
-    <View style={styles.targetWrap}>
-      <Card style={styles.targetHero}>
-        <View style={styles.targetIcon}>
-          <Flame color={theme.colors.onPrimary} size={24} />
-        </View>
-        <View style={styles.targetCopy}>
-          <Text style={styles.targetLabel}>Daily calorie target</Text>
-          <Text style={styles.targetValue}>{targets.dailyCalorieGoal.toLocaleString()} kcal</Text>
-          <Text style={styles.targetText}>
-            Based on your BMR of {targets.bmr.toLocaleString()} and estimated TDEE of {targets.tdee.toLocaleString()}.
-          </Text>
-        </View>
-      </Card>
-      <View style={styles.metricGrid}>
-        <MetricCard icon={Dumbbell} label="Protein" value={`${targets.dailyProteinGoal}`} unit="g" color={theme.colors.primary} style={styles.metricCard} />
-        <MetricCard icon={Leaf} label="Carbs" value={`${targets.dailyCarbsGoal}`} unit="g" color={theme.colors.secondary} style={styles.metricCard} />
-        <MetricCard icon={HeartPulse} label="Fat" value={`${targets.dailyFatGoal}`} unit="g" color={theme.colors.tertiary} style={styles.metricCard} />
-        <MetricCard icon={Timer} label="Steps" value={targets.dailyStepGoal.toLocaleString()} color="#f97316" style={styles.metricCard} />
-      </View>
-      <Text style={styles.footerNote}>Water starts at {targets.dailyWaterGoal}L daily. You can adjust all targets later from Profile.</Text>
+        return (
+          <ActivityOption
+            key={activityLevel.id}
+            icon={visual.icon}
+            title={activityLevel.label}
+            description={visual.description}
+            selected={selectedActivity === activityLevel.id}
+            onPress={() => onSelectActivity(activityLevel.id)}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -479,11 +484,13 @@ function OptionCard({
 }
 
 function ActivityOption({
+  icon,
   title,
   description,
   selected,
   onPress
 }: {
+  icon: string;
   title: string;
   description: string;
   selected: boolean;
@@ -496,11 +503,16 @@ function ActivityOption({
       onPress={onPress}
       style={({ pressed }) => [styles.activityOption, selected && styles.activityOptionSelected, pressed && styles.pressed]}
     >
+      <View style={styles.activityIconContainer}>
+        <Text style={styles.activityIcon}>{icon}</Text>
+      </View>
       <View style={styles.activityCopy}>
         <Text style={[styles.activityTitle, selected && styles.activityTitleSelected]}>{title}</Text>
         <Text style={styles.activityDescription}>{description}</Text>
       </View>
-      {selected ? <Check color={theme.colors.primary} size={20} /> : null}
+      <View style={[styles.activityRadio, selected && styles.activityRadioSelected]}>
+        {selected ? <View style={styles.activityRadioDot} /> : null}
+      </View>
     </Pressable>
   );
 }
@@ -598,7 +610,7 @@ function getStepTitle(step: Step) {
     case "goal":
       return "Choose your main goal";
     case "activity":
-      return "Set your activity level";
+      return "How active are you?";
   }
 }
 
@@ -609,7 +621,7 @@ function getStepSubtitle(step: Step) {
     case "goal":
       return "FitAI will tune calories, protein, and guidance around the result you want most.";
     case "activity":
-      return "Choose the closest match, review your starting targets, then finish setup.";
+      return "This helps us calculate your daily calorie needs accurately.";
   }
 }
 
@@ -643,6 +655,22 @@ const styles = StyleSheet.create({
   headerSpacer: {
     width: 40
   },
+  premiumBadge: {
+    paddingHorizontal: 16,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: "rgba(148,142,161,0.22)",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(33,30,40,0.8)"
+  },
+  premiumBadgeText: {
+    color: "#cebdff",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
   progressDots: {
     flexDirection: "row",
     alignItems: "center",
@@ -661,6 +689,43 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.5,
     shadowRadius: 8,
     elevation: 4
+  },
+  activityProgressContainer: {
+    gap: 8,
+    marginBottom: theme.spacing.sm
+  },
+  activityProgressHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between"
+  },
+  activityProgressLabel: {
+    color: "#cbc3d7",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "600",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  activityProgressPercent: {
+    color: "#cebdff",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  activityProgressTrack: {
+    height: 6,
+    overflow: "hidden",
+    borderRadius: 3,
+    backgroundColor: "rgba(255,255,255,0.055)"
+  },
+  activityProgressFill: {
+    width: "60%",
+    height: "100%",
+    borderRadius: 3,
+    backgroundColor: "#6c3ce1",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 12,
+    elevation: 6
   },
   header: {
     gap: 5,
@@ -860,23 +925,36 @@ const styles = StyleSheet.create({
     color: "#ffffff"
   },
   activityList: {
-    gap: theme.spacing.sm
+    gap: 12,
+    marginBottom: theme.spacing.md
   },
   activityOption: {
     minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.spacing.md,
-    padding: theme.spacing.md,
+    gap: 16,
+    padding: 16,
     borderRadius: theme.radii.lg,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: "rgba(54,51,61,0.4)",
     borderWidth: 1,
-    borderColor: theme.colors.outlineVariant
+    borderColor: "rgba(148,142,161,0.22)"
   },
   activityOptionSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: "rgba(206,189,255,0.14)"
+    borderWidth: 2,
+    borderColor: "#cebdff",
+    backgroundColor: "rgba(108,60,225,0.2)"
+  },
+  activityIconContainer: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.lg,
+    backgroundColor: "rgba(43,40,50,0.82)"
+  },
+  activityIcon: {
+    fontSize: 22,
+    lineHeight: 28
   },
   activityCopy: {
     flex: 1,
@@ -889,12 +967,30 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.bodyMd.lineHeight
   },
   activityTitleSelected: {
-    color: theme.colors.primary
+    color: "#e7e0ee"
   },
   activityDescription: {
-    color: theme.colors.onSurfaceVariant,
+    color: "#cbc3d7",
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
+  },
+  activityRadio: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "rgba(148,142,161,0.44)",
+    borderRadius: theme.radii.full
+  },
+  activityRadioSelected: {
+    borderColor: "#cebdff"
+  },
+  activityRadioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#cebdff"
   },
   targetWrap: {
     gap: theme.spacing.md
@@ -945,6 +1041,20 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     gap: theme.spacing.sm
+  },
+  activityActionContainer: {
+    marginTop: "auto",
+    paddingTop: 16
+  },
+  activityContinueButton: {
+    width: "100%",
+    minHeight: 56,
+    borderRadius: theme.radii.lg,
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 6
   },
   aiDecoration: {
     height: 116,
