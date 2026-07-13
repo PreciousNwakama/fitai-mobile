@@ -72,7 +72,7 @@ export function WorkoutCard({
             <WorkoutMediaPreview title={workout.name} label={primaryExercise?.name ?? "Workout preview"} compact />
             {completedToday ? (
               <View style={[styles.completedBadge, { backgroundColor: theme.colors.primary }]}>
-                <Text style={[styles.completedText, { color: theme.colors.onPrimary }]}>Done today</Text>
+                <Text style={[styles.completedText, { color: "#ffffff" }]}>Done today</Text>
               </View>
             ) : null}
             <Pressable
@@ -117,8 +117,8 @@ export function WorkoutCard({
           </SecondaryButton>
           <PrimaryButton onPress={onStart} style={styles.actionButton}>
             <View style={styles.buttonInner}>
-              <Play color={theme.colors.onPrimary} size={17} />
-              <Text style={[styles.primaryButtonText, { color: theme.colors.onPrimary }]}>Start</Text>
+              <Play color="#ffffff" size={17} />
+              <Text style={[styles.primaryButtonText, { color: "#ffffff" }]}>Start</Text>
             </View>
           </PrimaryButton>
         </View>

@@ -50,8 +50,8 @@ export function WorkoutOfTheDay({ workout, scrollY, onView, onStart }: WorkoutOf
         </Pressable>
         <PrimaryButton onPress={onStart}>
           <View style={styles.buttonInner}>
-            <Play color={theme.colors.onPrimary} size={18} />
-            <Text style={[styles.buttonText, { color: theme.colors.onPrimary }]}>Start Now</Text>
+            <Play color="#ffffff" size={18} />
+            <Text style={[styles.buttonText, { color: "#ffffff" }]}>Start Now</Text>
           </View>
         </PrimaryButton>
       </Card>

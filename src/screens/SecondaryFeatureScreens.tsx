@@ -2162,11 +2162,13 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     gap: theme.spacing.lg,
-    borderRadius: theme.radii.xl
+    borderRadius: theme.radii.xl,
+    backgroundColor: "rgba(108,60,225,0.10)"
   },
   chatHeroCard: {
     gap: theme.spacing.md,
-    borderRadius: theme.radii.xl
+    borderRadius: theme.radii.xl,
+    backgroundColor: "rgba(108,60,225,0.10)"
   },
   heroTop: {
     flexDirection: "row",
@@ -2243,7 +2245,7 @@ const styles = StyleSheet.create({
   statusCard: {
     flexDirection: "row",
     gap: theme.spacing.md,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   statusCopy: {
     flex: 1
@@ -2263,11 +2265,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.md,
-    backgroundColor: theme.colors.errorContainer
+    backgroundColor: "rgba(255,180,171,0.12)"
   },
   chatErrorText: {
     flex: 1,
-    color: theme.colors.onErrorContainer,
+    color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
@@ -2288,7 +2290,7 @@ const styles = StyleSheet.create({
   emptyChatCard: {
     flexDirection: "row",
     gap: theme.spacing.md,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   assistantThinking: {
     flexDirection: "row",
@@ -2310,12 +2312,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.lg
   },
   assistantBubble: {
-    backgroundColor: theme.colors.surfaceContainerLowest,
+    backgroundColor: "rgba(255,255,255,0.06)",
     borderWidth: 1,
-    borderColor: theme.colors.outlineVariant
+    borderColor: "rgba(255,255,255,0.12)"
   },
   userBubble: {
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   chatBubbleLabel: {
     color: theme.colors.secondary,
@@ -2325,7 +2327,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   userBubbleLabel: {
-    color: theme.colors.onPrimary
+    color: "#ffffff"
   },
   chatBubbleText: {
     color: theme.colors.onSurface,
@@ -2333,7 +2335,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.bodyMd.lineHeight
   },
   userBubbleText: {
-    color: theme.colors.onPrimary
+    color: "#ffffff"
   },
   chatComposer: {
     flexDirection: "row",
@@ -2349,7 +2351,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
     color: theme.colors.onSurface,
-    backgroundColor: theme.colors.surfaceContainerLow,
+    backgroundColor: "rgba(255,255,255,0.06)",
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
   },
@@ -2360,13 +2362,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   sendButtonMuted: {
     opacity: 0.55
   },
   sendButtonText: {
-    color: theme.colors.onPrimary,
+    color: "#ffffff",
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelMd.lineHeight
@@ -2387,7 +2389,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: theme.spacing.md,
     padding: theme.spacing.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   scanGuide: {
     position: "absolute",
@@ -2435,11 +2437,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   preferenceChipSelected: {
     borderColor: theme.colors.primary,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(206,189,255,0.14)"
   },
   preferenceChipText: {
     color: theme.colors.onSurfaceVariant,
@@ -2461,7 +2463,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   dayLabel: {
     color: theme.colors.onSurface,
@@ -2481,7 +2483,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     overflow: "hidden",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerHighest
+    backgroundColor: "rgba(255,255,255,0.08)"
   },
   dayScoreFill: {
     width: "100%",
@@ -2503,7 +2505,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     borderRadius: theme.radii.lg,
-    backgroundColor: "#fff7fb"
+    backgroundColor: "rgba(255,179,176,0.12)"
   },
   productName: {
     color: theme.colors.onSurface,
@@ -2527,7 +2529,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     padding: theme.spacing.sm,
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   nutritionPillLabel: {
     color: theme.colors.onSurfaceVariant,
@@ -2554,11 +2556,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   mealChipSmallActive: {
     borderColor: theme.colors.tertiary,
-    backgroundColor: theme.colors.tertiaryFixed
+    backgroundColor: "rgba(71,214,255,0.16)"
   },
   mealChipSmallText: {
     color: theme.colors.onSurfaceVariant,
@@ -2567,7 +2569,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelSm.lineHeight
   },
   mealChipSmallTextActive: {
-    color: theme.colors.onTertiaryFixed
+    color: theme.colors.tertiary
   },
   mapPreviewCard: {
     gap: theme.spacing.md,
@@ -2577,12 +2579,12 @@ const styles = StyleSheet.create({
     height: 220,
     overflow: "hidden",
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   mapRoad: {
     position: "absolute",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.09)"
   },
   mapRoadPrimary: {
     left: "-8%",
@@ -2607,12 +2609,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 8,
-    borderColor: "#d8e2ff",
+    borderColor: "rgba(206,189,255,0.34)",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.secondary
+    backgroundColor: theme.colors.primaryContainer
   },
   mapCenterText: {
-    color: theme.colors.onSecondary,
+    color: "#ffffff",
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "800"
   },
@@ -2623,7 +2625,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
-    borderColor: theme.colors.surfaceContainerLowest,
+    borderColor: "rgba(255,255,255,0.18)",
     borderRadius: theme.radii.full,
     ...theme.shadows.subtle
   },
@@ -2638,7 +2640,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.secondary
+    backgroundColor: theme.colors.primaryContainer
   },
   searchBox: {
     minHeight: 50,
@@ -2649,7 +2651,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   searchInput: {
     flex: 1,
@@ -2691,13 +2693,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   openBadgeActive: {
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(71,214,255,0.12)"
   },
   openBadgeMuted: {
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   openBadgeText: {
     color: theme.colors.onSurfaceVariant,
@@ -2719,7 +2721,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   gymFactText: {
     color: theme.colors.onSurfaceVariant,
@@ -2741,10 +2743,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.secondaryFixed
+    backgroundColor: "rgba(255,179,176,0.12)"
   },
   amenityText: {
-    color: theme.colors.onSecondaryFixedVariant,
+    color: theme.colors.secondary,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "800"
   },
@@ -2763,7 +2765,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.lg,
     color: theme.colors.onSurface,
-    backgroundColor: theme.colors.surfaceContainerLowest,
+    backgroundColor: "rgba(255,255,255,0.05)",
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
   },
@@ -2775,7 +2777,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.lg,
     color: theme.colors.onSurface,
-    backgroundColor: theme.colors.surfaceContainerLowest,
+    backgroundColor: "rgba(255,255,255,0.05)",
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight,
     textAlignVertical: "top"
@@ -2806,10 +2808,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   saveButtonActive: {
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   communityImagePreview: {
     minHeight: 128,
@@ -2847,10 +2849,10 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   reactionButtonActive: {
-    backgroundColor: "#fff7fb"
+    backgroundColor: "rgba(255,179,176,0.12)"
   },
   reactionText: {
     color: theme.colors.onSurfaceVariant,
@@ -2864,7 +2866,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     padding: theme.spacing.md,
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   commentAuthor: {
     color: theme.colors.onSurface,
@@ -2887,7 +2889,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   commentInput: {
     flex: 1,

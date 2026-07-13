@@ -43,7 +43,7 @@ export function PrimaryButton({ children, onPress, disabled, style }: ButtonProp
       ]}
     >
       <LinearGradient colors={[...activeTheme.gradients.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      {textChild ? <Text style={[styles.primaryText, { color: activeTheme.colors.onPrimary }]}>{children}</Text> : children}
+      {textChild ? <Text style={[styles.primaryText, { color: "#ffffff" }]}>{children}</Text> : children}
     </Pressable>
   );
 }

@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   sectionTitle: {
     color: theme.colors.onSurface,
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLow,
+    backgroundColor: "rgba(255,255,255,0.06)",
     paddingHorizontal: theme.spacing.md
   },
   input: {
@@ -593,12 +593,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.full,
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
-    backgroundColor: theme.colors.surfaceContainerLowest,
+    backgroundColor: "rgba(255,255,255,0.05)",
     paddingHorizontal: theme.spacing.sm
   },
   choicePillSelected: {
     borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   choiceText: {
     color: theme.colors.onSurface,
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   choiceTextSelected: {
-    color: theme.colors.onPrimary
+    color: "#ffffff"
   },
   cardGrid: {
     flexDirection: "row",
@@ -620,13 +620,13 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest,
+    backgroundColor: "rgba(255,255,255,0.05)",
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     ...theme.shadows.subtle
   },
   optionCardSelected: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryContainer,
     borderColor: theme.colors.primary
   },
   optionIcon: {
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   optionTextSelected: {
-    color: theme.colors.onPrimary
+    color: "#ffffff"
   },
   activityList: {
     gap: theme.spacing.sm
@@ -665,13 +665,13 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest,
+    backgroundColor: "rgba(255,255,255,0.05)",
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant
   },
   activityOptionSelected: {
     borderColor: theme.colors.primary,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(206,189,255,0.14)"
   },
   activityCopy: {
     flex: 1,
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
   targetHero: {
     flexDirection: "row",
     gap: theme.spacing.md,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(108,60,225,0.14)"
   },
   targetIcon: {
     width: 48,
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   targetCopy: {
     flex: 1,

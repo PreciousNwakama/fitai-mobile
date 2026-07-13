@@ -26,8 +26,9 @@ export function WorkoutMediaPreview({ title, label = "Form preview", compact }: 
   }));
 
   return (
-    <View style={[styles.container, compact && styles.compact, { backgroundColor: theme.colors.surfaceContainer }]}>
-      <LinearGradient colors={[...theme.gradients.vitality]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, compact && styles.compact, { backgroundColor: theme.colors.surfaceContainerLowest, borderColor: theme.glass.borderColor }]}>
+      <LinearGradient colors={["rgba(108,60,225,0.72)", "rgba(10,10,26,0.45)", "rgba(71,214,255,0.40)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={styles.gridOverlay} />
       <Animated.View style={[styles.shimmer, shimmerStyle]} />
       <View style={[styles.iconWrap, { backgroundColor: theme.glass.backgroundColor, borderColor: theme.glass.borderColor }]}>
         <Dumbbell color={theme.colors.onSurface} size={compact ? 24 : 34} strokeWidth={2.3} />
@@ -46,6 +47,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     justifyContent: "space-between",
     padding: 18,
+    borderWidth: 1,
     borderRadius: 24
   },
   compact: {
@@ -60,6 +62,12 @@ const styles = StyleSheet.create({
     width: 86,
     backgroundColor: "rgba(255,255,255,0.36)",
     transform: [{ rotate: "18deg" }]
+  },
+  gridOverlay: {
+    position: "absolute",
+    inset: 0,
+    opacity: 0.22,
+    backgroundColor: "rgba(0,0,0,0.16)"
   },
   iconWrap: {
     width: 56,

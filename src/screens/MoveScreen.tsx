@@ -1,9 +1,10 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Camera, Dumbbell, Search, SlidersHorizontal } from "lucide-react-native";
+import { Camera, Dumbbell, Search, SlidersHorizontal, Sparkles } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { AppScreen, Card, IconButton, SectionHeader } from "../components";
 import { CategoryFilters, WorkoutCard, WorkoutOfTheDay, type WorkoutFilter } from "../components/workouts";
@@ -153,6 +154,18 @@ export function MoveScreen() {
           />
         ) : null}
 
+        <LinearGradient colors={["rgba(108,60,225,0.28)", "rgba(71,214,255,0.10)"]} style={styles.coachCard}>
+          <View style={[styles.coachIcon, { backgroundColor: theme.glass.backgroundColor, borderColor: theme.glass.borderColor }]}>
+            <Sparkles color={theme.colors.primary} size={20} />
+          </View>
+          <View style={styles.coachCopy}>
+            <Text style={[styles.coachTitle, { color: theme.colors.onSurface }]}>Personalized plan</Text>
+            <Text style={[styles.coachText, { color: theme.colors.onSurfaceVariant }]}>
+              Your next recommended session is tuned to {profile.fitnessGoal?.replace(/_/g, " ") ?? profile.goal?.replace(/_/g, " ") ?? "your goal"}.
+            </Text>
+          </View>
+        </LinearGradient>
+
         <Card style={styles.searchCard}>
           <View style={styles.searchBar}>
             <Search color={theme.colors.onSurfaceVariant} size={19} />
@@ -279,7 +292,42 @@ const styles = StyleSheet.create({
     height: 42,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  coachCard: {
+    minHeight: 92,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 24
+  },
+  coachIcon: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
     borderRadius: 999
+  },
+  coachCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4
+  },
+  coachTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 21
+  },
+  coachText: {
+    fontSize: 13,
+    fontWeight: "700",
+    lineHeight: 19,
+    textTransform: "capitalize"
   },
   section: {
     gap: 14

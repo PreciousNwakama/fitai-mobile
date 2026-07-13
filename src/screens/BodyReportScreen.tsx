@@ -400,7 +400,8 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     gap: theme.spacing.lg,
-    borderRadius: theme.radii.xl
+    borderRadius: theme.radii.xl,
+    backgroundColor: "rgba(108,60,225,0.10)"
   },
   heroTop: {
     flexDirection: "row",
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   heroCopy: {
     flex: 1
@@ -442,11 +443,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.md,
-    backgroundColor: theme.colors.secondaryFixed
+    backgroundColor: "rgba(255,179,176,0.12)"
   },
   noticeText: {
     flex: 1,
-    color: theme.colors.onSecondaryFixed,
+    color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
@@ -467,7 +468,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.04)"
   },
   inputLabel: {
     color: theme.colors.onSurfaceVariant,
@@ -509,11 +510,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.04)"
   },
   optionChipSelected: {
     borderColor: theme.colors.primary,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(206,189,255,0.16)"
   },
   optionChipText: {
     color: theme.colors.onSurfaceVariant,
@@ -596,7 +597,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(206,189,255,0.14)"
   },
   historyCopy: {
     flex: 1

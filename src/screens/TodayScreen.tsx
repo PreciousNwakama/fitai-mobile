@@ -1,32 +1,22 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Flame, Footprints, Timer, Utensils, Bike, Dumbbell } from "lucide-react-native";
+import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Timer, Utensils } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 
-import { GlassInput, GradientButton } from "../components";
-import {
-  GlassInsightCard,
-  GlassManualStepsCard,
-  GlassNetEnergyCard,
-  GlassQuickActions,
-  GlassStatsRow,
-  GlassStepCard,
-  ParallaxGlassCard
-} from "../components/today/GlassTodayCards";
+import { AnimatedProgressRing, GlassInput } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { handleManualEntry } from "../services/HealthService";
 import { loadTodayData, type TodayData } from "../services/TodayService";
 import { theme } from "../theme";
-import { useFitAITheme } from "../theme/ThemeProvider";
 
 export function TodayScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { theme: activeTheme } = useFitAITheme();
   const { user } = useAuth();
   const { profile } = useProfile();
   const scrollY = useSharedValue(0);
@@ -46,7 +36,6 @@ export function TodayScreen() {
         email: user?.email,
         profile
       });
-
       setToday(nextToday);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Could not load today's dashboard.");
@@ -67,8 +56,7 @@ export function TodayScreen() {
       scrollY.value = event.contentOffset.y;
     }
   });
-  const stepProgress = today ? today.steps / today.stepGoal : 0;
-  const netEnergyColor = today ? getNetEnergyColor(today.netEnergyStatus, activeTheme.colors.primary, activeTheme.colors.error) : activeTheme.colors.primary;
+  const stepProgress = today ? Math.min(today.steps / today.stepGoal, 1) : 0;
   const canSaveManualSteps = Number.parseInt(manualSteps, 10) >= 0 && !savingManualSteps;
 
   async function handleSaveManualSteps() {
@@ -90,65 +78,136 @@ export function TodayScreen() {
     }
   }
 
+  const remainingSteps = today ? Math.max(today.stepGoal - today.steps, 0) : 0;
   const stats = [
     {
       icon: Flame,
-      label: "Burned",
+      label: "Calories",
       value: today ? `${today.caloriesBurned}` : "--",
       unit: "kcal",
-      color: "#f97316"
+      color: "#ffb3b0"
     },
     {
-      icon: Footprints,
+      icon: MapPin,
       label: "Distance",
       value: today ? `${today.distanceKm}` : "--",
       unit: "km",
-      color: activeTheme.colors.secondary
+      color: "#47d6ff"
     },
     {
       icon: Timer,
       label: "Active",
       value: today ? `${today.activeMinutes}` : "--",
       unit: "min",
-      color: activeTheme.colors.tertiary
+      color: "#cebdff"
     }
   ];
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: activeTheme.colors.background }]}>
+    <SafeAreaView style={styles.safeArea}>
       <Animated.ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
       >
-        <View style={styles.topBar}>
-          <View style={styles.greetingCopy}>
-            <Text style={[styles.greeting, { color: activeTheme.colors.onSurface }]}>
-              {today ? `${today.greeting}, ${firstName(today.profileName)}!` : "Good Morning!"}
-            </Text>
-            <Text style={[styles.date, { color: activeTheme.colors.onSurfaceVariant }]}>{today?.dateLabel ?? "Loading today"}</Text>
+        <View style={styles.header}>
+          <View style={styles.greetingRow}>
+            <View style={styles.avatarOrb}>
+              <Text style={styles.avatarText}>{today?.avatarInitial ?? "F"}</Text>
+            </View>
+            <View style={styles.greetingCopy}>
+              <Text style={styles.greeting}>{today ? `${today.greeting}, ${firstName(today.profileName)}!` : "Good Morning!"}</Text>
+              <Text style={styles.date}>{today?.dateLabel ?? "Loading today"}</Text>
+            </View>
           </View>
-          <View style={styles.topActions}>
-            {loading ? <ActivityIndicator color={activeTheme.colors.primary} /> : null}
+          <View style={styles.headerAction}>
+            {loading ? <ActivityIndicator color="#cebdff" /> : <Bell color="#e7e0ee" size={22} />}
           </View>
         </View>
 
         {error ? (
-          <ParallaxGlassCard scrollY={scrollY} index={0} style={styles.errorCard}>
-            <Text style={[styles.statusTitle, { color: activeTheme.colors.error }]}>Dashboard sync issue</Text>
-            <Text style={[styles.statusText, { color: activeTheme.colors.onSurfaceVariant }]}>{error}</Text>
-          </ParallaxGlassCard>
+          <GlassPanel style={styles.errorCard}>
+            <Text style={styles.errorTitle}>Dashboard sync issue</Text>
+            <Text style={styles.mutedText}>{error}</Text>
+          </GlassPanel>
         ) : null}
 
-        <GlassStepCard today={today} progress={stepProgress} loading={loading} scrollY={scrollY} />
+        <View style={styles.stepCenterpiece}>
+          <AnimatedProgressRing
+            progress={stepProgress}
+            size={256}
+            strokeWidth={12}
+            value={today ? today.steps.toLocaleString() : "--"}
+            label={today ? `/ ${today.stepGoal.toLocaleString()} steps` : "steps"}
+          />
+          <View style={styles.stepBadge}>
+            <Footprints color="#001f28" size={17} />
+            <Text style={styles.stepBadgeText}>{Math.round(stepProgress * 100)}% of your goal</Text>
+          </View>
+        </View>
 
-        <GlassManualStepsCard scrollY={scrollY}>
+        <View style={styles.statsGrid}>
+          {stats.map((stat) => (
+            <GlassPanel key={stat.label} style={styles.statCard}>
+              <View style={styles.statLabelRow}>
+                <stat.icon color={stat.color} size={20} />
+                <Text style={styles.statLabel}>{stat.label}</Text>
+              </View>
+              <Text style={styles.statValue}>
+                {stat.value} <Text style={styles.statUnit}>{stat.unit}</Text>
+              </Text>
+            </GlassPanel>
+          ))}
+        </View>
+
+        <GlassPanel style={styles.netEnergyCard}>
+          <View style={styles.netHeader}>
+            <Text style={styles.sectionTitle}>Net Energy</Text>
+            <View style={[styles.netBadge, { backgroundColor: getNetEnergyBadgeColor(today?.netEnergyStatus) }]}>
+              <Text style={styles.netBadgeText}>{today ? `${getNetEnergyLabel(today.netEnergyStatus)}: ${Math.abs(today.netEnergy)} kcal` : "Syncing"}</Text>
+            </View>
+          </View>
+
+          <View style={styles.energyBars}>
+            <EnergyBar label="Consumed" value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#ffb3b0" />
+            <EnergyBar label="Burned" value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#47d6ff" />
+          </View>
+        </GlassPanel>
+
+        <View style={styles.actionStack}>
+          <DashboardAction
+            colors={["#ff8b7e", "#901822"]}
+            icon={Utensils}
+            title="Log Food"
+            subtitle="Keep track of your intake"
+            onPress={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
+          />
+          <DashboardAction
+            colors={["#6c3ce1", "#380094"]}
+            icon={Dumbbell}
+            title="Start Workout"
+            subtitle="Hit your goals today"
+            onPress={() => rootNavigation.navigate("Main", { screen: "Move" })}
+          />
+        </View>
+
+        <GlassPanel style={styles.aiCard}>
+          <View style={styles.aiIcon}>
+            <Bot color="#ffffff" size={22} />
+          </View>
+          <View style={styles.aiCopy}>
+            <Text style={styles.sectionTitle}>AI Daily Insight</Text>
+            <Text style={styles.mutedText}>{today?.insight ?? "Loading your daily recommendation."}</Text>
+          </View>
+        </GlassPanel>
+
+        <GlassPanel style={styles.manualCard}>
           <View style={styles.manualCopy}>
-            <Text style={[styles.eyebrow, { color: activeTheme.colors.primary }]}>Manual fallback</Text>
-            <Text style={[styles.manualTitle, { color: activeTheme.colors.onSurface }]}>Enter steps manually</Text>
-            <Text style={[styles.statusText, { color: activeTheme.colors.onSurfaceVariant }]}>
-              Use this when HealthKit or Health Connect is unavailable or permission is denied.
+            <Text style={styles.overline}>Manual fallback</Text>
+            <Text style={styles.sectionTitle}>Enter steps manually</Text>
+            <Text style={styles.mutedText}>
+              {remainingSteps.toLocaleString()} steps remaining. Use manual entry when HealthKit or Health Connect is unavailable.
             </Text>
           </View>
           <View style={styles.manualRow}>
@@ -161,48 +220,87 @@ export function TodayScreen() {
                 style={styles.manualInput}
               />
             </View>
-            <GradientButton disabled={!canSaveManualSteps} onPress={handleSaveManualSteps} style={styles.saveButton}>
-              {savingManualSteps ? "Saving..." : "Save"}
-            </GradientButton>
+            <Pressable accessibilityRole="button" disabled={!canSaveManualSteps} onPress={handleSaveManualSteps} style={[styles.saveManualButton, !canSaveManualSteps && styles.disabled]}>
+              <Text style={styles.saveManualText}>{savingManualSteps ? "Saving" : "Save"}</Text>
+            </Pressable>
           </View>
-        </GlassManualStepsCard>
+        </GlassPanel>
 
-        <GlassStatsRow stats={stats} scrollY={scrollY} />
-
-        <GlassNetEnergyCard today={today} color={netEnergyColor} scrollY={scrollY} />
-
-        <GlassQuickActions
-          scrollY={scrollY}
-          onLogMeal={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
-          onStartWorkout={() => rootNavigation.navigate("Main", { screen: "Move" })}
-        />
-
-        <GlassInsightCard insight={today?.insight} meals={today?.foodLogs.length} scrollY={scrollY} />
-
-        <ParallaxGlassCard scrollY={scrollY} index={7} style={styles.summaryCard}>
-          <View style={styles.summaryHeader}>
-            <Text style={[styles.summaryTitle, { color: activeTheme.colors.onSurface }]}>Today's Inputs</Text>
-            <Text style={[styles.summaryPill, { color: activeTheme.colors.primary }]}>{today ? `${today.workouts.length} workouts` : "Syncing"}</Text>
+        <GlassPanel style={styles.inputsCard}>
+          <View style={styles.inputsHeader}>
+            <Text style={styles.sectionTitle}>Today's Inputs</Text>
+            <Text style={styles.overline}>{today ? `${today.workouts.length} workouts` : "Syncing"}</Text>
           </View>
           <View style={styles.inputRow}>
-            <InputStat icon={<Utensils color={activeTheme.colors.primary} size={18} />} label="Food logs" value={`${today?.foodLogs.length ?? 0}`} />
-            <InputStat icon={<Bike color={activeTheme.colors.secondary} size={18} />} label="Workouts" value={`${today?.workouts.length ?? 0}`} />
-            <InputStat icon={<Dumbbell color={activeTheme.colors.tertiary} size={18} />} label="Protein" value={`${today?.macros.protein.current ?? 0}g`} />
+            <InputStat icon={<Utensils color="#cebdff" size={18} />} label="Food logs" value={`${today?.foodLogs.length ?? 0}`} />
+            <InputStat icon={<Bike color="#ffb3b0" size={18} />} label="Workouts" value={`${today?.workouts.length ?? 0}`} />
+            <InputStat icon={<Dumbbell color="#47d6ff" size={18} />} label="Protein" value={`${today?.macros.protein.current ?? 0}g`} />
           </View>
-        </ParallaxGlassCard>
+        </GlassPanel>
+
+        <View style={styles.quote}>
+          <Text style={styles.quoteText}>"Small steps every day lead to big results."</Text>
+          <Text style={styles.quoteMeta}>Motivation for Today</Text>
+        </View>
       </Animated.ScrollView>
     </SafeAreaView>
   );
 }
 
-function InputStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  const { theme: activeTheme } = useFitAITheme();
+function GlassPanel({ children, style }: { children: React.ReactNode; style?: object }) {
+  return <View style={[styles.glassPanel, style]}>{children}</View>;
+}
+
+function DashboardAction({
+  colors,
+  icon: Icon,
+  title,
+  subtitle,
+  onPress
+}: {
+  colors: readonly [string, string];
+  icon: typeof Utensils;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
+      <LinearGradient colors={[...colors]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={styles.actionIcon}>
+        <Icon color="#ffffff" size={28} />
+      </View>
+      <View style={styles.actionCopy}>
+        <Text style={styles.actionTitle}>{title}</Text>
+        <Text style={styles.actionSubtitle}>{subtitle}</Text>
+      </View>
+      <ChevronRight color="#ffffff" size={24} />
+    </Pressable>
+  );
+}
+
+function EnergyBar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
+  const progress = Math.min(value / Math.max(max, 1), 1);
 
   return (
-    <View style={[styles.inputStat, { backgroundColor: activeTheme.colors.surfaceContainerLow }]}>
+    <View style={styles.energyBarBlock}>
+      <View style={styles.energyBarHeader}>
+        <Text style={styles.energyLabel}>{label}</Text>
+        <Text style={styles.energyValue}>{value.toLocaleString()} kcal</Text>
+      </View>
+      <View style={styles.energyTrack}>
+        <View style={[styles.energyFill, { width: `${progress * 100}%`, backgroundColor: color }]} />
+      </View>
+    </View>
+  );
+}
+
+function InputStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <View style={styles.inputStat}>
       {icon}
-      <Text style={[styles.inputLabel, { color: activeTheme.colors.onSurfaceVariant }]}>{label}</Text>
-      <Text style={[styles.inputValue, { color: activeTheme.colors.onSurface }]}>{value}</Text>
+      <Text style={styles.inputLabel}>{label}</Text>
+      <Text style={styles.inputValue}>{value}</Text>
     </View>
   );
 }
@@ -211,82 +309,304 @@ function firstName(name: string) {
   return name.split(" ")[0] || name;
 }
 
-function getNetEnergyColor(status: TodayData["netEnergyStatus"], primary: string, error: string) {
+function getNetEnergyLabel(status: TodayData["netEnergyStatus"]) {
   if (status === "deficit") {
-    return primary;
+    return "Deficit";
   }
   if (status === "surplus") {
-    return error;
+    return "Surplus";
   }
-  return "#d97706";
+  return "Balanced";
+}
+
+function getNetEnergyBadgeColor(status?: TodayData["netEnergyStatus"]) {
+  if (status === "deficit") {
+    return "rgba(71,214,255,0.16)";
+  }
+  if (status === "surplus") {
+    return "rgba(255,179,176,0.16)";
+  }
+  return "rgba(206,189,255,0.16)";
 }
 
 const styles = StyleSheet.create({
   safeArea: {
-    flex: 1
+    flex: 1,
+    backgroundColor: "#0a0a1a"
   },
   scrollContent: {
     gap: theme.spacing.lg,
     paddingHorizontal: theme.spacing.containerPadding,
+    paddingTop: theme.spacing.md,
     paddingBottom: 128
   },
-  topBar: {
-    minHeight: 70,
+  header: {
+    minHeight: 66,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: theme.spacing.md
+  },
+  greetingRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
+  },
+  avatarOrb: {
+    width: 50,
+    height: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 2,
+    borderColor: "#cebdff",
+    backgroundColor: "rgba(206,189,255,0.12)"
+  },
+  avatarText: {
+    color: "#cebdff",
+    fontSize: theme.typography.headlineMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.headlineMd.lineHeight
   },
   greetingCopy: {
     flex: 1,
     minWidth: 0
   },
   greeting: {
+    color: "#e7e0ee",
     fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineMd.lineHeight
   },
   date: {
-    fontSize: theme.typography.bodyMd.fontSize,
-    lineHeight: theme.typography.bodyMd.lineHeight
+    color: "rgba(203,195,215,0.72)",
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
   },
-  topActions: {
-    flexDirection: "row",
+  headerAction: {
+    width: 44,
+    height: 44,
     alignItems: "center",
-    gap: theme.spacing.sm
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: "#2b2832"
+  },
+  glassPanel: {
+    overflow: "hidden",
+    padding: theme.spacing.md,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.06)",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.14,
+    shadowRadius: 28,
+    elevation: 5
   },
   errorCard: {
     gap: theme.spacing.xs,
-    borderRadius: theme.radii.xl
+    borderColor: "rgba(255,180,171,0.4)",
+    backgroundColor: "rgba(147,0,10,0.18)"
   },
-  statusTitle: {
+  errorTitle: {
+    color: "#ffb4ab",
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelMd.lineHeight
   },
-  statusText: {
-    fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight
+  stepCenterpiece: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: theme.spacing.lg
   },
-  manualCopy: {
-    gap: theme.spacing.xs
+  stepBadge: {
+    marginTop: theme.spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.full,
+    backgroundColor: "#006a82"
   },
-  eyebrow: {
+  stepBadgeText: {
+    color: "#a4e6ff",
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelSm.lineHeight,
     textTransform: "uppercase"
   },
-  manualTitle: {
+  statsGrid: {
+    flexDirection: "row",
+    gap: theme.spacing.sm
+  },
+  statCard: {
+    flex: 1,
+    minHeight: 116,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm
+  },
+  statLabelRow: {
+    gap: theme.spacing.xs
+  },
+  statLabel: {
+    color: "rgba(231,224,238,0.7)",
+    fontSize: 10,
+    fontWeight: "900",
+    textTransform: "uppercase"
+  },
+  statValue: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.headlineMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.headlineMd.lineHeight
+  },
+  statUnit: {
+    color: "rgba(203,195,215,0.7)",
+    fontSize: 11,
+    fontWeight: "700"
+  },
+  netEnergyCard: {
+    gap: theme.spacing.lg,
+    backgroundColor: "rgba(43,40,50,0.82)"
+  },
+  netHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  sectionTitle: {
+    color: "#e7e0ee",
     fontSize: theme.typography.bodyLg.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.bodyLg.lineHeight
   },
-  manualRow: {
+  netBadge: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.full
+  },
+  netBadgeText: {
+    color: "#ffb3b0",
+    fontSize: 11,
+    fontWeight: "900"
+  },
+  energyBars: {
+    gap: theme.spacing.md
+  },
+  energyBarBlock: {
+    gap: theme.spacing.xs
+  },
+  energyBarHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  energyLabel: {
+    color: "rgba(203,195,215,0.74)",
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  energyValue: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  energyTrack: {
+    overflow: "hidden",
+    height: 8,
+    borderRadius: theme.radii.full,
+    backgroundColor: "#36333d"
+  },
+  energyFill: {
+    height: "100%",
+    borderRadius: theme.radii.full
+  },
+  actionStack: {
+    gap: theme.spacing.md
+  },
+  actionButton: {
+    overflow: "hidden",
+    minHeight: 88,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.md,
-    marginTop: theme.spacing.md
+    padding: theme.spacing.md,
+    borderRadius: 24,
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.26,
+    shadowRadius: 18,
+    elevation: 7
+  },
+  actionIcon: {
+    width: 50,
+    height: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.lg,
+    backgroundColor: "rgba(255,255,255,0.2)"
+  },
+  actionCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  actionTitle: {
+    color: "#ffffff",
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  actionSubtitle: {
+    color: "rgba(255,255,255,0.82)",
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  aiCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing.md
+  },
+  aiIcon: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: "#6c3ce1"
+  },
+  aiCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: theme.spacing.xs
+  },
+  mutedText: {
+    color: "rgba(203,195,215,0.76)",
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  manualCard: {
+    gap: theme.spacing.md
+  },
+  manualCopy: {
+    gap: theme.spacing.xs
+  },
+  overline: {
+    color: "#cebdff",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  manualRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
   },
   manualInputWrap: {
     flex: 1,
@@ -295,45 +615,75 @@ const styles = StyleSheet.create({
   manualInput: {
     fontWeight: "800"
   },
-  saveButton: {
-    width: 112
+  saveManualButton: {
+    minWidth: 90,
+    minHeight: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: "#6c3ce1"
   },
-  summaryCard: {
-    borderRadius: theme.radii.xl
+  saveManualText: {
+    color: "#ffffff",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900"
   },
-  summaryHeader: {
+  disabled: {
+    opacity: 0.45
+  },
+  inputsCard: {
+    gap: theme.spacing.md
+  },
+  inputsHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: theme.spacing.md
   },
-  summaryTitle: {
-    fontSize: theme.typography.bodyLg.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.bodyLg.lineHeight
-  },
-  summaryPill: {
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "900"
-  },
   inputRow: {
     flexDirection: "row",
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.md
+    gap: theme.spacing.sm
   },
   inputStat: {
     flex: 1,
     gap: theme.spacing.xs,
     padding: theme.spacing.sm,
-    borderRadius: theme.radii.md
+    borderRadius: theme.radii.md,
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   inputLabel: {
+    color: "rgba(203,195,215,0.7)",
     fontSize: theme.typography.labelSm.fontSize,
     lineHeight: theme.typography.labelSm.lineHeight
   },
   inputValue: {
+    color: "#e7e0ee",
     fontSize: theme.typography.bodyMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  quote: {
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.1)"
+  },
+  quoteText: {
+    color: "rgba(203,195,215,0.82)",
+    fontSize: theme.typography.bodyMd.fontSize,
+    fontStyle: "italic",
+    lineHeight: theme.typography.bodyMd.lineHeight,
+    textAlign: "center"
+  },
+  quoteMeta: {
+    color: "#cebdff",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    letterSpacing: 0.8,
+    textTransform: "uppercase"
+  },
+  pressed: {
+    transform: [{ scale: 0.98 }]
   }
 });

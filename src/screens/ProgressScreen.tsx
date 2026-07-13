@@ -63,10 +63,10 @@ export function ProgressScreen() {
       backgroundGradientFrom: theme.colors.surfaceContainerLowest,
       backgroundGradientTo: theme.colors.surfaceContainerLowest,
       decimalPlaces: 0,
-      color: (opacity = 1) => `rgba(0, 107, 95, ${opacity})`,
-      labelColor: (opacity = 1) => `rgba(60, 74, 70, ${opacity})`,
+      color: (opacity = 1) => `rgba(206, 189, 255, ${opacity})`,
+      labelColor: (opacity = 1) => `rgba(203, 195, 215, ${opacity})`,
       propsForBackgroundLines: {
-        stroke: theme.colors.surfaceContainerHigh
+        stroke: "rgba(255,255,255,0.08)"
       },
       propsForDots: {
         r: "4",
@@ -199,11 +199,11 @@ export function ProgressScreen() {
                   datasets: [
                     {
                       data: analytics.series.map((day) => day.caloriesConsumed),
-                      color: (opacity = 1) => `rgba(164, 48, 115, ${opacity})`
+                      color: (opacity = 1) => `rgba(255, 179, 176, ${opacity})`
                     },
                     {
                       data: analytics.series.map((day) => day.caloriesBurned),
-                      color: (opacity = 1) => `rgba(0, 107, 95, ${opacity})`
+                      color: (opacity = 1) => `rgba(71, 214, 255, ${opacity})`
                     }
                   ],
                   legend: ["Consumed", "Burned"]
@@ -232,7 +232,7 @@ export function ProgressScreen() {
                 fromZero
                 chartConfig={{
                   ...chartConfig,
-                  color: (opacity = 1) => `rgba(0, 88, 190, ${opacity})`
+                  color: (opacity = 1) => `rgba(108, 60, 225, ${opacity})`
                 }}
                 style={styles.chart}
               />
@@ -321,7 +321,8 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     gap: theme.spacing.lg,
-    borderRadius: theme.radii.xl
+    borderRadius: theme.radii.xl,
+    backgroundColor: "rgba(108,60,225,0.10)"
   },
   heroHeader: {
     flexDirection: "row",
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   heroCopy: {
     flex: 1
@@ -362,7 +363,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     padding: theme.spacing.xs,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   toggleItem: {
     flex: 1,
@@ -372,7 +373,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.full
   },
   toggleItemActive: {
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   toggleText: {
     color: theme.colors.onSurfaceVariant,
@@ -380,17 +381,17 @@ const styles = StyleSheet.create({
     fontWeight: "800"
   },
   toggleTextActive: {
-    color: theme.colors.onPrimary
+    color: "#ffffff"
   },
   noticeCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.md,
-    backgroundColor: theme.colors.secondaryFixed
+    backgroundColor: "rgba(255,179,176,0.12)"
   },
   noticeText: {
     flex: 1,
-    color: theme.colors.onSecondaryFixed,
+    color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
@@ -412,7 +413,8 @@ const styles = StyleSheet.create({
   },
   chartCard: {
     gap: theme.spacing.md,
-    overflow: "hidden"
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.04)"
   },
   chart: {
     borderRadius: theme.radii.lg
@@ -444,7 +446,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     borderRadius: theme.radii.lg,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   insightNumber: {
     width: 30,
@@ -452,7 +454,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primaryContainer
   },
   insightNumberAlt: {
     backgroundColor: theme.colors.tertiary
@@ -461,7 +463,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.secondary
   },
   insightNumberText: {
-    color: theme.colors.onPrimary,
+    color: "#ffffff",
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "800"
   },

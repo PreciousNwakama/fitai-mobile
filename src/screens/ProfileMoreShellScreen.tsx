@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   },
   syncCard: {
     gap: theme.spacing.xs,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(206,189,255,0.14)"
   },
   syncTitle: {
     color: theme.colors.primary,

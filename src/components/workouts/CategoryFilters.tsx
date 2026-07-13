@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, withSpring } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { HapticService } from "../../services/HapticService";
 import { getGoalLabel, type WorkoutGoal } from "../../services/WorkoutService";
@@ -60,7 +61,8 @@ function FilterPill({ label, selected, onPress }: { label: string; selected: boo
           pressed && styles.pressed
         ]}
       >
-        <Text style={[styles.text, { color: selected ? theme.colors.onPrimary : theme.colors.onSurface }]}>{label}</Text>
+        {selected ? <LinearGradient colors={[...theme.gradients.primary]} style={StyleSheet.absoluteFill} /> : null}
+        <Text style={[styles.text, { color: selected ? "#ffffff" : theme.colors.onSurface }]}>{label}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -73,6 +75,7 @@ const styles = StyleSheet.create({
   },
   pill: {
     minHeight: 42,
+    overflow: "hidden",
     justifyContent: "center",
     paddingHorizontal: 18,
     borderWidth: 1,

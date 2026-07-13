@@ -1,16 +1,15 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Barcode, Bookmark, Camera, Flame, Heart, Pencil, Plus, Search, Trash2, Utensils } from "lucide-react-native";
+import { Barcode, Bookmark, CalendarDays, Camera, Droplets, Heart, Pencil, Plus, Search, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
-import { AppScreen, Card, IconButton, PrimaryButton, SectionHeader, SecondaryButton, TopBar } from "../components";
+import { AppScreen, Card, IconButton, PrimaryButton, SectionHeader, SecondaryButton } from "../components";
 import {
-  DailySummaryCard,
   FoodCard,
   FoodDetailModal as EnhancedFoodDetailModal,
   MealSection,
-  WaterCard,
   type FuelDetailMode,
   type FuelFoodForm
 } from "../components/fuel";
@@ -346,21 +345,62 @@ export function FuelScreen() {
 
   return (
     <AppScreen contentStyle={styles.screen}>
-      <TopBar />
+      <View style={styles.fuelHeader}>
+        <View>
+          <Text style={styles.headerEyebrow}>Nutrition command center</Text>
+          <Text style={styles.headerTitle}>Fuel</Text>
+        </View>
+        <View style={styles.headerActions}>
+          {loading ? <ActivityIndicator color="#cebdff" /> : null}
+          <View style={styles.headerIcon}>
+            <CalendarDays color="#cbc3d7" size={20} />
+          </View>
+        </View>
+      </View>
 
-      <DailySummaryCard
-        calories={summary.calories}
-        calorieGoal={calorieTarget}
-        protein={summary.protein}
-        proteinGoal={macroTargets.protein}
-        carbs={summary.carbs}
-        carbsGoal={macroTargets.carbs}
-        fat={summary.fat}
-        fatGoal={macroTargets.fat}
-        loading={loading}
-      />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateRail}>
+        <Text style={styles.dateMuted}>Yesterday</Text>
+        <Text style={styles.dateActive}>Today</Text>
+        <Text style={styles.dateMuted}>Tomorrow</Text>
+      </ScrollView>
 
-      <WaterCard userId={user?.id} weightKg={profile.weightKg} onChange={refreshFuelData} />
+      <View style={styles.fuelSummaryCard}>
+        <View style={styles.summaryTop}>
+          <View>
+            <Text style={styles.overline}>Calorie intake</Text>
+            <Text style={styles.calorieHeadline}>
+              {summary.calories.toLocaleString()}
+              <Text style={styles.calorieGoal}>/{calorieTarget.toLocaleString()}</Text>
+            </Text>
+          </View>
+          <View style={styles.remainingPill}>
+            <Text style={styles.remainingText}>{remainingCalories.toLocaleString()} remaining</Text>
+          </View>
+        </View>
+
+        <ProgressBar progress={summary.calories / calorieTarget} color="#6c3ce1" height={12} />
+
+        <View style={styles.macroGrid}>
+          <MacroPill label="Protein" value={`${summary.protein}g`} goal={`${Math.round(macroTargets.protein)}g`} progress={summary.protein / macroTargets.protein} color="#ffb3b0" />
+          <MacroPill label="Carbs" value={`${summary.carbs}g`} goal={`${Math.round(macroTargets.carbs)}g`} progress={summary.carbs / macroTargets.carbs} color="#47d6ff" />
+          <MacroPill label="Fat" value={`${summary.fat}g`} goal={`${Math.round(macroTargets.fat)}g`} progress={summary.fat / macroTargets.fat} color="#cebdff" />
+        </View>
+      </View>
+
+      <View style={styles.waterCard}>
+        <View style={styles.waterLeft}>
+          <View style={styles.waterIcon}>
+            <Droplets color="#47d6ff" size={22} />
+          </View>
+          <View>
+            <Text style={styles.overline}>Water intake</Text>
+            <Text style={styles.waterTitle}>Daily hydration</Text>
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" onPress={refreshFuelData} style={styles.waterButton}>
+          <Plus color="#e7e0ee" size={20} />
+        </Pressable>
+      </View>
 
       {error ? (
         <Card style={styles.errorCard}>
@@ -375,20 +415,25 @@ export function FuelScreen() {
         </Card>
       ) : null}
 
-      <Card style={styles.searchCard}>
-        <SectionHeader title="Add Food" actionLabel={searching ? "Searching" : "USDA + OFF"} />
+      <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <Search color={theme.colors.onSurfaceVariant} size={19} />
+          <Search color="rgba(203,195,215,0.6)" size={19} />
           <TextInput
-            placeholder="Search foods, e.g. chicken, rice, yogurt"
-            placeholderTextColor={theme.colors.onSurfaceVariant}
+            placeholder="Search foods..."
+            placeholderTextColor="rgba(203,195,215,0.45)"
             value={searchText}
             onChangeText={setSearchText}
             style={styles.searchInput}
           />
-          {searching ? <ActivityIndicator color={theme.colors.primary} /> : null}
+          {searching ? <ActivityIndicator color="#cebdff" /> : null}
         </View>
+        <Pressable accessibilityRole="button" onPress={() => rootNavigation.navigate("FoodScanner")} style={styles.scanCircle}>
+          <Barcode color="#e7e0ee" size={22} />
+        </Pressable>
+      </View>
 
+      <Card style={styles.searchCard}>
+        <SectionHeader title="Add Food" actionLabel={searching ? "Searching" : "USDA + OFF"} />
         {recentFoods.length || favoriteFoods.length ? (
           <View style={styles.compactRail}>
             {[...favoriteFoods.map((food) => ({ ...food, type: "Favorite" })), ...recentFoods.map((food) => ({ ...food, type: "Recent" }))].slice(0, 6).map((food) => (
@@ -403,7 +448,7 @@ export function FuelScreen() {
               </Pressable>
             ))}
           </View>
-        ) : null}
+          ) : null}
 
         <View style={styles.resultList}>
           {searchResults.map((food, index) => (
@@ -439,6 +484,19 @@ export function FuelScreen() {
           <ActionButton icon={Plus} label="Quick Calories" color={theme.colors.primary} onPress={openManualQuickAdd} />
         </View>
       </Card>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mealCategoryRail}>
+        {mealTypes.map((mealType) => (
+          <Pressable
+            key={mealType}
+            accessibilityRole="button"
+            onPress={() => setSelectedMeal(mealType)}
+            style={[styles.mealCategoryPill, selectedMeal === mealType && styles.mealCategoryPillActive]}
+          >
+            <Text style={[styles.mealCategoryText, selectedMeal === mealType && styles.mealCategoryTextActive]}>{mealType}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
 
       {mealTypes.map((mealType) => (
         <MealSection
@@ -555,9 +613,29 @@ function SavedMealRow({ meal }: { meal: SavedMeal }) {
 function ActionButton({ icon: Icon, label, color, onPress }: { icon: typeof Camera; label: string; color: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, { backgroundColor: color }, pressed && styles.pressed]}>
-      <Icon color={theme.colors.onPrimary} size={21} />
+      <Icon color="#ffffff" size={21} />
       <Text style={styles.actionButtonText}>{label}</Text>
     </Pressable>
+  );
+}
+
+function MacroPill({ label, value, goal, progress, color }: { label: string; value: string; goal: string; progress: number; color: string }) {
+  return (
+    <View style={styles.macroPill}>
+      <Text style={styles.macroLabel}>{label}</Text>
+      <ProgressBar progress={progress} color={color} height={5} />
+      <Text style={styles.macroValue}>
+        {value} <Text style={styles.macroGoal}>/{goal}</Text>
+      </Text>
+    </View>
+  );
+}
+
+function ProgressBar({ progress, color, height = 8 }: { progress: number; color: string; height?: number }) {
+  return (
+    <View style={[styles.progressTrack, { height }]}>
+      <View style={[styles.progressFill, { width: `${Math.min(Math.max(progress, 0), 1) * 100}%`, backgroundColor: color }]} />
+    </View>
   );
 }
 
@@ -742,7 +820,75 @@ function formatTime(value: string) {
 const styles = StyleSheet.create({
   screen: {
     gap: theme.spacing.lg,
-    paddingBottom: 112
+    paddingBottom: 112,
+    backgroundColor: "#0a0a1a"
+  },
+  fuelHeader: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  headerEyebrow: {
+    color: "rgba(203,195,215,0.62)",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  headerTitle: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.headlineLgMobile.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.headlineLgMobile.lineHeight
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
+  },
+  headerIcon: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  dateRail: {
+    alignItems: "center",
+    gap: theme.spacing.xl,
+    paddingVertical: theme.spacing.xs
+  },
+  dateMuted: {
+    color: "rgba(203,195,215,0.5)",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  dateActive: {
+    color: "#cebdff",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  fuelSummaryCard: {
+    gap: theme.spacing.md,
+    padding: theme.spacing.lg,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.06)",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.18,
+    shadowRadius: 28,
+    elevation: 6
   },
   summaryCard: {
     gap: theme.spacing.md,
@@ -751,7 +897,41 @@ const styles = StyleSheet.create({
   summaryTop: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: theme.spacing.md
+  },
+  overline: {
+    color: "rgba(203,195,215,0.62)",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  calorieHeadline: {
+    color: "#e7e0ee",
+    fontSize: 36,
+    fontWeight: "900",
+    lineHeight: 44,
+    letterSpacing: -0.8
+  },
+  calorieGoal: {
+    color: "rgba(203,195,215,0.62)",
+    fontSize: theme.typography.headlineMd.fontSize,
+    fontWeight: "800"
+  },
+  remainingPill: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 6,
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.3)",
+    backgroundColor: "rgba(108,60,225,0.2)"
+  },
+  remainingText: {
+    color: "#cebdff",
+    fontSize: 10,
+    fontWeight: "900",
+    textTransform: "uppercase"
   },
   summaryIcon: {
     width: 58,
@@ -784,10 +964,9 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.bodyMd.lineHeight
   },
   progressTrack: {
-    height: 12,
     overflow: "hidden",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainer
+    backgroundColor: "rgba(255,255,255,0.07)"
   },
   progressFill: {
     height: "100%",
@@ -803,7 +982,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     padding: theme.spacing.sm,
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   summaryStatLabel: {
     color: theme.colors.onSurfaceVariant,
@@ -828,10 +1007,10 @@ const styles = StyleSheet.create({
   },
   noticeCard: {
     gap: theme.spacing.xs,
-    backgroundColor: "#fff7ed"
+    backgroundColor: "rgba(255,179,176,0.14)"
   },
   noticeTitle: {
-    color: "#9a3412",
+    color: "#ffb3b0",
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelMd.lineHeight
@@ -848,24 +1027,103 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: theme.spacing.md
   },
+  macroPill: {
+    flex: 1,
+    gap: theme.spacing.xs
+  },
+  macroLabel: {
+    color: "rgba(203,195,215,0.66)",
+    fontSize: 10,
+    fontWeight: "900",
+    textTransform: "uppercase"
+  },
+  macroValue: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  macroGoal: {
+    color: "rgba(203,195,215,0.56)",
+    fontSize: 10
+  },
+  waterCard: {
+    minHeight: 82,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  waterLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
+  },
+  waterIcon: {
+    width: 50,
+    height: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(71,214,255,0.26)",
+    backgroundColor: "rgba(71,214,255,0.1)"
+  },
+  waterTitle: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.headlineMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.headlineMd.lineHeight
+  },
+  waterButton: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
   searchCard: {
     gap: theme.spacing.md
   },
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
+  },
   searchBox: {
     minHeight: 52,
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     borderWidth: 1,
-    borderColor: theme.colors.outlineVariant,
-    borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  scanCircle: {
+    width: 52,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   searchInput: {
     flex: 1,
     minWidth: 0,
-    color: theme.colors.onSurface,
+    color: "#e7e0ee",
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
   },
@@ -880,7 +1138,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLow
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   railChipLabel: {
     color: theme.colors.primary,
@@ -909,7 +1167,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.md,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(206,189,255,0.14)"
   },
   foodCopy: {
     flex: 1,
@@ -949,9 +1207,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     borderWidth: 1,
-    borderColor: theme.colors.outlineVariant,
-    borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   actionGrid: {
     flexDirection: "row",
@@ -968,13 +1226,41 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.lg
   },
   actionButtonText: {
-    color: theme.colors.onPrimary,
+    color: "#ffffff",
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelMd.lineHeight
   },
   section: {
     gap: theme.spacing.md
+  },
+  mealCategoryRail: {
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs
+  },
+  mealCategoryPill: {
+    minHeight: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  mealCategoryPillActive: {
+    borderColor: "rgba(206,189,255,0.45)",
+    backgroundColor: "#6c3ce1"
+  },
+  mealCategoryText: {
+    color: "rgba(203,195,215,0.72)",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
+  },
+  mealCategoryTextActive: {
+    color: "#ffffff"
   },
   mealTabs: {
     flexDirection: "row",
@@ -991,11 +1277,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   mealTabActive: {
     borderColor: theme.colors.primary,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(206,189,255,0.14)"
   },
   mealTabText: {
     color: theme.colors.onSurface,
@@ -1098,7 +1384,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.lg,
     color: theme.colors.onSurface,
-    backgroundColor: theme.colors.surfaceContainerLowest,
+    backgroundColor: "rgba(255,255,255,0.05)",
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
   },
@@ -1114,11 +1400,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   mealChipActive: {
     borderColor: theme.colors.primary,
-    backgroundColor: "#eefaf8"
+    backgroundColor: "rgba(206,189,255,0.14)"
   },
   mealChipText: {
     color: theme.colors.onSurfaceVariant,
@@ -1153,7 +1439,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.md,
     color: theme.colors.onSurface,
-    backgroundColor: theme.colors.surfaceContainerLowest,
+    backgroundColor: "rgba(255,255,255,0.05)",
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
   },
@@ -1166,7 +1452,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.outlineVariant,
     borderRadius: theme.radii.lg,
-    backgroundColor: theme.colors.surfaceContainerLowest
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   favoriteToggleActive: {
     borderColor: theme.colors.tertiary,
