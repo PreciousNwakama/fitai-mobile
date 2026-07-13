@@ -1,16 +1,26 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Camera, Dumbbell, Search, SlidersHorizontal, Sparkles } from "lucide-react-native";
-import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import { Camera, Check, Clock3, Dumbbell, Play, Search, Settings2, Sparkles, Star } from "lucide-react-native";
+import { useCallback, useMemo, useState } from "react";
+import {
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from "react-native";
 
-import { AppScreen, Card, IconButton, SectionHeader } from "../components";
-import { CategoryFilters, WorkoutCard, WorkoutOfTheDay, type WorkoutFilter } from "../components/workouts";
+import { AppScreen } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
+import { HapticService } from "../services/HapticService";
+import { SoundService } from "../services/SoundService";
 import {
   getRecommendedWorkout,
   getTodayWorkouts,
@@ -19,33 +29,51 @@ import {
   getWorkoutsByGoal,
   workoutRoutines,
   type WorkoutDetails,
+  type WorkoutGoal,
   type WorkoutLog
 } from "../services/WorkoutService";
-import { HapticService } from "../services/HapticService";
-import { useFitAITheme } from "../theme/ThemeProvider";
+
+type MoveFilter = WorkoutGoal | "all" | "yoga";
+
+const filters: Array<{ id: MoveFilter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "lose_fat", label: "Lose Fat" },
+  { id: "build_muscle", label: "Build Muscle" },
+  { id: "improve_endurance", label: "Endurance" },
+  { id: "yoga", label: "Yoga" }
+];
+
+const workoutImages = [
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuATOYlxrTYQ_8zwUefVuRs3lLxE8jaObEOcOvtDtxGJ4FZYagKOi71SaI01a63bI-drUZfQxeYyWA-ofWIhmnP0Zw3exQn-2tv3pcReJneNui9RyZju9kAB1nywH2lf8ET3FFS0FsUsRmyxNIYdXIsJL4oiGBPP6IYvIZNFlzrEaTU_rqNwyUhQ_YQwAA9033Pm5aW2jgx-wJfG6EnbpB5Sdx9kURDkT2uNnIrP4naKjEjydWK_Et0_QUHyeijeFaDYwbibQX-l_4s",
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuAujc2IAdRcZ4gVlEfj1la9OFdTXfSNeZ5-dbq8vQn7rYKkgk_k7tC6hdviWBSiTmLD2achtsFM91qZEqA0DMljsGLXG7C_mbks8zojoQvNHWbvqS__4uz6tH8TXnIZ4Zuh63D-1TfHtEovqEuRrreygryjkftnF68PSGA9Efs7lBGsAd0eFA-ECgt_ZENDa6p7kAM1BfXCrwHFy2xkvx889OSf5W0XN6xviKbAtFnlqBN7cBR2KSO8mSFNaNJupL3tSVvOnjTBPo8",
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuBZqdwOhH4XcdcOUJHg-rlZFicLf7wJnwd1f7Fgv3i2FfsHJkiEslmen4W_4kEQ8j-eA85dFrTny4AHxSAkK1qZ34LXoU46RQZwHNMGaFsncIBZq2ex7yhsrfMc9fq-4Jmbh3QHPIAdGVYEXQBvnZ24vQ0A30TveIYs5cy_2ZQLwa4XCij-fMBNPexWM_eEZwdNfVE3qwNABwa4Z-q7ZtkAyzmYAW8rYGa5dMiSs51X39IWwkGAcQ2IkYPbwrB7iN0YKacn_ohnFoU",
+  "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80"
+];
+
+const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuDR0U1J8EK9Il5Rqg7I7aJ3gczSxHeQGuolNxcF-nFCJrsdsKfLMkrJ3-OGlBt-jSHOyzJ6zXou2G6n9gUpligeiVF2TXUVcr_oRD8JGQm0w_d7j9V2pU7muDCPU4sLU5Utad9VBZa-vhFgpc_M15zihdVBhhbFqpTCdgTD6LR9hyzj7uL-Ik6jY_oZd2lUD5SuvIoRRmeImJdGvbJJih4ZHOHlcwQ9ze91Jg-lgj0_BnMbfcT9nYT0p5Rt6ER2qHlUGU6tth_IqVQ";
 
 export function MoveScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { theme } = useFitAITheme();
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
-  const scrollY = useSharedValue(0);
-  const [selectedFilter, setSelectedFilter] = useState<WorkoutFilter>("all");
-  const [searchText, setSearchText] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState<MoveFilter>("all");
   const [favorites, setFavorites] = useState<Set<string>>(() => new Set());
   const [history, setHistory] = useState<WorkoutLog[]>([]);
   const [todayLogs, setTodayLogs] = useState<WorkoutLog[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   const recommendedRoutine = useMemo(() => getRecommendedWorkout(profile.fitnessGoal ?? profile.goal), [profile.fitnessGoal, profile.goal]);
-  const workoutOfTheDay = useMemo(() => getWorkoutDetails(recommendedRoutine.id) ?? getWorkoutDetails(workoutRoutines[0].id), [recommendedRoutine.id]);
+  const featuredWorkout = useMemo(() => getWorkoutDetails(recommendedRoutine.id) ?? getWorkoutDetails(workoutRoutines[0].id), [recommendedRoutine.id]);
+  const completedToday = useMemo(() => new Set(todayLogs.map((log) => log.routineName.toLowerCase())), [todayLogs]);
 
   const workouts = useMemo(() => {
-    const baseRoutines = selectedFilter === "quick"
+    const baseRoutines = activeFilter === "yoga"
       ? workoutRoutines.filter((routine) => routine.duration <= 30)
-      : getWorkoutsByGoal(selectedFilter);
-    const query = searchText.trim().toLowerCase();
+      : getWorkoutsByGoal(activeFilter);
+    const query = searchQuery.trim().toLowerCase();
 
     return baseRoutines
       .map((routine) => getWorkoutDetails(routine.id))
@@ -66,10 +94,7 @@ export function MoveScreen() {
 
         return searchable.includes(query);
       });
-  }, [searchText, selectedFilter]);
-
-  const completedToday = useMemo(() => new Set(todayLogs.map((log) => log.routineName.toLowerCase())), [todayLogs]);
-  const weekMinutes = history.slice(0, 7).reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+  }, [activeFilter, searchQuery]);
 
   const refreshHistory = useCallback(async () => {
     if (!user || !isConfigured) {
@@ -78,10 +103,8 @@ export function MoveScreen() {
       return;
     }
 
-    setLoadingHistory(true);
-    setError(undefined);
-
     try {
+      setError(undefined);
       const [nextHistory, nextToday] = await Promise.all([
         getWorkoutHistory(user.id, 20),
         getTodayWorkouts(user.id)
@@ -90,8 +113,6 @@ export function MoveScreen() {
       setTodayLogs(nextToday);
     } catch (historyError) {
       setError(historyError instanceof Error ? historyError.message : "Could not load workout history.");
-    } finally {
-      setLoadingHistory(false);
     }
   }, [isConfigured, user]);
 
@@ -101,21 +122,26 @@ export function MoveScreen() {
     }, [refreshHistory])
   );
 
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      scrollY.value = event.contentOffset.y;
-    }
-  });
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refreshHistory();
+    setRefreshing(false);
+  }, [refreshHistory]);
 
   function openRoutine(workout: WorkoutDetails) {
+    HapticService.impactLight();
     rootNavigation.navigate("WorkoutDetail", { routineId: workout.id });
   }
 
   function startRoutine(workout: WorkoutDetails) {
+    HapticService.impactMedium();
+    SoundService.play("success");
     rootNavigation.navigate("ActiveWorkout", { routineId: workout.id });
   }
 
   function toggleFavorite(workoutId: string) {
+    HapticService.selection();
+    SoundService.play("tap");
     setFavorites((current) => {
       const next = new Set(current);
       if (next.has(workoutId)) {
@@ -129,87 +155,79 @@ export function MoveScreen() {
 
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
-      <Animated.ScrollView
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
+      <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#cebdff" />}
       >
         <View style={styles.header}>
-          <View>
-            <Text style={[styles.headerEyebrow, { color: theme.colors.onSurfaceVariant }]}>FitAI training</Text>
-            <Text style={[styles.headerTitle, { color: theme.colors.onSurface }]}>Move</Text>
+          <View style={styles.headerLeft}>
+            <View style={styles.avatarContainer}>
+              <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+            </View>
+            <Text style={styles.headerTitle}>Move</Text>
           </View>
-          <View style={styles.headerActions}>
-            <IconButton icon={Search} label="Search workouts" color={theme.colors.primary} onPress={() => HapticService.selection()} />
-          </View>
+          <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
+            <Settings2 color="#cebdff" size={19} />
+          </Pressable>
         </View>
 
-        {workoutOfTheDay ? (
-          <WorkoutOfTheDay
-            workout={workoutOfTheDay}
-            scrollY={scrollY}
-            onView={() => openRoutine(workoutOfTheDay)}
-            onStart={() => startRoutine(workoutOfTheDay)}
+        <View style={styles.searchContainer}>
+          <BlurView intensity={22} tint="dark" style={styles.searchBar}>
+            <Search color="rgba(255,255,255,0.48)" size={18} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search workouts..."
+              placeholderTextColor="rgba(255,255,255,0.42)"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+            <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.cameraButton, pressed && styles.pressed]}>
+              <Camera color="#cebdff" size={18} />
+            </Pressable>
+          </BlurView>
+        </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterContent}>
+          {filters.map((filter) => (
+            <FilterPill
+              key={filter.id}
+              label={filter.label}
+              selected={activeFilter === filter.id}
+              onPress={() => {
+                HapticService.selection();
+                setActiveFilter(filter.id);
+              }}
+            />
+          ))}
+        </ScrollView>
+
+        {featuredWorkout ? (
+          <FeaturedWorkoutCard
+            workout={featuredWorkout}
+            imageUrl={getWorkoutImage(featuredWorkout.id, 0)}
+            onView={() => openRoutine(featuredWorkout)}
+            onStart={() => startRoutine(featuredWorkout)}
           />
         ) : null}
 
-        <LinearGradient colors={["rgba(108,60,225,0.28)", "rgba(71,214,255,0.10)"]} style={styles.coachCard}>
-          <View style={[styles.coachIcon, { backgroundColor: theme.glass.backgroundColor, borderColor: theme.glass.borderColor }]}>
-            <Sparkles color={theme.colors.primary} size={20} />
-          </View>
-          <View style={styles.coachCopy}>
-            <Text style={[styles.coachTitle, { color: theme.colors.onSurface }]}>Personalized plan</Text>
-            <Text style={[styles.coachText, { color: theme.colors.onSurfaceVariant }]}>
-              Your next recommended session is tuned to {profile.fitnessGoal?.replace(/_/g, " ") ?? profile.goal?.replace(/_/g, " ") ?? "your goal"}.
-            </Text>
-          </View>
-        </LinearGradient>
-
-        <Card style={styles.searchCard}>
-          <View style={styles.searchBar}>
-            <Search color={theme.colors.onSurfaceVariant} size={19} />
-            <TextInput
-              placeholder="Search workouts, muscles, equipment"
-              placeholderTextColor={theme.colors.onSurfaceVariant}
-              value={searchText}
-              onChangeText={setSearchText}
-              style={[styles.searchInput, { color: theme.colors.onSurface }]}
-            />
-            <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={styles.cameraButton}>
-              <Camera color={theme.colors.primary} size={20} />
-            </Pressable>
-          </View>
-        </Card>
-
-        <View style={styles.section}>
-          <View style={styles.filterHeading}>
-            <SlidersHorizontal color={theme.colors.primary} size={20} />
-            <SectionHeader title="Categories" actionLabel={`${workouts.length} shown`} />
-          </View>
-          <CategoryFilters selected={selectedFilter} onSelect={setSelectedFilter} />
-        </View>
-
-        <View style={styles.statsRail}>
-          <MiniStat label="This Week" value={`${history.length}`} detail="sessions" />
-          <MiniStat label="Minutes" value={`${weekMinutes}`} detail="trained" />
-          <MiniStat label="Favorites" value={`${favorites.size}`} detail="saved" />
+        <View style={styles.listHeader}>
+          <Text style={styles.listTitle}>Recommended for You</Text>
+          <Text style={styles.listAction}>View All</Text>
         </View>
 
         {error ? (
-          <Card style={[styles.noticeCard, { backgroundColor: theme.colors.errorContainer }]}>
-            <Text style={[styles.noticeText, { color: theme.colors.onErrorContainer }]}>{error}</Text>
-          </Card>
+          <BlurView intensity={18} tint="dark" style={styles.noticeCard}>
+            <Text style={styles.noticeText}>{error}</Text>
+          </BlurView>
         ) : null}
 
-        <View style={styles.section}>
-          <SectionHeader title="Workout Library" actionLabel={loadingHistory ? "Syncing" : "Premium"} />
-          {loadingHistory && !workouts.length ? <ActivityIndicator color={theme.colors.primary} /> : null}
+        <View style={styles.workoutList}>
           {workouts.map((workout, index) => (
-            <WorkoutCard
+            <WorkoutRow
               key={workout.id}
               workout={workout}
-              index={index}
+              imageUrl={getWorkoutImage(workout.id, index + 1)}
               favorite={favorites.has(workout.id)}
               completedToday={completedToday.has(workout.name.toLowerCase())}
               onToggleFavorite={() => toggleFavorite(workout.id)}
@@ -218,26 +236,183 @@ export function MoveScreen() {
             />
           ))}
           {!workouts.length ? (
-            <Card style={styles.noticeCard}>
-              <Text style={[styles.noticeText, { color: theme.colors.onSurfaceVariant }]}>No workouts match that search yet.</Text>
-            </Card>
+            <BlurView intensity={18} tint="dark" style={styles.noticeCard}>
+              <Text style={styles.noticeText}>No workouts match that search yet.</Text>
+            </BlurView>
           ) : null}
         </View>
-      </Animated.ScrollView>
+
+        <View style={styles.historySummary}>
+          <SummaryChip label="This Week" value={`${history.length}`} />
+          <SummaryChip label="Favorites" value={`${favorites.size}`} />
+          <SummaryChip label="Today" value={`${todayLogs.length}`} />
+        </View>
+      </ScrollView>
+
+      <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}>
+        <View style={styles.aiOrbGlow} />
+        <BlurView intensity={30} tint="dark" style={styles.aiOrbBlur}>
+          <Sparkles color="#cebdff" size={28} />
+        </BlurView>
+      </Pressable>
     </AppScreen>
   );
 }
 
-function MiniStat({ label, value, detail }: { label: string; value: string; detail: string }) {
-  const { theme } = useFitAITheme();
+function FilterPill({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.filterPill, selected && styles.filterPillActive, pressed && styles.pressed]}
+    >
+      <Text style={[styles.filterPillText, selected && styles.filterPillTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function FeaturedWorkoutCard({
+  workout,
+  imageUrl,
+  onView,
+  onStart
+}: {
+  workout: WorkoutDetails;
+  imageUrl: string;
+  onView: () => void;
+  onStart: () => void;
+}) {
+  return (
+    <View style={styles.featuredContainer}>
+      <View style={styles.featuredGlow} />
+      <BlurView intensity={20} tint="dark" style={styles.featuredCard}>
+        <Pressable accessibilityRole="button" onPress={onView} style={({ pressed }) => [styles.featuredPress, pressed && styles.pressed]}>
+          <View style={styles.featuredImageContainer}>
+            <Image source={{ uri: imageUrl }} style={styles.featuredImage} />
+            <LinearGradient colors={["rgba(10,10,26,0.02)", "rgba(10,10,26,0.92)"]} style={StyleSheet.absoluteFill} />
+            <View style={styles.featuredBadge}>
+              <Text style={styles.featuredBadgeText}>Workout of the Day</Text>
+            </View>
+          </View>
+          <View style={styles.featuredContent}>
+            <Text style={styles.featuredTitle}>{workout.name}</Text>
+            <View style={styles.featuredMeta}>
+              <MetaPill icon={<Clock3 color="#cbc3d7" size={14} />} label={`${workout.duration} min`} />
+              <MetaPill icon={<Dumbbell color="#cbc3d7" size={14} />} label={formatText(workout.difficulty)} />
+              <MetaPill icon={<Play color="#cbc3d7" size={14} />} label={`${workout.exercises.length} moves`} />
+            </View>
+            <Pressable accessibilityRole="button" onPress={onStart} style={({ pressed }) => [styles.featuredButton, pressed && styles.pressed]}>
+              <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.featuredButtonGradient}>
+                <Text style={styles.featuredButtonText}>Start Now</Text>
+              </LinearGradient>
+            </Pressable>
+          </View>
+        </Pressable>
+      </BlurView>
+    </View>
+  );
+}
+
+function WorkoutRow({
+  workout,
+  imageUrl,
+  favorite,
+  completedToday,
+  onToggleFavorite,
+  onView,
+  onStart
+}: {
+  workout: WorkoutDetails;
+  imageUrl: string;
+  favorite: boolean;
+  completedToday: boolean;
+  onToggleFavorite: () => void;
+  onView: () => void;
+  onStart: () => void;
+}) {
+  const muscles = Array.from(new Set(workout.exercises.flatMap((entry) => entry.exercise.muscle_group))).slice(0, 2);
+  const equipment = Array.from(new Set(workout.exercises.map((entry) => entry.exercise.equipment))).slice(0, 1);
 
   return (
-    <Card style={styles.miniStat}>
-      <Text style={[styles.miniStatLabel, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
-      <Text style={[styles.miniStatValue, { color: theme.colors.onSurface }]}>{value}</Text>
-      <Text style={[styles.miniStatDetail, { color: theme.colors.primary }]}>{detail}</Text>
-    </Card>
+    <BlurView intensity={20} tint="dark" style={styles.workoutCard}>
+      <Pressable accessibilityRole="button" onPress={onView} style={({ pressed }) => [styles.workoutCardContent, pressed && styles.pressed]}>
+        <View style={styles.workoutImageContainer}>
+          <Image source={{ uri: imageUrl }} style={styles.workoutImage} />
+          <View style={styles.workoutOverlay} />
+          {completedToday ? (
+            <View style={styles.completedOverlay}>
+              <Check color="#ffffff" size={18} />
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.workoutInfo}>
+          <View style={styles.rowTop}>
+            <Text style={[styles.workoutBadgeText, { color: getLevelColor(workout.difficulty) }]}>{workout.difficulty.toUpperCase()}</Text>
+            <Pressable accessibilityRole="button" onPress={onToggleFavorite} style={styles.favoriteButton}>
+              <Star color={favorite ? "#cebdff" : "rgba(255,255,255,0.55)"} fill={favorite ? "#cebdff" : "transparent"} size={17} />
+            </Pressable>
+          </View>
+          <Text numberOfLines={1} style={styles.workoutTitle}>{workout.name}</Text>
+          <Text style={styles.workoutMeta}>{workout.duration} min • {formatText(workout.goal)}</Text>
+          <View style={styles.badgeRow}>
+            {[...muscles, ...equipment].map((badge) => (
+              <View key={badge} style={styles.smallBadge}>
+                <Text numberOfLines={1} style={styles.smallBadgeText}>{formatText(badge)}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={onStart} style={({ pressed }) => [styles.playButton, pressed && styles.pressed]}>
+          <LinearGradient colors={["#6c3ce1", "#4a00e0"]} style={styles.playGradient}>
+            <Play color="#ffffff" fill="#ffffff" size={14} />
+          </LinearGradient>
+        </Pressable>
+      </Pressable>
+    </BlurView>
   );
+}
+
+function MetaPill({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <View style={styles.featuredMetaItem}>
+      {icon}
+      <Text style={styles.featuredMetaText}>{label}</Text>
+    </View>
+  );
+}
+
+function SummaryChip({ label, value }: { label: string; value: string }) {
+  return (
+    <BlurView intensity={16} tint="dark" style={styles.summaryChip}>
+      <Text style={styles.summaryValue}>{value}</Text>
+      <Text style={styles.summaryLabel}>{label}</Text>
+    </BlurView>
+  );
+}
+
+function getWorkoutImage(id: string, index: number) {
+  const hash = id.split("").reduce((total, char) => total + char.charCodeAt(0), index);
+  return workoutImages[Math.abs(hash) % workoutImages.length];
+}
+
+function getLevelColor(level: string) {
+  switch (level.toLowerCase()) {
+    case "beginner":
+      return "#ffb3b0";
+    case "intermediate":
+      return "#47d6ff";
+    case "advanced":
+      return "#cebdff";
+    default:
+      return "#cbc3d7";
+  }
+}
+
+function formatText(value: string) {
+  return value.replace(/_/g, " ");
 }
 
 const styles = StyleSheet.create({
@@ -245,8 +420,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0
   },
   scrollContent: {
-    gap: 18,
-    paddingHorizontal: 20,
     paddingBottom: 132
   },
   header: {
@@ -254,122 +427,428 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 16
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8
   },
-  headerEyebrow: {
-    fontSize: 12,
-    fontWeight: "900",
-    lineHeight: 16,
-    textTransform: "uppercase"
-  },
-  headerTitle: {
-    fontSize: 36,
-    fontWeight: "900",
-    lineHeight: 42
-  },
-  headerActions: {
-    flexDirection: "row",
-    gap: 10
-  },
-  searchCard: {
-    padding: 12
-  },
-  searchBar: {
-    minHeight: 52,
+  headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12
+    gap: 12
+  },
+  avatarContainer: {
+    width: 40,
+    height: 40,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
+    borderRadius: 999
+  },
+  avatar: {
+    width: "100%",
+    height: "100%"
+  },
+  headerTitle: {
+    color: "#cebdff",
+    fontSize: 24,
+    fontWeight: "800",
+    lineHeight: 30
+  },
+  filterButton: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  searchContainer: {
+    paddingHorizontal: 20,
+    marginVertical: 12
+  },
+  searchBar: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    paddingHorizontal: 16
   },
   searchInput: {
     flex: 1,
     minWidth: 0,
+    color: "#e7e0ee",
     fontSize: 16,
-    lineHeight: 22
+    lineHeight: 22,
+    padding: 0
   },
   cameraButton: {
-    width: 42,
-    height: 42,
+    width: 32,
+    height: 32,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)"
-  },
-  coachCard: {
-    minHeight: 92,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 24
-  },
-  coachIcon: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
     borderRadius: 999
   },
-  coachCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4
+  filterContent: {
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 4,
+    marginBottom: 16
   },
-  coachTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    lineHeight: 21
+  filterPill: {
+    minHeight: 36,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
-  coachText: {
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 19,
-    textTransform: "capitalize"
+  filterPillActive: {
+    borderColor: "#6c3ce1",
+    backgroundColor: "#6c3ce1"
   },
-  section: {
-    gap: 14
+  filterPillText: {
+    color: "#cbc3d7",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    lineHeight: 16,
+    textTransform: "uppercase"
   },
-  filterHeading: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8
+  filterPillTextActive: {
+    color: "#ffffff"
   },
-  statsRail: {
-    flexDirection: "row",
-    gap: 10
+  featuredContainer: {
+    position: "relative",
+    paddingHorizontal: 20,
+    marginBottom: 24
   },
-  miniStat: {
-    flex: 1,
-    gap: 2,
-    padding: 14
+  featuredGlow: {
+    position: "absolute",
+    top: -4,
+    right: 16,
+    bottom: 4,
+    left: 16,
+    borderRadius: 24,
+    shadowColor: "#cebdff",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 30,
+    elevation: 10
   },
-  miniStatLabel: {
-    fontSize: 11,
+  featuredCard: {
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  featuredPress: {
+    overflow: "hidden"
+  },
+  featuredImageContainer: {
+    height: 200,
+    position: "relative"
+  },
+  featuredImage: {
+    width: "100%",
+    height: "100%",
+    opacity: 0.7
+  },
+  featuredBadge: {
+    position: "absolute",
+    top: 16,
+    left: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.3)",
+    borderRadius: 999,
+    backgroundColor: "rgba(108,60,225,0.2)"
+  },
+  featuredBadgeText: {
+    color: "#cebdff",
+    fontSize: 10,
     fontWeight: "900",
     lineHeight: 14,
     textTransform: "uppercase"
   },
-  miniStatValue: {
-    fontSize: 24,
+  featuredContent: {
+    position: "relative",
+    gap: 12,
+    padding: 20,
+    marginTop: -42
+  },
+  featuredTitle: {
+    color: "#ffffff",
+    fontSize: 28,
     fontWeight: "900",
+    lineHeight: 34
+  },
+  featuredMeta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginBottom: 4
+  },
+  featuredMetaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
+  featuredMetaText: {
+    color: "#cbc3d7",
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 18,
+    textTransform: "capitalize"
+  },
+  featuredButton: {
+    overflow: "hidden",
+    borderRadius: 12,
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    elevation: 8
+  },
+  featuredButtonGradient: {
+    minHeight: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 15
+  },
+  featuredButtonText: {
+    color: "#ffffff",
+    fontSize: 18,
+    fontWeight: "800",
+    lineHeight: 24
+  },
+  listHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    marginBottom: 16
+  },
+  listTitle: {
+    color: "#e7e0ee",
+    fontSize: 24,
+    fontWeight: "800",
     lineHeight: 30
   },
-  miniStatDetail: {
+  listAction: {
+    color: "#cebdff",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
+    letterSpacing: 0.5,
     lineHeight: 16,
     textTransform: "uppercase"
   },
+  workoutList: {
+    gap: 12,
+    paddingHorizontal: 20
+  },
+  workoutCard: {
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    padding: 12
+  },
+  workoutCardContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14
+  },
+  workoutImageContainer: {
+    width: 96,
+    height: 96,
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: 8
+  },
+  workoutImage: {
+    width: "100%",
+    height: "100%"
+  },
+  workoutOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(0,0,0,0.2)"
+  },
+  completedOverlay: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 26,
+    height: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: "rgba(108,60,225,0.92)"
+  },
+  workoutInfo: {
+    flex: 1,
+    minWidth: 0
+  },
+  rowTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 4
+  },
+  workoutBadgeText: {
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  favoriteButton: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999
+  },
+  workoutTitle: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 21,
+    marginBottom: 2
+  },
+  workoutMeta: {
+    color: "#cbc3d7",
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 18,
+    textTransform: "capitalize"
+  },
+  badgeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 8
+  },
+  smallBadge: {
+    maxWidth: 92,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  smallBadgeText: {
+    color: "rgba(255,255,255,0.62)",
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 12,
+    textTransform: "capitalize"
+  },
+  playButton: {
+    width: 40,
+    height: 40,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.3)",
+    borderRadius: 999
+  },
+  playGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
   noticeCard: {
-    gap: 8
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    padding: 16,
+    marginHorizontal: 20,
+    marginBottom: 12
   },
   noticeText: {
+    color: "#cbc3d7",
     fontSize: 14,
     fontWeight: "700",
     lineHeight: 20,
     textAlign: "center"
+  },
+  historySummary: {
+    flexDirection: "row",
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 18
+  },
+  summaryChip: {
+    flex: 1,
+    overflow: "hidden",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    padding: 12
+  },
+  summaryValue: {
+    color: "#ffffff",
+    fontSize: 20,
+    fontWeight: "900",
+    lineHeight: 25
+  },
+  summaryLabel: {
+    color: "#cebdff",
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.4,
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  aiOrb: {
+    position: "absolute",
+    right: 24,
+    bottom: 100,
+    zIndex: 60
+  },
+  aiOrbGlow: {
+    position: "absolute",
+    top: -9,
+    right: -9,
+    bottom: -9,
+    left: -9,
+    borderRadius: 42,
+    backgroundColor: "rgba(108,60,225,0.2)",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.28,
+    shadowRadius: 20,
+    elevation: 4
+  },
+  aiOrbBlur: {
+    width: 64,
+    height: 64,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.4)",
+    borderRadius: 32,
+    backgroundColor: "rgba(255,255,255,0.1)"
+  },
+  pressed: {
+    opacity: 0.84,
+    transform: [{ scale: 0.98 }]
   }
 });
