@@ -20,7 +20,8 @@
         "NSCalendarsUsageDescription": "FitAI uses calendar access to sync your logged workouts and meals.",
         "NSCalendarsFullAccessUsageDescription": "FitAI uses calendar access to create and update FitAI activity events.",
         "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
-        "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them."
+        "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them.",
+        "ITSAppUsesNonExemptEncryption": false
       },
       "bundleIdentifier": "com.fitai.mobile"
     },
@@ -30,7 +31,10 @@
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.health.READ_STEPS"
+        "android.permission.health.READ_STEPS",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "plugins": [
@@ -55,6 +59,11 @@
       ],
       "react-native-localize",
       "expo-image"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b13ef494-5ba6-4765-bef6-2d7e4d6d05f6"
+      }
+    }
   }
 }
