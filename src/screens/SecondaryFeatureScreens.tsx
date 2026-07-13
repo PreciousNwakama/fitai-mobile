@@ -44,6 +44,7 @@ import {
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Image as RNImage, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
@@ -57,11 +58,12 @@ import { buildDirectionsUrl, filterGymLocations, getGymLocationsWithStatus, gymC
 import { loadHealthSyncStatus, resetHealthPreviewData, syncPreviewHealthData, type HealthSyncStatus } from "../data/healthSync";
 import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysis";
 import type { ScannedFoodProduct } from "../data/openFoodFacts";
-import { defaultPreferences, languageOptions, loadPreferences, resetPreferences, savePreferences, unitOptions, type AppPreferences } from "../data/preferences";
+import { defaultPreferences, loadPreferences, resetPreferences, savePreferences, unitOptions, type AppLanguage, type AppPreferences } from "../data/preferences";
 import { useProfile } from "../data/profile";
 import { cancelLocalReminders, getLocalReminderStatus, syncLocalReminders, type LocalReminderStatus } from "../data/reminders";
 import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
 import type { RootStackParamList } from "../navigation";
+import { changeAppLanguage, languageOptions as i18nLanguageOptions } from "../i18n";
 import { supabase } from "../lib/supabase";
 import { getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
 import { handleScanResult } from "../services/BarcodeService";
@@ -1179,6 +1181,7 @@ function formatCommunityCount(value: number) {
 
 export function SettingsLanguageScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
   const auth = useAuth();
   const { user } = auth;
   const { profile } = useProfile();
@@ -1230,6 +1233,10 @@ export function SettingsLanguageScreen() {
     setPreferences(nextPreferences);
     await savePreferences(nextPreferences);
 
+    if (nextPreferences.language !== preferences.language) {
+      await changeAppLanguage(nextPreferences.language);
+    }
+
     if (options.syncReminders) {
       setSyncingReminders(true);
       const nextReminderStatus = await syncLocalReminders(nextPreferences, {
@@ -1250,6 +1257,7 @@ export function SettingsLanguageScreen() {
 
   async function handleResetPreferences() {
     const nextPreferences = await resetPreferences();
+    await changeAppLanguage(nextPreferences.language);
     setPreferences(nextPreferences);
     const [nextReminderStatus, nextHealthSyncStatus] = await Promise.all([
       syncLocalReminders(nextPreferences, {
@@ -1347,13 +1355,13 @@ export function SettingsLanguageScreen() {
           <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.settingsBackButton, pressed && styles.settingsPressed]}>
             <ChevronLeft color="#e7e0ee" size={25} />
           </Pressable>
-          <Text style={styles.settingsHeaderTitle}>Settings</Text>
+          <Text style={styles.settingsHeaderTitle}>{t("settings.title")}</Text>
         </View>
 
         {loadingPreferences ? (
           <View style={styles.settingsLoadingCard}>
             <ActivityIndicator color="#6c3ce1" />
-            <Text style={styles.settingsStatusText}>Loading preferences...</Text>
+            <Text style={styles.settingsStatusText}>{t("common.loadingPreferences")}</Text>
           </View>
         ) : null}
 
@@ -1364,19 +1372,17 @@ export function SettingsLanguageScreen() {
           </View>
         ) : null}
 
-        <SettingsSection title="Preferences">
-          <SettingsToggleItem icon={isDark ? Moon : Sun} label="Dark Mode" value={isDark} onValueChange={() => void toggleTheme()} />
-          <SettingsPickerItem
-            icon={Globe2}
-            label="Language"
+        <SettingsSection title={t("settings.sections.preferences")}>
+          <SettingsToggleItem icon={isDark ? Moon : Sun} label={t("settings.darkMode")} value={isDark} onValueChange={() => void toggleTheme()} />
+          <SettingsLanguagePicker
+            label={t("settings.language")}
             value={preferences.language}
-            options={languageOptions}
             onSelect={(language) => setPreference("language", language)}
           />
           <View style={styles.settingsPreferenceItem}>
             <View style={styles.settingsPreferenceLeft}>
               <Scale color="#cebdff" size={20} />
-              <Text style={styles.settingsPreferenceLabel}>Units</Text>
+              <Text style={styles.settingsPreferenceLabel}>{t("settings.units")}</Text>
             </View>
             <View style={styles.settingsUnitToggle}>
               {unitOptions.map((units) => (
@@ -1392,62 +1398,62 @@ export function SettingsLanguageScreen() {
               ))}
             </View>
           </View>
-          <SettingsToggleItem icon={Bell} label="Daily step recap" subtitle="9:00 PM step recap against your daily goal." value={preferences.dailyStepReminders} onValueChange={(value) => setPreference("dailyStepReminders", value)} />
+          <SettingsToggleItem icon={Bell} label={t("settings.dailyStepRecap")} subtitle={t("settings.dailyStepRecapSubtitle")} value={preferences.dailyStepReminders} onValueChange={(value) => setPreference("dailyStepReminders", value)} />
         </SettingsSection>
 
-        <SettingsSection title="Notification Schedule">
-          <SettingsToggleItem icon={Dumbbell} label="Workout reminders" subtitle={`Daily workout reminder at ${formatReminderTimeLabel(preferences.workoutReminderTime)}.`} value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
+        <SettingsSection title={t("settings.sections.notifications")}>
+          <SettingsToggleItem icon={Dumbbell} label={t("settings.workoutReminders")} subtitle={t("settings.workoutRemindersSubtitle", { time: formatReminderTimeLabel(preferences.workoutReminderTime) })} value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
           <SettingsPickerItem
             icon={Clock3}
-            label="Workout reminder time"
+            label={t("settings.workoutReminderTime")}
             value={preferences.workoutReminderTime}
             options={reminderTimeOptions}
             onSelect={(time) => setPreference("workoutReminderTime", time)}
           />
-          <SettingsToggleItem icon={Salad} label="Meal reminders" subtitle={`Daily meal logging reminder at ${formatReminderTimeLabel(preferences.mealReminderTime)}.`} value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
+          <SettingsToggleItem icon={Salad} label={t("settings.mealReminders")} subtitle={t("settings.mealRemindersSubtitle", { time: formatReminderTimeLabel(preferences.mealReminderTime) })} value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
           <SettingsPickerItem
             icon={Clock3}
-            label="Meal reminder time"
+            label={t("settings.mealReminderTime")}
             value={preferences.mealReminderTime}
             options={reminderTimeOptions}
             onSelect={(time) => setPreference("mealReminderTime", time)}
           />
-          <SettingsMenuItem icon={Bell} label={reminderStatus?.supported ? "Sync Local Reminders" : "Browser Preview Mode"} subtitle={reminderStatus?.message ?? "Checking reminder support..."} disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailyStepReminders && !preferences.workoutReminders && !preferences.mealReminders)} onPress={handleSyncReminders} rightText={syncingReminders ? "Syncing" : undefined} />
-          <SettingsMenuItem icon={ShieldAlert} label="Cancel Scheduled Reminders" disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders} />
+          <SettingsMenuItem icon={Bell} label={reminderStatus?.supported ? t("settings.syncLocalReminders") : t("settings.browserPreviewMode")} subtitle={reminderStatus?.message ?? t("settings.checkingReminderSupport")} disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailyStepReminders && !preferences.workoutReminders && !preferences.mealReminders)} onPress={handleSyncReminders} rightText={syncingReminders ? t("common.syncing") : undefined} />
+          <SettingsMenuItem icon={ShieldAlert} label={t("settings.cancelScheduledReminders")} disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders} />
         </SettingsSection>
 
-        <SettingsSection title="Health Data">
-          <SettingsToggleItem icon={HeartPulse} label="HealthKit / Health Connect" subtitle={healthSyncStatus?.message ?? "Connect supported device step sources."} value={preferences.healthKitEnabled || preferences.healthConnectEnabled} onValueChange={(value) => setPreference(Platform.OS === "ios" ? "healthKitEnabled" : "healthConnectEnabled", value)} />
-          <SettingsMenuItem icon={HeartPulse} label="Step Tracking" subtitle={`${healthSyncStatus?.source ?? "Manual"} health sync`} onPress={handleSyncPreviewHealth} rightText={syncingHealth ? "Syncing" : "Sync"} />
-          <SettingsMenuItem icon={FileText} label="Manual Entry" subtitle="Use manual steps when native sync is unavailable." onPress={handleResetHealthPreview} rightText="Reset" />
+        <SettingsSection title={t("settings.sections.healthData")}>
+          <SettingsToggleItem icon={HeartPulse} label={t("settings.healthConnect")} subtitle={healthSyncStatus?.message ?? t("settings.healthConnectSubtitle")} value={preferences.healthKitEnabled || preferences.healthConnectEnabled} onValueChange={(value) => setPreference(Platform.OS === "ios" ? "healthKitEnabled" : "healthConnectEnabled", value)} />
+          <SettingsMenuItem icon={HeartPulse} label={t("settings.stepTracking")} subtitle={`${healthSyncStatus?.source ?? "Manual"} ${t("settings.healthSync")}`} onPress={handleSyncPreviewHealth} rightText={syncingHealth ? t("common.syncing") : t("common.sync")} />
+          <SettingsMenuItem icon={FileText} label={t("settings.manualEntry")} subtitle={t("settings.manualEntrySubtitle")} onPress={handleResetHealthPreview} rightText={t("common.reset")} />
         </SettingsSection>
 
-        <SettingsSection title="Account">
-          <SettingsMenuItem icon={CircleUserRound} label="Profile" onPress={() => navigation.navigate("ProfileMore")} />
-          <SettingsMenuItem icon={LockKeyhole} label="Change Password" onPress={() => setSettingsStatus("Password reset is available from the signed-out Forgot Password flow.")} />
-          <SettingsMenuItem icon={Mail} label="Email Preferences" onPress={() => setSettingsStatus("Email preference sync will be connected when account notification tables are added.")} />
-          <SettingsMenuItem icon={Trash2} label="Delete Account" danger onPress={() => setDeleteModalVisible(true)} />
+        <SettingsSection title={t("settings.sections.account")}>
+          <SettingsMenuItem icon={CircleUserRound} label={t("settings.profile")} onPress={() => navigation.navigate("ProfileMore")} />
+          <SettingsMenuItem icon={LockKeyhole} label={t("settings.changePassword")} onPress={() => setSettingsStatus(t("settings.passwordResetNotice"))} />
+          <SettingsMenuItem icon={Mail} label={t("settings.emailPreferences")} onPress={() => setSettingsStatus(t("settings.emailPreferenceNotice"))} />
+          <SettingsMenuItem icon={Trash2} label={t("settings.deleteAccount")} danger onPress={() => setDeleteModalVisible(true)} />
         </SettingsSection>
 
-        <SettingsSection title="Support">
-          <SettingsMenuItem icon={HelpCircle} label="Help Center" onPress={() => setSettingsStatus("Help Center content will be added before store release.")} />
-          <SettingsMenuItem icon={Mail} label="Contact Us" onPress={() => Linking.openURL("mailto:support@fitai.app")} />
-          <SettingsMenuItem icon={ShieldAlert} label="Privacy Policy" onPress={() => setSettingsStatus("Privacy Policy screen will be linked before store submission.")} />
-          <SettingsMenuItem icon={FileText} label="Terms of Service" onPress={() => setSettingsStatus("Terms of Service screen will be linked before store submission.")} />
+        <SettingsSection title={t("settings.sections.support")}>
+          <SettingsMenuItem icon={HelpCircle} label={t("settings.helpCenter")} onPress={() => setSettingsStatus(t("settings.helpCenterNotice"))} />
+          <SettingsMenuItem icon={Mail} label={t("settings.contactUs")} onPress={() => Linking.openURL("mailto:support@fitai.app")} />
+          <SettingsMenuItem icon={ShieldAlert} label={t("settings.privacyPolicy")} onPress={() => setSettingsStatus(t("settings.privacyPolicyNotice"))} />
+          <SettingsMenuItem icon={FileText} label={t("settings.termsOfService")} onPress={() => setSettingsStatus(t("settings.termsNotice"))} />
         </SettingsSection>
 
         <Pressable accessibilityRole="button" onPress={() => setSignOutModalVisible(true)} style={({ pressed }) => [styles.settingsSignOutButton, pressed && styles.settingsPressed]}>
           <LogOut color="#ff6b6b" size={20} />
-          <Text style={styles.settingsSignOutText}>Sign Out</Text>
+          <Text style={styles.settingsSignOutText}>{t("settings.signOut")}</Text>
         </Pressable>
 
         <View style={styles.settingsVersionContainer}>
-          <Text style={styles.settingsVersionText}>FitAI Version 1.0.0 (Build 429)</Text>
-          <Text style={styles.settingsVersionSubtext}>Powered by Advanced Biometrics AI</Text>
+          <Text style={styles.settingsVersionText}>{t("settings.version")}</Text>
+          <Text style={styles.settingsVersionSubtext}>{t("settings.poweredBy")}</Text>
         </View>
 
         <Pressable accessibilityRole="button" onPress={handleResetPreferences} style={({ pressed }) => [styles.settingsResetButton, pressed && styles.settingsPressed]}>
-          <Text style={styles.settingsResetText}>Reset Preferences</Text>
+          <Text style={styles.settingsResetText}>{t("settings.resetPreferences")}</Text>
         </Pressable>
 
         <View style={styles.settingsBottomSpacer} />
@@ -1455,9 +1461,9 @@ export function SettingsLanguageScreen() {
 
       <SettingsConfirmModal
         visible={signOutModalVisible}
-        title="Sign Out"
-        message="Are you sure you want to sign out?"
-        confirmLabel={accountLoading ? "Signing out..." : "Sign Out"}
+        title={t("settings.signOut")}
+        message={t("settings.signOutMessage")}
+        confirmLabel={accountLoading ? t("settings.signingOut") : t("settings.signOut")}
         loading={accountLoading}
         onCancel={() => setSignOutModalVisible(false)}
         onConfirm={handleSignOut}
@@ -1465,9 +1471,9 @@ export function SettingsLanguageScreen() {
 
       <SettingsConfirmModal
         visible={deleteModalVisible}
-        title="Delete Account"
-        message="Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed."
-        confirmLabel={accountLoading ? "Deleting..." : "Delete"}
+        title={t("settings.deleteAccount")}
+        message={t("settings.deleteAccountMessage")}
+        confirmLabel={accountLoading ? t("settings.deleting") : t("common.delete")}
         loading={accountLoading}
         onCancel={() => setDeleteModalVisible(false)}
         onConfirm={handleDeleteAccount}
@@ -1527,6 +1533,61 @@ function SettingsToggleItem({
         trackColor={{ false: "rgba(255,255,255,0.2)", true: "#6c3ce1" }}
         thumbColor="#ffffff"
       />
+    </View>
+  );
+}
+
+function SettingsLanguagePicker({
+  label,
+  value,
+  onSelect
+}: {
+  label: string;
+  value: AppLanguage;
+  onSelect: (value: AppLanguage) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View>
+      <Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={({ pressed }) => [styles.settingsPreferenceItem, pressed && styles.settingsPressed]}>
+        <View style={styles.settingsPreferenceLeft}>
+          <Globe2 color="#cebdff" size={20} />
+          <Text style={styles.settingsPreferenceLabel}>{label}</Text>
+        </View>
+        <View style={styles.settingsPreferenceRight}>
+          <Text style={styles.settingsPreferenceValue}>{value}</Text>
+          <ChevronRight color="rgba(255,255,255,0.3)" size={18} />
+        </View>
+      </Pressable>
+      {open ? (
+        <View style={styles.settingsOptionList}>
+          {i18nLanguageOptions.map((language) => {
+            const selected = language.label === value;
+
+            return (
+              <Pressable
+                key={language.code}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                onPress={() => {
+                  onSelect(language.label);
+                  setOpen(false);
+                }}
+                style={({ pressed }) => [styles.settingsLanguageOption, selected && styles.settingsLanguageOptionActive, pressed && styles.settingsPressed]}
+              >
+                <View style={[styles.settingsRadio, selected && styles.settingsRadioSelected]}>
+                  {selected ? <View style={styles.settingsRadioDot} /> : null}
+                </View>
+                <View style={styles.settingsLanguageCopy}>
+                  <Text style={[styles.settingsOptionText, selected && styles.settingsOptionTextActive]}>{language.label}</Text>
+                  <Text style={styles.settingsPreferenceSubtitle}>{language.nativeName}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -3377,6 +3438,44 @@ const styles = StyleSheet.create({
   settingsOptionPillActive: {
     borderColor: "#6c3ce1",
     backgroundColor: "#6c3ce1"
+  },
+  settingsLanguageOption: {
+    width: "100%",
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  settingsLanguageOptionActive: {
+    borderColor: "rgba(206,189,255,0.55)",
+    backgroundColor: "rgba(108,60,225,0.18)"
+  },
+  settingsLanguageCopy: {
+    flex: 1
+  },
+  settingsRadio: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.24)",
+    borderRadius: 11
+  },
+  settingsRadioSelected: {
+    borderColor: "#cebdff"
+  },
+  settingsRadioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#cebdff"
   },
   settingsOptionText: {
     color: "#cbc3d7",

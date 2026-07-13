@@ -2,6 +2,7 @@ import { NavigationContainer, type LinkingOptions } from "@react-navigation/nati
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { CalendarDays, ChartNoAxesCombined, Dumbbell, Utensils } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
 import { ProfileMoreShellScreen } from "../screens/ProfileMoreShellScreen";
@@ -72,6 +73,8 @@ function AuthNavigator() {
 }
 
 function MainTabNavigator() {
+  const { t } = useTranslation();
+
   return (
     <MainTabs.Navigator
       screenOptions={{
@@ -95,6 +98,7 @@ function MainTabNavigator() {
         name="Today"
         component={TodayScreen}
         options={{
+          tabBarLabel: t("tabs.today"),
           tabBarIcon: ({ color, size }) => <CalendarDays color={color} size={size} />
         }}
       />
@@ -102,6 +106,7 @@ function MainTabNavigator() {
         name="Fuel"
         component={FuelScreen}
         options={{
+          tabBarLabel: t("tabs.fuel"),
           tabBarIcon: ({ color, size }) => <Utensils color={color} size={size} />
         }}
       />
@@ -109,6 +114,7 @@ function MainTabNavigator() {
         name="Move"
         component={MoveScreen}
         options={{
+          tabBarLabel: t("tabs.move"),
           tabBarIcon: ({ color, size }) => <Dumbbell color={color} size={size} />
         }}
       />
@@ -116,6 +122,7 @@ function MainTabNavigator() {
         name="Progress"
         component={ProgressScreen}
         options={{
+          tabBarLabel: t("tabs.progress"),
           tabBarIcon: ({ color, size }) => <ChartNoAxesCombined color={color} size={size} />
         }}
       />

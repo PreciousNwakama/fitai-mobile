@@ -5,6 +5,7 @@ import { Bot, CircleCheck } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Image, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../data/auth";
 import { theme } from "../theme";
@@ -22,6 +23,7 @@ const welcomeImages = [
 const { width: initialWidth } = Dimensions.get("window");
 
 export function WelcomeShellScreen({ navigation }: Props) {
+  const { t } = useTranslation();
   const auth = useAuth();
   const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -114,7 +116,7 @@ export function WelcomeShellScreen({ navigation }: Props) {
 
       <SafeAreaView style={styles.safeArea}>
         <Pressable accessibilityRole="button" onPress={skipToPreview} style={({ pressed }) => [styles.skipButton, pressed && styles.pressed]}>
-          <Text style={styles.skipText}>Skip</Text>
+          <Text style={styles.skipText}>{t("common.skip")}</Text>
         </Pressable>
 
         <View style={styles.content}>
@@ -122,7 +124,7 @@ export function WelcomeShellScreen({ navigation }: Props) {
             <View style={styles.noticeCard}>
               <CircleCheck color={theme.colors.tertiary} size={20} />
               <View style={styles.noticeCopy}>
-                <Text style={styles.noticeTitle}>Success</Text>
+                <Text style={styles.noticeTitle}>{t("welcome.success")}</Text>
                 <Text style={styles.noticeText}>{auth.authNotice}</Text>
               </View>
             </View>
@@ -134,18 +136,18 @@ export function WelcomeShellScreen({ navigation }: Props) {
               <Text style={styles.brand}>
                 Fit<Text style={styles.brandAccent}>AI</Text>
               </Text>
-              <Text style={styles.subtitle}>Your All-in-One Health & Fitness Companion</Text>
+              <Text style={styles.subtitle}>{t("welcome.subtitle")}</Text>
             </View>
 
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" onPress={goToStart} style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
                 <LinearGradient colors={["#6c3ce1", "#4a28a3"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                <Text style={styles.primaryButtonText}>Get Started</Text>
+                <Text style={styles.primaryButtonText}>{t("welcome.getStarted")}</Text>
               </Pressable>
 
               <Pressable accessibilityRole="button" onPress={goToSignIn} style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}>
                 <Text style={styles.loginText}>
-                  Already have an account? <Text style={styles.loginHighlight}>Log In</Text>
+                  {t("welcome.loginPrompt")} <Text style={styles.loginHighlight}>{t("welcome.login")}</Text>
                 </Text>
               </Pressable>
             </View>
