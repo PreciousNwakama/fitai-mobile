@@ -20,6 +20,8 @@ export type OnboardingProfileInput = {
   activityLevel: ActivityLevelId;
 };
 
+export type PersonalInfoDraftInput = Pick<OnboardingProfileInput, "fullName" | "age" | "gender" | "heightCm" | "weightKg">;
+
 export type ProfileTargets = {
   bmr: number;
   tdee: number;
@@ -71,6 +73,49 @@ export async function createProfile(user: User, data: OnboardingProfileInput) {
 
 export async function updateProfile(user: User, data: OnboardingProfileInput) {
   return upsertProfile(user, data, true);
+}
+
+export async function savePersonalInfoDraft(user: User, data: PersonalInfoDraftInput) {
+  const draft: OnboardingProfileInput = {
+    ...data,
+    fitnessGoal: "maintain",
+    activityLevel: "sedentary"
+  };
+
+  if (!supabase) {
+    return mapInputToProfile(draft, user.email ?? undefined, false);
+  }
+
+  const targets = calculateTargets(draft);
+  const { error } = await supabase.from("profiles").upsert({
+    id: user.id,
+    email: user.email ?? null,
+    full_name: data.fullName.trim(),
+    age: data.age,
+    gender: data.gender,
+    height_cm: data.heightCm,
+    weight_kg: data.weightKg,
+    goal: getGoalLabel(draft.fitnessGoal),
+    fitness_goal: draft.fitnessGoal,
+    activity_level: draft.activityLevel,
+    daily_calorie_goal: targets.dailyCalorieGoal,
+    daily_protein_goal: targets.dailyProteinGoal,
+    daily_carbs_goal: targets.dailyCarbsGoal,
+    daily_fat_goal: targets.dailyFatGoal,
+    daily_step_goal: targets.dailyStepGoal,
+    daily_water_goal: targets.dailyWaterGoal,
+    units: "metric",
+    onboarding_completed: false,
+    onboarding_skipped: false,
+    onboarding_step: 2,
+    updated_at: new Date().toISOString()
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return mapInputToProfile(draft, user.email ?? undefined, false);
 }
 
 export async function getProfile(userId: string) {

@@ -19,11 +19,14 @@ create table if not exists public.profiles (
   daily_water_goal numeric default 2.5,
   diet_preference text,
   units text default 'metric' check (units in ('metric', 'imperial')),
+  onboarding_step integer not null default 1,
   onboarding_completed boolean not null default false,
   onboarding_skipped boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists onboarding_step integer not null default 1;
 
 create table if not exists public.food_logs (
   id uuid primary key default gen_random_uuid(),
