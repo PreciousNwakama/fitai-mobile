@@ -56,7 +56,7 @@ import { createFoodLog, loadFoodLogsInRange, loadTodayFoodLogs, type FoodLog, ty
 import { buildDirectionsUrl, filterGymLocations, getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import { loadHealthSyncStatus, resetHealthPreviewData, syncPreviewHealthData, type HealthSyncStatus } from "../data/healthSync";
 import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysis";
-import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
+import type { ScannedFoodProduct } from "../data/openFoodFacts";
 import { defaultPreferences, languageOptions, loadPreferences, resetPreferences, savePreferences, unitOptions, type AppPreferences } from "../data/preferences";
 import { useProfile } from "../data/profile";
 import { cancelLocalReminders, getLocalReminderStatus, syncLocalReminders, type LocalReminderStatus } from "../data/reminders";
@@ -64,6 +64,7 @@ import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository
 import type { RootStackParamList } from "../navigation";
 import { supabase } from "../lib/supabase";
 import { getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
+import { handleScanResult } from "../services/BarcodeService";
 import { theme } from "../theme";
 import { useFitAITheme } from "../theme/ThemeProvider";
 
@@ -1640,11 +1641,11 @@ export function FoodScannerScreen() {
     setLookupLoading(true);
 
     try {
-      const nextProduct = await lookupFoodByBarcode(barcode);
-      setProduct(nextProduct);
+      const result = await handleScanResult(barcode);
+      setProduct(result.product);
 
-      if (!nextProduct) {
-        setScannerError("No nutrition data found for this barcode yet.");
+      if (!result.product) {
+        setScannerError(result.message);
       }
     } catch (lookupError) {
       setScannerError(getErrorMessage(lookupError, "Food lookup failed."));

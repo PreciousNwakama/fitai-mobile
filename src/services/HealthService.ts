@@ -22,6 +22,12 @@ export type HealthAvailability = {
   message: string;
 };
 
+export type HealthPermissionResult = {
+  granted: boolean;
+  source: StepSource;
+  message: string;
+};
+
 type NativeReadResult = {
   steps: number;
   source: StepSource;
@@ -67,21 +73,31 @@ export async function isHealthAvailable(): Promise<HealthAvailability> {
   };
 }
 
-export async function requestPermissions() {
+export async function requestPermissions(): Promise<HealthPermissionResult> {
   if (Platform.OS === "ios") {
-    await requestHealthKitPermission();
-    await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthkit", granted: true }));
-    return { granted: true, source: "healthkit" as const };
+    try {
+      await requestHealthKitPermission();
+      await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthkit", granted: true }));
+      return { granted: true, source: "healthkit", message: "HealthKit step access granted." };
+    } catch (error) {
+      await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthkit", granted: false }));
+      return { granted: false, source: "healthkit", message: getErrorMessage(error, "HealthKit step access is unavailable.") };
+    }
   }
 
   if (Platform.OS === "android") {
-    await requestHealthConnectPermission();
-    await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthconnect", granted: true }));
-    return { granted: true, source: "healthconnect" as const };
+    try {
+      await requestHealthConnectPermission();
+      await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthconnect", granted: true }));
+      return { granted: true, source: "healthconnect", message: "Health Connect step access granted." };
+    } catch (error) {
+      await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthconnect", granted: false }));
+      return { granted: false, source: "healthconnect", message: getErrorMessage(error, "Health Connect step access is unavailable.") };
+    }
   }
 
   await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "manual", granted: false }));
-  return { granted: false, source: "manual" as const };
+  return { granted: false, source: "manual", message: "This runtime does not support native step sync. Use manual step entry." };
 }
 
 export async function getTodaySteps(userId?: string, now = new Date()): Promise<DailyStepRecord> {
@@ -144,6 +160,15 @@ export async function handleManualEntry(steps: number, userId?: string, date = n
   return record;
 }
 
+export const healthService = {
+  isHealthAvailable,
+  requestPermissions,
+  getTodaySteps,
+  getStepsForDateRange,
+  syncStepsToSupabase,
+  handleManualEntry
+};
+
 async function readNativeSteps(days: Date[]): Promise<DailyStepRecord[]> {
   const availability = await isHealthAvailable();
   if (!availability.available || availability.source === "manual") {
@@ -151,7 +176,10 @@ async function readNativeSteps(days: Date[]): Promise<DailyStepRecord[]> {
   }
 
   try {
-    await requestPermissions();
+    const permission = await requestPermissions();
+    if (!permission.granted) {
+      return [];
+    }
 
     const results = await Promise.all(
       days.map(async (day) => {
@@ -182,6 +210,10 @@ async function readHealthKitSteps(start: Date, end: Date): Promise<NativeReadRes
 
   await requestHealthKitPermission();
 
+  if (typeof healthKit.queryStatisticsForQuantity !== "function") {
+    return readLegacyHealthKitSteps(start, end);
+  }
+
   const result = await healthKit.queryStatisticsForQuantity(
     "HKQuantityTypeIdentifierStepCount",
     ["cumulativeSum"],
@@ -202,6 +234,11 @@ async function requestHealthKitPermission() {
   const healthKit = getAppleHealthKit();
   if (!healthKit) {
     throw new Error("HealthKit is not available.");
+  }
+
+  if (typeof healthKit.requestAuthorization !== "function") {
+    await requestLegacyHealthKitPermission();
+    return;
   }
 
   if (typeof healthKit.isHealthDataAvailableAsync === "function") {
@@ -277,7 +314,15 @@ async function readHealthConnectSteps(start: Date, end: Date): Promise<NativeRea
 
   await requestHealthConnectPermission();
 
-  const response = await healthConnect.readRecords("Steps", {
+  const response = typeof healthConnect.readRecords === "function"
+    ? await healthConnect.readRecords("Steps", {
+      timeRangeFilter: {
+        operator: "between",
+        startTime: start.toISOString(),
+        endTime: end.toISOString()
+      }
+    })
+    : await healthConnect.readRecordsAsync?.("Steps", {
     timeRangeFilter: {
       operator: "between",
       startTime: start.toISOString(),
@@ -300,12 +345,28 @@ async function requestHealthConnectPermission() {
     await healthConnect.initialize();
   }
 
-  await healthConnect.requestPermission([
+  if (typeof healthConnect.initializeAsync === "function") {
+    await healthConnect.initializeAsync();
+  }
+
+  const permissions = [
     {
       accessType: "read",
       recordType: "Steps"
     }
-  ]);
+  ];
+
+  if (typeof healthConnect.requestPermission === "function") {
+    await healthConnect.requestPermission(permissions);
+    return;
+  }
+
+  if (typeof healthConnect.requestPermissionsAsync === "function") {
+    await healthConnect.requestPermissionsAsync(permissions);
+    return;
+  }
+
+  throw new Error("Health Connect permission API is not available.");
 }
 
 async function saveStepRecordToSupabase(userId: string, steps: number, source: StepSource, date: string) {
@@ -396,14 +457,19 @@ function getAppleHealthKit(): any | undefined {
   }
 
   try {
-    const module = require("@kingstinct/react-native-healthkit") as { default?: unknown } | undefined;
+    const module = require("expo-healthkit") as { default?: unknown } | undefined;
     return module?.default ?? module;
   } catch {
     try {
-      const module = require("react-native-health") as { default?: unknown } | undefined;
+      const module = require("@kingstinct/react-native-healthkit") as { default?: unknown } | undefined;
       return module?.default ?? module;
     } catch {
-      return undefined;
+      try {
+        const module = require("react-native-health") as { default?: unknown } | undefined;
+        return module?.default ?? module;
+      } catch {
+        return undefined;
+      }
     }
   }
 }
@@ -414,9 +480,13 @@ function getHealthConnectModule(): any | undefined {
   }
 
   try {
-    return require("react-native-health-connect");
+    return require("expo-health-connect");
   } catch {
-    return undefined;
+    try {
+      return require("react-native-health-connect");
+    } catch {
+      return undefined;
+    }
   }
 }
 
@@ -463,4 +533,8 @@ function toDateKey(date: Date) {
     month: "2-digit",
     day: "2-digit"
   }).format(date);
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
 }
