@@ -12,11 +12,11 @@ import {
   AICoachChatScreen,
   CommunityFeedScreen,
   FoodScannerScreen,
-  GymFinderScreen,
   NutritionAnalysisScreen,
   SettingsLanguageScreen
 } from "../screens/SecondaryFeatureScreens";
 import { CalendarScreen as ActivityCalendarScreen } from "../screens/CalendarScreen";
+import { GymFinderScreen } from "../screens/GymFinderScreen";
 import { BodyReportScreen } from "../screens/BodyReportScreen";
 import { EmailVerificationScreen, ForgotPasswordScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
 import { TodayScreen } from "../screens/TodayScreen";
