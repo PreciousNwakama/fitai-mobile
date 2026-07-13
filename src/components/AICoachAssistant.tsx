@@ -9,7 +9,7 @@ import { useProfile } from "../data/profile";
 import { getChatHistory, sendMessage, type ChatMessage } from "../services/ChatService";
 import { theme } from "../theme";
 
-const quickSuggestions = ["What should I eat?", "Workout tips?", "How am I doing?"];
+const quickSuggestions = ["Meal ideas?", "Workout tips?", "Recovery routine"];
 const closeAnimationMs = 260;
 
 export function AICoachAssistant() {
@@ -61,6 +61,11 @@ export function AICoachAssistant() {
   }
 
   const canSend = Boolean(user && draft.trim() && !sending);
+  const contextChips = [
+    { icon: "👣", label: `${(profile.dailyStepGoal ?? 10000).toLocaleString()} Step Goal` },
+    { icon: "🔥", label: `${(profile.dailyCalorieGoal ?? 0).toLocaleString()} Cal` },
+    { icon: "💪", label: profile.goal ?? profile.fitnessGoal?.replace(/_/g, " ") ?? "Goal Ready" }
+  ];
 
   async function handleSend(nextPrompt = draft) {
     const prompt = nextPrompt.trim();
@@ -125,6 +130,7 @@ export function AICoachAssistant() {
         loading={loading}
         sending={sending}
         notice={notice}
+        contextChips={contextChips}
         quickSuggestions={quickSuggestions}
         canSend={canSend}
         onDraftChange={setDraft}
