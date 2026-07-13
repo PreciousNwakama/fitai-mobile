@@ -156,11 +156,15 @@ export function AppNavigator() {
             <RootStack.Screen name="EditOnboarding" component={OnboardingShellScreen} />
             <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} />
             <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} />
+            <RootStack.Screen name="AIChat" component={AICoachChatScreen} />
             <RootStack.Screen name="BodyReport" component={BodyReportScreen} />
             <RootStack.Screen name="ActivityCalendar" component={ActivityCalendarScreen} />
+            <RootStack.Screen name="Calendar" component={ActivityCalendarScreen} />
             <RootStack.Screen name="GymFinder" component={GymFinderScreen} />
             <RootStack.Screen name="CommunityFeed" component={CommunityFeedScreen} />
+            <RootStack.Screen name="Community" component={CommunityFeedScreen} />
             <RootStack.Screen name="SettingsLanguage" component={SettingsLanguageScreen} />
+            <RootStack.Screen name="Settings" component={SettingsLanguageScreen} />
             <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} />
             <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} />
             <RootStack.Screen name="WorkoutDetail" component={WorkoutDetailScreen} />
@@ -204,11 +208,15 @@ const linking: LinkingOptions<RootStackParamList> = {
       },
       EditOnboarding: "edit-onboarding",
       AICoachChat: "coach",
+      AIChat: "ai-chat",
       BodyReport: "body-report",
       ActivityCalendar: "calendar",
+      Calendar: "calendar-screen",
       GymFinder: "gyms",
       CommunityFeed: "community",
+      Community: "community-feed",
       SettingsLanguage: "settings",
+      Settings: "settings-main",
       FoodScanner: "food-scanner",
       NutritionAnalysis: "nutrition-analysis",
       WorkoutDetail: "workouts/:routineId",

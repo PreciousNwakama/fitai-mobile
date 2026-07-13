@@ -25,11 +25,15 @@ export type RootStackParamList = {
   EditOnboarding: undefined;
   ProfileMore: undefined;
   AICoachChat: undefined;
+  AIChat: undefined;
   BodyReport: undefined;
   ActivityCalendar: undefined;
+  Calendar: undefined;
   GymFinder: undefined;
   CommunityFeed: undefined;
+  Community: undefined;
   SettingsLanguage: undefined;
+  Settings: undefined;
   FoodScanner: undefined;
   NutritionAnalysis: undefined;
   WorkoutDetail: { routineId: string };

@@ -8,6 +8,7 @@ create table if not exists public.profiles (
   gender text not null check (gender in ('male', 'female', 'other')),
   height_cm numeric not null,
   weight_kg numeric not null,
+  goal_weight_kg numeric,
   goal text,
   fitness_goal text not null check (fitness_goal in ('lose_fat', 'build_muscle', 'maintain', 'improve_endurance')),
   activity_level text not null check (activity_level in ('sedentary', 'lightly_active', 'moderately_active', 'very_active', 'extra_active')),
@@ -27,6 +28,7 @@ create table if not exists public.profiles (
 );
 
 alter table public.profiles add column if not exists onboarding_step integer not null default 1;
+alter table public.profiles add column if not exists goal_weight_kg numeric;
 
 create table if not exists public.food_logs (
   id uuid primary key default gen_random_uuid(),
@@ -457,6 +459,47 @@ create table if not exists public.user_subscriptions (
   created_at timestamptz not null default now()
 );
 
+do $$
+declare
+  target_table text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach target_table in array array[
+      'profiles',
+      'foods',
+      'food_logs',
+      'recent_foods',
+      'favorite_foods',
+      'saved_meals',
+      'daily_summaries',
+      'water_logs',
+      'workout_logs',
+      'chat_history',
+      'body_reports',
+      'calendar_events',
+      'community_posts',
+      'community_comments',
+      'community_likes',
+      'user_subscriptions',
+      'daily_steps'
+    ]
+    loop
+      if to_regclass(format('public.%I', target_table)) is not null
+        and not exists (
+          select 1
+          from pg_publication_tables
+          where pubname = 'supabase_realtime'
+            and schemaname = 'public'
+            and tablename = target_table
+        ) then
+        execute format('alter publication supabase_realtime add table public.%I', target_table);
+      end if;
+    end loop;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
+
 alter table public.profiles enable row level security;
 alter table public.foods enable row level security;
 alter table public.food_logs enable row level security;
@@ -482,6 +525,7 @@ revoke execute on function public.rls_auto_enable() from authenticated;
 revoke execute on function public.rls_auto_enable() from public;
 
 create index if not exists food_logs_user_id_logged_at_idx on public.food_logs(user_id, logged_at desc);
+create index if not exists idx_food_logs_user_id_logged_at on public.food_logs(user_id, logged_at desc);
 create index if not exists foods_fdc_id_idx on public.foods(fdc_id);
 create index if not exists recent_foods_user_id_last_used_idx on public.recent_foods(user_id, last_used desc);
 create unique index if not exists recent_foods_user_food_id_idx on public.recent_foods(user_id, food_id);
@@ -490,6 +534,7 @@ create unique index if not exists favorite_foods_user_food_id_idx on public.favo
 create index if not exists saved_meals_user_id_created_at_idx on public.saved_meals(user_id, created_at desc);
 create index if not exists workouts_user_id_completed_at_idx on public.workouts(user_id, completed_at desc);
 create index if not exists workout_logs_user_id_logged_at_idx on public.workout_logs(user_id, logged_at desc);
+create index if not exists idx_workout_logs_user_id_logged_at on public.workout_logs(user_id, logged_at desc);
 create index if not exists workout_exercise_logs_workout_log_id_idx on public.workout_exercise_logs(workout_log_id);
 create index if not exists daily_steps_user_id_date_idx on public.daily_steps(user_id, date desc);
 create unique index if not exists daily_steps_user_id_date_source_idx on public.daily_steps(user_id, date, source);
@@ -497,6 +542,7 @@ create index if not exists water_logs_user_id_logged_at_idx on public.water_logs
 create unique index if not exists daily_summaries_user_id_date_idx on public.daily_summaries(user_id, date);
 create index if not exists idx_daily_summaries_user_id_date on public.daily_summaries(user_id, date desc);
 create index if not exists body_reports_user_id_created_at_idx on public.body_reports(user_id, created_at desc);
+create index if not exists idx_body_reports_user_id_created_at on public.body_reports(user_id, created_at desc);
 create index if not exists calendar_events_user_id_starts_at_idx on public.calendar_events(user_id, starts_at);
 create index if not exists calendar_events_user_id_scheduled_date_idx on public.calendar_events(user_id, scheduled_date);
 create index if not exists idx_calendar_events_user_id_scheduled_date on public.calendar_events(user_id, scheduled_date desc);
