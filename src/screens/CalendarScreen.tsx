@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Plus, Salad, Sparkles, Trash2, Utensils, Droplets } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
 import { clearSyncedCalendarEvents, getCalendarSyncStatus, syncActivityToDeviceCalendar, type CalendarSyncStatus } from "../data/calendarSync";
@@ -38,16 +39,17 @@ type DraftCalendarEvent = {
   notes: string;
 };
 
-const eventTypes: Record<CalendarEventType, { label: string; color: string; icon: typeof Dumbbell }> = {
-  workout: { label: "Workout", color: "#cebdff", icon: Dumbbell },
-  meal: { label: "Meal", color: "#47d6ff", icon: Utensils },
-  reminder: { label: "Reminder", color: "#ffb3b0", icon: Droplets }
+const eventTypes: Record<CalendarEventType, { labelKey: string; color: string; icon: typeof Dumbbell }> = {
+  workout: { labelKey: "calendar.workout", color: "#cebdff", icon: Dumbbell },
+  meal: { labelKey: "calendar.meal", color: "#47d6ff", icon: Utensils },
+  reminder: { labelKey: "calendar.reminder", color: "#ffb3b0", icon: Droplets }
 };
 
 const weekLabels = ["S", "M", "T", "W", "T", "F", "S"];
 const avatarGradient = ["rgba(108,60,225,0.88)", "rgba(71,214,255,0.34)"] as const;
 
 export function CalendarScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const today = useMemo(() => new Date(), []);
@@ -108,7 +110,7 @@ export function CalendarScreen() {
       setFoodLogs(nextFoods);
       setWorkouts(nextWorkouts);
     } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : "Could not load calendar.");
+      setStatusMessage(error instanceof Error ? error.message : t("calendar.loadFailed", { defaultValue: "Could not load calendar." }));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -162,18 +164,18 @@ export function CalendarScreen() {
 
   async function addEvent() {
     if (!user || !supabase) {
-      setStatusMessage("Sign in to add calendar events.");
+      setStatusMessage(t("calendar.signInToAdd", { defaultValue: "Sign in to add calendar events." }));
       return;
     }
 
     if (!draft.title.trim()) {
-      Alert.alert("Add Event", "Please enter an event title.");
+      Alert.alert(t("calendar.addEvent"), t("calendar.enterEventTitle", { defaultValue: "Please enter an event title." }));
       return;
     }
 
     const normalizedTime = normalizeTime(draft.time);
     if (!normalizedTime) {
-      Alert.alert("Add Event", "Enter time as HH:mm, for example 08:00.");
+      Alert.alert(t("calendar.addEvent"), t("calendar.enterEventTime", { defaultValue: "Enter time as HH:mm, for example 08:00." }));
       return;
     }
 
@@ -203,17 +205,17 @@ export function CalendarScreen() {
       setDraft({ title: "", type: "workout", time: "08:00", notes: "" });
       await loadCalendar();
     } catch (error) {
-      Alert.alert("Add Event", error instanceof Error ? error.message : "Failed to add event.");
+      Alert.alert(t("calendar.addEvent"), error instanceof Error ? error.message : t("calendar.addFailed", { defaultValue: "Failed to add event." }));
     } finally {
       setSubmitting(false);
     }
   }
 
   function confirmDeleteEvent(eventId: string) {
-    Alert.alert("Delete Event", "Are you sure you want to delete this event?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("calendar.deleteEvent", { defaultValue: "Delete Event" }), t("calendar.deleteConfirm", { defaultValue: "Are you sure you want to delete this event?" }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Delete",
+        text: t("common.delete"),
         style: "destructive",
         onPress: () => void deleteEvent(eventId)
       }
@@ -227,7 +229,7 @@ export function CalendarScreen() {
 
     const { error } = await supabase.from("calendar_events").delete().eq("id", eventId).eq("user_id", user.id);
     if (error) {
-      Alert.alert("Delete Event", error.message);
+      Alert.alert(t("calendar.deleteEvent", { defaultValue: "Delete Event" }), error.message);
       return;
     }
 
@@ -253,7 +255,7 @@ export function CalendarScreen() {
     return (
       <AppScreen contentStyle={styles.loadingScreen}>
         <ActivityIndicator color="#6c3ce1" size="large" />
-        <Text style={styles.loadingText}>Loading calendar...</Text>
+        <Text style={styles.loadingText}>{t("common.loading")}</Text>
       </AppScreen>
     );
   }
@@ -274,7 +276,7 @@ export function CalendarScreen() {
               <LinearGradient colors={avatarGradient} style={StyleSheet.absoluteFill} />
               <CalendarDays color="#ffffff" size={20} />
             </View>
-            <Text style={styles.headerTitle}>Calendar</Text>
+            <Text style={styles.headerTitle}>{t("calendar.title")}</Text>
           </View>
           <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <Bell color="#cebdff" size={19} />
@@ -283,15 +285,15 @@ export function CalendarScreen() {
 
         {!user ? (
           <BlurView intensity={20} tint="dark" style={styles.noticeCard}>
-            <Text style={styles.noticeText}>Sign in to see saved events and add new calendar plans.</Text>
+            <Text style={styles.noticeText}>{t("calendar.signInNotice", { defaultValue: "Sign in to see saved events and add new calendar plans." })}</Text>
           </BlurView>
         ) : null}
         {statusMessage ? <Text style={styles.errorText}>{statusMessage}</Text> : null}
 
         <View style={styles.statsRow}>
-          <StatCard label="Workouts" value={`${stats.workouts}`} note="This month" />
-          <StatCard label="Avg Active" value={stats.steps} note="Per workout" />
-          <StatCard label="Calories" value={stats.calories} note="Logged food" />
+          <StatCard label={t("calendar.workouts", { defaultValue: "Workouts" })} value={`${stats.workouts}`} note={t("calendar.thisMonth", { defaultValue: "This month" })} />
+          <StatCard label={t("calendar.avgSteps", { defaultValue: "Avg Active" })} value={stats.steps} note={t("calendar.perWorkout", { defaultValue: "Per workout" })} />
+          <StatCard label={t("calendar.calories", { defaultValue: "Calories" })} value={stats.calories} note={t("calendar.loggedFood", { defaultValue: "Logged food" })} />
         </View>
 
         <BlurView intensity={20} tint="dark" style={styles.calendarCard}>
@@ -335,12 +337,12 @@ export function CalendarScreen() {
         <View style={styles.dayDetailContainer}>
           <View style={styles.dayDetailHeader}>
             <View>
-              <Text style={styles.dayDetailLabel}>Selected Day</Text>
+              <Text style={styles.dayDetailLabel}>{t("calendar.selectedDay", { defaultValue: "Selected Day" })}</Text>
               <Text style={styles.dayDetailDate}>{formatSelectedDate(selectedDate)}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={() => setModalVisible(true)} style={({ pressed }) => [styles.addEventButton, pressed && styles.pressed]}>
               <Plus color="#cebdff" size={16} />
-              <Text style={styles.addEventText}>Add Event</Text>
+              <Text style={styles.addEventText}>{t("calendar.addEvent")}</Text>
             </Pressable>
           </View>
 
@@ -351,8 +353,8 @@ export function CalendarScreen() {
               ))
             ) : (
               <BlurView intensity={18} tint="dark" style={styles.noEventsCard}>
-                <Text style={styles.noEventsTitle}>No events for this day</Text>
-                <Text style={styles.noEventsSubtext}>Tap Add Event to schedule a workout, meal, or reminder.</Text>
+                <Text style={styles.noEventsTitle}>{t("calendar.noEvents", { defaultValue: "No events for this day" })}</Text>
+                <Text style={styles.noEventsSubtext}>{t("calendar.noEventsSub", { defaultValue: "Tap Add Event to schedule a workout, meal, or reminder." })}</Text>
               </BlurView>
             )}
           </View>
@@ -361,17 +363,17 @@ export function CalendarScreen() {
         <BlurView intensity={18} tint="dark" style={styles.syncCard}>
           <CalendarDays color={calendarSyncStatus?.supported ? "#cebdff" : "rgba(255,255,255,0.48)"} size={22} />
           <View style={styles.syncCopy}>
-            <Text style={styles.syncTitle}>{calendarSyncStatus?.supported ? "Device Calendar Sync" : "Browser Preview Mode"}</Text>
-            <Text style={styles.syncText}>{calendarSyncStatus?.message ?? "Checking calendar support..."}</Text>
+            <Text style={styles.syncTitle}>{calendarSyncStatus?.supported ? t("calendar.deviceCalendarSync", { defaultValue: "Device Calendar Sync" }) : t("settings.browserPreviewMode")}</Text>
+            <Text style={styles.syncText}>{calendarSyncStatus?.message ?? t("calendar.checkingSupport", { defaultValue: "Checking calendar support..." })}</Text>
           </View>
         </BlurView>
 
         <View style={styles.syncActions}>
           <PrimaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar || foodLogs.length + workouts.length === 0} onPress={handleCalendarSync}>
-            {syncingCalendar ? "Syncing..." : `Sync Activity (${foodLogs.length + workouts.length})`}
+            {syncingCalendar ? t("common.syncing") : t("calendar.syncActivity", { count: foodLogs.length + workouts.length, defaultValue: `Sync Activity (${foodLogs.length + workouts.length})` })}
           </PrimaryButton>
           <SecondaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar} onPress={handleClearCalendarSync}>
-            Remove Synced Events
+            {t("calendar.removeSyncedEvents", { defaultValue: "Remove Synced Events" })}
           </SecondaryButton>
         </View>
 
@@ -390,22 +392,22 @@ export function CalendarScreen() {
           <BlurView intensity={30} tint="dark" style={styles.modalBackdrop}>
             <View style={styles.modalContainer}>
               <View style={styles.modalHandle} />
-              <Text style={styles.modalTitle}>Add Event</Text>
+              <Text style={styles.modalTitle}>{t("calendar.addEvent")}</Text>
               <Text style={styles.modalSubtitle}>{formatSelectedDate(selectedDate)}</Text>
 
               <View style={styles.modalField}>
-                <Text style={styles.modalLabel}>Title</Text>
+                <Text style={styles.modalLabel}>{t("calendar.eventTitle")}</Text>
                 <TextInput
                   value={draft.title}
                   onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
-                  placeholder="Enter event title"
+                  placeholder={t("calendar.enterEventTitle", { defaultValue: "Enter event title" })}
                   placeholderTextColor="rgba(255,255,255,0.34)"
                   style={styles.modalInput}
                 />
               </View>
 
               <View style={styles.modalField}>
-                <Text style={styles.modalLabel}>Type</Text>
+                <Text style={styles.modalLabel}>{t("calendar.eventType")}</Text>
                 <View style={styles.modalTypeContainer}>
                   {(Object.keys(eventTypes) as CalendarEventType[]).map((type) => {
                     const Icon = eventTypes[type].icon;
@@ -413,7 +415,7 @@ export function CalendarScreen() {
                     return (
                       <Pressable key={type} accessibilityRole="button" onPress={() => setDraft((current) => ({ ...current, type }))} style={({ pressed }) => [styles.modalTypeButton, active && styles.modalTypeButtonActive, pressed && styles.pressed]}>
                         <Icon color={active ? "#cebdff" : "rgba(255,255,255,0.54)"} size={17} />
-                        <Text style={[styles.modalTypeText, active && styles.modalTypeTextActive]}>{eventTypes[type].label}</Text>
+                        <Text style={[styles.modalTypeText, active && styles.modalTypeTextActive]}>{t(eventTypes[type].labelKey)}</Text>
                       </Pressable>
                     );
                   })}
@@ -421,7 +423,7 @@ export function CalendarScreen() {
               </View>
 
               <View style={styles.modalField}>
-                <Text style={styles.modalLabel}>Time</Text>
+                <Text style={styles.modalLabel}>{t("calendar.eventTime")}</Text>
                 <TextInput
                   value={draft.time}
                   onChangeText={(time) => setDraft((current) => ({ ...current, time }))}
@@ -432,12 +434,12 @@ export function CalendarScreen() {
               </View>
 
               <View style={styles.modalField}>
-                <Text style={styles.modalLabel}>Notes</Text>
+                <Text style={styles.modalLabel}>{t("calendar.eventNotes")}</Text>
                 <TextInput
                   multiline
                   value={draft.notes}
                   onChangeText={(notes) => setDraft((current) => ({ ...current, notes }))}
-                  placeholder="Add notes..."
+                  placeholder={t("calendar.addNotes", { defaultValue: "Add notes..." })}
                   placeholderTextColor="rgba(255,255,255,0.34)"
                   style={[styles.modalInput, styles.modalInputMultiline]}
                 />
@@ -445,11 +447,11 @@ export function CalendarScreen() {
 
               <View style={styles.modalActions}>
                 <Pressable accessibilityRole="button" onPress={() => setModalVisible(false)} style={({ pressed }) => [styles.modalButton, styles.modalButtonCancel, pressed && styles.pressed]}>
-                  <Text style={styles.modalCancelText}>Cancel</Text>
+                  <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" disabled={submitting} onPress={addEvent} style={({ pressed }) => [styles.modalButton, styles.modalButtonSave, submitting && styles.disabled, pressed && styles.pressed]}>
                   <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
-                    <Text style={styles.modalSaveText}>{submitting ? "Saving..." : "Save Event"}</Text>
+                    <Text style={styles.modalSaveText}>{submitting ? t("common.loading") : t("calendar.saveEvent")}</Text>
                   </LinearGradient>
                 </Pressable>
               </View>
@@ -503,6 +505,7 @@ function CalendarDayCell({
 }
 
 function EventCard({ event, onDelete }: { event: CalendarEventRow; onDelete: () => void }) {
+  const { t } = useTranslation();
   const eventType = normalizeEventType(event.type ?? event.event_type);
   const typeInfo = eventTypes[eventType];
   const Icon = typeInfo.icon;
@@ -514,7 +517,7 @@ function EventCard({ event, onDelete }: { event: CalendarEventRow; onDelete: () 
       </View>
       <View style={styles.eventInfo}>
         <Text style={styles.eventTitle}>{event.title}</Text>
-        <Text style={styles.eventDetails}>{formatEventTime(event)} - {typeInfo.label}</Text>
+        <Text style={styles.eventDetails}>{formatEventTime(event)} - {t(typeInfo.labelKey)}</Text>
       </View>
       <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.eventDelete, pressed && styles.pressed]}>
         <Trash2 color="rgba(255,255,255,0.42)" size={17} />

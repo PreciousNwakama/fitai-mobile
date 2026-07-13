@@ -6,6 +6,7 @@ import { Bot, CalendarRange, CircleUserRound, Dumbbell, FileDown, Flame, Footpri
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { LineChart } from "react-native-chart-kit";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen, ProgressRing } from "../components";
 import { useAuth } from "../data/auth";
@@ -22,13 +23,14 @@ import { HapticService } from "../services/HapticService";
 const avatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuDL1Q7AC5rj-LNtl4Wo-hOek-NVHoUn6gZ6mvLO9chlLmDeVNeOekTbzmQNVY1QDdRnQPklPa0FjEa18f3ekFxOl7X9RFyildcOoEWCKW6cc0Q0Q8fGNDNfAEwE-MhKSVNccb17Ecxs0mgvqWtIQyFO3pe0-g6G6Y_1L26d4ImQ63NvKZ-tUHMbfqKgc8zScC2wGUDDElrn6ldS5rtM1twMvhK0JdmhVGwbfe9QFZJI2UrRKvRjF1ZBren23KOA0gq85VnTP8b0QYA";
 
-const ranges: Array<{ id: AnalyticsRange; label: string }> = [
-  { id: "week", label: "Week" },
-  { id: "month", label: "Month" },
-  { id: "quarter", label: "Quarter" }
+const ranges: Array<{ id: AnalyticsRange; labelKey: string }> = [
+  { id: "week", labelKey: "progress.week" },
+  { id: "month", labelKey: "progress.month" },
+  { id: "quarter", labelKey: "progress.quarter" }
 ];
 
 export function ProgressScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -57,7 +59,7 @@ export function ProgressScreen() {
     try {
       setAnalytics(await loadAnalyticsDashboard(user.id, range, profile));
     } catch (error) {
-      setNotice(getErrorMessage(error, "Could not load progress analytics."));
+      setNotice(getErrorMessage(error, t("progress.loadFailed", { defaultValue: "Could not load progress analytics." })));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -87,7 +89,7 @@ export function ProgressScreen() {
     try {
       setNotice(await exportAnalyticsReport(analytics, profile));
     } catch (error) {
-      setNotice(getErrorMessage(error, "Could not export progress report."));
+      setNotice(getErrorMessage(error, t("progress.exportFailed", { defaultValue: "Could not export progress report." })));
     } finally {
       setExporting(false);
     }
@@ -111,13 +113,13 @@ export function ProgressScreen() {
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             </View>
             <View>
-              <Text style={styles.headerTitle}>Progress</Text>
-              <Text style={styles.headerSubtitle}>Analytics dashboard</Text>
+              <Text style={styles.headerTitle}>{t("progress.title")}</Text>
+              <Text style={styles.headerSubtitle}>{t("progress.subtitle")}</Text>
             </View>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open profile and more"
+            accessibilityLabel={t("profile.openProfileMore")}
             onPress={() => navigation.navigate("ProfileMore")}
             style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}
           >
@@ -137,7 +139,7 @@ export function ProgressScreen() {
                 onPress={() => selectRange(item.id)}
                 style={({ pressed }) => [styles.pill, selected && styles.pillActive, pressed && styles.pressed]}
               >
-                <Text style={[styles.pillText, selected && styles.pillTextActive]}>{item.label}</Text>
+                <Text style={[styles.pillText, selected && styles.pillTextActive]}>{t(item.labelKey)}</Text>
               </Pressable>
             );
           })}
@@ -153,7 +155,7 @@ export function ProgressScreen() {
         {loading && !analytics ? (
           <BlurView intensity={20} tint="dark" style={styles.loadingCard}>
             <ActivityIndicator color="#cebdff" />
-            <Text style={styles.noticeText}>Loading analytics...</Text>
+            <Text style={styles.noticeText}>{t("common.loading")}</Text>
           </BlurView>
         ) : null}
 
@@ -162,25 +164,25 @@ export function ProgressScreen() {
             <View style={styles.statsRow}>
               <StatCard
                 icon={<Footprints color="#cebdff" size={18} />}
-                label="Total Steps"
+                label={t("progress.totalSteps")}
                 value={analytics.summary.totalSteps.toLocaleString()}
-                subtext={`Avg: ${Math.round(analytics.summary.totalSteps / analytics.days).toLocaleString()}/day`}
+                subtext={t("progress.avg", { steps: Math.round(analytics.summary.totalSteps / analytics.days).toLocaleString(), defaultValue: `Avg: ${Math.round(analytics.summary.totalSteps / analytics.days).toLocaleString()}/day` })}
                 change={analytics.summary.stepChangePercent}
                 color="#cebdff"
               />
               <StatCard
                 icon={<Flame color="#ff6b6b" size={18} />}
-                label="Calories Burned"
+                label={t("progress.caloriesBurned")}
                 value={analytics.summary.totalCaloriesBurned.toLocaleString()}
-                subtext="Active energy"
+                subtext={t("progress.activeEnergy", { defaultValue: "Active energy" })}
                 change={analytics.summary.calorieChangePercent}
                 color="#ff6b6b"
               />
               <StatCard
                 icon={<Dumbbell color="#47d6ff" size={18} />}
-                label="Workouts"
+                label={t("progress.workouts", { defaultValue: t("progress.workoutsCompleted") })}
                 value={`${analytics.summary.workoutsCompleted}`}
-                subtext={`This ${range}`}
+                subtext={t("progress.thisWeek", { period: t(`progress.${range}`), defaultValue: `This ${range}` })}
                 change={analytics.summary.workoutChangePercent}
                 color="#47d6ff"
               />
@@ -189,7 +191,7 @@ export function ProgressScreen() {
             <BlurView intensity={20} tint="dark" style={styles.chartCard}>
               <View style={styles.chartHeader}>
                 <View>
-                  <Text style={styles.chartTitle}>Step Trends</Text>
+                  <Text style={styles.chartTitle}>{t("progress.stepTrends", { defaultValue: t("progress.stepsTrend") })}</Text>
                   <Text style={styles.chartRange}>{dateRange}</Text>
                 </View>
                 <View style={styles.chartBadge}>
@@ -213,7 +215,7 @@ export function ProgressScreen() {
 
             <View style={styles.chartsRow}>
               <BlurView intensity={20} tint="dark" style={styles.calorieChartCard}>
-                <Text style={styles.chartTitle}>Calorie Balance</Text>
+                <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
                 <LineChart
                   data={{
                     labels: chartLabels,
@@ -227,7 +229,7 @@ export function ProgressScreen() {
                         color: (opacity = 1) => `rgba(71, 214, 255, ${opacity})`
                       }
                     ],
-                    legend: ["Consumed", "Burned"]
+                    legend: [t("progress.consumed", { defaultValue: t("today.consumed") }), t("progress.burned", { defaultValue: t("today.burned") })]
                   }}
                   width={chartWidth}
                   height={210}
@@ -240,11 +242,11 @@ export function ProgressScreen() {
               </BlurView>
 
               <BlurView intensity={20} tint="dark" style={styles.goalCard}>
-                <Text style={styles.chartTitle}>Goal Progress</Text>
+                <Text style={styles.chartTitle}>{t("progress.goalProgress", { defaultValue: "Goal Progress" })}</Text>
                 <View style={styles.goalRings}>
-                  <GoalRing label="Steps" value={analytics.progress.stepGoalPercent} color="#47d6ff" />
-                  <GoalRing label="Calories" value={analytics.progress.calorieGoalPercent} color="#ff6b6b" />
-                  <GoalRing label="Workouts" value={analytics.progress.workoutGoalPercent} color="#cebdff" />
+                  <GoalRing label={t("progress.stepsGoal", { defaultValue: t("today.steps") })} value={analytics.progress.stepGoalPercent} color="#47d6ff" />
+                  <GoalRing label={t("progress.caloriesGoal", { defaultValue: t("today.calories") })} value={analytics.progress.calorieGoalPercent} color="#ff6b6b" />
+                  <GoalRing label={t("progress.workoutsGoal", { defaultValue: t("progress.workoutsCompleted") })} value={analytics.progress.workoutGoalPercent} color="#cebdff" />
                 </View>
               </BlurView>
             </View>
@@ -252,7 +254,7 @@ export function ProgressScreen() {
             <BlurView intensity={20} tint="dark" style={styles.insightCard}>
               <View style={styles.insightHeader}>
                 <TrendingUp color="#cebdff" size={20} />
-                <Text style={styles.chartTitle}>FitAI Insights</Text>
+                <Text style={styles.chartTitle}>{t("progress.insights", { defaultValue: "FitAI Insights" })}</Text>
               </View>
               {analytics.insights.map((insight, index) => (
                 <View key={insight} style={styles.insightRow}>
@@ -267,7 +269,7 @@ export function ProgressScreen() {
             <Pressable accessibilityRole="button" disabled={exporting} onPress={handleExport} style={({ pressed }) => [styles.exportButton, pressed && styles.pressed]}>
               <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.exportGradient}>
                 <FileDown color="#ffffff" size={21} />
-                <Text style={styles.exportText}>{exporting ? "Preparing..." : "Export Report"}</Text>
+                <Text style={styles.exportText}>{exporting ? t("progress.preparing", { defaultValue: "Preparing..." }) : t("progress.exportReport")}</Text>
               </LinearGradient>
             </Pressable>
           </>
@@ -278,7 +280,7 @@ export function ProgressScreen() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Open FitAI coach"
+        accessibilityLabel={t("chat.coach")}
         onPress={() => navigation.navigate("AICoachChat")}
         style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}
       >

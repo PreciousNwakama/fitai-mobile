@@ -3,6 +3,7 @@ import { Apple, ArrowLeft, Eye, LockKeyhole, Mail, ShieldCheck, UserRound } from
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen, Card, IconButton, ListRow, PrimaryButton, SecondaryButton } from "../components";
 import { type SocialAuthProvider, useAuth } from "../data/auth";
@@ -16,6 +17,7 @@ type ResetPasswordProps = NativeStackScreenProps<AuthStackParamList, "ResetPassw
 type EmailVerificationProps = NativeStackScreenProps<AuthStackParamList, "EmailVerification">;
 
 export function SignInScreen({ navigation }: SignInProps) {
+  const { t } = useTranslation();
   const auth = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +31,7 @@ export function SignInScreen({ navigation }: SignInProps) {
     try {
       await auth.signIn(email.trim(), password);
     } catch (error) {
-      setMessage(getErrorMessage(error));
+      setMessage(getErrorMessage(t, error));
     } finally {
       setSubmitting(false);
     }
@@ -41,26 +43,26 @@ export function SignInScreen({ navigation }: SignInProps) {
 
   return (
     <AuthFormLayout
-      eyebrow="Welcome back"
-      title="Sign in to FitAI"
-      subtitle="Continue your nutrition, movement, and coaching journey."
+      eyebrow={t("auth.welcomeBack", { defaultValue: "Welcome back" })}
+      title={t("auth.signInTitle", { defaultValue: "Sign in to FitAI" })}
+      subtitle={t("auth.signInSubtitle", { defaultValue: "Continue your nutrition, movement, and coaching journey." })}
       message={message}
       footer={
         <View style={styles.footerActions}>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ForgotPassword")}>
-            <Text style={styles.linkText}>Forgot password?</Text>
+            <Text style={styles.linkText}>{t("auth.forgotPassword")}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SignUp")}>
-            <Text style={styles.linkText}>Create account</Text>
+            <Text style={styles.linkText}>{t("auth.createAccount", { defaultValue: "Create account" })}</Text>
           </Pressable>
         </View>
       }
     >
       <Card style={styles.formCard}>
-        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Password" value={password} onChangeText={setPassword} placeholder="Your password" secureTextEntry />
+        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.email")} value={email} onChangeText={setEmail} placeholder={t("auth.emailPlaceholder", { defaultValue: "you@example.com" })} autoCapitalize="none" keyboardType="email-address" />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.password")} value={password} onChangeText={setPassword} placeholder={t("auth.passwordPlaceholder", { defaultValue: "Your password" })} secureTextEntry />
         <PrimaryButton disabled={!email.trim() || !password || submitting} onPress={submit}>
-          {submitting ? "Signing in..." : "Sign In"}
+          {submitting ? t("auth.signingIn", { defaultValue: "Signing in..." }) : t("auth.signIn")}
         </PrimaryButton>
         <SocialAuthButtons onMessage={setAuthMessage} />
       </Card>
@@ -69,6 +71,7 @@ export function SignInScreen({ navigation }: SignInProps) {
 }
 
 export function SignUpScreen({ navigation }: SignUpProps) {
+  const { t } = useTranslation();
   const auth = useAuth();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -80,7 +83,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
 
   async function submit() {
     if (password !== confirmPassword) {
-      setMessage("Passwords do not match.");
+      setMessage(t("auth.passwordsDoNotMatch", { defaultValue: "Passwords do not match." }));
       return;
     }
 
@@ -91,7 +94,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
       await auth.signUp(email.trim(), password, fullName.trim());
       navigation.navigate("EmailVerification", { email: email.trim() });
     } catch (error) {
-      setMessage(getErrorMessage(error));
+      setMessage(getErrorMessage(t, error));
     } finally {
       setSubmitting(false);
     }
@@ -103,24 +106,24 @@ export function SignUpScreen({ navigation }: SignUpProps) {
 
   return (
     <AuthFormLayout
-      eyebrow="Start secure"
-      title="Create your FitAI account"
-      subtitle="Your profile personalizes calories, workouts, reports, and coaching."
+      eyebrow={t("auth.startSecure", { defaultValue: "Start secure" })}
+      title={t("auth.signUpTitle", { defaultValue: "Create your FitAI account" })}
+      subtitle={t("auth.signUpSubtitle", { defaultValue: "Your profile personalizes calories, workouts, reports, and coaching." })}
       message={message}
       onBack={() => navigation.goBack()}
       footer={
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SignIn")}>
-          <Text style={styles.linkText}>I already have an account</Text>
+          <Text style={styles.linkText}>{t("auth.hasAccount")}</Text>
         </Pressable>
       }
     >
       <Card style={styles.formCard}>
-        <AuthInput icon={<UserRound color={theme.colors.onSurfaceVariant} size={20} />} label="Full name" value={fullName} onChangeText={setFullName} placeholder="Your name" autoCapitalize="words" />
-        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Password" value={password} onChangeText={setPassword} placeholder="Minimum 6 characters" secureTextEntry />
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Repeat password" secureTextEntry />
+        <AuthInput icon={<UserRound color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.fullName")} value={fullName} onChangeText={setFullName} placeholder={t("auth.namePlaceholder", { defaultValue: "Your name" })} autoCapitalize="words" />
+        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.email")} value={email} onChangeText={setEmail} placeholder={t("auth.emailPlaceholder", { defaultValue: "you@example.com" })} autoCapitalize="none" keyboardType="email-address" />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.password")} value={password} onChangeText={setPassword} placeholder={t("auth.minimumPassword", { defaultValue: "Minimum 6 characters" })} secureTextEntry />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.confirmPassword")} value={confirmPassword} onChangeText={setConfirmPassword} placeholder={t("auth.repeatPassword", { defaultValue: "Repeat password" })} secureTextEntry />
         <PrimaryButton disabled={!canSubmit} onPress={submit}>
-          {submitting ? "Creating..." : "Create Account"}
+          {submitting ? t("auth.creating", { defaultValue: "Creating..." }) : t("auth.createAccount", { defaultValue: "Create Account" })}
         </PrimaryButton>
         <SocialAuthButtons onMessage={setAuthMessage} />
       </Card>
@@ -129,6 +132,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
 }
 
 export function ForgotPasswordScreen({ navigation }: ForgotPasswordProps) {
+  const { t } = useTranslation();
   const auth = useAuth();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState(auth.configMessage);
@@ -140,9 +144,9 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordProps) {
 
     try {
       await auth.resetPassword(email.trim());
-      setMessage("Password reset email sent. Check your inbox for the secure reset link.");
+      setMessage(t("auth.resetEmailSent", { defaultValue: "Password reset email sent. Check your inbox for the secure reset link." }));
     } catch (error) {
-      setMessage(getErrorMessage(error));
+      setMessage(getErrorMessage(t, error));
     } finally {
       setSubmitting(false);
     }
@@ -150,38 +154,39 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordProps) {
 
   return (
     <AuthFormLayout
-      eyebrow="Account recovery"
-      title="Reset your password"
-      subtitle="We will send a secure reset link to your email."
+      eyebrow={t("auth.accountRecovery", { defaultValue: "Account recovery" })}
+      title={t("auth.resetPasswordTitle", { defaultValue: "Reset your password" })}
+      subtitle={t("auth.resetPasswordSubtitle", { defaultValue: "We will send a secure reset link to your email." })}
       message={message}
       onBack={() => navigation.goBack()}
     >
       <Card style={styles.formCard}>
-        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
+        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.email")} value={email} onChangeText={setEmail} placeholder={t("auth.emailPlaceholder", { defaultValue: "you@example.com" })} autoCapitalize="none" keyboardType="email-address" />
         <PrimaryButton disabled={!email.trim() || submitting} onPress={submit}>
-          {submitting ? "Sending..." : "Send Reset Link"}
+          {submitting ? t("common.sending", { defaultValue: "Sending..." }) : t("auth.sendResetLink")}
         </PrimaryButton>
-        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>Back to Sign In</SecondaryButton>
+        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>{t("auth.backToSignIn", { defaultValue: "Back to Sign In" })}</SecondaryButton>
       </Card>
     </AuthFormLayout>
   );
 }
 
 export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
+  const { t } = useTranslation();
   const auth = useAuth();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState(
     auth.recoveringPassword
-      ? "Enter a new password for your FitAI account."
-      : "Open the secure reset link from your email, then enter a new password here."
+      ? t("auth.enterNewPassword", { defaultValue: "Enter a new password for your FitAI account." })
+      : t("auth.openResetLink", { defaultValue: "Open the secure reset link from your email, then enter a new password here." })
   );
   const [submitting, setSubmitting] = useState(false);
   const canSubmit = Boolean(password.length >= 6 && confirmPassword.length >= 6 && !submitting);
 
   async function submit() {
     if (password !== confirmPassword) {
-      setMessage("Passwords do not match.");
+      setMessage(t("auth.passwordsDoNotMatch", { defaultValue: "Passwords do not match." }));
       return;
     }
 
@@ -190,10 +195,10 @@ export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
 
     try {
       await auth.updatePassword(password);
-      setMessage("Password updated. You can now continue using FitAI.");
+      setMessage(t("auth.passwordUpdated", { defaultValue: "Password updated. You can now continue using FitAI." }));
       navigation.navigate("SignIn");
     } catch (error) {
-      setMessage(getErrorMessage(error));
+      setMessage(getErrorMessage(t, error));
     } finally {
       setSubmitting(false);
     }
@@ -201,30 +206,31 @@ export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
 
   return (
     <AuthFormLayout
-      eyebrow="Password recovery"
-      title="Create a new password"
-      subtitle="Choose a secure password with at least 6 characters."
+      eyebrow={t("auth.passwordRecovery", { defaultValue: "Password recovery" })}
+      title={t("auth.createNewPassword", { defaultValue: "Create a new password" })}
+      subtitle={t("auth.createNewPasswordSubtitle", { defaultValue: "Choose a secure password with at least 6 characters." })}
       message={message}
       onBack={() => navigation.navigate("SignIn")}
     >
       <Card style={styles.formCard}>
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="New password" value={password} onChangeText={setPassword} placeholder="Minimum 6 characters" secureTextEntry />
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Repeat password" secureTextEntry />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.newPassword", { defaultValue: "New password" })} value={password} onChangeText={setPassword} placeholder={t("auth.minimumPassword", { defaultValue: "Minimum 6 characters" })} secureTextEntry />
+        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.confirmPassword")} value={confirmPassword} onChangeText={setConfirmPassword} placeholder={t("auth.repeatPassword", { defaultValue: "Repeat password" })} secureTextEntry />
         <PrimaryButton disabled={!canSubmit} onPress={submit}>
-          {submitting ? "Updating..." : "Update Password"}
+          {submitting ? t("common.updating", { defaultValue: "Updating..." }) : t("auth.updatePassword", { defaultValue: "Update Password" })}
         </PrimaryButton>
-        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>Back to Sign In</SecondaryButton>
+        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>{t("auth.backToSignIn", { defaultValue: "Back to Sign In" })}</SecondaryButton>
       </Card>
     </AuthFormLayout>
   );
 }
 
 export function EmailVerificationScreen({ navigation, route }: EmailVerificationProps) {
+  const { t } = useTranslation();
   const auth = useAuth();
   const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const initialEmail = route.params?.email ?? "";
   const [email, setEmail] = useState(initialEmail);
-  const [message, setMessage] = useState("Check your email to verify your FitAI account.");
+  const [message, setMessage] = useState(t("auth.checkEmailVerify", { defaultValue: "Check your email to verify your FitAI account." }));
   const [submitting, setSubmitting] = useState(false);
 
   async function resend() {
@@ -233,9 +239,9 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
 
     try {
       await auth.resendVerification(email.trim());
-      setMessage("Verification email resent. Check your inbox.");
+      setMessage(t("auth.verificationResent", { defaultValue: "Verification email resent. Check your inbox." }));
     } catch (error) {
-      setMessage(getErrorMessage(error));
+      setMessage(getErrorMessage(t, error));
     } finally {
       setSubmitting(false);
     }
@@ -243,24 +249,24 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
 
   return (
     <AuthFormLayout
-      eyebrow="Verify email"
-      title="Check your inbox"
-      subtitle="Supabase may require email verification before sign in."
+      eyebrow={t("auth.verifyEmail", { defaultValue: "Verify email" })}
+      title={t("auth.checkInbox", { defaultValue: "Check your inbox" })}
+      subtitle={t("auth.emailVerificationSubtitle", { defaultValue: "Supabase may require email verification before sign in." })}
       message={message}
       onBack={() => navigation.goBack()}
     >
       <Card style={styles.formCard}>
-        <ListRow icon={ShieldCheck} title="Secure verification" subtitle="Open the email from Supabase, then return to FitAI." />
+        <ListRow icon={ShieldCheck} title={t("auth.secureVerification", { defaultValue: "Secure verification" })} subtitle={t("auth.secureVerificationSubtitle", { defaultValue: "Open the email from Supabase, then return to FitAI." })} />
         <View style={styles.divider} />
-        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
+        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.email")} value={email} onChangeText={setEmail} placeholder={t("auth.emailPlaceholder", { defaultValue: "you@example.com" })} autoCapitalize="none" keyboardType="email-address" />
         <PrimaryButton disabled={!email.trim() || submitting} onPress={resend}>
-          {submitting ? "Sending..." : "Resend Verification"}
+          {submitting ? t("common.sending", { defaultValue: "Sending..." }) : t("auth.resendVerification", { defaultValue: "Resend Verification" })}
         </PrimaryButton>
-        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>Already Verified? Sign In</SecondaryButton>
+        <SecondaryButton onPress={() => navigation.navigate("SignIn")}>{t("auth.alreadyVerified")}</SecondaryButton>
       </Card>
 
       <Card>
-        <ListRow icon={Eye} title="Preview mode" subtitle="Temporarily open the app without auth while developing." onPress={() => rootNavigation?.replace("Main")} />
+        <ListRow icon={Eye} title={t("auth.previewMode", { defaultValue: "Preview mode" })} subtitle={t("auth.previewModeSubtitle", { defaultValue: "Temporarily open the app without auth while developing." })} onPress={() => rootNavigation?.replace("Main")} />
       </Card>
     </AuthFormLayout>
   );
@@ -283,11 +289,13 @@ function AuthFormLayout({
   footer?: ReactNode;
   onBack?: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <AppScreen contentStyle={styles.screen}>
       {onBack ? (
         <View style={styles.backRow}>
-          <IconButton icon={ArrowLeft} label="Go back" color={theme.colors.primary} onPress={onBack} />
+          <IconButton icon={ArrowLeft} label={t("common.back")} color={theme.colors.primary} onPress={onBack} />
         </View>
       ) : null}
 
@@ -344,6 +352,7 @@ function AuthInput({
 }
 
 function SocialAuthButtons({ onMessage }: { onMessage: (message: string) => void }) {
+  const { t } = useTranslation();
   const auth = useAuth();
   const [providerSubmitting, setProviderSubmitting] = useState<SocialAuthProvider | undefined>();
 
@@ -354,7 +363,7 @@ function SocialAuthButtons({ onMessage }: { onMessage: (message: string) => void
     try {
       await auth.signInWithProvider(provider);
     } catch (error) {
-      onMessage(getErrorMessage(error));
+      onMessage(getErrorMessage(t, error));
     } finally {
       setProviderSubmitting(undefined);
     }
@@ -364,19 +373,19 @@ function SocialAuthButtons({ onMessage }: { onMessage: (message: string) => void
     <View style={styles.socialWrap}>
       <View style={styles.orRow}>
         <View style={styles.orLine} />
-        <Text style={styles.orText}>or continue with</Text>
+        <Text style={styles.orText}>{t("auth.orContinueWith", { defaultValue: "or continue with" })}</Text>
         <View style={styles.orLine} />
       </View>
       <View style={styles.socialGrid}>
         <SocialButton
           icon={<Text style={styles.googleGlyph}>G</Text>}
-          label={providerSubmitting === "google" ? "Opening..." : "Google"}
+          label={providerSubmitting === "google" ? t("common.opening", { defaultValue: "Opening..." }) : t("auth.google", { defaultValue: "Google" })}
           disabled={Boolean(providerSubmitting)}
           onPress={() => submit("google")}
         />
         <SocialButton
           icon={<Apple color={theme.colors.onSurface} size={18} />}
-          label={providerSubmitting === "apple" ? "Opening..." : "Apple"}
+          label={providerSubmitting === "apple" ? t("common.opening", { defaultValue: "Opening..." }) : t("auth.apple", { defaultValue: "Apple" })}
           disabled={Boolean(providerSubmitting)}
           onPress={() => submit("apple")}
         />
@@ -409,11 +418,11 @@ function SocialButton({
   );
 }
 
-function getErrorMessage(error: unknown) {
-  const message = error instanceof Error ? error.message : "Authentication failed.";
+function getErrorMessage(t: ReturnType<typeof useTranslation>["t"], error: unknown) {
+  const message = error instanceof Error ? error.message : t("auth.failed", { defaultValue: "Authentication failed." });
 
   if (message.toLowerCase().includes("rate limit") || message.includes("429")) {
-    return "Supabase email limit reached. Please wait a few minutes before requesting another email.";
+    return t("auth.rateLimit", { defaultValue: "Supabase email limit reached. Please wait a few minutes before requesting another email." });
   }
 
   return message;

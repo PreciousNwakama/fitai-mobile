@@ -1,5 +1,6 @@
 import { Bell } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { theme } from "../theme";
 import { useFitAITheme } from "../theme/ThemeProvider";
@@ -11,13 +12,14 @@ type TopBarProps = {
 };
 
 export function TopBar({ title = "FitAI", onNotificationPress }: TopBarProps) {
+  const { t } = useTranslation();
   const { theme: activeTheme } = useFitAITheme();
 
   return (
     <View style={styles.container}>
       <Text style={[styles.title, { color: activeTheme.colors.primary }]}>{title}</Text>
       <View style={styles.actions}>
-        <IconButton icon={Bell} label="Notifications" color={activeTheme.colors.onSurfaceVariant} onPress={onNotificationPress} />
+        <IconButton icon={Bell} label={t("profile.notifications")} color={activeTheme.colors.onSurfaceVariant} onPress={onNotificationPress} />
       </View>
     </View>
   );

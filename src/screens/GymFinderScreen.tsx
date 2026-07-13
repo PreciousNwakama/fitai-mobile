@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { ChevronLeft, MapPin, Mic, Navigation, Search, SlidersHorizontal, Sparkles, Star } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
 import { Animated, Dimensions, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
 import { buildDirectionsUrl, filterGymLocations, getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
@@ -24,6 +25,7 @@ const gymImages = [
 ];
 
 export function GymFinderScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const gyms = useMemo(() => getGymLocationsWithStatus(), []);
   const [query, setQuery] = useState("");
@@ -59,9 +61,9 @@ export function GymFinderScreen() {
       HapticService.impactLight();
       SoundService.play("tap");
       await Linking.openURL(url);
-      setMapsStatus(`Opening directions to ${gym.name}.`);
+      setMapsStatus(t("gymFinder.openingDirections", { name: gym.name, defaultValue: `Opening directions to ${gym.name}.` }));
     } catch {
-      setMapsStatus("Could not open maps from this preview runtime.");
+      setMapsStatus(t("gymFinder.mapsFailed", { defaultValue: "Could not open maps from this preview runtime." }));
     }
   }
 
@@ -123,7 +125,7 @@ export function GymFinderScreen() {
               <Search color="rgba(255,255,255,0.48)" size={18} />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Search for gyms..."
+                placeholder={t("gymFinder.search")}
                 placeholderTextColor="rgba(255,255,255,0.42)"
                 value={query}
                 onChangeText={setQuery}
@@ -169,10 +171,10 @@ export function GymFinderScreen() {
             <View style={styles.sheetHandleBar} />
             <View style={styles.sheetHeader}>
               <View>
-                <Text style={styles.sheetTitle}>Gyms Nearby</Text>
-                <Text style={styles.sheetSubtitle}>{selectedCategory === "All" ? "All training options" : selectedCategory}</Text>
+                <Text style={styles.sheetTitle}>{t("gymFinder.nearby")}</Text>
+                <Text style={styles.sheetSubtitle}>{selectedCategory === "All" ? t("gymFinder.allTrainingOptions", { defaultValue: "All training options" }) : selectedCategory}</Text>
               </View>
-              <Text style={styles.sheetCount}>{filteredGyms.length} results</Text>
+              <Text style={styles.sheetCount}>{t("gymFinder.results", { count: filteredGyms.length })}</Text>
             </View>
           </Pressable>
 
@@ -193,8 +195,8 @@ export function GymFinderScreen() {
               ))
             ) : (
               <BlurView intensity={18} tint="dark" style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>No gyms found</Text>
-                <Text style={styles.emptyText}>Try another category or search term.</Text>
+                <Text style={styles.emptyTitle}>{t("gymFinder.noGyms")}</Text>
+                <Text style={styles.emptyText}>{t("gymFinder.noGymsSub")}</Text>
               </BlurView>
             )}
             <View style={styles.sheetBottomSpacer} />
@@ -218,6 +220,7 @@ function GymCard({
   onSelect: () => void;
   onDirections: () => void;
 }) {
+  const { t } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
@@ -240,17 +243,17 @@ function GymCard({
               <Text style={styles.gymRatingNumber}>{gym.rating}</Text>
             </View>
           </View>
-          <Text style={styles.gymDistance}>{gym.distanceMiles.toFixed(1)} mi away - {gym.neighborhood}</Text>
+          <Text style={styles.gymDistance}>{t("gymFinder.distanceAway", { distance: `${gym.distanceMiles.toFixed(1)} mi`, defaultValue: `${gym.distanceMiles.toFixed(1)} mi away` })} - {gym.neighborhood}</Text>
           <Text numberOfLines={2} style={styles.gymAddress}>{gym.address}</Text>
           <Text numberOfLines={2} style={styles.gymBestFor}>{gym.bestFor}</Text>
 
           <View style={styles.gymFooter}>
             <View style={[styles.gymHours, gym.openNow ? styles.gymHoursOpen : styles.gymHoursClosed]}>
-              <Text style={styles.gymHoursText}>{gym.openNow ? gym.statusLabel : "Closed"}</Text>
+              <Text style={styles.gymHoursText}>{gym.openNow ? gym.statusLabel : t("gymFinder.closed", { defaultValue: "Closed" })}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onDirections} style={({ pressed }) => [styles.gymDirectionsButton, pressed && styles.pressed]}>
               <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gymDirectionsGradient}>
-                <Text style={styles.gymDirectionsText}>Directions</Text>
+                <Text style={styles.gymDirectionsText}>{t("gymFinder.directions")}</Text>
                 <Navigation color="#ffffff" size={13} />
               </LinearGradient>
             </Pressable>

@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } 
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
+import { useTranslation } from "react-i18next";
 
 import { AnimatedProgressRing, GlassInput } from "../components";
 import { useAuth } from "../data/auth";
@@ -27,6 +28,7 @@ const motivationalQuotes = [
 ];
 
 export function TodayScreen() {
+  const { t } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -51,7 +53,7 @@ export function TodayScreen() {
       });
       setToday(nextToday);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load today's dashboard.");
+      setError(loadError instanceof Error ? loadError.message : t("today.loadError", { defaultValue: "Could not load today's dashboard." }));
     } finally {
       setLoading(false);
     }
@@ -93,7 +95,7 @@ export function TodayScreen() {
       setManualSteps("");
       await refreshToday();
     } catch (manualError) {
-      setError(manualError instanceof Error ? manualError.message : "Could not save manual steps.");
+      setError(manualError instanceof Error ? manualError.message : t("today.manualStepsError", { defaultValue: "Could not save manual steps." }));
     } finally {
       setSavingManualSteps(false);
     }
@@ -112,23 +114,23 @@ export function TodayScreen() {
   const stats = [
     {
       icon: Flame,
-      label: "Calories",
+      label: t("today.calories"),
       value: today ? `${today.caloriesBurned}` : "--",
-      unit: "kcal",
+      unit: t("today.kcal"),
       color: "#ffb3b0"
     },
     {
       icon: MapPin,
-      label: "Distance",
+      label: t("today.distance"),
       value: today ? `${today.distanceKm}` : "--",
-      unit: "km",
+      unit: t("today.km"),
       color: "#47d6ff"
     },
     {
       icon: Timer,
-      label: "Active",
+      label: t("today.active"),
       value: today ? `${today.activeMinutes}` : "--",
-      unit: "min",
+      unit: t("today.min"),
       color: "#cebdff"
     }
   ];
@@ -145,7 +147,7 @@ export function TodayScreen() {
         {loading && !today ? (
           <View style={styles.loadingPanel}>
             <ActivityIndicator color="#cebdff" />
-            <Text style={styles.loadingText}>Loading your dashboard...</Text>
+            <Text style={styles.loadingText}>{t("today.loadingDashboard", { defaultValue: "Loading your dashboard..." })}</Text>
           </View>
         ) : null}
 
@@ -155,13 +157,17 @@ export function TodayScreen() {
               <Text style={styles.avatarText}>{today?.avatarInitial ?? "F"}</Text>
             </View>
             <View style={styles.greetingCopy}>
-              <Text style={styles.greeting}>{today ? `${today.greeting}, ${firstName(today.profileName)}!` : "Good Morning!"}</Text>
-              <Text style={styles.date}>{today?.dateLabel ?? "Loading today"}</Text>
+              <Text style={styles.greeting}>
+                {today
+                  ? t("today.greeting", { timeOfDay: translateGreeting(t, today.greeting), name: firstName(today.profileName) })
+                  : t("today.greeting", { timeOfDay: t("today.morning"), name: "" }).trim()}
+              </Text>
+              <Text style={styles.date}>{today?.dateLabel ?? t("today.loadingToday", { defaultValue: "Loading today" })}</Text>
             </View>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open profile and more"
+            accessibilityLabel={t("profile.openProfileMore", { defaultValue: "Open profile and more" })}
             onPress={() => rootNavigation.navigate("ProfileMore")}
             style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
           >
@@ -171,7 +177,7 @@ export function TodayScreen() {
 
         {error ? (
           <GlassPanel style={styles.errorCard}>
-            <Text style={styles.errorTitle}>Dashboard sync issue</Text>
+            <Text style={styles.errorTitle}>{t("today.syncIssue", { defaultValue: "Dashboard sync issue" })}</Text>
             <Text style={styles.mutedText}>{error}</Text>
           </GlassPanel>
         ) : null}
@@ -182,11 +188,11 @@ export function TodayScreen() {
             size={280}
             strokeWidth={12}
             value={today ? today.steps.toLocaleString() : "--"}
-            label={today ? `/ ${today.stepGoal.toLocaleString()} steps` : "steps"}
+            label={today ? t("today.steps", { goal: today.stepGoal.toLocaleString() }) : t("today.stepsUnit", { defaultValue: "steps" })}
           />
           <View style={styles.stepBadge}>
             <Footprints color="#001f28" size={17} />
-            <Text style={styles.stepBadgeText}>{Math.round(stepProgress * 100)}% of your goal</Text>
+            <Text style={styles.stepBadgeText}>{t("today.goalPercent", { percent: Math.round(stepProgress * 100) })}</Text>
           </View>
         </View>
 
@@ -206,15 +212,17 @@ export function TodayScreen() {
 
         <GlassPanel style={styles.netEnergyCard}>
           <View style={styles.netHeader}>
-            <Text style={styles.sectionTitle}>Net Energy</Text>
+            <Text style={styles.sectionTitle}>{t("today.netEnergy")}</Text>
             <View style={[styles.netBadge, { backgroundColor: getNetEnergyBadgeColor(today?.netEnergyStatus) }]}>
-              <Text style={styles.netBadgeText}>{today ? `${getNetEnergyLabel(today.netEnergyStatus)}: ${Math.abs(today.netEnergy)} kcal` : "Syncing"}</Text>
+              <Text style={styles.netBadgeText}>
+                {today ? getNetEnergyLabel(t, today.netEnergyStatus, Math.abs(today.netEnergy)) : t("common.syncing", { defaultValue: "Syncing" })}
+              </Text>
             </View>
           </View>
 
           <View style={styles.energyBars}>
-            <EnergyBar label="Consumed" value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#ffb3b0" />
-            <EnergyBar label="Burned" value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#47d6ff" />
+            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#ffb3b0" />
+            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#47d6ff" />
           </View>
         </GlassPanel>
 
@@ -222,15 +230,15 @@ export function TodayScreen() {
           <DashboardAction
             colors={["#ff8b7e", "#901822"]}
             icon={Utensils}
-            title="Log Food"
-            subtitle="Keep track of your intake"
+            title={t("today.logFood")}
+            subtitle={t("today.logFoodSub")}
             onPress={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
           />
           <DashboardAction
             colors={["#6c3ce1", "#380094"]}
             icon={Dumbbell}
-            title="Start Workout"
-            subtitle="Hit your goals today"
+            title={t("today.startWorkout")}
+            subtitle={t("today.startWorkoutSub")}
             onPress={() => rootNavigation.navigate("Main", { screen: "Move" })}
           />
         </View>
@@ -240,50 +248,53 @@ export function TodayScreen() {
             <Bot color="#ffffff" size={22} />
           </View>
           <View style={styles.aiCopy}>
-            <Text style={styles.sectionTitle}>AI Daily Insight</Text>
-            <Text style={styles.mutedText}>{today?.insight ?? "Loading your daily recommendation."}</Text>
+            <Text style={styles.sectionTitle}>{t("today.aiDailyInsight", { defaultValue: "AI Daily Insight" })}</Text>
+            <Text style={styles.mutedText}>{today?.insight ?? t("today.loadingInsight", { defaultValue: "Loading your daily recommendation." })}</Text>
           </View>
         </GlassPanel>
 
         <GlassPanel style={styles.manualCard}>
           <View style={styles.manualCopy}>
-            <Text style={styles.overline}>Manual fallback</Text>
-            <Text style={styles.sectionTitle}>Enter steps manually</Text>
+            <Text style={styles.overline}>{t("today.manualFallback", { defaultValue: "Manual fallback" })}</Text>
+            <Text style={styles.sectionTitle}>{t("today.enterStepsManually", { defaultValue: "Enter steps manually" })}</Text>
             <Text style={styles.mutedText}>
-              {remainingSteps.toLocaleString()} steps remaining. Use manual entry when HealthKit or Health Connect is unavailable.
+              {t("today.manualFallbackDescription", {
+                steps: remainingSteps.toLocaleString(),
+                defaultValue: "{{steps}} steps remaining. Use manual entry when HealthKit or Health Connect is unavailable."
+              })}
             </Text>
           </View>
           <View style={styles.manualRow}>
             <View style={styles.manualInputWrap}>
               <GlassInput
                 keyboardType="number-pad"
-                placeholder="Steps"
+                placeholder={t("today.stepsUnit", { defaultValue: "Steps" })}
                 value={manualSteps}
                 onChangeText={(value) => setManualSteps(value.replace(/[^0-9]/g, ""))}
                 style={styles.manualInput}
               />
             </View>
             <Pressable accessibilityRole="button" disabled={!canSaveManualSteps} onPress={handleSaveManualSteps} style={[styles.saveManualButton, !canSaveManualSteps && styles.disabled]}>
-              <Text style={styles.saveManualText}>{savingManualSteps ? "Saving" : "Save"}</Text>
+              <Text style={styles.saveManualText}>{savingManualSteps ? t("common.saving", { defaultValue: "Saving" }) : t("common.save")}</Text>
             </Pressable>
           </View>
         </GlassPanel>
 
         <GlassPanel style={styles.inputsCard}>
           <View style={styles.inputsHeader}>
-            <Text style={styles.sectionTitle}>Today's Inputs</Text>
-            <Text style={styles.overline}>{today ? `${today.workouts.length} workouts` : "Syncing"}</Text>
+            <Text style={styles.sectionTitle}>{t("today.todaysInputs", { defaultValue: "Today's Inputs" })}</Text>
+            <Text style={styles.overline}>{today ? t("today.workoutCount", { count: today.workouts.length, defaultValue: "{{count}} workouts" }) : t("common.syncing", { defaultValue: "Syncing" })}</Text>
           </View>
           <View style={styles.inputRow}>
-            <InputStat icon={<Utensils color="#cebdff" size={18} />} label="Food logs" value={`${today?.foodLogs.length ?? 0}`} />
-            <InputStat icon={<Bike color="#ffb3b0" size={18} />} label="Workouts" value={`${today?.workouts.length ?? 0}`} />
-            <InputStat icon={<Dumbbell color="#47d6ff" size={18} />} label="Protein" value={`${today?.macros.protein.current ?? 0}g`} />
+            <InputStat icon={<Utensils color="#cebdff" size={18} />} label={t("today.foodLogs", { defaultValue: "Food logs" })} value={`${today?.foodLogs.length ?? 0}`} />
+            <InputStat icon={<Bike color="#ffb3b0" size={18} />} label={t("progress.workouts")} value={`${today?.workouts.length ?? 0}`} />
+            <InputStat icon={<Dumbbell color="#47d6ff" size={18} />} label={t("fuel.protein")} value={`${today?.macros.protein.current ?? 0}g`} />
           </View>
         </GlassPanel>
 
         <View style={styles.quote}>
           <Text style={styles.quoteText}>{motivationalQuotes[quoteIndex]}</Text>
-          <Text style={styles.quoteMeta}>Motivation for Today</Text>
+          <Text style={styles.quoteMeta}>{t("today.motivation", { defaultValue: "Motivation for Today" })}</Text>
         </View>
       </Animated.ScrollView>
     </SafeAreaView>
@@ -322,14 +333,14 @@ function DashboardAction({
   );
 }
 
-function EnergyBar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
+function EnergyBar({ label, value, max, color, unit }: { label: string; value: number; max: number; color: string; unit: string }) {
   const progress = Math.min(value / Math.max(max, 1), 1);
 
   return (
     <View style={styles.energyBarBlock}>
       <View style={styles.energyBarHeader}>
         <Text style={styles.energyLabel}>{label}</Text>
-        <Text style={styles.energyValue}>{value.toLocaleString()} kcal</Text>
+        <Text style={styles.energyValue}>{value.toLocaleString()} {unit}</Text>
       </View>
       <View style={styles.energyTrack}>
         <View style={[styles.energyFill, { width: `${progress * 100}%`, backgroundColor: color }]} />
@@ -352,14 +363,25 @@ function firstName(name: string) {
   return name.split(" ")[0] || name;
 }
 
-function getNetEnergyLabel(status: TodayData["netEnergyStatus"]) {
+function getNetEnergyLabel(t: ReturnType<typeof useTranslation>["t"], status: TodayData["netEnergyStatus"], kcal: number) {
   if (status === "deficit") {
-    return "Deficit";
+    return t("today.deficit", { kcal });
   }
   if (status === "surplus") {
-    return "Surplus";
+    return t("today.surplus", { kcal });
   }
-  return "Balanced";
+  return t("today.balanced");
+}
+
+function translateGreeting(t: ReturnType<typeof useTranslation>["t"], greeting: string) {
+  const normalized = greeting.toLowerCase();
+  if (normalized.includes("afternoon")) {
+    return t("today.afternoon");
+  }
+  if (normalized.includes("evening")) {
+    return t("today.evening");
+  }
+  return t("today.morning");
 }
 
 function getNetEnergyBadgeColor(status?: TodayData["netEnergyStatus"]) {

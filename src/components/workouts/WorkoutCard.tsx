@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Card, PrimaryButton, SecondaryButton } from "..";
 import { HapticService } from "../../services/HapticService";
@@ -31,6 +32,7 @@ export function WorkoutCard({
   onView,
   onStart
 }: WorkoutCardProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const entrance = useSharedValue(0);
   const pressed = useSharedValue(0);
@@ -69,15 +71,15 @@ export function WorkoutCard({
           style={styles.pressArea}
         >
           <View style={styles.mediaWrap}>
-            <WorkoutMediaPreview title={workout.name} label={primaryExercise?.name ?? "Workout preview"} compact />
+            <WorkoutMediaPreview title={workout.name} label={primaryExercise?.name ?? t("workouts.preview", { defaultValue: "Workout preview" })} compact />
             {completedToday ? (
               <View style={[styles.completedBadge, { backgroundColor: theme.colors.primary }]}>
-                <Text style={[styles.completedText, { color: "#ffffff" }]}>Done today</Text>
+                <Text style={[styles.completedText, { color: "#ffffff" }]}>{t("workouts.doneToday", { defaultValue: "Done today" })}</Text>
               </View>
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={favorite ? "Remove favorite" : "Add favorite"}
+              accessibilityLabel={favorite ? t("modal.removeFavorite") : t("modal.saveFavorite")}
               onPress={(event) => {
                 event.stopPropagation();
                 HapticService.selection();
@@ -94,9 +96,9 @@ export function WorkoutCard({
             <Text style={[styles.goal, { color: theme.colors.primary }]}>{getGoalLabel(workout.goal)}</Text>
             <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workout.name}</Text>
             <View style={styles.metaRow}>
-              <Meta icon={<Clock3 color={theme.colors.secondary} size={15} />} text={`${workout.duration} min`} />
+              <Meta icon={<Clock3 color={theme.colors.secondary} size={15} />} text={`${workout.duration} ${t("move.min")}`} />
               <Meta icon={<Flame color="#f97316" size={15} />} text={workout.difficulty} />
-              <Meta icon={<Dumbbell color={theme.colors.tertiary} size={15} />} text={`${workout.exercises.length} moves`} />
+              <Meta icon={<Dumbbell color={theme.colors.tertiary} size={15} />} text={t("workouts.moveCount", { count: workout.exercises.length, defaultValue: "{{count}} moves" })} />
             </View>
             <View style={styles.badgeRow}>
               {[...muscles, ...equipment].slice(0, 5).map((badge) => (
@@ -112,13 +114,13 @@ export function WorkoutCard({
           <SecondaryButton onPress={onView} style={styles.actionButton}>
             <View style={styles.buttonInner}>
               <Eye color={theme.colors.primary} size={17} />
-              <Text style={[styles.secondaryButtonText, { color: theme.colors.primary }]}>View</Text>
+              <Text style={[styles.secondaryButtonText, { color: theme.colors.primary }]}>{t("move.view")}</Text>
             </View>
           </SecondaryButton>
           <PrimaryButton onPress={onStart} style={styles.actionButton}>
             <View style={styles.buttonInner}>
               <Play color="#ffffff" size={17} />
-              <Text style={[styles.primaryButtonText, { color: "#ffffff" }]}>Start</Text>
+              <Text style={[styles.primaryButtonText, { color: "#ffffff" }]}>{t("move.start")}</Text>
             </View>
           </PrimaryButton>
         </View>

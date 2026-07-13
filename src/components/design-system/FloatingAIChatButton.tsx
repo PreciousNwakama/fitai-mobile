@@ -3,6 +3,7 @@ import { Bot } from "lucide-react-native";
 import { useEffect } from "react";
 import { Pressable, StyleSheet, ViewStyle, type StyleProp } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 
 import { HapticService } from "../../services/HapticService";
 import { SoundService } from "../../services/SoundService";
@@ -15,6 +16,7 @@ type FloatingAIChatButtonProps = {
 };
 
 export function FloatingAIChatButton({ onPress, style }: FloatingAIChatButtonProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const pulse = useSharedValue(0);
   const press = useSharedValue(0);
@@ -36,7 +38,7 @@ export function FloatingAIChatButton({ onPress, style }: FloatingAIChatButtonPro
       <Animated.View style={[styles.pulse, { backgroundColor: theme.colors.primary }, pulseStyle]} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Open FitAI Coach"
+        accessibilityLabel={t("chat.coach")}
         onPressIn={() => {
           press.value = 1;
           HapticService.impactLight();

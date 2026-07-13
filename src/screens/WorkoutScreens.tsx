@@ -5,6 +5,7 @@ import { Check, ChevronLeft, Clock3, Dumbbell, Flame, Pause, Play, SkipForward, 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen, Card, PrimaryButton, SecondaryButton, SectionHeader } from "../components";
 import { RestTimer, SetTracker, WorkoutMediaPreview } from "../components/workouts";
@@ -23,6 +24,7 @@ import { SoundService } from "../services/SoundService";
 import { useFitAITheme } from "../theme/ThemeProvider";
 
 export function WorkoutDetailScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "WorkoutDetail">>();
   const { theme } = useFitAITheme();
@@ -37,15 +39,21 @@ export function WorkoutDetailScreen() {
 
   return (
     <AppScreen contentStyle={styles.screen}>
-      <Header title="Workout Detail" />
+      <Header title={t("workouts.detailTitle", { defaultValue: "Workout Detail" })} />
 
       <Card style={styles.heroCard}>
-        <WorkoutMediaPreview title={workout.name} label="Guided workout preview" />
+        <WorkoutMediaPreview title={workout.name} label={t("workouts.guidedPreview", { defaultValue: "Guided workout preview" })} />
         <View style={styles.heroCopy}>
           <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{getGoalLabel(workout.goal)}</Text>
           <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workout.name}</Text>
           <Text style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>
-            {workout.difficulty} - {workout.duration} min - {workout.exercises.length} exercises - {totalSets(workout)} total sets
+            {t("workouts.summary", {
+              difficulty: workout.difficulty,
+              duration: workout.duration,
+              exercises: workout.exercises.length,
+              sets: totalSets(workout),
+              defaultValue: "{{difficulty}} - {{duration}} min - {{exercises}} exercises - {{sets}} total sets"
+            })}
           </Text>
         </View>
         <View style={styles.progressTrack}>
@@ -59,18 +67,18 @@ export function WorkoutDetailScreen() {
         <PrimaryButton onPress={() => navigation.navigate("ActiveWorkout", { routineId: workout.id })}>
           <View style={styles.buttonInner}>
             <Play color={theme.colors.onPrimary} size={18} />
-            <Text style={[styles.primaryButtonText, { color: theme.colors.onPrimary }]}>Start Workout</Text>
+            <Text style={[styles.primaryButtonText, { color: theme.colors.onPrimary }]}>{t("move.start")}</Text>
           </View>
         </PrimaryButton>
       </Card>
 
       <View style={styles.statGrid}>
-        <StatCard icon={<Clock3 color={theme.colors.secondary} size={21} />} label="Duration" value={`${workout.duration} min`} />
-        <StatCard icon={<Flame color="#f97316" size={21} />} label="Intensity" value={getIntensityFromDifficulty(workout.difficulty)} />
+        <StatCard icon={<Clock3 color={theme.colors.secondary} size={21} />} label={t("move.duration", { defaultValue: "Duration" })} value={`${workout.duration} ${t("move.min")}`} />
+        <StatCard icon={<Flame color="#f97316" size={21} />} label={t("workouts.intensity", { defaultValue: "Intensity" })} value={getIntensityFromDifficulty(workout.difficulty)} />
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Exercise Plan" actionLabel="Tap to inspect" />
+        <SectionHeader title={t("workouts.exercisePlan", { defaultValue: "Exercise Plan" })} actionLabel={t("workouts.tapToInspect", { defaultValue: "Tap to inspect" })} />
         {workout.exercises.map((entry, index) => (
           <ExercisePlanCard
             key={`${entry.exercise_id}-${index}`}
@@ -85,6 +93,7 @@ export function WorkoutDetailScreen() {
 }
 
 export function ActiveWorkoutScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ActiveWorkout">>();
   const { user } = useAuth();
@@ -197,23 +206,23 @@ export function ActiveWorkoutScreen() {
           exercisesCompleted: workout.exercises.length,
           totalExercises: workout.exercises.length,
           intensity: getIntensityFromDifficulty(workout.difficulty),
-          notes: "Completed in FitAI guided workout.",
+          notes: t("workouts.completedNote", { defaultValue: "Completed in FitAI guided workout." }),
           exerciseLogs: workout.exercises.map((entry, index) => ({
             exerciseName: entry.exercise.name,
             setsCompleted: completedSets[index] ?? 0,
             repsCompleted: (completedSets[index] ?? 0) * entry.reps
           }))
         });
-        setSaveMessage("Saved to workout history.");
+        setSaveMessage(t("workouts.savedHistory", { defaultValue: "Saved to workout history." }));
       } else {
-        setSaveMessage("Workout complete. Sign in to save history.");
+        setSaveMessage(t("workouts.signInToSave", { defaultValue: "Workout complete. Sign in to save history." }));
       }
       HapticService.success();
       SoundService.play("success");
       setCompleted(true);
     } catch (error) {
       HapticService.error();
-      setSaveMessage(error instanceof Error ? error.message : "Could not save workout.");
+      setSaveMessage(error instanceof Error ? error.message : t("workouts.saveError", { defaultValue: "Could not save workout." }));
     } finally {
       setSaving(false);
     }
@@ -226,15 +235,15 @@ export function ActiveWorkoutScreen() {
           <View style={[styles.completionIcon, { backgroundColor: theme.colors.primary }]}>
             <Trophy color={theme.colors.onPrimary} size={34} />
           </View>
-          <Text style={[styles.completionTitle, { color: theme.colors.onSurface }]}>Great Job!</Text>
-          <Text style={[styles.completionSubtitle, { color: theme.colors.onSurfaceVariant }]}>{workout.name} is complete.</Text>
+          <Text style={[styles.completionTitle, { color: theme.colors.onSurface }]}>{t("workouts.greatJob", { defaultValue: "Great Job!" })}</Text>
+          <Text style={[styles.completionSubtitle, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.workoutComplete", { name: workout.name, defaultValue: "{{name}} is complete." })}</Text>
           {saveMessage ? <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>{saveMessage}</Text> : null}
           <View style={styles.statGrid}>
-            <StatCard label="Minutes" value={`${elapsedMinutes}`} />
-            <StatCard label="Exercises" value={`${workout.exercises.length}`} />
+            <StatCard label={t("workouts.minutes", { defaultValue: "Minutes" })} value={`${elapsedMinutes}`} />
+            <StatCard label={t("move.exercises")} value={`${workout.exercises.length}`} />
           </View>
           <PrimaryButton onPress={() => navigation.navigate("Main", { screen: "Move" })}>
-            Return to Workouts
+            {t("workouts.returnToWorkouts", { defaultValue: "Return to Workouts" })}
           </PrimaryButton>
         </Card>
       </AppScreen>
@@ -243,13 +252,13 @@ export function ActiveWorkoutScreen() {
 
   return (
     <AppScreen contentStyle={styles.screen}>
-      <Header title="Active Workout" />
+      <Header title={t("workouts.activeTitle", { defaultValue: "Active Workout" })} />
 
       <Card style={styles.progressCard}>
         <View style={styles.progressHeader}>
           <View>
             <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{workout.name}</Text>
-            <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>Exercise {exerciseIndex + 1} of {workout.exercises.length}</Text>
+            <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.exerciseCount", { current: exerciseIndex + 1, total: workout.exercises.length, defaultValue: "Exercise {{current}} of {{total}}" })}</Text>
           </View>
           <Text style={[styles.progressCount, { color: theme.colors.primary }]}>{Math.round(progress * 100)}%</Text>
         </View>
@@ -263,7 +272,7 @@ export function ActiveWorkoutScreen() {
           accessibilityRole="button"
           onPress={() => navigation.navigate("ExerciseDetail", { routineId: workout.id, exerciseId: currentEntry.exercise.id, exerciseIndex })}
         >
-          <WorkoutMediaPreview title={currentEntry.exercise.name} label="Tap for form details" />
+          <WorkoutMediaPreview title={currentEntry.exercise.name} label={t("workouts.tapForForm", { defaultValue: "Tap for form details" })} />
         </Pressable>
         <Animated.View pointerEvents="none" style={[styles.sparkle, sparkleStyle]}>
           <Sparkles color={theme.colors.primary} size={38} />
@@ -281,9 +290,9 @@ export function ActiveWorkoutScreen() {
         </View>
 
         <View style={styles.prescriptionRow}>
-          <StatCard label="Sets" value={`${currentEntry.sets}`} />
-          <StatCard label="Reps" value={`${currentEntry.reps}`} />
-          <StatCard label="Rest" value={`${currentEntry.rest_seconds}s`} />
+          <StatCard label={t("exerciseDetail.sets")} value={`${currentEntry.sets}`} />
+          <StatCard label={t("exerciseDetail.reps")} value={`${currentEntry.reps}`} />
+          <StatCard label={t("exerciseDetail.rest")} value={`${currentEntry.rest_seconds}s`} />
         </View>
 
         <SetTracker total={currentEntry.sets} completed={currentCompletedSets} />
@@ -292,23 +301,23 @@ export function ActiveWorkoutScreen() {
           <View style={[styles.restPanel, { backgroundColor: theme.colors.surfaceContainerLow }]}>
             <RestTimer remaining={restRemaining} total={currentEntry.rest_seconds} />
             <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>
-              {paused ? "Paused during rest." : "Rest, breathe, then continue."}
+              {paused ? t("workouts.pausedDuringRest", { defaultValue: "Paused during rest." }) : t("workouts.restBreathe", { defaultValue: "Rest, breathe, then continue." })}
             </Text>
           </View>
         ) : null}
 
         {nextEntry ? (
           <Card style={styles.nextCard}>
-            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>Next up</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{t("workouts.nextUp", { defaultValue: "Next up" })}</Text>
             <Text style={[styles.nextTitle, { color: theme.colors.onSurface }]}>{nextEntry.exercise.name}</Text>
             <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>
-              {nextEntry.sets} x {nextEntry.reps} - rest {nextEntry.rest_seconds}s
+              {t("workouts.nextPrescription", { sets: nextEntry.sets, reps: nextEntry.reps, rest: nextEntry.rest_seconds, defaultValue: "{{sets}} x {{reps}} - rest {{rest}}s" })}
             </Text>
           </Card>
         ) : null}
 
         <PrimaryButton disabled={restRemaining > 0 || paused || currentCompletedSets >= currentEntry.sets} onPress={completeSet}>
-          {currentCompletedSets >= currentEntry.sets ? "Exercise Complete" : "Complete Set"}
+          {currentCompletedSets >= currentEntry.sets ? t("workouts.exerciseComplete", { defaultValue: "Exercise Complete" }) : t("exerciseDetail.completeSet")}
         </PrimaryButton>
 
         <View style={styles.controlRow}>
@@ -321,19 +330,19 @@ export function ActiveWorkoutScreen() {
           >
             <View style={styles.buttonInner}>
               {paused ? <Play color={theme.colors.primary} size={17} /> : <Pause color={theme.colors.primary} size={17} />}
-              <Text style={[styles.secondaryButtonText, { color: theme.colors.primary }]}>{paused ? "Resume" : "Pause"}</Text>
+              <Text style={[styles.secondaryButtonText, { color: theme.colors.primary }]}>{paused ? t("workouts.resume", { defaultValue: "Resume" }) : t("exerciseDetail.pause")}</Text>
             </View>
           </SecondaryButton>
           <SecondaryButton disabled={!nextEntry} onPress={skipExercise} style={styles.controlButton}>
             <View style={styles.buttonInner}>
               <SkipForward color={theme.colors.primary} size={17} />
-              <Text style={[styles.secondaryButtonText, { color: theme.colors.primary }]}>Skip</Text>
+              <Text style={[styles.secondaryButtonText, { color: theme.colors.primary }]}>{t("exerciseDetail.skip")}</Text>
             </View>
           </SecondaryButton>
         </View>
 
         <SecondaryButton disabled={!finishedAllSets || saving} onPress={finishWorkout}>
-          {saving ? "Saving..." : finishedAllSets ? "Finish Workout" : "Finish Locked"}
+          {saving ? t("common.saving") : finishedAllSets ? t("move.finishWorkout", { defaultValue: "Finish Workout" }) : t("workouts.finishLocked", { defaultValue: "Finish Locked" })}
         </SecondaryButton>
       </Card>
 
@@ -342,20 +351,22 @@ export function ActiveWorkoutScreen() {
 }
 
 function WorkoutNotFound() {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
 
   return (
     <AppScreen contentStyle={styles.screen}>
-      <Header title="Workout" />
+      <Header title={t("move.title")} />
       <Card style={styles.statusCard}>
-        <Text style={[styles.statusTitle, { color: theme.colors.onSurface }]}>Workout not found</Text>
-        <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>Return to Move and choose another routine.</Text>
+        <Text style={[styles.statusTitle, { color: theme.colors.onSurface }]}>{t("workouts.notFound", { defaultValue: "Workout not found" })}</Text>
+        <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.notFoundSubtitle", { defaultValue: "Return to Move and choose another routine." })}</Text>
       </Card>
     </AppScreen>
   );
 }
 
 function Header({ title }: { title: string }) {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { theme } = useFitAITheme();
 
@@ -380,7 +391,7 @@ function Header({ title }: { title: string }) {
         ]}
       >
         <ChevronLeft color={theme.colors.primary} size={22} />
-        <Text style={[styles.backButtonText, { color: theme.colors.primary }]}>Back</Text>
+        <Text style={[styles.backButtonText, { color: theme.colors.primary }]}>{t("common.back")}</Text>
       </Pressable>
       <Text style={[styles.headerTitle, { color: theme.colors.onSurface }]}>{title}</Text>
     </View>
@@ -388,16 +399,17 @@ function Header({ title }: { title: string }) {
 }
 
 function ExercisePlanCard({ entry, index, onPress }: { entry: WorkoutExerciseDetail; index: number; onPress: () => void }) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [pressed && styles.pressed]}>
       <Card style={styles.planCard}>
-        <WorkoutMediaPreview title={entry.exercise.name} label={`Move ${index + 1}`} compact />
+        <WorkoutMediaPreview title={entry.exercise.name} label={t("workouts.moveNumber", { number: index + 1, defaultValue: "Move {{number}}" })} compact />
         <View style={styles.planCopy}>
           <Text style={[styles.planTitle, { color: theme.colors.onSurface }]}>{entry.exercise.name}</Text>
           <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>
-            {entry.sets} sets x {entry.reps} reps - {entry.rest_seconds}s rest
+            {t("workouts.exercisePrescription", { sets: entry.sets, reps: entry.reps, rest: entry.rest_seconds, defaultValue: "{{sets}} sets x {{reps}} reps - {{rest}}s rest" })}
           </Text>
           <View style={styles.badgeRow}>
             {[...entry.exercise.muscle_group.slice(0, 3), entry.exercise.equipment].map((badge) => (

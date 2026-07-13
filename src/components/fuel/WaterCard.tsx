@@ -2,6 +2,7 @@ import { Droplets, Plus } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Card } from "..";
 import { HapticService } from "../../services/HapticService";
@@ -17,6 +18,7 @@ type WaterCardProps = {
 const quickAmounts = [250, 500, 750];
 
 export function WaterCard({ userId, weightKg, onChange }: WaterCardProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const [waterIntake, setWaterIntake] = useState(0);
   const [waterGoal, setWaterGoal] = useState(2500);
@@ -79,7 +81,7 @@ export function WaterCard({ userId, weightKg, onChange }: WaterCardProps) {
             <Droplets color={theme.colors.secondary} size={22} />
           </View>
           <View>
-            <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>Hydration</Text>
+            <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>{t("fuel.hydration", { defaultValue: "Hydration" })}</Text>
             <Text style={[styles.title, { color: theme.colors.onSurface }]}>{waterIntake} ml</Text>
           </View>
         </View>
@@ -89,7 +91,13 @@ export function WaterCard({ userId, weightKg, onChange }: WaterCardProps) {
       <View style={[styles.progressTrack, { backgroundColor: theme.colors.surfaceContainerHigh }]}>
         <Animated.View style={[styles.progressFill, { backgroundColor: theme.colors.secondary }, fillStyle]} />
       </View>
-      <Text style={[styles.caption, { color: theme.colors.onSurfaceVariant }]}>{Math.max(waterGoal - waterIntake, 0)} ml remaining of {waterGoal} ml</Text>
+      <Text style={[styles.caption, { color: theme.colors.onSurfaceVariant }]}>
+        {t("fuel.waterRemaining", {
+          remaining: Math.max(waterGoal - waterIntake, 0),
+          goal: waterGoal,
+          defaultValue: "{{remaining}} ml remaining of {{goal}} ml"
+        })}
+      </Text>
 
       <View style={styles.buttons}>
         {quickAmounts.map((amount) => (

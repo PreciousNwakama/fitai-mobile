@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, Settin
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
 import { RestTimer, SetTracker } from "../components/workouts";
@@ -18,6 +19,7 @@ import { SoundService } from "../services/SoundService";
 const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80";
 
 export function ExerciseDetailScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ExerciseDetail">>();
   const workout = useMemo(
@@ -79,10 +81,10 @@ export function ExerciseDetailScreen() {
   if (!workout || !entry) {
     return (
       <AppScreen contentStyle={styles.screen}>
-        <Header title="Exercise Detail" onBack={() => navigation.navigate("Main", { screen: "Move" })} />
+        <Header title={t("exerciseDetail.title")} onBack={() => navigation.navigate("Main", { screen: "Move" })} />
         <BlurView intensity={22} tint="dark" style={styles.statusCard}>
-          <Text style={styles.statusTitle}>Exercise not found</Text>
-          <Text style={styles.bodyText}>Return to Move and choose another workout.</Text>
+          <Text style={styles.statusTitle}>{t("exerciseDetail.notFound", { defaultValue: "Exercise not found" })}</Text>
+          <Text style={styles.bodyText}>{t("exerciseDetail.returnToMove", { defaultValue: "Return to Move and choose another workout." })}</Text>
         </BlurView>
       </AppScreen>
     );
@@ -151,8 +153,8 @@ export function ExerciseDetailScreen() {
 
         <View style={styles.progressContainer}>
           <View style={styles.progressHeader}>
-            <Text style={styles.progressLabel}>Progress</Text>
-            <Text style={styles.progressValue}>{completedSets}/{entry.sets} sets completed</Text>
+            <Text style={styles.progressLabel}>{t("exerciseDetail.progress")}</Text>
+            <Text style={styles.progressValue}>{t("exerciseDetail.exercisesCompleted", { completed: completedSets, total: entry.sets, defaultValue: `${completedSets}/${entry.sets} sets completed` })}</Text>
           </View>
           <View style={styles.progressBarTrack}>
             <Animated.View style={[styles.progressBarFill, progressStyle]} />
@@ -184,29 +186,29 @@ export function ExerciseDetailScreen() {
 
         <BlurView intensity={20} tint="dark" style={styles.statsCard}>
           <View style={styles.statsRow}>
-            <Stat label="Sets" value={`${entry.sets}`} />
-            <Stat label="Reps" value={`${entry.reps}`} bordered />
-            <Stat label="Rest" value={`${entry.rest_seconds}s`} bordered />
-            <Stat label="Lvl" value={getLevel(workout.difficulty)} />
+            <Stat label={t("exerciseDetail.sets")} value={`${entry.sets}`} />
+            <Stat label={t("exerciseDetail.reps")} value={`${entry.reps}`} bordered />
+            <Stat label={t("exerciseDetail.rest")} value={`${entry.rest_seconds}s`} bordered />
+            <Stat label={t("exerciseDetail.lvl", { defaultValue: t("exerciseDetail.level") })} value={getLevel(workout.difficulty)} />
           </View>
         </BlurView>
 
         <View style={styles.timerGrid}>
           <BlurView intensity={20} tint="dark" style={styles.timerCard}>
             <RestTimer remaining={restRemaining || entry.rest_seconds} total={entry.rest_seconds} size={104} />
-            <Text style={styles.timerLabel}>{restRemaining > 0 ? paused ? "Paused" : "Rest Timer" : "Ready"}</Text>
+            <Text style={styles.timerLabel}>{restRemaining > 0 ? paused ? t("exerciseDetail.paused", { defaultValue: "Paused" }) : t("exerciseDetail.restTimer") : t("exerciseDetail.ready", { defaultValue: "Ready" })}</Text>
           </BlurView>
 
           <BlurView intensity={20} tint="dark" style={styles.setTrackerCard}>
             <SetTracker total={entry.sets} completed={completedSets} />
-            <Text style={styles.setTrackerLabel}>{isComplete ? "Complete" : `Set ${Math.min(completedSets + 1, entry.sets)} in progress`}</Text>
+            <Text style={styles.setTrackerLabel}>{isComplete ? t("exerciseDetail.complete") : t("exerciseDetail.setInProgress", { set: Math.min(completedSets + 1, entry.sets), defaultValue: `Set ${Math.min(completedSets + 1, entry.sets)} in progress` })}</Text>
           </BlurView>
         </View>
 
         <BlurView intensity={20} tint="dark" style={styles.alsoWorksCard}>
           <View style={styles.sectionHeader}>
             <Target color="#47d6ff" size={17} />
-            <Text style={styles.sectionTitle}>Also Works</Text>
+            <Text style={styles.sectionTitle}>{t("exerciseDetail.alsoWorks")}</Text>
           </View>
           <View style={styles.tagRow}>
             {entry.exercise.muscle_group.map((muscle) => (
@@ -220,7 +222,7 @@ export function ExerciseDetailScreen() {
         <BlurView intensity={20} tint="dark" style={styles.instructionsCard}>
           <View style={styles.sectionHeader}>
             <ClipboardList color="#cebdff" size={17} />
-            <Text style={styles.sectionTitle}>How To Do It</Text>
+            <Text style={styles.sectionTitle}>{t("exerciseDetail.howToDo", { defaultValue: t("exerciseDetail.instructions") })}</Text>
           </View>
           {buildInstructions(entry).map((instruction, index) => (
             <View key={`${instruction}-${index}`} style={styles.instructionItem}>
@@ -240,8 +242,8 @@ export function ExerciseDetailScreen() {
                 <Dumbbell color="#ffffff" size={24} />
               </View>
               <View style={styles.nextExerciseInfo}>
-                <Text style={styles.nextExerciseLabel}>Next: {nextEntry.exercise.name}</Text>
-                <Text style={styles.nextExerciseDetail}>{nextEntry.sets} sets - {nextEntry.reps} reps</Text>
+                <Text style={styles.nextExerciseLabel}>{t("exerciseDetail.nextExercise")}: {nextEntry.exercise.name}</Text>
+                <Text style={styles.nextExerciseDetail}>{nextEntry.sets} {t("exerciseDetail.sets").toLowerCase()} - {nextEntry.reps} {t("exerciseDetail.reps").toLowerCase()}</Text>
               </View>
               <SkipForward color="#cbc3d7" size={20} />
             </BlurView>
@@ -252,15 +254,15 @@ export function ExerciseDetailScreen() {
       <View style={styles.footer}>
         <Pressable accessibilityRole="button" disabled={restRemaining > 0 || isComplete} onPress={completeSet} style={({ pressed }) => [styles.completeButton, (restRemaining > 0 || isComplete) && styles.disabledButton, pressed && styles.pressed]}>
           <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.completeGradient}>
-            <Text style={styles.completeText}>{isComplete ? "Exercise Complete" : restRemaining > 0 ? "Resting..." : "Complete Set"}</Text>
+            <Text style={styles.completeText}>{isComplete ? t("exerciseDetail.complete") : restRemaining > 0 ? t("exerciseDetail.resting", { defaultValue: "Resting..." }) : t("exerciseDetail.completeSet")}</Text>
             <Check color="#ffffff" size={20} strokeWidth={3} />
           </LinearGradient>
         </Pressable>
 
         <View style={styles.footerActions}>
-          <FooterAction icon={paused ? Play : Pause} label={paused ? "Resume" : "Pause"} onPress={togglePause} />
-          <FooterAction icon={SkipForward} label={restRemaining > 0 ? "Skip Rest" : "Skip"} onPress={skipRestOrExercise} disabled={!restRemaining && !nextEntry} />
-          <FooterAction icon={Square} label="Finish" onPress={finish} />
+          <FooterAction icon={paused ? Play : Pause} label={paused ? t("exerciseDetail.resume", { defaultValue: "Resume" }) : t("exerciseDetail.pause")} onPress={togglePause} />
+          <FooterAction icon={SkipForward} label={restRemaining > 0 ? t("exerciseDetail.skipRest", { defaultValue: "Skip Rest" }) : t("exerciseDetail.skip")} onPress={skipRestOrExercise} disabled={!restRemaining && !nextEntry} />
+          <FooterAction icon={Square} label={t("exerciseDetail.finish")} onPress={finish} />
         </View>
       </View>
     </AppScreen>

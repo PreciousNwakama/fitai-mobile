@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
   type SharedValue
 } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 
 import { AnimatedProgressRing, GlassCard, GradientButton } from "../design-system";
 import { HapticService } from "../../services/HapticService";
@@ -33,17 +34,18 @@ export function GlassStepCard({
   loading: boolean;
   scrollY: SharedValue<number>;
 }) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
 
   return (
     <ParallaxGlassCard scrollY={scrollY} index={0} style={styles.stepCard}>
       <View style={styles.sectionHeader}>
         <View>
-          <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>Step Progress</Text>
-          <Text style={[styles.title, { color: theme.colors.onSurface }]}>Daily movement</Text>
+          <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{t("today.stepProgress", { defaultValue: "Step Progress" })}</Text>
+          <Text style={[styles.title, { color: theme.colors.onSurface }]}>{t("today.dailyMovement", { defaultValue: "Daily movement" })}</Text>
         </View>
         <Text style={[styles.sourcePill, { color: theme.colors.primary, backgroundColor: theme.colors.primaryFixed }]}>
-          {loading ? "Syncing" : formatStepSource(today?.source)}
+          {loading ? t("common.syncing") : formatStepSource(today?.source)}
         </Text>
       </View>
 
@@ -53,14 +55,14 @@ export function GlassStepCard({
           strokeWidth={14}
           progress={progress}
           value={today ? today.steps.toLocaleString() : "--"}
-          label={today ? `of ${today.stepGoal.toLocaleString()}` : "steps"}
+          label={today ? t("today.ofGoal", { goal: today.stepGoal.toLocaleString(), defaultValue: "of {{goal}}" }) : t("today.stepsUnit")}
         />
         <View style={styles.stepCopy}>
-          <Text style={[styles.stepHeadline, { color: theme.colors.onSurface }]}>{getStepHeadline(progress)}</Text>
+          <Text style={[styles.stepHeadline, { color: theme.colors.onSurface }]}>{getStepHeadline(t, progress)}</Text>
           <Text style={[styles.bodyText, { color: theme.colors.onSurfaceVariant }]}>
             {today
-              ? `${Math.max(today.stepGoal - today.steps, 0).toLocaleString()} steps remaining for today's goal.`
-              : "Loading your movement summary."}
+              ? t("today.stepsRemaining", { steps: Math.max(today.stepGoal - today.steps, 0).toLocaleString(), defaultValue: "{{steps}} steps remaining for today's goal." })
+              : t("today.loadingMovement", { defaultValue: "Loading your movement summary." })}
           </Text>
         </View>
       </View>
@@ -87,6 +89,7 @@ export function GlassStatsRow({
 }
 
 export function GlassNetEnergyCard({ today, color, scrollY }: { today?: TodayData; color: string; scrollY: SharedValue<number> }) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const pulse = useSharedValue(0);
 
@@ -109,16 +112,16 @@ export function GlassNetEnergyCard({ today, color, scrollY }: { today?: TodayDat
             <Zap color={color} size={22} />
           </View>
           <View style={styles.netCopy}>
-            <Text style={[styles.eyebrow, { color }]}>Net Energy</Text>
+            <Text style={[styles.eyebrow, { color }]}>{t("today.netEnergy")}</Text>
             <Text style={[styles.bodyText, { color: theme.colors.onSurfaceVariant }]}>
               {today
-                ? `${today.caloriesConsumed.toLocaleString()} consumed - ${today.caloriesBurned.toLocaleString()} burned`
-                : "Calories consumed - calories burned"}
+                ? t("today.energyEquation", { consumed: today.caloriesConsumed.toLocaleString(), burned: today.caloriesBurned.toLocaleString(), defaultValue: "{{consumed}} consumed - {{burned}} burned" })
+                : t("today.energyEquationEmpty", { defaultValue: "Calories consumed - calories burned" })}
             </Text>
           </View>
           <Text style={[styles.netValue, { color }]}>{today ? formatSigned(today.netEnergy) : "--"}</Text>
         </View>
-        <Text style={[styles.bodyText, { color: theme.colors.onSurfaceVariant }]}>{getNetEnergyLabel(today?.netEnergyStatus)}</Text>
+        <Text style={[styles.bodyText, { color: theme.colors.onSurfaceVariant }]}>{getNetEnergyLabel(t, today?.netEnergyStatus)}</Text>
       </ParallaxGlassCard>
     </Animated.View>
   );
@@ -133,14 +136,15 @@ export function GlassQuickActions({
   onStartWorkout: () => void;
   scrollY: SharedValue<number>;
 }) {
+  const { t } = useTranslation();
   return (
     <ParallaxGlassCard scrollY={scrollY} index={5} style={styles.quickCard}>
       <View style={styles.quickActions}>
         <GradientButton variant="primary" onPress={onLogMeal} style={styles.quickButton}>
-          Log Meal
+          {t("actions.logMeal")}
         </GradientButton>
         <GradientButton variant="vitality" onPress={onStartWorkout} style={styles.quickButton}>
-          Start Workout
+          {t("actions.startWorkout")}
         </GradientButton>
       </View>
     </ParallaxGlassCard>
@@ -148,6 +152,7 @@ export function GlassQuickActions({
 }
 
 export function GlassInsightCard({ insight, meals, scrollY }: { insight?: string; meals?: number; scrollY: SharedValue<number> }) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const shimmer = useSharedValue(0);
   const fade = useSharedValue(0);
@@ -176,10 +181,10 @@ export function GlassInsightCard({ insight, meals, scrollY }: { insight?: string
         </View>
         <View style={styles.insightCopy}>
           <View style={styles.sectionHeader}>
-            <Text style={[styles.title, { color: theme.colors.onSurface }]}>AI Daily Insight</Text>
-            {typeof meals === "number" ? <Text style={[styles.miniPill, { color: theme.colors.primary }]}>{meals} meals</Text> : null}
+            <Text style={[styles.title, { color: theme.colors.onSurface }]}>{t("today.aiDailyInsight")}</Text>
+            {typeof meals === "number" ? <Text style={[styles.miniPill, { color: theme.colors.primary }]}>{t("today.mealCount", { count: meals, defaultValue: "{{count}} meals" })}</Text> : null}
           </View>
-          <Text style={[styles.bodyText, { color: theme.colors.onSurfaceVariant }]}>{insight ?? "Loading your daily recommendation."}</Text>
+          <Text style={[styles.bodyText, { color: theme.colors.onSurfaceVariant }]}>{insight ?? t("today.loadingInsight")}</Text>
         </View>
       </Animated.View>
     </ParallaxGlassCard>
@@ -292,27 +297,27 @@ function StatCard({ icon: Icon, label, value, unit, color }: { icon: LucideIcon;
   );
 }
 
-function getStepHeadline(progress: number) {
+function getStepHeadline(t: ReturnType<typeof useTranslation>["t"], progress: number) {
   if (progress >= 1) {
-    return "Goal complete";
+    return t("today.goalComplete", { defaultValue: "Goal complete" });
   }
   if (progress >= 0.75) {
-    return "Almost there";
+    return t("today.almostThere", { defaultValue: "Almost there" });
   }
   if (progress >= 0.4) {
-    return "Good momentum";
+    return t("today.goodMomentum", { defaultValue: "Good momentum" });
   }
-  return "Start steady";
+  return t("today.startSteady", { defaultValue: "Start steady" });
 }
 
-function getNetEnergyLabel(status?: TodayData["netEnergyStatus"]) {
+function getNetEnergyLabel(t: ReturnType<typeof useTranslation>["t"], status?: TodayData["netEnergyStatus"]) {
   if (status === "deficit") {
-    return "Deficit range. Useful for fat-loss days if protein stays high.";
+    return t("today.deficitRange", { defaultValue: "Deficit range. Useful for fat-loss days if protein stays high." });
   }
   if (status === "surplus") {
-    return "Surplus range. Helpful for muscle gain, but keep it intentional.";
+    return t("today.surplusRange", { defaultValue: "Surplus range. Helpful for muscle gain, but keep it intentional." });
   }
-  return "Balanced range. You are close to even for the day.";
+  return t("today.balancedRange", { defaultValue: "Balanced range. You are close to even for the day." });
 }
 
 function formatSigned(value: number) {

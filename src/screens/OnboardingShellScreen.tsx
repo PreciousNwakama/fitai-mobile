@@ -12,6 +12,7 @@ import {
   View,
   type KeyboardTypeOptions
 } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen, Card, PrimaryButton, SecondaryButton } from "../components";
 import {
@@ -38,11 +39,11 @@ type HeightUnit = "cm" | "ft";
 type WeightUnit = "kg" | "lb";
 
 const steps: Step[] = ["personal", "goal", "activity"];
-const genderChoices: Array<{ id: GenderChoice; label: string }> = [
-  { id: "male", label: "Male" },
-  { id: "female", label: "Female" },
-  { id: "non_binary", label: "NB" },
-  { id: "skip", label: "Skip" }
+const genderChoices: Array<{ id: GenderChoice; labelKey: string; fallback: string }> = [
+  { id: "male", labelKey: "onboarding.personalInfo.male", fallback: "Male" },
+  { id: "female", labelKey: "onboarding.personalInfo.female", fallback: "Female" },
+  { id: "non_binary", labelKey: "onboarding.personalInfo.nonBinaryShort", fallback: "NB" },
+  { id: "skip", labelKey: "common.skip", fallback: "Skip" }
 ];
 
 const activityVisuals: Record<ActivityLevelId, { icon: string; description: string }> = {
@@ -92,6 +93,7 @@ const goalVisuals: Record<FitnessGoalId, { icon: string; description: string; ac
 };
 
 export function OnboardingShellScreen({ navigation }: Props) {
+  const { t } = useTranslation();
   const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile, saveOnboarding, saving, error } = useProfile();
@@ -126,7 +128,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
     setMessage("");
 
     if (currentStep === "personal" && !personalInput) {
-      setMessage("Please complete full name, age, gender, height, and weight.");
+      setMessage(t("onboarding.errors.completePersonal", { defaultValue: "Please complete full name, age, gender, height, and weight." }));
       return;
     }
 
@@ -135,7 +137,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
       try {
         await savePersonalInfoDraft(user, personalInput);
       } catch (draftError) {
-        setMessage(draftError instanceof Error ? draftError.message : "Could not save personal info.");
+        setMessage(draftError instanceof Error ? draftError.message : t("onboarding.errors.savePersonal", { defaultValue: "Could not save personal info." }));
         setSavingDraft(false);
         return;
       } finally {
@@ -144,7 +146,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
     }
 
     if (currentStep === "goal" && !fitnessGoal) {
-      setMessage("Please choose your main fitness goal.");
+      setMessage(t("onboarding.errors.chooseGoal", { defaultValue: "Please choose your main fitness goal." }));
       return;
     }
 
@@ -153,7 +155,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
       try {
         await saveGoalDraft(user, { ...personalInput, fitnessGoal });
       } catch (draftError) {
-        setMessage(draftError instanceof Error ? draftError.message : "Could not save fitness goal.");
+        setMessage(draftError instanceof Error ? draftError.message : t("onboarding.errors.saveGoal", { defaultValue: "Could not save fitness goal." }));
         setSavingDraft(false);
         return;
       } finally {
@@ -162,7 +164,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
     }
 
     if (currentStep === "activity" && !activityLevel) {
-      setMessage("Please choose your activity level.");
+      setMessage(t("onboarding.errors.chooseActivity", { defaultValue: "Please choose your activity level." }));
       return;
     }
 
@@ -173,7 +175,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
   async function finish() {
     if (!parsedInput) {
-      setMessage("Please complete every onboarding field before finishing.");
+      setMessage(t("onboarding.errors.completeAll", { defaultValue: "Please complete every onboarding field before finishing." }));
       return;
     }
 
@@ -188,7 +190,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
       navigation.replace("Main", { screen: "Today" });
     } catch (saveError) {
-      setMessage(saveError instanceof Error ? saveError.message : "Could not save onboarding.");
+      setMessage(saveError instanceof Error ? saveError.message : t("onboarding.errors.saveOnboarding", { defaultValue: "Could not save onboarding." }));
     }
   }
 
@@ -201,7 +203,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
     setMessage("");
 
     if (!personalInput) {
-      setMessage("Please complete your personal info before skipping goal selection.");
+      setMessage(t("onboarding.errors.completeBeforeSkip", { defaultValue: "Please complete your personal info before skipping goal selection." }));
       return;
     }
 
@@ -210,7 +212,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
       try {
         await saveGoalDraft(user, { ...personalInput, fitnessGoal: "maintain" });
       } catch (draftError) {
-        setMessage(draftError instanceof Error ? draftError.message : "Could not skip goal selection.");
+        setMessage(draftError instanceof Error ? draftError.message : t("onboarding.errors.skipGoal", { defaultValue: "Could not skip goal selection." }));
         setSavingDraft(false);
         return;
       } finally {
@@ -244,7 +246,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
                 ))}
               </View>
               <Pressable accessibilityRole="button" disabled={savingDraft} onPress={() => void skipGoal()} style={({ pressed }) => [styles.skipButton, pressed && styles.pressed]}>
-                <Text style={styles.skipText}>Skip</Text>
+                <Text style={styles.skipText}>{t("common.skip")}</Text>
               </Pressable>
             </>
           ) : (
@@ -254,7 +256,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
               </Pressable>
               {currentStep === "activity" ? (
                 <View style={styles.premiumBadge}>
-                  <Text style={styles.premiumBadgeText}>FitAI Premium</Text>
+                  <Text style={styles.premiumBadgeText}>{t("onboarding.activity.premium")}</Text>
                 </View>
               ) : (
                 <View style={styles.progressDots}>
@@ -271,8 +273,8 @@ export function OnboardingShellScreen({ navigation }: Props) {
         {currentStep === "activity" ? (
           <View style={styles.activityProgressContainer}>
             <View style={styles.activityProgressHeader}>
-              <Text style={styles.activityProgressLabel}>Step 3 of 5</Text>
-              <Text style={styles.activityProgressPercent}>60% Complete</Text>
+              <Text style={styles.activityProgressLabel}>{t("onboarding.activity.step")}</Text>
+              <Text style={styles.activityProgressPercent}>{t("onboarding.activity.complete")}</Text>
             </View>
             <View style={styles.activityProgressTrack}>
               <View style={styles.activityProgressFill} />
@@ -281,9 +283,9 @@ export function OnboardingShellScreen({ navigation }: Props) {
         ) : null}
 
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>Profile setup</Text>
-          <Text style={styles.title}>{getStepTitle(currentStep)}</Text>
-          <Text style={styles.subtitle}>{getStepSubtitle(currentStep)}</Text>
+          <Text style={styles.eyebrow}>{t("onboarding.profileSetup", { defaultValue: "Profile setup" })}</Text>
+          <Text style={styles.title}>{getStepTitle(t, currentStep)}</Text>
+          <Text style={styles.subtitle}>{getStepSubtitle(t, currentStep)}</Text>
         </View>
 
       {currentStep === "personal" ? (
@@ -321,26 +323,26 @@ export function OnboardingShellScreen({ navigation }: Props) {
       {currentStep === "activity" ? (
         <View style={styles.activityActionContainer}>
           <PrimaryButton disabled={!parsedInput || saving} onPress={finish} style={styles.activityContinueButton}>
-            {saving ? "Saving..." : "Continue ->"}
+            {saving ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continueArrow", { defaultValue: "Continue ->" })}
           </PrimaryButton>
         </View>
       ) : currentStep === "goal" ? (
         <View style={styles.goalActionContainer}>
           <PrimaryButton disabled={!fitnessGoal || savingDraft} onPress={() => void next()} style={styles.goalContinueButton}>
-            {savingDraft ? "Saving..." : "Continue"}
+            {savingDraft ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continue")}
           </PrimaryButton>
         </View>
       ) : (
         <View style={styles.actions}>
           <SecondaryButton disabled={saving || savingDraft} onPress={back}>
-            {stepIndex === 0 ? "Back" : "Previous"}
+            {stepIndex === 0 ? t("common.back") : t("common.previous", { defaultValue: "Previous" })}
           </SecondaryButton>
-          <PrimaryButton disabled={savingDraft} onPress={() => void next()}>{savingDraft ? "Saving..." : "Continue ->"}</PrimaryButton>
+          <PrimaryButton disabled={savingDraft} onPress={() => void next()}>{savingDraft ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continueArrow", { defaultValue: "Continue ->" })}</PrimaryButton>
         </View>
       )}
       {currentStep === "personal" ? (
         <Text style={styles.termsText}>
-          By continuing, you agree to our <Text style={styles.termsLink}>Terms of Service</Text> and <Text style={styles.termsLink}>Privacy Policy</Text>.
+          {t("common.agreePrefix", { defaultValue: "By continuing, you agree to our" })} <Text style={styles.termsLink}>{t("common.terms")}</Text> {t("common.and", { defaultValue: "and" })} <Text style={styles.termsLink}>{t("common.privacy")}</Text>.
         </Text>
       ) : null}
       </AppScreen>
@@ -379,18 +381,20 @@ function PersonalInfoStep({
   weightUnit: WeightUnit;
   onWeightUnitChange: (value: WeightUnit) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.personalForm}>
-      <FormField label="Full name" icon={<UserRound color="rgba(206,189,255,0.72)" size={18} />} value={fullName} onChangeText={onFullNameChange} placeholder="John Doe" />
+      <FormField label={t("onboarding.personalInfo.fullName")} icon={<UserRound color="rgba(206,189,255,0.72)" size={18} />} value={fullName} onChangeText={onFullNameChange} placeholder={t("onboarding.personalInfo.placeholderName")} />
       <View style={styles.personalRow}>
-        <FormField label="Age" icon={<CalendarDays color="rgba(206,189,255,0.72)" size={18} />} value={age} onChangeText={(value) => onAgeChange(cleanNumber(value))} placeholder="25" keyboardType="number-pad" />
+        <FormField label={t("onboarding.personalInfo.age")} icon={<CalendarDays color="rgba(206,189,255,0.72)" size={18} />} value={age} onChangeText={(value) => onAgeChange(cleanNumber(value))} placeholder={t("onboarding.personalInfo.placeholderAge")} keyboardType="number-pad" />
         <View style={styles.genderGroup}>
-          <Text style={styles.fieldLabel}>Gender</Text>
+          <Text style={styles.fieldLabel}>{t("onboarding.personalInfo.gender")}</Text>
           <Card style={styles.genderCard}>
             {genderChoices.map((option) => (
               <ChoicePill
                 key={option.id}
-                label={option.label}
+                label={t(option.labelKey, { defaultValue: option.fallback })}
                 selected={genderChoice === option.id}
                 onPress={() => onGenderChoiceChange(option.id)}
               />
@@ -399,20 +403,20 @@ function PersonalInfoStep({
         </View>
       </View>
       <FormField
-        label="Height"
+        label={t("onboarding.personalInfo.height")}
         icon={<Ruler color="rgba(206,189,255,0.72)" size={18} />}
         value={heightCm}
         onChangeText={(value) => onHeightChange(cleanDecimal(value))}
-        placeholder={heightUnit === "cm" ? "180" : "5.9"}
+        placeholder={heightUnit === "cm" ? t("onboarding.personalInfo.placeholderHeight") : "5.9"}
         keyboardType="decimal-pad"
         unitToggle={<UnitToggle current={heightUnit} options={["cm", "ft"]} onSelect={onHeightUnitChange} />}
       />
       <FormField
-        label="Weight"
+        label={t("onboarding.personalInfo.weight")}
         icon={<Scale color="rgba(206,189,255,0.72)" size={18} />}
         value={weightKg}
         onChangeText={(value) => onWeightChange(cleanDecimal(value))}
-        placeholder={weightUnit === "kg" ? "75" : "165"}
+        placeholder={weightUnit === "kg" ? t("onboarding.personalInfo.placeholderWeight") : "165"}
         keyboardType="decimal-pad"
         unitToggle={<UnitToggle current={weightUnit} options={["kg", "lb"]} onSelect={onWeightUnitChange} />}
       />
@@ -427,6 +431,8 @@ function GoalSelectionStep({
   selectedGoal?: FitnessGoalId;
   onSelectGoal: (goal: FitnessGoalId) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.goalsGrid}>
       {fitnessGoals.map((goal) => {
@@ -436,8 +442,8 @@ function GoalSelectionStep({
         return (
           <GoalCard
             key={goal.id}
-            title={goal.label}
-            description={visual.description}
+            title={t(getGoalLabelKey(goal.id), { defaultValue: goal.label })}
+            description={t(getGoalDescriptionKey(goal.id), { defaultValue: visual.description })}
             selected={selected}
             icon={visual.icon}
             accentColor={visual.accentColor}
@@ -456,6 +462,8 @@ function ActivityLevelStep({
   selectedActivity?: ActivityLevelId;
   onSelectActivity: (activityLevel: ActivityLevelId) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.activityList}>
       {activityLevels.map((activityLevel) => {
@@ -465,8 +473,8 @@ function ActivityLevelStep({
           <ActivityOption
             key={activityLevel.id}
             icon={visual.icon}
-            title={activityLevel.label}
-            description={visual.description}
+            title={t(getActivityLabelKey(activityLevel.id), { defaultValue: activityLevel.label })}
+            description={t(getActivityDescriptionKey(activityLevel.id), { defaultValue: visual.description })}
             selected={selectedActivity === activityLevel.id}
             onPress={() => onSelectActivity(activityLevel.id)}
           />
@@ -712,26 +720,68 @@ function mapGenderToChoice(gender?: Gender): GenderChoice | undefined {
   return undefined;
 }
 
-function getStepTitle(step: Step) {
+function getStepTitle(t: ReturnType<typeof useTranslation>["t"], step: Step) {
   switch (step) {
     case "personal":
-      return "Tell us about you";
+      return t("onboarding.personalInfo.title");
     case "goal":
-      return "What's your fitness goal?";
+      return t("onboarding.goal.title");
     case "activity":
-      return "How active are you?";
+      return t("onboarding.activity.title");
   }
 }
 
-function getStepSubtitle(step: Step) {
+function getStepSubtitle(t: ReturnType<typeof useTranslation>["t"], step: Step) {
   switch (step) {
     case "personal":
-      return "These required details power your calorie, macro, water, and workout recommendations.";
+      return t("onboarding.personalInfo.subtitle");
     case "goal":
-      return "We'll tailor workouts and meal plans just for you.";
+      return t("onboarding.goal.subtitle");
     case "activity":
-      return "This helps us calculate your daily calorie needs accurately.";
+      return t("onboarding.activity.subtitle");
   }
+}
+
+function getGoalLabelKey(goal: FitnessGoalId) {
+  const keys: Record<FitnessGoalId, string> = {
+    lose_fat: "onboarding.goal.loseFat",
+    build_muscle: "onboarding.goal.buildMuscle",
+    maintain: "onboarding.goal.maintain",
+    improve_endurance: "onboarding.goal.improveEndurance"
+  };
+  return keys[goal];
+}
+
+function getGoalDescriptionKey(goal: FitnessGoalId) {
+  const keys: Record<FitnessGoalId, string> = {
+    lose_fat: "onboarding.goal.loseFatDesc",
+    build_muscle: "onboarding.goal.buildMuscleDesc",
+    maintain: "onboarding.goal.maintainDesc",
+    improve_endurance: "onboarding.goal.improveEnduranceDesc"
+  };
+  return keys[goal];
+}
+
+function getActivityLabelKey(activity: ActivityLevelId) {
+  const keys: Record<ActivityLevelId, string> = {
+    sedentary: "onboarding.activity.sedentary",
+    lightly_active: "onboarding.activity.lightlyActive",
+    moderately_active: "onboarding.activity.moderatelyActive",
+    very_active: "onboarding.activity.veryActive",
+    extra_active: "onboarding.activity.extraActive"
+  };
+  return keys[activity];
+}
+
+function getActivityDescriptionKey(activity: ActivityLevelId) {
+  const keys: Record<ActivityLevelId, string> = {
+    sedentary: "onboarding.activity.sedentaryDesc",
+    lightly_active: "onboarding.activity.lightlyActiveDesc",
+    moderately_active: "onboarding.activity.moderatelyActiveDesc",
+    very_active: "onboarding.activity.veryActiveDesc",
+    extra_active: "onboarding.activity.extraActiveDesc"
+  };
+  return keys[activity];
 }
 
 const styles = StyleSheet.create({

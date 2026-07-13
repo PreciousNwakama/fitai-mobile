@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Bell, ChevronLeft, Download, Flame, HeartPulse, Ruler, Scale, Share2, Sparkles, Target, UserRound, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
 import { useAuth } from "../data/auth";
@@ -35,13 +36,14 @@ type BodyReportForm = {
 
 const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuB7GaVgk387EmW1ILd5SBQfGSer83Un1fIO_Z_gDMgojszuF12PpMVLKwHEOh1gZbQj9szLjjFBLZKSPLRsyc80IEb4xykgwoNacanSb1WucuyRhc2b_hzZh_9hq7BJ2EgSOfdWchHMVSVRFnVzbaWbPxpBZS3yTR4sgYMfKugvRxC28a9cKKnfgbQW93mJkbgDDBmx8643XvA7CNqHQl639W7fuM59sIdeTK8ALtu74KYGXukPo3_dt28zMejdZFIVve7opJsRLBY";
 
-const genderOptions: Array<{ id: Gender; label: string }> = [
-  { id: "male", label: "Male" },
-  { id: "female", label: "Female" },
-  { id: "other", label: "Prefer not to say" }
+const genderOptions: Array<{ id: Gender; labelKey: string }> = [
+  { id: "male", labelKey: "bodyReport.male" },
+  { id: "female", labelKey: "bodyReport.female" },
+  { id: "other", labelKey: "bodyReport.preferNot" }
 ];
 
 export function BodyReportScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -66,7 +68,7 @@ export function BodyReportScreen() {
     try {
       setHistory(await getBodyReportHistory(user.id));
     } catch (error) {
-      setNotice(getErrorMessage(error, "Could not load report history."));
+      setNotice(getErrorMessage(error, t("bodyReport.historyLoadFailed", { defaultValue: "Could not load report history." })));
     } finally {
       setLoadingHistory(false);
     }
@@ -90,12 +92,12 @@ export function BodyReportScreen() {
         if (saved) {
           setHistory((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 6));
         }
-        setNotice("Body report generated and saved.");
+        setNotice(t("bodyReport.reportUpdated"));
       } else {
-        setNotice("Body report generated. Sign in to save it.");
+        setNotice(t("bodyReport.signInToSave", { defaultValue: "Body report generated. Sign in to save it." }));
       }
     } catch (error) {
-      setNotice(getErrorMessage(error, "Please check the report inputs."));
+      setNotice(getErrorMessage(error, t("bodyReport.inputError", { defaultValue: "Please check the report inputs." })));
     } finally {
       setSaving(false);
     }
@@ -112,7 +114,7 @@ export function BodyReportScreen() {
     try {
       setNotice(await exportBodyReportPdf(report, profile));
     } catch (error) {
-      setNotice(getErrorMessage(error, "Could not export body report."));
+      setNotice(getErrorMessage(error, t("bodyReport.exportFailed", { defaultValue: "Could not export body report." })));
     } finally {
       setExporting(false);
     }
@@ -134,7 +136,7 @@ export function BodyReportScreen() {
       waistCm: item.waistCm ? `${item.waistCm}` : "",
       bodyFatPercent: item.bodyFatPercent ? `${item.bodyFatPercent}` : ""
     });
-    setNotice("Loaded saved body report.");
+    setNotice(t("bodyReport.loadedSaved", { defaultValue: "Loaded saved body report." }));
   }
 
   return (
@@ -148,7 +150,7 @@ export function BodyReportScreen() {
             <View style={styles.avatarContainer}>
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             </View>
-            <Text style={styles.headerTitle}>FitAI</Text>
+            <Text style={styles.headerTitle}>{t("appName")}</Text>
           </View>
           <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
             <Bell color="#cebdff" size={19} />
@@ -156,8 +158,8 @@ export function BodyReportScreen() {
         </View>
 
         <View style={styles.titleContainer}>
-          <Text style={styles.title}>Body Report</Text>
-          <Text style={styles.subtitle}>Update your metrics for AI-driven insights.</Text>
+          <Text style={styles.title}>{t("bodyReport.title")}</Text>
+          <Text style={styles.subtitle}>{t("bodyReport.subtitle")}</Text>
         </View>
 
         {notice ? (
@@ -169,14 +171,14 @@ export function BodyReportScreen() {
 
         <BlurView intensity={20} tint="dark" style={styles.inputCard}>
           <View style={styles.inputRow}>
-            <ReportInput label="Height (cm)" value={form.heightCm} placeholder="180" onChangeText={(value) => updateField("heightCm", value)} />
-            <ReportInput label="Weight (kg)" value={form.weightKg} placeholder="82.5" onChangeText={(value) => updateField("weightKg", value)} />
+            <ReportInput label={t("bodyReport.height")} value={form.heightCm} placeholder="180" onChangeText={(value) => updateField("heightCm", value)} />
+            <ReportInput label={t("bodyReport.weight")} value={form.weightKg} placeholder="82.5" onChangeText={(value) => updateField("weightKg", value)} />
           </View>
 
           <View style={styles.inputRow}>
-            <ReportInput label="Age" value={form.age} placeholder="28" onChangeText={(value) => updateField("age", value)} />
+            <ReportInput label={t("bodyReport.age")} value={form.age} placeholder="28" onChangeText={(value) => updateField("age", value)} />
             <View style={styles.inputHalf}>
-              <Text style={styles.inputLabel}>Gender</Text>
+              <Text style={styles.inputLabel}>{t("bodyReport.gender")}</Text>
               <View style={styles.genderContainer}>
                 {genderOptions.map((option) => (
                   <Pressable
@@ -187,7 +189,7 @@ export function BodyReportScreen() {
                     style={({ pressed }) => [styles.genderOption, form.gender === option.id && styles.genderOptionActive, pressed && styles.pressed]}
                   >
                     <Text style={[styles.genderOptionText, form.gender === option.id && styles.genderOptionTextActive]} numberOfLines={1}>
-                      {option.label}
+                      {t(option.labelKey)}
                     </Text>
                   </Pressable>
                 ))}
@@ -196,12 +198,12 @@ export function BodyReportScreen() {
           </View>
 
           <View style={styles.inputRow}>
-            <ReportInput label="Waist (cm)" value={form.waistCm} placeholder="84" onChangeText={(value) => updateField("waistCm", value)} />
-            <ReportInput label="Body Fat %" value={form.bodyFatPercent} placeholder="18" onChangeText={(value) => updateField("bodyFatPercent", value)} />
+            <ReportInput label={t("bodyReport.waist")} value={form.waistCm} placeholder="84" onChangeText={(value) => updateField("waistCm", value)} />
+            <ReportInput label={t("bodyReport.bodyFat")} value={form.bodyFatPercent} placeholder="18" onChangeText={(value) => updateField("bodyFatPercent", value)} />
           </View>
 
           <View style={styles.optionSection}>
-            <Text style={styles.inputLabel}>Activity Level</Text>
+            <Text style={styles.inputLabel}>{t("onboarding.activityTitle")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activityOptions}>
               {bodyReportActivityOptions.map((option) => (
                 <Pressable
@@ -219,19 +221,19 @@ export function BodyReportScreen() {
 
           <Pressable accessibilityRole="button" disabled={!canGenerate || saving} onPress={handleGenerate} style={[styles.generateButton, (!canGenerate || saving) && styles.disabled]}>
             <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.generateGradient}>
-              {saving ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.generateText}>Generate Report</Text>}
+              {saving ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.generateText}>{t("bodyReport.generateReport")}</Text>}
             </LinearGradient>
           </Pressable>
         </BlurView>
 
         {report ? (
           <View style={styles.resultsContainer}>
-            <Text style={styles.sectionLabel}>Latest Analysis</Text>
+            <Text style={styles.sectionLabel}>{t("bodyReport.latestAnalysis")}</Text>
 
             <BlurView intensity={20} tint="dark" style={styles.bmiCard}>
               <View style={styles.bmiContent}>
                 <View style={styles.bmiLeft}>
-                  <Text style={styles.bmiLabel}>BMI (Body Mass Index)</Text>
+                  <Text style={styles.bmiLabel}>{t("bodyReport.bmi")}</Text>
                   <View style={styles.bmiValueRow}>
                     <Text style={styles.bmiValue}>{report.bmi}</Text>
                     <View style={[styles.bmiBadge, { backgroundColor: `${report.bmiColor}22`, borderColor: `${report.bmiColor}66` }]}>
@@ -243,10 +245,10 @@ export function BodyReportScreen() {
                       <View style={[styles.bmiProgressFill, { width: `${bmiProgress * 100}%`, backgroundColor: report.bmiColor }]} />
                     </View>
                     <View style={styles.bmiProgressLabels}>
-                      <Text style={styles.bmiProgressLabel}>Under</Text>
-                      <Text style={styles.bmiProgressLabel}>Normal</Text>
-                      <Text style={styles.bmiProgressLabel}>Over</Text>
-                      <Text style={styles.bmiProgressLabel}>Obese</Text>
+                      <Text style={styles.bmiProgressLabel}>{t("bodyReport.underweight")}</Text>
+                      <Text style={styles.bmiProgressLabel}>{t("bodyReport.normal")}</Text>
+                      <Text style={styles.bmiProgressLabel}>{t("bodyReport.overweight")}</Text>
+                      <Text style={styles.bmiProgressLabel}>{t("bodyReport.obese")}</Text>
                     </View>
                   </View>
                 </View>
@@ -257,18 +259,18 @@ export function BodyReportScreen() {
             </BlurView>
 
             <View style={styles.metricsRow}>
-              <MetricGlassCard icon={<Zap color="#cebdff" size={17} />} label="BMR" value={report.bmr.toLocaleString()} unit="kcal / day" />
-              <MetricGlassCard icon={<Flame color="#47d6ff" size={17} />} label="TDEE" value={report.tdee.toLocaleString()} unit="kcal / active" valueColor="#47d6ff" />
+              <MetricGlassCard icon={<Zap color="#cebdff" size={17} />} label={t("bodyReport.bmr")} value={report.bmr.toLocaleString()} unit={t("bodyReport.kcalDay")} />
+              <MetricGlassCard icon={<Flame color="#47d6ff" size={17} />} label={t("bodyReport.tdee")} value={report.tdee.toLocaleString()} unit={t("bodyReport.kcalActive")} valueColor="#47d6ff" />
             </View>
 
             <View style={styles.metricsRow}>
-              <MetricGlassCard icon={<Target color="#ffb3b0" size={17} />} label="Ideal Range" value={`${report.idealWeightMinKg}-${report.idealWeightMaxKg}`} unit="kg" valueColor="#ffb3b0" />
-              <MetricGlassCard icon={<Scale color="#cebdff" size={17} />} label="Weight" value={`${report.weightKg}`} unit="kg" />
+              <MetricGlassCard icon={<Target color="#ffb3b0" size={17} />} label={t("bodyReport.idealWeight")} value={`${report.idealWeightMinKg}-${report.idealWeightMaxKg}`} unit="kg" valueColor="#ffb3b0" />
+              <MetricGlassCard icon={<Scale color="#cebdff" size={17} />} label={t("bodyReport.weight")} value={`${report.weightKg}`} unit="kg" />
             </View>
 
             <BlurView intensity={20} tint="dark" style={styles.recommendationsCard}>
               <View style={styles.recommendationsHeader}>
-                <Text style={styles.recommendationsTitle}>AI Recommendations</Text>
+                <Text style={styles.recommendationsTitle}>{t("bodyReport.aiRecommendations")}</Text>
                 <Sparkles color="#cebdff" size={22} />
               </View>
               {report.recommendations.map((recommendation, index) => (
@@ -284,7 +286,7 @@ export function BodyReportScreen() {
               ))}
               <Pressable accessibilityRole="button" disabled={exporting} onPress={handleExport} style={({ pressed }) => [styles.shareButton, exporting && styles.disabled, pressed && styles.pressed]}>
                 <Share2 color="#cbc3d7" size={17} />
-                <Text style={styles.shareText}>{exporting ? "Preparing..." : "Share Report"}</Text>
+                <Text style={styles.shareText}>{exporting ? t("progress.preparing", { defaultValue: "Preparing..." }) : t("bodyReport.shareReport")}</Text>
               </Pressable>
             </BlurView>
           </View>
@@ -292,14 +294,14 @@ export function BodyReportScreen() {
 
         <View style={styles.historyContainer}>
           <View style={styles.historyHeader}>
-            <Text style={styles.sectionLabel}>History</Text>
-            <Text style={styles.historyViewAll}>View All</Text>
+            <Text style={styles.sectionLabel}>{t("bodyReport.history")}</Text>
+            <Text style={styles.historyViewAll}>{t("common.viewAll")}</Text>
           </View>
 
           {loadingHistory ? (
             <BlurView intensity={20} tint="dark" style={styles.historyItem}>
               <ActivityIndicator color="#cebdff" />
-              <Text style={styles.historyDetails}>Loading saved reports...</Text>
+              <Text style={styles.historyDetails}>{t("common.loading")}</Text>
             </BlurView>
           ) : history.length ? (
             history.map((item, index) => (
@@ -307,7 +309,7 @@ export function BodyReportScreen() {
             ))
           ) : (
             <BlurView intensity={20} tint="dark" style={styles.historyItem}>
-              <Text style={styles.historyDetails}>Generate your first report to start history.</Text>
+              <Text style={styles.historyDetails}>{t("bodyReport.generateFirst")}</Text>
             </BlurView>
           )}
         </View>
@@ -350,6 +352,7 @@ function MetricGlassCard({ icon, label, value, unit, valueColor = "#e7e0ee" }: {
 }
 
 function HistoryRow({ item, previous, onPress }: { item: SavedBodyReport; previous?: SavedBodyReport; onPress: () => void }) {
+  const { t } = useTranslation();
   const weightChange = previous ? round(item.weightKg - previous.weightKg) : undefined;
 
   return (
@@ -366,7 +369,7 @@ function HistoryRow({ item, previous, onPress }: { item: SavedBodyReport; previo
           <Text style={[styles.historyChangeText, weightChange !== undefined && weightChange <= 0 ? styles.historyChangeNegative : styles.historyChangePositive]}>
             {weightChange === undefined ? "--" : `${weightChange > 0 ? "+" : ""}${weightChange}kg`}
           </Text>
-          <Text style={styles.historyChangeLabel}>vs previous</Text>
+          <Text style={styles.historyChangeLabel}>{t("bodyReport.vsCurrent", { defaultValue: "vs previous" })}</Text>
         </View>
       </BlurView>
     </Pressable>

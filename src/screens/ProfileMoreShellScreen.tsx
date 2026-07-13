@@ -24,6 +24,7 @@ import {
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
 import { useAuth } from "../data/auth";
@@ -39,6 +40,7 @@ const profileAvatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCaimJnbxOZ2udbkDmlflRqPl6yWHcQh_iRRSuPfNQD0TvOf2WgjfsBNrcYCypMies8OjKS8x6HEVdktm8ZBG4CSFg_ZNuFqQgfz4_frkOuuzhR6FCJOKcf6wnzYeaPGiutvIJH_3ji1dRqjpoCy3M2z0UrZf7Xq71UeIToRcDMrB0p7Im7GxeqjFkBv5KneDish7Jw866M5KISRJLvOEoybvSmzz5TGnH89bu8ltIOloHCwJJQAUicxXJiORcCdebhgc28Dxh-9mk";
 
 export function ProfileMoreShellScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const { profile, loading, error } = useProfile();
@@ -52,8 +54,8 @@ export function ProfileMoreShellScreen() {
 
   const completion = getProfileCompletion(profile);
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
-  const accountEmail = profile.email || auth.user?.email || "No email connected";
-  const goalText = profile.goal ? profile.goal.toUpperCase() : profile.onboardingSkipped ? "PROFILE SKIPPED" : "SET YOUR GOAL";
+  const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
+  const goalText = profile.goal ? profile.goal.toUpperCase() : profile.onboardingSkipped ? t("profile.profileSkipped", { defaultValue: "PROFILE SKIPPED" }) : t("profile.setYourGoal", { defaultValue: "SET YOUR GOAL" });
   const weight = profile.weightKg ? round(profile.weightKg) : undefined;
   const height = profile.heightCm ? round(profile.heightCm) : undefined;
   const goalWeight = weight ? Math.max(40, weight - (profile.fitnessGoal === "lose_fat" ? 4 : 0)) : undefined;
@@ -66,7 +68,7 @@ export function ProfileMoreShellScreen() {
       await auth.deleteAccount();
       setDeleteModalVisible(false);
     } catch (accountError) {
-      setDeleteError(accountError instanceof Error ? accountError.message : "Failed to delete account. Please try again.");
+      setDeleteError(accountError instanceof Error ? accountError.message : t("common.error"));
     } finally {
       setDeleteSubmitting(false);
     }
@@ -92,7 +94,7 @@ export function ProfileMoreShellScreen() {
     return (
       <AppScreen scroll={false} contentStyle={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#6c3ce1" />
-        <Text style={styles.loadingText}>Loading profile...</Text>
+        <Text style={styles.loadingText}>{t("profile.loading", { defaultValue: "Loading profile..." })}</Text>
       </AppScreen>
     );
   }
@@ -101,7 +103,7 @@ export function ProfileMoreShellScreen() {
     <AppScreen scroll={false} contentStyle={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>FitAI</Text>
+          <Text style={styles.headerTitle}>{t("profile.title")}</Text>
           <View style={styles.headerRight}>
             <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SettingsLanguage")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <Bell color="#948ea1" size={20} />
@@ -114,7 +116,7 @@ export function ProfileMoreShellScreen() {
 
         {error ? (
           <View style={styles.statusCard}>
-            <Text style={styles.statusTitle}>Profile sync note</Text>
+            <Text style={styles.statusTitle}>{t("profile.syncNote", { defaultValue: "Profile sync note" })}</Text>
             <Text style={styles.statusText}>{error}</Text>
           </View>
         ) : null}
@@ -138,23 +140,23 @@ export function ProfileMoreShellScreen() {
         </View>
 
         <View style={styles.statsRow}>
-          <ProfileStat label="Weight" value={weight ? `${weight}` : "--"} unit="kg" />
-          <ProfileStat label="Height" value={height ? `${height}` : "--"} unit="cm" />
-          <ProfileStat label="Goal" value={goalWeight ? `${goalWeight}` : "--"} unit="kg" accent />
+          <ProfileStat label={t("profile.weight")} value={weight ? `${weight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} />
+          <ProfileStat label={t("profile.height")} value={height ? `${height}` : "--"} unit={t("profile.cm", { defaultValue: "cm" })} />
+          <ProfileStat label={t("profile.goal")} value={goalWeight ? `${goalWeight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} accent />
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Account</Text>
-          <MenuItem icon={<LockKeyhole color="#948ea1" size={19} />} title="Change Password" onPress={() => navigation.navigate("SettingsLanguage")} />
-          <MenuItem icon={<Mail color="#948ea1" size={19} />} title="Email Preferences" onPress={() => navigation.navigate("SettingsLanguage")} />
-          <MenuItem icon={<Pencil color="#948ea1" size={19} />} title="Edit onboarding info" subtitle={`${completion.completed}/${completion.total} profile fields complete`} onPress={() => navigation.navigate("EditOnboarding")} />
-          <MenuItem danger icon={<Trash2 color="#ff6b6b" size={19} />} title="Delete Account" onPress={() => setDeleteModalVisible(true)} />
+          <Text style={styles.sectionTitle}>{t("profile.account")}</Text>
+          <MenuItem icon={<LockKeyhole color="#948ea1" size={19} />} title={t("profile.changePassword")} onPress={() => navigation.navigate("SettingsLanguage")} />
+          <MenuItem icon={<Mail color="#948ea1" size={19} />} title={t("profile.emailPreferences")} onPress={() => navigation.navigate("SettingsLanguage")} />
+          <MenuItem icon={<Pencil color="#948ea1" size={19} />} title={t("profile.editOnboarding")} subtitle={t("profile.completion", { completed: completion.completed, total: completion.total, defaultValue: `${completion.completed}/${completion.total} profile fields complete` })} onPress={() => navigation.navigate("EditOnboarding")} />
+          <MenuItem danger icon={<Trash2 color="#ff6b6b" size={19} />} title={t("profile.deleteAccount")} onPress={() => setDeleteModalVisible(true)} />
         </View>
 
         <View style={styles.preferencesSection}>
-          <PreferenceRow label="Language" value="EN" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <PreferenceRow label={t("profile.language")} value="EN" onPress={() => navigation.navigate("SettingsLanguage")} />
           <View style={styles.preferenceItem}>
-            <Text style={styles.preferenceLabel}>Notifications</Text>
+            <Text style={styles.preferenceLabel}>{t("profile.notifications")}</Text>
             <Switch
               value={notificationsEnabled}
               onValueChange={toggleNotifications}
@@ -163,7 +165,7 @@ export function ProfileMoreShellScreen() {
             />
           </View>
           <View style={styles.preferenceItem}>
-            <Text style={styles.preferenceLabel}>Appearance</Text>
+            <Text style={styles.preferenceLabel}>{t("profile.appearance")}</Text>
             <View style={styles.themeToggle}>
               <Pressable accessibilityRole="button" onPress={() => !isDark ? undefined : void toggleTheme()} style={({ pressed }) => [styles.themeOption, !isDark && styles.themeOptionActive, pressed && styles.pressed]}>
                 <Sun color={!isDark ? "#ffffff" : "#948ea1"} size={16} />
@@ -174,57 +176,57 @@ export function ProfileMoreShellScreen() {
             </View>
           </View>
           <View style={styles.preferenceItem}>
-            <Text style={styles.preferenceLabel}>Units</Text>
+            <Text style={styles.preferenceLabel}>{t("profile.units")}</Text>
             <View style={styles.unitToggle}>
-              <Text style={[styles.unitText, profile.units !== "imperial" && styles.unitTextActive]}>METRIC</Text>
-              <Text style={[styles.unitText, profile.units === "imperial" && styles.unitTextActive]}>IMPERIAL</Text>
+              <Text style={[styles.unitText, profile.units !== "imperial" && styles.unitTextActive]}>{t("profile.metric")}</Text>
+              <Text style={[styles.unitText, profile.units === "imperial" && styles.unitTextActive]}>{t("profile.imperial")}</Text>
             </View>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Tools</Text>
-          <MenuItem icon={<Scale color="#cebdff" size={19} />} title="Body Report" subtitle="BMI, BMR, TDEE, and wellness estimate" onPress={() => navigation.navigate("BodyReport")} />
-          <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title="Activity Calendar" subtitle="Weekly logs and optional calendar sync" onPress={() => navigation.navigate("ActivityCalendar")} />
-          <MenuItem icon={<MapPin color="#cebdff" size={19} />} title="Gym Finder" subtitle="Search nearby gyms and open directions" onPress={() => navigation.navigate("GymFinder")} />
-          <MenuItem icon={<MessageCircle color="#cebdff" size={19} />} title="Community" subtitle="Wellness feed with recipes and motivation" onPress={() => navigation.navigate("CommunityFeed")} />
-          <MenuItem icon={<Settings color="#cebdff" size={19} />} title="Connected Apps" subtitle="Health sync, language, reminders, and units" onPress={() => navigation.navigate("SettingsLanguage")} />
+          <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
+          <MenuItem icon={<Scale color="#cebdff" size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
+          <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle", { defaultValue: "Weekly logs and optional calendar sync" })} onPress={() => navigation.navigate("ActivityCalendar")} />
+          <MenuItem icon={<MapPin color="#cebdff" size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
+          <MenuItem icon={<MessageCircle color="#cebdff" size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Wellness feed with recipes and motivation" })} onPress={() => navigation.navigate("CommunityFeed")} />
+          <MenuItem icon={<Settings color="#cebdff" size={19} />} title={t("profile.connectedApps")} subtitle={t("profile.connectedAppsSubtitle", { defaultValue: "Health sync, language, reminders, and units" })} onPress={() => navigation.navigate("SettingsLanguage")} />
         </View>
 
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("AICoachChat")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
           <LinearGradient colors={["rgba(108,60,225,0.16)", "rgba(108,60,225,0.04)"]} style={styles.upgradeGradient}>
             <View style={styles.upgradeHeader}>
               <Sparkles color="#cebdff" size={22} />
-              <Text style={styles.upgradeTitle}>Upgrade to Premium</Text>
+              <Text style={styles.upgradeTitle}>{t("profile.upgradePremium")}</Text>
             </View>
             <View style={styles.upgradeFeatures}>
-              <UpgradeFeature text="AI Chat" />
-              <UpgradeFeature text="Advanced Reports" />
-              <UpgradeFeature text="PDF Export" />
+              <UpgradeFeature text={t("profile.aiChat")} />
+              <UpgradeFeature text={t("profile.advancedReports")} />
+              <UpgradeFeature text={t("profile.pdfExport")} />
             </View>
             <View style={styles.upgradeButton}>
-              <Text style={styles.upgradeButtonText}>Get Full Access</Text>
+              <Text style={styles.upgradeButtonText}>{t("profile.getFullAccess")}</Text>
             </View>
           </LinearGradient>
         </Pressable>
 
         <View style={styles.footer}>
           <View style={styles.footerLinks}>
-            <FooterLink icon={<HelpCircle color="rgba(255,255,255,0.36)" size={16} />} label="Help" />
-            <FooterLink icon={<ShieldCheck color="rgba(255,255,255,0.36)" size={16} />} label="Privacy" />
-            <FooterLink icon={<Globe2 color="rgba(255,255,255,0.36)" size={16} />} label="Terms" />
+            <FooterLink icon={<HelpCircle color="rgba(255,255,255,0.36)" size={16} />} label={t("profile.help")} />
+            <FooterLink icon={<ShieldCheck color="rgba(255,255,255,0.36)" size={16} />} label={t("profile.privacy")} />
+            <FooterLink icon={<Globe2 color="rgba(255,255,255,0.36)" size={16} />} label={t("profile.terms")} />
           </View>
-          <Text style={styles.footerVersion}>Version 1.0.0</Text>
+          <Text style={styles.footerVersion}>{t("profile.version", { version: "1.0.0" })}</Text>
           <Pressable accessibilityRole="button" onPress={() => setSignOutModalVisible(true)} style={({ pressed }) => [styles.signOutButton, pressed && styles.pressed]}>
             <LogOut color="rgba(255,107,107,0.8)" size={17} />
-            <Text style={styles.signOutText}>Sign Out</Text>
+            <Text style={styles.signOutText}>{t("profile.signOut")}</Text>
           </Pressable>
         </View>
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <Pressable accessibilityRole="button" accessibilityLabel="Open FitAI coach" onPress={() => navigation.navigate("AICoachChat")} style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("chat.coach")} onPress={() => navigation.navigate("AICoachChat")} style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}>
         <View style={styles.aiOrbGlow} />
         <View style={styles.aiOrbInner}>
           <Bot color="#6c3ce1" size={27} />
@@ -233,9 +235,9 @@ export function ProfileMoreShellScreen() {
 
       <ConfirmModal
         visible={deleteModalVisible}
-        title="Delete Account"
-        message="Are you sure you want to delete your account? This action cannot be undone and all your FitAI data will be permanently removed."
-        confirmLabel={deleteSubmitting ? "Deleting..." : "Delete"}
+        title={t("profile.deleteAccount")}
+        message={t("profile.deleteAccountConfirm")}
+        confirmLabel={deleteSubmitting ? t("settings.deleting") : t("common.delete")}
         destructive
         loading={deleteSubmitting}
         error={deleteError}
@@ -245,9 +247,9 @@ export function ProfileMoreShellScreen() {
 
       <ConfirmModal
         visible={signOutModalVisible}
-        title="Sign Out"
-        message="Are you sure you want to sign out of FitAI?"
-        confirmLabel={signOutSubmitting ? "Signing out..." : "Sign Out"}
+        title={t("profile.signOut")}
+        message={t("profile.signOutConfirm")}
+        confirmLabel={signOutSubmitting ? t("settings.signingOut") : t("profile.signOut")}
         destructive
         loading={signOutSubmitting}
         onCancel={() => setSignOutModalVisible(false)}

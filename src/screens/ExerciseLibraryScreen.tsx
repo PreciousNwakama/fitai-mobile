@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Bell, ChevronLeft, Filter, Heart, Search, Sparkles } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
 import type { RootStackParamList } from "../navigation";
@@ -36,6 +37,7 @@ const exerciseImages = [
 const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuC74KrsL5EWxUKwWmAPOIGTItEOjZbkHXC4xNzoODxRPZ22_Es7BZBviR71OuWBonOgcp2g8KZmMAY_yETYT4NNbTp2HkFS-V7OWs0aSc3IUNB27CQvtscFraegQP9KFrGJMjiWNk_IlxX7IFIdJR4mYc15Xm0C_B4XC-kSK7cg0esONjS9dqFC5acODIG_O1BJfmp9om1b2X-8U_1N_a0IRIdwq_Abs-O2_3sPrcJ8APTBDlQ_HXInLJWUW85ZtzNLQ3cskZuw3iw";
 
 export function ExerciseLibraryScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -110,7 +112,7 @@ export function ExerciseLibraryScreen() {
                 <View style={styles.avatarContainer}>
                   <Image source={{ uri: avatarUrl }} style={styles.avatar} />
                 </View>
-                <Text style={styles.headerTitle}>Exercise Library</Text>
+                <Text style={styles.headerTitle}>{t("exerciseLibrary.title")}</Text>
               </View>
               <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
                 <Bell color="#cebdff" size={19} />
@@ -122,7 +124,7 @@ export function ExerciseLibraryScreen() {
                 <Search color="rgba(255,255,255,0.48)" size={18} />
                 <TextInput
                   style={styles.searchInput}
-                  placeholder="Search exercises..."
+                  placeholder={t("exerciseLibrary.search")}
                   placeholderTextColor="rgba(255,255,255,0.42)"
                   value={searchQuery}
                   onChangeText={setSearchQuery}
@@ -139,7 +141,7 @@ export function ExerciseLibraryScreen() {
               contentContainerStyle={styles.filterContent}
               renderItem={({ item }) => (
                 <Pill
-                  label={item}
+                  label={t(getMuscleTranslationKey(item))}
                   selected={selectedMuscle === item}
                   onPress={() => {
                     HapticService.selection();
@@ -161,7 +163,7 @@ export function ExerciseLibraryScreen() {
                   }}
                   style={({ pressed }) => [styles.difficultyPill, selectedDifficulty === difficulty && styles.difficultyPillActive, pressed && styles.pressed]}
                 >
-                  <Text style={[styles.difficultyPillText, selectedDifficulty === difficulty && styles.difficultyPillTextActive]}>{difficulty}</Text>
+                  <Text style={[styles.difficultyPillText, selectedDifficulty === difficulty && styles.difficultyPillTextActive]}>{t(getDifficultyTranslationKey(difficulty))}</Text>
                 </Pressable>
               ))}
             </View>
@@ -177,9 +179,9 @@ export function ExerciseLibraryScreen() {
         )}
         ListEmptyComponent={
           <BlurView intensity={18} tint="dark" style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>No match</Text>
-            <Text style={styles.emptyTitle}>No exercises found</Text>
-            <Text style={styles.emptySubtitle}>Try another muscle group, difficulty, or search term.</Text>
+            <Text style={styles.emptyIcon}>{t("exerciseLibrary.noMatch", { defaultValue: "No match" })}</Text>
+            <Text style={styles.emptyTitle}>{t("exerciseLibrary.noExercises")}</Text>
+            <Text style={styles.emptySubtitle}>{t("exerciseLibrary.tryAdjusting")}</Text>
           </BlurView>
         }
         ListFooterComponent={<View style={styles.bottomSpacer} />}
@@ -214,6 +216,7 @@ function ExerciseCard({
   onPress: () => void;
   onToggleFavorite: () => void;
 }) {
+  const { t } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
   const difficultyColor = getDifficultyColor(item.difficulty);
 
@@ -231,10 +234,10 @@ function ExerciseCard({
         </Pressable>
       </View>
       <View style={styles.exerciseInfo}>
-        <Text numberOfLines={1} style={styles.exerciseMuscle}>{item.primaryMuscle} - {formatText(item.equipment)}</Text>
+        <Text numberOfLines={1} style={styles.exerciseMuscle}>{t(getMuscleTranslationKey(item.primaryMuscle))} - {formatText(item.equipment)}</Text>
         <Text numberOfLines={2} style={styles.exerciseName}>{item.name}</Text>
         <View style={styles.exerciseBadge}>
-          <Text style={[styles.exerciseBadgeText, { color: difficultyColor }]}>{item.difficulty.toUpperCase()}</Text>
+          <Text style={[styles.exerciseBadgeText, { color: difficultyColor }]}>{t(getDifficultyTranslationKey(item.difficulty)).toUpperCase()}</Text>
         </View>
       </View>
     </Pressable>
@@ -296,6 +299,36 @@ function getDifficultyColor(difficulty: DifficultyFilter) {
 
 function formatText(value: string) {
   return value.replace(/_/g, " ");
+}
+
+function getMuscleTranslationKey(value: MuscleFilter) {
+  switch (value) {
+    case "All Muscles":
+      return "exerciseLibrary.allMuscles";
+    case "Chest":
+      return "exerciseLibrary.chest";
+    case "Back":
+      return "exerciseLibrary.back";
+    case "Legs":
+      return "exerciseLibrary.legs";
+    case "Shoulders":
+      return "exerciseLibrary.shoulders";
+    case "Core":
+      return "exerciseLibrary.core";
+    case "Cardio":
+      return "exerciseLibrary.cardio";
+  }
+}
+
+function getDifficultyTranslationKey(value: DifficultyFilter) {
+  switch (value) {
+    case "Beginner":
+      return "exerciseLibrary.beginner";
+    case "Intermediate":
+      return "exerciseLibrary.intermediate";
+    case "Expert":
+      return "exerciseLibrary.expert";
+  }
 }
 
 const styles = StyleSheet.create({

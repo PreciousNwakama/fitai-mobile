@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedProps, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useFitAITheme } from "../../theme/ThemeProvider";
 
@@ -14,6 +15,7 @@ type RestTimerProps = {
 };
 
 export function RestTimer({ remaining, total, size = 132 }: RestTimerProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const progress = useSharedValue(remaining / Math.max(total, 1));
   const strokeWidth = 10;
@@ -54,7 +56,7 @@ export function RestTimer({ remaining, total, size = 132 }: RestTimerProps) {
       </Svg>
       <View style={styles.copy}>
         <Text style={[styles.value, { color: theme.colors.primary }]}>{remaining}</Text>
-        <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>rest sec</Text>
+        <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.restSeconds", { defaultValue: "rest sec" })}</Text>
       </View>
     </View>
   );

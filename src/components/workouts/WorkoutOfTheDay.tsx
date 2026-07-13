@@ -2,6 +2,7 @@ import { Clock3, Dumbbell, Flame, Play } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 
 import { Card, PrimaryButton } from "..";
 import { HapticService } from "../../services/HapticService";
@@ -17,6 +18,7 @@ type WorkoutOfTheDayProps = {
 };
 
 export function WorkoutOfTheDay({ workout, scrollY, onView, onStart }: WorkoutOfTheDayProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const parallaxStyle = useAnimatedStyle(() => ({
     transform: [
@@ -37,21 +39,21 @@ export function WorkoutOfTheDay({ workout, scrollY, onView, onStart }: WorkoutOf
           }}
           style={styles.pressArea}
         >
-          <WorkoutMediaPreview title={workout.name} label="Workout of the day" />
+          <WorkoutMediaPreview title={workout.name} label={t("move.workoutOfDay")} />
           <View style={styles.copy}>
             <Text style={[styles.goal, { color: theme.colors.primary }]}>{getGoalLabel(workout.goal)}</Text>
             <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workout.name}</Text>
             <View style={styles.stats}>
-              <Stat icon={<Clock3 color={theme.colors.secondary} size={16} />} label={`${workout.duration} min`} />
+              <Stat icon={<Clock3 color={theme.colors.secondary} size={16} />} label={`${workout.duration} ${t("move.min")}`} />
               <Stat icon={<Flame color="#f97316" size={16} />} label={workout.difficulty} />
-              <Stat icon={<Dumbbell color={theme.colors.tertiary} size={16} />} label={`${workout.exercises.length} exercises`} />
+              <Stat icon={<Dumbbell color={theme.colors.tertiary} size={16} />} label={t("workouts.exerciseCountShort", { count: workout.exercises.length, defaultValue: "{{count}} exercises" })} />
             </View>
           </View>
         </Pressable>
         <PrimaryButton onPress={onStart}>
           <View style={styles.buttonInner}>
             <Play color="#ffffff" size={18} />
-            <Text style={[styles.buttonText, { color: "#ffffff" }]}>Start Now</Text>
+            <Text style={[styles.buttonText, { color: "#ffffff" }]}>{t("move.startNow")}</Text>
           </View>
         </PrimaryButton>
       </Card>

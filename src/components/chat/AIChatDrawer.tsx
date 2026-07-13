@@ -14,6 +14,7 @@ import Animated, {
   withTiming
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 import type { ChatMessage } from "../../services/ChatService";
 import { HapticService } from "../../services/HapticService";
@@ -58,6 +59,7 @@ export function AIChatDrawer({
   onMicPress,
   onClose
 }: AIChatDrawerProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const progress = useSharedValue(0);
@@ -89,7 +91,7 @@ export function AIChatDrawer({
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20} style={styles.modalRoot}>
         <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
           <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Close FitAI Coach" onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
         </Animated.View>
 
         <Animated.View style={[styles.drawer, { paddingBottom: Math.max(insets.bottom, 12) }, sheetStyle]}>
@@ -103,18 +105,18 @@ export function AIChatDrawer({
                   <Sparkles color="#ffffff" size={18} />
                 </LinearGradient>
                 <View style={styles.headerCopy}>
-                  <Text style={styles.headerTitle}>FitAI Coach</Text>
+                  <Text style={styles.headerTitle}>{t("chat.coach")}</Text>
                   <View style={styles.headerStatus}>
                     <View style={styles.headerStatusDot} />
-                    <Text style={styles.headerStatusText}>Online Now</Text>
+                    <Text style={styles.headerStatusText}>{t("chat.online")}</Text>
                   </View>
                 </View>
               </View>
               <View style={styles.headerActions}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Coach options" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("chat.coachOptions", { defaultValue: "Coach options" })} onPress={() => HapticService.selection()} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}>
                   <MoreHorizontal color="#e7e0ee" size={22} />
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Close FitAI Coach" onPress={onClose} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}>
                   <X color="#e7e0ee" size={19} />
                 </Pressable>
               </View>
@@ -140,14 +142,14 @@ export function AIChatDrawer({
             {loading ? (
               <View style={styles.loadingRow}>
                 <ActivityIndicator color="#cebdff" />
-                <Text style={styles.loadingText}>Loading coach history...</Text>
+                <Text style={styles.loadingText}>{t("chat.loadingHistory", { defaultValue: "Loading coach history..." })}</Text>
               </View>
             ) : messages.length ? (
               messages.map((message, index) => <MessageRow key={message.id} message={message} index={index} />)
             ) : (
               <View style={styles.emptyPanel}>
-                <Text style={styles.emptyTitle}>Ask for the next best step.</Text>
-                <Text style={styles.emptyText}>FitAI uses your profile, meals, workouts, and progress to give practical guidance.</Text>
+                <Text style={styles.emptyTitle}>{t("chat.emptyTitle", { defaultValue: "Ask for the next best step." })}</Text>
+                <Text style={styles.emptyText}>{t("chat.emptyText", { defaultValue: "FitAI uses your profile, meals, workouts, and progress to give practical guidance." })}</Text>
               </View>
             )}
 
@@ -169,7 +171,7 @@ export function AIChatDrawer({
             onMicPress={onMicPress}
           />
 
-          <Text style={styles.disclaimer}>For educational purposes only. Consult your doctor.</Text>
+          <Text style={styles.disclaimer}>{t("chat.disclaimer")}</Text>
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -308,6 +310,7 @@ function ChatComposer({
   onSend: () => void;
   onMicPress: () => void;
 }) {
+  const { t } = useTranslation();
   const [micActive, setMicActive] = useState(false);
   const wave = useSharedValue(0);
 
@@ -325,7 +328,7 @@ function ChatComposer({
       <BlurView intensity={18} tint="dark" style={styles.inputRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Voice input"
+          accessibilityLabel={t("chat.voiceInput", { defaultValue: "Voice input" })}
           onPressIn={() => setMicActive(true)}
           onPressOut={() => setMicActive(false)}
           onPress={() => {
@@ -342,13 +345,13 @@ function ChatComposer({
           value={value}
           onChangeText={onChangeText}
           onSubmitEditing={onSend}
-          placeholder="Message FitAI Coach..."
+          placeholder={t("chat.placeholder")}
           placeholderTextColor="rgba(255,255,255,0.42)"
           style={styles.input}
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={t("chat.sendMessage", { defaultValue: "Send message" })}
           disabled={!canSend}
           onPress={() => {
             HapticService.selection();

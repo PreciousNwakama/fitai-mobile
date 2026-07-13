@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { Heart, Pencil, Trash2, Utensils } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { Card, IconButton } from "..";
 import type { FoodLog, FoodSearchResult } from "../../services/FoodService";
@@ -16,6 +17,7 @@ type FoodCardProps = {
 };
 
 export function FoodCard({ food, mode = "log", onPress, onEdit, onDelete }: FoodCardProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const name = "foodName" in food ? food.foodName : food.name;
   const brand = food.brand;
@@ -36,20 +38,20 @@ export function FoodCard({ food, mode = "log", onPress, onEdit, onDelete }: Food
             {isFavorite ? <Heart color={theme.colors.tertiary} fill={theme.colors.tertiary} size={17} /> : null}
           </View>
           <Text numberOfLines={1} style={[styles.meta, { color: theme.colors.onSurfaceVariant }]}>
-            {[brand, mode === "result" ? "per 100g" : undefined].filter(Boolean).join(" - ") || "Food item"}
+            {[brand, mode === "result" ? t("fuel.per100g", { defaultValue: "per 100g" }) : undefined].filter(Boolean).join(" - ") || t("fuel.foodItem", { defaultValue: "Food item" })}
           </Text>
           <View style={styles.macroRow}>
-            <Macro label="kcal" value={`${calories}`} />
-            <Macro label="P" value={`${Math.round(protein)}g`} />
-            <Macro label="C" value={`${Math.round(carbs)}g`} />
-            <Macro label="F" value={`${Math.round(fat)}g`} />
+            <Macro label={t("fuel.kcal")} value={`${calories}`} />
+            <Macro label={t("fuel.proteinShort", { defaultValue: "P" })} value={`${Math.round(protein)}g`} />
+            <Macro label={t("fuel.carbsShort", { defaultValue: "C" })} value={`${Math.round(carbs)}g`} />
+            <Macro label={t("fuel.fatShort", { defaultValue: "F" })} value={`${Math.round(fat)}g`} />
           </View>
         </View>
       </Pressable>
       {onEdit || onDelete ? (
         <View style={styles.actions}>
-          {onEdit ? <IconButton icon={Pencil} label="Edit food" color={theme.colors.secondary} onPress={onEdit} /> : null}
-          {onDelete ? <IconButton icon={Trash2} label="Delete food" color={theme.colors.error} onPress={onDelete} /> : null}
+          {onEdit ? <IconButton icon={Pencil} label={t("fuel.editFood")} color={theme.colors.secondary} onPress={onEdit} /> : null}
+          {onDelete ? <IconButton icon={Trash2} label={t("fuel.deleteFood")} color={theme.colors.error} onPress={onDelete} /> : null}
         </View>
       ) : (
         <View style={[styles.resultIcon, { backgroundColor: theme.colors.surfaceContainerLow }]}>

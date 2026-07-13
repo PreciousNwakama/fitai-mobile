@@ -2,6 +2,7 @@ import { Flame } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Card } from "..";
 import { useFitAITheme } from "../../theme/ThemeProvider";
@@ -29,6 +30,7 @@ export function DailySummaryCard({
   fatGoal,
   loading
 }: DailySummaryCardProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const progress = Math.min(calories / Math.max(calorieGoal, 1), 1);
   const remaining = calorieGoal - calories;
@@ -50,15 +52,15 @@ export function DailySummaryCard({
             <Flame color={theme.colors.onPrimary} size={20} />
           </View>
           <View>
-            <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>Calorie intake</Text>
+            <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>{t("fuel.calorieIntake")}</Text>
             <Text style={[styles.title, { color: theme.colors.onSurface }]}>
-              {calories.toLocaleString()} <Text style={[styles.titleMuted, { color: theme.colors.onSurfaceVariant }]}>/ {calorieGoal.toLocaleString()} kcal</Text>
+              {calories.toLocaleString()} <Text style={[styles.titleMuted, { color: theme.colors.onSurfaceVariant }]}>/ {calorieGoal.toLocaleString()} {t("fuel.kcal")}</Text>
             </Text>
           </View>
         </View>
         <View style={[styles.badge, { backgroundColor: remaining >= 0 ? `${theme.colors.primary}22` : `${theme.colors.error}22` }]}>
           <Text style={[styles.badgeText, { color: remaining >= 0 ? theme.colors.primary : theme.colors.error }]}>
-            {loading ? "Syncing" : remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`}
+            {loading ? t("common.syncing", { defaultValue: "Syncing" }) : remaining >= 0 ? t("fuel.left", { count: remaining, defaultValue: "{{count}} left" }) : t("fuel.over", { count: Math.abs(remaining), defaultValue: "{{count}} over" })}
           </Text>
         </View>
       </View>
@@ -68,9 +70,9 @@ export function DailySummaryCard({
       </View>
 
       <View style={styles.macros}>
-        <MacroLine label="Protein" current={protein} goal={proteinGoal} color={theme.colors.primary} />
-        <MacroLine label="Carbs" current={carbs} goal={carbsGoal} color={theme.colors.secondary} />
-        <MacroLine label="Fat" current={fat} goal={fatGoal} color={theme.colors.tertiary} />
+        <MacroLine label={t("fuel.protein")} current={protein} goal={proteinGoal} color={theme.colors.primary} />
+        <MacroLine label={t("fuel.carbs")} current={carbs} goal={carbsGoal} color={theme.colors.secondary} />
+        <MacroLine label={t("fuel.fat")} current={fat} goal={fatGoal} color={theme.colors.tertiary} />
       </View>
     </Card>
   );

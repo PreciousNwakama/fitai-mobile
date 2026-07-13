@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { Heart, X } from "lucide-react-native";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { PrimaryButton, SecondaryButton } from "..";
 import { FoodImageService } from "../../services/FoodImageService";
@@ -40,6 +41,7 @@ type FoodDetailModalProps = {
 };
 
 export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose, onChange, onSave }: FoodDetailModalProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
   const imageUrl = form.imageUrl || FoodImageService.getEmojiFallback(form.foodName || "food");
 
@@ -49,8 +51,8 @@ export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose,
         <View style={[styles.panel, { backgroundColor: theme.colors.background, borderColor: theme.glass.borderColor }]}>
           <View style={styles.header}>
             <View style={styles.heading}>
-              <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{mode === "edit" ? "Edit Food" : mode === "manual" ? "Quick Add" : "Food Details"}</Text>
-              <Text numberOfLines={1} style={[styles.title, { color: theme.colors.onSurface }]}>{form.foodName || "Food item"}</Text>
+              <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{mode === "edit" ? t("fuel.editFood") : mode === "manual" ? t("fuel.quickAdd", { defaultValue: "Quick Add" }) : t("modal.foodDetail")}</Text>
+              <Text numberOfLines={1} style={[styles.title, { color: theme.colors.onSurface }]}>{form.foodName || t("fuel.foodItem", { defaultValue: "Food item" })}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onClose} style={[styles.closeButton, { backgroundColor: theme.glass.backgroundColor, borderColor: theme.glass.borderColor }]}>
               <X color={theme.colors.onSurface} size={20} />
@@ -70,8 +72,8 @@ export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose,
               </View>
             ) : null}
 
-            <TextInput placeholder="Food name" placeholderTextColor={theme.colors.onSurfaceVariant} value={form.foodName} onChangeText={(foodName) => onChange({ foodName })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
-            <TextInput placeholder="Brand optional" placeholderTextColor={theme.colors.onSurfaceVariant} value={form.brand} onChangeText={(brand) => onChange({ brand })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
+            <TextInput placeholder={t("fuel.foodName", { defaultValue: "Food name" })} placeholderTextColor={theme.colors.onSurfaceVariant} value={form.foodName} onChangeText={(foodName) => onChange({ foodName })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
+            <TextInput placeholder={t("fuel.brandOptional", { defaultValue: "Brand optional" })} placeholderTextColor={theme.colors.onSurfaceVariant} value={form.brand} onChangeText={(brand) => onChange({ brand })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
 
             <View style={styles.mealPicker}>
               {mealTypes.map((mealType) => (
@@ -88,22 +90,22 @@ export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose,
                     pressed && styles.pressed
                   ]}
                 >
-                  <Text style={[styles.mealChipText, { color: form.mealType === mealType ? theme.colors.primary : theme.colors.onSurfaceVariant }]}>{mealType}</Text>
+                  <Text style={[styles.mealChipText, { color: form.mealType === mealType ? theme.colors.primary : theme.colors.onSurfaceVariant }]}>{t(`fuel.${mealType.toLowerCase()}`, { defaultValue: mealType })}</Text>
                 </Pressable>
               ))}
             </View>
 
             <View style={styles.twoColumn}>
-              <FormInput label="Quantity" value={form.servingQuantity} onChangeText={(servingQuantity) => onChange({ servingQuantity })} />
-              <FormInput label="Weight g" value={form.servingWeightG} onChangeText={(servingWeightG) => onChange({ servingWeightG })} />
+              <FormInput label={t("fuel.quantity", { defaultValue: "Quantity" })} value={form.servingQuantity} onChangeText={(servingQuantity) => onChange({ servingQuantity })} />
+              <FormInput label={t("fuel.weightG", { defaultValue: "Weight g" })} value={form.servingWeightG} onChangeText={(servingWeightG) => onChange({ servingWeightG })} />
             </View>
-            <TextInput placeholder="Serving label, e.g. 1 cup" placeholderTextColor={theme.colors.onSurfaceVariant} value={form.servingLabel} onChangeText={(servingLabel) => onChange({ servingLabel })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
+            <TextInput placeholder={t("fuel.servingLabelPlaceholder", { defaultValue: "Serving label, e.g. 1 cup" })} placeholderTextColor={theme.colors.onSurfaceVariant} value={form.servingLabel} onChangeText={(servingLabel) => onChange({ servingLabel })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
 
             <View style={styles.twoColumn}>
-              <FormInput label="Calories" value={form.calories} onChangeText={(calories) => onChange({ calories })} />
-              <FormInput label="Protein g" value={form.proteinG} onChangeText={(proteinG) => onChange({ proteinG })} />
-              <FormInput label="Carbs g" value={form.carbsG} onChangeText={(carbsG) => onChange({ carbsG })} />
-              <FormInput label="Fat g" value={form.fatG} onChangeText={(fatG) => onChange({ fatG })} />
+              <FormInput label={t("fuel.calories")} value={form.calories} onChangeText={(calories) => onChange({ calories })} />
+              <FormInput label={t("fuel.proteinG", { defaultValue: "Protein g" })} value={form.proteinG} onChangeText={(proteinG) => onChange({ proteinG })} />
+              <FormInput label={t("fuel.carbsG", { defaultValue: "Carbs g" })} value={form.carbsG} onChangeText={(carbsG) => onChange({ carbsG })} />
+              <FormInput label={t("fuel.fatG", { defaultValue: "Fat g" })} value={form.fatG} onChangeText={(fatG) => onChange({ fatG })} />
             </View>
 
             <Pressable
@@ -120,13 +122,13 @@ export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose,
               ]}
             >
               <Heart color={theme.colors.tertiary} fill={form.isFavorite ? theme.colors.tertiary : "transparent"} size={20} />
-              <Text style={[styles.favoriteText, { color: form.isFavorite ? theme.colors.tertiary : theme.colors.onSurfaceVariant }]}>Save as favorite</Text>
+              <Text style={[styles.favoriteText, { color: form.isFavorite ? theme.colors.tertiary : theme.colors.onSurfaceVariant }]}>{t("modal.saveFavorite")}</Text>
             </Pressable>
 
             <PrimaryButton disabled={!canSave || saving} onPress={onSave}>
-              {saving ? "Saving..." : mode === "edit" ? "Update Food" : "Log Food"}
+              {saving ? t("common.saving", { defaultValue: "Saving..." }) : mode === "edit" ? t("fuel.updateFood", { defaultValue: "Update Food" }) : t("today.logFood")}
             </PrimaryButton>
-            <SecondaryButton disabled={saving} onPress={onClose}>Cancel</SecondaryButton>
+            <SecondaryButton disabled={saving} onPress={onClose}>{t("common.cancel")}</SecondaryButton>
           </ScrollView>
         </View>
       </View>

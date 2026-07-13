@@ -1,5 +1,6 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { X } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 
 import { Card, PrimaryButton, SecondaryButton } from "..";
 import type { WorkoutExerciseDetail } from "../../services/WorkoutService";
@@ -25,6 +26,7 @@ export function ExerciseDetailModal({
   onClose,
   onCompleteSet
 }: ExerciseDetailModalProps) {
+  const { t } = useTranslation();
   const { theme } = useFitAITheme();
 
   if (!exercise) {
@@ -37,7 +39,7 @@ export function ExerciseDetailModal({
         <Card style={styles.sheet}>
           <View style={styles.header}>
             <View>
-              <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>Exercise details</Text>
+              <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{t("exerciseDetail.title")}</Text>
               <Text style={[styles.title, { color: theme.colors.onSurface }]}>{exercise.exercise.name}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onClose} style={[styles.closeButton, { backgroundColor: theme.glass.backgroundColor, borderColor: theme.glass.borderColor }]}>
@@ -46,7 +48,7 @@ export function ExerciseDetailModal({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-            <WorkoutMediaPreview title={exercise.exercise.name} label="Animated form placeholder" />
+            <WorkoutMediaPreview title={exercise.exercise.name} label={t("workouts.animatedFormPlaceholder", { defaultValue: "Animated form placeholder" })} />
 
             <View style={styles.badges}>
               {exercise.exercise.muscle_group.map((muscle) => (
@@ -61,22 +63,22 @@ export function ExerciseDetailModal({
             </View>
 
             <View style={styles.stats}>
-              <Stat label="Sets" value={`${exercise.sets}`} />
-              <Stat label="Reps" value={`${exercise.reps}`} />
-              <Stat label="Rest" value={`${exercise.rest_seconds}s`} />
-              <Stat label="Level" value={exercise.exercise.equipment} />
+              <Stat label={t("exerciseDetail.sets")} value={`${exercise.sets}`} />
+              <Stat label={t("exerciseDetail.reps")} value={`${exercise.reps}`} />
+              <Stat label={t("exerciseDetail.rest")} value={`${exercise.rest_seconds}s`} />
+              <Stat label={t("exerciseDetail.lvl")} value={exercise.exercise.equipment} />
             </View>
 
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: theme.colors.onSurface }]}>Step by step</Text>
-              <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>1. Set your position and brace your core.</Text>
-              <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>2. Move with control through the full range.</Text>
-              <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>3. Keep breathing steady and stop if pain appears.</Text>
+              <Text style={[styles.sectionTitle, { color: theme.colors.onSurface }]}>{t("exerciseDetail.howToDo")}</Text>
+              <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.instructionOne", { defaultValue: "1. Set your position and brace your core." })}</Text>
+              <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.instructionTwo", { defaultValue: "2. Move with control through the full range." })}</Text>
+              <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.instructionThree", { defaultValue: "3. Keep breathing steady and stop if pain appears." })}</Text>
               <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>{exercise.exercise.instructions}</Text>
             </View>
 
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: theme.colors.onSurface }]}>Also works</Text>
+              <Text style={[styles.sectionTitle, { color: theme.colors.onSurface }]}>{t("exerciseDetail.alsoWorks")}</Text>
               <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>{exercise.exercise.muscle_group.join(", ").replace(/_/g, " ")}</Text>
             </View>
 
@@ -85,16 +87,16 @@ export function ExerciseDetailModal({
             {restRemaining > 0 ? (
               <View style={[styles.timerPanel, { backgroundColor: theme.colors.surfaceContainerLow }]}>
                 <RestTimer remaining={restRemaining} total={exercise.rest_seconds} />
-                <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>Rest now. The next set unlocks when the timer ends.</Text>
+                <Text style={[styles.body, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.restUnlocks", { defaultValue: "Rest now. The next set unlocks when the timer ends." })}</Text>
               </View>
             ) : null}
 
             {onCompleteSet ? (
               <PrimaryButton disabled={completedSets >= exercise.sets || restRemaining > 0} onPress={onCompleteSet}>
-                Complete Set
+                {t("exerciseDetail.completeSet")}
               </PrimaryButton>
             ) : null}
-            <SecondaryButton onPress={onClose}>Close</SecondaryButton>
+            <SecondaryButton onPress={onClose}>{t("common.close")}</SecondaryButton>
           </ScrollView>
         </Card>
       </View>

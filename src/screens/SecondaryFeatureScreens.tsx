@@ -110,13 +110,14 @@ function FeaturePlaceholderScreen({
   primaryAction,
   secondaryAction = "Available in a later milestone"
 }: FeatureScreenProps) {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   return (
     <AppScreen contentStyle={styles.screen}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>FitAI</Text>
+        <IconButton icon={ChevronLeft} label={t("common.back")} color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>{t("appName")}</Text>
       </View>
 
       <Card style={styles.heroCard}>
@@ -124,7 +125,7 @@ function FeaturePlaceholderScreen({
           <View style={[styles.heroIcon, { backgroundColor: accentColor }]}>
             <Icon color={theme.colors.onPrimary} size={28} />
           </View>
-          <ProgressRing progress={progress} value={`${Math.round(progress * 100)}%`} label="mapped" size={108} />
+          <ProgressRing progress={progress} value={`${Math.round(progress * 100)}%`} label={t("common.mapped", { defaultValue: "mapped" })} size={108} />
         </View>
         <View>
           <Text style={[styles.eyebrow, { color: accentColor }]}>{eyebrow}</Text>
@@ -145,7 +146,7 @@ function FeaturePlaceholderScreen({
       <Card style={styles.statusCard}>
         <ShieldAlert color={accentColor} size={22} />
         <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>Placeholder status</Text>
+          <Text style={styles.statusTitle}>{t("common.placeholderStatus", { defaultValue: "Placeholder status" })}</Text>
           <Text style={styles.statusText}>{status}</Text>
         </View>
       </Card>
@@ -171,6 +172,7 @@ function FeaturePlaceholderScreen({
 }
 
 export function AICoachChatScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
@@ -192,7 +194,7 @@ export function AICoachChatScreen() {
     try {
       setMessages(await getChatHistory(user.id));
     } catch (loadError) {
-      setError(getErrorMessage(loadError, "Could not load AI coach history."));
+      setError(getErrorMessage(loadError, t("chat.loadingHistoryError", { defaultValue: "Could not load AI coach history." })));
     } finally {
       setLoading(false);
     }
@@ -226,7 +228,7 @@ export function AICoachChatScreen() {
         ...(result.assistantMessage ? [result.assistantMessage] : [])
       ]);
     } catch (sendError) {
-      setError(getErrorMessage(sendError, "AI coach is not ready yet."));
+      setError(getErrorMessage(sendError, t("chat.notReady", { defaultValue: "AI coach is not ready yet." })));
     } finally {
       setSending(false);
     }
@@ -235,8 +237,8 @@ export function AICoachChatScreen() {
   return (
     <AppScreen contentStyle={styles.chatScreen}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>AI Coach</Text>
+        <IconButton icon={ChevronLeft} label={t("common.back")} color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>{t("chat.coach")}</Text>
       </View>
 
       <Card style={styles.chatHeroCard}>
@@ -245,9 +247,9 @@ export function AICoachChatScreen() {
             <Bot color={theme.colors.onPrimary} size={28} />
           </View>
           <View style={styles.chatHeroCopy}>
-            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>FitAI Coach</Text>
-            <Text style={styles.chatTitle}>Ask about meals, workouts, or your goal.</Text>
-            <Text style={styles.chatSubtitle}>Guidance is informational and should not replace medical advice.</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>{t("chat.coach")}</Text>
+            <Text style={styles.chatTitle}>{t("chat.askTitle", { defaultValue: "Ask about meals, workouts, or your goal." })}</Text>
+            <Text style={styles.chatSubtitle}>{t("chat.medicalDisclaimerShort", { defaultValue: "Guidance is informational and should not replace medical advice." })}</Text>
           </View>
         </View>
       </Card>
@@ -263,8 +265,8 @@ export function AICoachChatScreen() {
         <Card style={styles.statusCard}>
           <MessageCircle color={theme.colors.secondary} size={22} />
           <View style={styles.statusCopy}>
-            <Text style={styles.statusTitle}>Sign in required</Text>
-            <Text style={styles.statusText}>Create an account or sign in to save chat history and use the AI coach.</Text>
+            <Text style={styles.statusTitle}>{t("auth.signInRequired", { defaultValue: "Sign in required" })}</Text>
+            <Text style={styles.statusText}>{t("chat.signInRequired", { defaultValue: "Create an account or sign in to save chat history and use the AI coach." })}</Text>
           </View>
         </Card>
       ) : null}
@@ -273,7 +275,7 @@ export function AICoachChatScreen() {
         {loading ? (
           <View style={styles.chatLoading}>
             <ActivityIndicator color={theme.colors.primary} />
-            <Text style={styles.chatMetaText}>Loading coach history...</Text>
+            <Text style={styles.chatMetaText}>{t("chat.loadingHistory")}</Text>
           </View>
         ) : messages.length ? (
           messages.map((message) => <ChatBubble key={message.id} message={message} />)
@@ -281,8 +283,8 @@ export function AICoachChatScreen() {
           <Card style={styles.emptyChatCard}>
             <Sparkles color={theme.colors.secondary} size={22} />
             <View style={styles.statusCopy}>
-              <Text style={styles.statusTitle}>Start with a practical question</Text>
-              <Text style={styles.statusText}>Try asking how to adjust protein today, what workout fits your goal, or how to recover after training.</Text>
+              <Text style={styles.statusTitle}>{t("chat.startQuestion", { defaultValue: "Start with a practical question" })}</Text>
+              <Text style={styles.statusText}>{t("chat.startQuestionSubtitle", { defaultValue: "Try asking how to adjust protein today, what workout fits your goal, or how to recover after training." })}</Text>
             </View>
           </Card>
         )}
@@ -290,7 +292,7 @@ export function AICoachChatScreen() {
         {sending ? (
           <View style={styles.assistantThinking}>
             <ActivityIndicator color={theme.colors.secondary} />
-            <Text style={styles.chatMetaText}>FitAI is thinking...</Text>
+            <Text style={styles.chatMetaText}>{t("chat.thinking", { defaultValue: "FitAI is thinking..." })}</Text>
           </View>
         ) : null}
       </View>
@@ -298,7 +300,7 @@ export function AICoachChatScreen() {
       <Card style={styles.chatComposer}>
         <TextInput
           multiline
-          placeholder="Ask FitAI..."
+          placeholder={t("chat.askPlaceholder", { defaultValue: "Ask FitAI..." })}
           placeholderTextColor={theme.colors.onSurfaceVariant}
           value={draft}
           onChangeText={setDraft}
@@ -310,7 +312,7 @@ export function AICoachChatScreen() {
           onPress={handleSend}
           style={({ pressed }) => [styles.sendButton, (!canSend || pressed) && styles.sendButtonMuted]}
         >
-          <Text style={styles.sendButtonText}>{sending ? "..." : "Send"}</Text>
+          <Text style={styles.sendButtonText}>{sending ? "..." : t("chat.send", { defaultValue: "Send" })}</Text>
         </Pressable>
       </Card>
     </AppScreen>
@@ -370,6 +372,7 @@ function formatShortDateTime(value: string) {
 }
 
 export function BodyReportScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { profile, loading, error } = useProfile();
   const report = useMemo(() => buildBodyReport(profile), [profile]);
@@ -377,8 +380,8 @@ export function BodyReportScreen() {
   return (
     <AppScreen contentStyle={styles.analysisScreen}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>Body Report</Text>
+        <IconButton icon={ChevronLeft} label={t("common.back")} color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>{t("bodyReport.title")}</Text>
       </View>
 
       <Card style={styles.chatHeroCard}>
@@ -387,7 +390,7 @@ export function BodyReportScreen() {
             <FileText color={theme.colors.onPrimary} size={28} />
           </View>
           <View style={styles.chatHeroCopy}>
-            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>Body Snapshot</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{t("bodyReport.bodySnapshot", { defaultValue: "Body Snapshot" })}</Text>
             <Text style={styles.chatTitle}>BMI, BMR, and energy estimate.</Text>
             <Text style={styles.chatSubtitle}>Free calculations from your onboarding/profile data.</Text>
           </View>
@@ -408,20 +411,20 @@ export function BodyReportScreen() {
         <Card style={styles.statusCard}>
           <ShieldAlert color={theme.colors.tertiary} size={22} />
           <View style={styles.statusCopy}>
-            <Text style={styles.statusTitle}>More profile data needed</Text>
+            <Text style={styles.statusTitle}>{t("bodyReport.moreProfileData", { defaultValue: "More profile data needed" })}</Text>
             <Text style={styles.statusText}>{report.insight}</Text>
           </View>
         </Card>
       ) : null}
 
       <View style={styles.statGrid}>
-        <MetricCard icon={Scale} label="BMI" value={report.bmi ? `${report.bmi}` : "--"} unit={report.bmiCategory} color={theme.colors.primary} style={styles.statMetricCard} />
-        <MetricCard icon={Flame} label="TDEE" value={report.tdee ? `${report.tdee}` : "--"} unit="kcal" color="#f97316" style={styles.statMetricCard} />
+        <MetricCard icon={Scale} label={t("bodyReport.bmi")} value={report.bmi ? `${report.bmi}` : "--"} unit={report.bmiCategory} color={theme.colors.primary} style={styles.statMetricCard} />
+        <MetricCard icon={Flame} label={t("bodyReport.tdee")} value={report.tdee ? `${report.tdee}` : "--"} unit={t("fuel.kcal")} color="#f97316" style={styles.statMetricCard} />
       </View>
 
       <View style={styles.statGrid}>
-        <MetricCard icon={HeartPulse} label="BMR" value={report.bmr ? `${report.bmr}` : "--"} unit="kcal" color={theme.colors.secondary} style={styles.statMetricCard} />
-        <MetricCard icon={Dumbbell} label="Goal" value={profile.goal ?? "--"} color={theme.colors.tertiary} style={styles.statMetricCard} />
+        <MetricCard icon={HeartPulse} label={t("bodyReport.bmr")} value={report.bmr ? `${report.bmr}` : "--"} unit={t("fuel.kcal")} color={theme.colors.secondary} style={styles.statMetricCard} />
+        <MetricCard icon={Dumbbell} label={t("profile.goal")} value={profile.goal ?? "--"} color={theme.colors.tertiary} style={styles.statMetricCard} />
       </View>
 
       <Card style={styles.analysisCard}>
@@ -436,7 +439,7 @@ export function BodyReportScreen() {
       <Card style={styles.statusCard}>
         <Sparkles color={theme.colors.primary} size={22} />
         <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>FitAI Interpretation</Text>
+          <Text style={styles.statusTitle}>{t("bodyReport.fitaiInterpretation", { defaultValue: "FitAI Interpretation" })}</Text>
           <Text style={styles.statusText}>{report.insight}</Text>
         </View>
       </Card>
@@ -444,7 +447,7 @@ export function BodyReportScreen() {
       <Card style={styles.statusCard}>
         <ShieldAlert color={theme.colors.tertiary} size={22} />
         <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>Wellness note</Text>
+          <Text style={styles.statusTitle}>{t("bodyReport.wellnessNote", { defaultValue: "Wellness note" })}</Text>
           <Text style={styles.statusText}>These estimates are general planning tools, not a medical diagnosis. PDF export can come later as a premium-style feature.</Text>
         </View>
       </Card>
@@ -453,6 +456,7 @@ export function BodyReportScreen() {
 }
 
 export function ActivityCalendarScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const [foodLogs, setFoodLogs] = useState<FoodLog[]>([]);
@@ -529,8 +533,8 @@ export function ActivityCalendarScreen() {
   return (
     <AppScreen contentStyle={styles.analysisScreen}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>Activity Calendar</Text>
+        <IconButton icon={ChevronLeft} label={t("common.back")} color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>{t("calendar.title")}</Text>
       </View>
 
       <Card style={styles.chatHeroCard}>
@@ -539,7 +543,7 @@ export function ActivityCalendarScreen() {
             <CalendarDays color={theme.colors.onPrimary} size={28} />
           </View>
           <View style={styles.chatHeroCopy}>
-            <Text style={[styles.eyebrow, { color: theme.colors.tertiary }]}>Weekly Activity</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.tertiary }]}>{t("calendar.weeklyActivity", { defaultValue: "Weekly Activity" })}</Text>
             <Text style={styles.chatTitle}>Food and workouts in one view.</Text>
             <Text style={styles.chatSubtitle}>Free calendar view from your saved Fuel and Move logs.</Text>
           </View>
@@ -550,7 +554,7 @@ export function ActivityCalendarScreen() {
         <Card style={styles.statusCard}>
           <ShieldAlert color={theme.colors.tertiary} size={22} />
           <View style={styles.statusCopy}>
-            <Text style={styles.statusTitle}>Sign in required</Text>
+            <Text style={styles.statusTitle}>{t("auth.signInRequired", { defaultValue: "Sign in required" })}</Text>
             <Text style={styles.statusText}>Sign in to see your saved weekly activity.</Text>
           </View>
         </Card>
@@ -559,8 +563,8 @@ export function ActivityCalendarScreen() {
       {calendarError ? <Text style={styles.chatErrorText}>{calendarError}</Text> : null}
 
       <View style={styles.statGrid}>
-        <MetricCard icon={Dumbbell} label="Workouts" value={`${workouts.length}`} unit="week" color={theme.colors.tertiary} style={styles.statMetricCard} />
-        <MetricCard icon={Salad} label="Foods" value={`${foodLogs.length}`} unit="logged" color={theme.colors.primary} style={styles.statMetricCard} />
+        <MetricCard icon={Dumbbell} label={t("progress.workouts")} value={`${workouts.length}`} unit={t("progress.week")} color={theme.colors.tertiary} style={styles.statMetricCard} />
+        <MetricCard icon={Salad} label={t("nutritionAnalysis.foods", { defaultValue: "Foods" })} value={`${foodLogs.length}`} unit={t("nutritionAnalysis.logged")} color={theme.colors.primary} style={styles.statMetricCard} />
       </View>
 
       <Card style={styles.analysisCard}>
@@ -635,6 +639,7 @@ export function ActivityCalendarScreen() {
 }
 
 export function GymFinderScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const gyms = useMemo(() => getGymLocationsWithStatus(), []);
   const [query, setQuery] = useState("");
@@ -664,8 +669,8 @@ export function GymFinderScreen() {
   return (
     <AppScreen contentStyle={styles.analysisScreen}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>Gym Finder</Text>
+        <IconButton icon={ChevronLeft} label={t("common.back")} color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>{t("gymFinder.title")}</Text>
       </View>
 
       <Card style={styles.chatHeroCard}>
@@ -674,7 +679,7 @@ export function GymFinderScreen() {
             <MapPin color={theme.colors.onPrimary} size={28} />
           </View>
           <View style={styles.chatHeroCopy}>
-            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>Nearby Training</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>{t("gymFinder.nearbyTraining", { defaultValue: "Nearby Training" })}</Text>
             <Text style={styles.chatTitle}>Find a place that fits today's workout.</Text>
             <Text style={styles.chatSubtitle}>Preview listings for now. Live location and Places API can be added near launch.</Text>
           </View>
@@ -682,8 +687,8 @@ export function GymFinderScreen() {
       </Card>
 
       <View style={styles.statGrid}>
-        <MetricCard icon={MapPin} label="Nearby" value={`${gyms.length}`} unit="spots" color={theme.colors.secondary} style={styles.statMetricCard} />
-        <MetricCard icon={Star} label="Rating" value={averageRating.toFixed(1)} unit="avg" color={theme.colors.tertiary} style={styles.statMetricCard} />
+        <MetricCard icon={MapPin} label={t("gymFinder.nearby")} value={`${gyms.length}`} unit={t("gymFinder.spots", { defaultValue: "spots" })} color={theme.colors.secondary} style={styles.statMetricCard} />
+        <MetricCard icon={Star} label={t("gymFinder.rating")} value={averageRating.toFixed(1)} unit={t("gymFinder.avg", { defaultValue: "avg" })} color={theme.colors.tertiary} style={styles.statMetricCard} />
       </View>
 
       <Card style={styles.mapPreviewCard}>
@@ -692,7 +697,7 @@ export function GymFinderScreen() {
           <View style={[styles.mapRoad, styles.mapRoadPrimary]} />
           <View style={[styles.mapRoad, styles.mapRoadSecondary]} />
           <View style={styles.mapCenterPulse}>
-            <Text style={styles.mapCenterText}>You</Text>
+            <Text style={styles.mapCenterText}>{t("gymFinder.you", { defaultValue: "You" })}</Text>
           </View>
           {gyms.slice(0, 6).map((gym, index) => (
             <Pressable
@@ -731,7 +736,7 @@ export function GymFinderScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search gyms, studios, recovery..."
+            placeholder={t("gymFinder.searchPlaceholder", { defaultValue: "Search gyms, studios, recovery..." })}
             placeholderTextColor={theme.colors.onSurfaceVariant}
             style={styles.searchInput}
           />
@@ -791,6 +796,8 @@ function GymLocationCard({
   onSelect: () => void;
   onDirections: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <Card style={[styles.gymCard, selected && styles.gymCardSelected]}>
       <Pressable accessibilityRole="button" onPress={onSelect} style={styles.gymCardPressArea}>
@@ -801,7 +808,7 @@ function GymLocationCard({
           </View>
           <View style={[styles.openBadge, gym.openNow ? styles.openBadgeActive : styles.openBadgeMuted]}>
             <Text style={[styles.openBadgeText, gym.openNow && styles.openBadgeTextActive]}>
-              {gym.openNow ? "Open" : "Closed"}
+              {gym.openNow ? t("gymFinder.open", { defaultValue: "Open" }) : t("gymFinder.closed", { defaultValue: "Closed" })}
             </Text>
           </View>
         </View>
@@ -822,7 +829,7 @@ function GymLocationCard({
         </View>
       </Pressable>
 
-      <SecondaryButton onPress={onDirections}>Open Directions</SecondaryButton>
+      <SecondaryButton onPress={onDirections}>{t("gymFinder.openDirections", { defaultValue: "Open Directions" })}</SecondaryButton>
     </Card>
   );
 }
@@ -837,6 +844,7 @@ function GymFact({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
 }
 
 export function CommunityFeedScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
@@ -947,7 +955,7 @@ export function CommunityFeedScreen() {
           <View style={styles.communityAppAvatar}>
             <Text style={styles.communityAppAvatarText}>F</Text>
           </View>
-          <Text style={styles.communityBrand}>FitAI</Text>
+          <Text style={styles.communityBrand}>{t("appName")}</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.communityGlassIcon}>
           <Bell color="#cebdff" size={20} />
@@ -955,8 +963,8 @@ export function CommunityFeedScreen() {
         </View>
 
         <View style={styles.communityHeaderBlock}>
-          <Text style={styles.communityTitle}>Community</Text>
-          <Text style={styles.communitySubtitle}>Join the conversation with the FitAI family.</Text>
+          <Text style={styles.communityTitle}>{t("community.title")}</Text>
+          <Text style={styles.communitySubtitle}>{t("community.subtitle")}</Text>
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityFilters}>
@@ -969,7 +977,7 @@ export function CommunityFeedScreen() {
                 onPress={() => setSelectedCategory(category)}
                 style={[styles.communityFilterPill, selected && styles.communityFilterPillActive]}
               >
-                <Text style={[styles.communityFilterText, selected && styles.communityFilterTextActive]}>{category}</Text>
+                <Text style={[styles.communityFilterText, selected && styles.communityFilterTextActive]}>{t(getCommunityCategoryKey(category), { defaultValue: category })}</Text>
               </Pressable>
             );
           })}
@@ -980,7 +988,7 @@ export function CommunityFeedScreen() {
         {loadingPosts ? (
           <View style={styles.communityEmptyCard}>
             <ActivityIndicator color="#cebdff" />
-            <Text style={styles.communityEmptyText}>Loading community posts...</Text>
+            <Text style={styles.communityEmptyText}>{t("community.loadingPosts", { defaultValue: "Loading community posts..." })}</Text>
           </View>
         ) : null}
 
@@ -999,14 +1007,14 @@ export function CommunityFeedScreen() {
           ))
         ) : !loadingPosts ? (
           <View style={styles.communityEmptyCard}>
-            <Text style={styles.communityEmptyText}>No posts in this category yet. Start the conversation with a quick update.</Text>
+            <Text style={styles.communityEmptyText}>{t("community.noCategoryPosts", { defaultValue: "No posts in this category yet. Start the conversation with a quick update." })}</Text>
           </View>
         ) : null}
         </View>
 
         <View style={styles.communitySafetyCard}>
           <ShieldAlert color="#cebdff" size={20} />
-          <Text style={styles.communitySafetyText}>Public community launch will add reporting, moderation, and privacy controls.</Text>
+          <Text style={styles.communitySafetyText}>{t("community.safetyNote", { defaultValue: "Public community launch will add reporting, moderation, and privacy controls." })}</Text>
         </View>
 
         <View style={styles.communityBottomSpace} />
@@ -1020,7 +1028,7 @@ export function CommunityFeedScreen() {
         <View style={styles.communityModalOverlay}>
           <View style={styles.communityModalCard}>
             <View style={styles.communityModalHandle} />
-            <Text style={styles.communityModalTitle}>Create Post</Text>
+            <Text style={styles.communityModalTitle}>{t("community.createPost")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityComposerCategories}>
               {communityCategories.filter((category) => category !== "All").map((category) => (
                 <Pressable
@@ -1029,14 +1037,14 @@ export function CommunityFeedScreen() {
                   onPress={() => setDraftCategory(category)}
                   style={[styles.communityMiniPill, draftCategory === category && styles.communityMiniPillActive]}
                 >
-                  <Text style={[styles.communityMiniPillText, draftCategory === category && styles.communityMiniPillTextActive]}>{category}</Text>
+                  <Text style={[styles.communityMiniPillText, draftCategory === category && styles.communityMiniPillTextActive]}>{t(getCommunityCategoryKey(category), { defaultValue: category })}</Text>
                 </Pressable>
               ))}
             </ScrollView>
             <TextInput
               value={draftTitle}
               onChangeText={setDraftTitle}
-              placeholder="Post title"
+              placeholder={t("community.postTitlePlaceholder", { defaultValue: "Post title" })}
               placeholderTextColor="rgba(203,195,215,0.52)"
               style={styles.communityDarkInput}
             />
@@ -1044,16 +1052,16 @@ export function CommunityFeedScreen() {
               multiline
               value={draftBody}
               onChangeText={setDraftBody}
-              placeholder="Share a quick update..."
+              placeholder={t("community.postPlaceholder")}
               placeholderTextColor="rgba(203,195,215,0.52)"
               style={[styles.communityDarkInput, styles.communityDarkBodyInput]}
             />
             <View style={styles.communityModalActions}>
               <SecondaryButton onPress={() => setComposerOpen(false)} style={styles.communityModalButton}>
-                Cancel
+                {t("common.cancel")}
               </SecondaryButton>
               <PrimaryButton onPress={handleCreatePost} style={styles.communityModalButton}>
-                Post
+                {t("community.post")}
               </PrimaryButton>
             </View>
           </View>
@@ -1061,11 +1069,11 @@ export function CommunityFeedScreen() {
       </Modal>
 
       <View style={styles.communityDock}>
-        <CommunityDockItem icon={CalendarDays} label="Today" onPress={() => navigation.navigate("Main", { screen: "Today" })} />
-        <CommunityDockItem icon={Salad} label="Fuel" onPress={() => navigation.navigate("Main", { screen: "Fuel" })} />
-        <CommunityDockItem icon={Dumbbell} label="Move" onPress={() => navigation.navigate("Main", { screen: "Move" })} />
-        <CommunityDockItem icon={UsersRound} label="Community" active />
-        <CommunityDockItem icon={CircleUserRound} label="Profile" onPress={() => navigation.navigate("ProfileMore")} />
+        <CommunityDockItem icon={CalendarDays} label={t("tabs.today")} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
+        <CommunityDockItem icon={Salad} label={t("tabs.fuel")} onPress={() => navigation.navigate("Main", { screen: "Fuel" })} />
+        <CommunityDockItem icon={Dumbbell} label={t("tabs.move")} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
+        <CommunityDockItem icon={UsersRound} label={t("community.title")} active />
+        <CommunityDockItem icon={CircleUserRound} label={t("profile.title")} onPress={() => navigation.navigate("ProfileMore")} />
       </View>
     </AppScreen>
   );
@@ -1086,6 +1094,7 @@ function CommunityPostCard({
   onSave: () => void;
   onAddComment: () => void;
 }) {
+  const { t } = useTranslation();
   const latestComment = post.comments.at(-1);
 
   return (
@@ -1101,11 +1110,11 @@ function CommunityPostCard({
           </View>
           <View style={styles.communityAuthorCopy}>
             <Text style={styles.communityAuthorName}>{post.authorName}</Text>
-            <Text style={styles.communityPostMeta}>{formatCommunityTime(post.createdAt)} ago</Text>
+            <Text style={styles.communityPostMeta}>{t("community.timeAgo", { time: formatCommunityTime(post.createdAt), defaultValue: "{{time}} ago" })}</Text>
           </View>
         </View>
         <View style={[styles.communityCategoryBadge, { borderColor: `${post.accentColor}66`, backgroundColor: `${post.accentColor}24` }]}>
-          <Text style={[styles.communityCategoryText, { color: post.accentColor }]}>{post.category}</Text>
+          <Text style={[styles.communityCategoryText, { color: post.accentColor }]}>{t(getCommunityCategoryKey(post.category), { defaultValue: post.category })}</Text>
         </View>
       </View>
 
@@ -1149,7 +1158,7 @@ function CommunityPostCard({
         <TextInput
           value={commentDraft}
           onChangeText={onCommentDraftChange}
-          placeholder="Add a supportive comment..."
+          placeholder={t("community.addSupportiveComment", { defaultValue: "Add a supportive comment..." })}
           placeholderTextColor="rgba(203,195,215,0.48)"
           style={styles.communityCommentInputDark}
         />
@@ -1169,6 +1178,17 @@ function CommunityDockItem({ icon: Icon, label, active, onPress }: { icon: Lucid
       {active ? <View style={styles.communityDockIndicator} /> : null}
     </Pressable>
   );
+}
+
+function getCommunityCategoryKey(category: CommunityCategory) {
+  const keys: Record<CommunityCategory, string> = {
+    All: "community.all",
+    Recipes: "community.recipes",
+    Workouts: "community.workouts",
+    Nutrition: "community.nutrition",
+    Motivation: "community.motivation"
+  };
+  return keys[category];
 }
 
 function formatCommunityCount(value: number) {
@@ -1715,6 +1735,7 @@ function SettingsConfirmModal({
 }
 
 export function FoodScannerScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
@@ -1749,7 +1770,7 @@ export function FoodScannerScreen() {
         setScannerError(result.message);
       }
     } catch (lookupError) {
-      setScannerError(getErrorMessage(lookupError, "Food lookup failed."));
+      setScannerError(getErrorMessage(lookupError, t("foodScanner.lookupFailed", { defaultValue: "Food lookup failed." })));
     } finally {
       setLookupLoading(false);
     }
@@ -1774,9 +1795,9 @@ export function FoodScannerScreen() {
         carbsG: product.carbsG,
         fatG: product.fatG
       });
-      setScannerError("Saved to today's Fuel log.");
+      setScannerError(t("foodScanner.saved", { defaultValue: "Saved to today's Fuel log." }));
     } catch (saveError) {
-      setScannerError(getErrorMessage(saveError, "Could not save scanned food."));
+      setScannerError(getErrorMessage(saveError, t("foodScanner.saveFailed", { defaultValue: "Could not save scanned food." })));
     } finally {
       setSavingFood(false);
     }
@@ -1794,8 +1815,8 @@ export function FoodScannerScreen() {
   return (
     <AppScreen contentStyle={styles.scannerScreen}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>Food Scanner</Text>
+        <IconButton icon={ChevronLeft} label={t("common.back")} color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>{t("fuel.foodScanner")}</Text>
       </View>
 
       <Card style={styles.chatHeroCard}>
@@ -1804,9 +1825,9 @@ export function FoodScannerScreen() {
             <ScanBarcode color={theme.colors.onPrimary} size={28} />
           </View>
           <View style={styles.chatHeroCopy}>
-            <Text style={[styles.eyebrow, { color: theme.colors.tertiary }]}>Barcode Scanner</Text>
-            <Text style={styles.chatTitle}>Scan packaged foods.</Text>
-            <Text style={styles.chatSubtitle}>Scan a barcode, confirm nutrition from Open Food Facts, then save it to today's Fuel log.</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.tertiary }]}>{t("foodScanner.barcodeScanner", { defaultValue: "Barcode Scanner" })}</Text>
+            <Text style={styles.chatTitle}>{t("foodScanner.title", { defaultValue: "Scan packaged foods." })}</Text>
+            <Text style={styles.chatSubtitle}>{t("foodScanner.subtitle", { defaultValue: "Scan a barcode, confirm nutrition from Open Food Facts, then save it to today's Fuel log." })}</Text>
           </View>
         </View>
       </Card>
@@ -1825,37 +1846,37 @@ export function FoodScannerScreen() {
         ) : (
           <View style={styles.permissionPanel}>
             <Camera color={theme.colors.tertiary} size={34} />
-            <Text style={styles.statusTitle}>Camera access needed</Text>
+            <Text style={styles.statusTitle}>{t("foodScanner.cameraNeeded", { defaultValue: "Camera access needed" })}</Text>
             <Text style={styles.statusText}>
-              Allow camera access to scan food barcodes. {Platform.OS === "web" ? "Use HTTPS or localhost for browser camera access." : ""}
+              {t("foodScanner.cameraDescription", { defaultValue: "Allow camera access to scan food barcodes." })} {Platform.OS === "web" ? t("foodScanner.webCameraNote", { defaultValue: "Use HTTPS or localhost for browser camera access." }) : ""}
             </Text>
-            <PrimaryButton onPress={requestPermission}>Allow Camera</PrimaryButton>
+            <PrimaryButton onPress={requestPermission}>{t("foodScanner.allowCamera", { defaultValue: "Allow Camera" })}</PrimaryButton>
           </View>
         )}
 
         {hasPermission ? (
           <View pointerEvents="none" style={styles.scanGuide}>
             <View style={styles.scanGuideBox} />
-            <Text style={styles.scanGuideText}>Align barcode inside the frame</Text>
+            <Text style={styles.scanGuideText}>{t("foodScanner.alignBarcode", { defaultValue: "Align barcode inside the frame" })}</Text>
           </View>
         ) : null}
       </View>
 
       <Card style={styles.scanResultCard}>
-        <SectionHeader title="Scan Result" actionLabel={lookupLoading ? "Looking up" : scanResult ? "Captured" : "Waiting"} />
+        <SectionHeader title={t("foodScanner.scanResult", { defaultValue: "Scan Result" })} actionLabel={lookupLoading ? t("foodScanner.lookingUp", { defaultValue: "Looking up" }) : scanResult ? t("foodScanner.captured", { defaultValue: "Captured" }) : t("foodScanner.waiting", { defaultValue: "Waiting" })} />
         {scanResult ? (
           <View style={styles.scanResultBody}>
             <ListRow
               icon={ScanBarcode}
               title={scanResult.data}
-              subtitle={`Barcode type: ${scanResult.type}`}
-              value="Ready"
+              subtitle={t("foodScanner.barcodeType", { type: scanResult.type, defaultValue: "Barcode type: {{type}}" })}
+              value={t("foodScanner.ready", { defaultValue: "Ready" })}
               color={theme.colors.tertiary}
             />
             {lookupLoading ? (
               <View style={styles.lookupLoading}>
                 <ActivityIndicator color={theme.colors.tertiary} />
-                <Text style={styles.chatMetaText}>Checking Open Food Facts...</Text>
+                <Text style={styles.chatMetaText}>{t("foodScanner.checkingOff", { defaultValue: "Checking Open Food Facts..." })}</Text>
               </View>
             ) : null}
             {product ? (
@@ -1865,10 +1886,10 @@ export function FoodScannerScreen() {
                   {[product.brand, product.servingLabel, "Open Food Facts"].filter(Boolean).join(" · ")}
                 </Text>
                 <View style={styles.productMacroGrid}>
-                  <NutritionPill label="Calories" value={`${Math.round(product.calories)}`} />
-                  <NutritionPill label="Protein" value={`${product.proteinG}g`} />
-                  <NutritionPill label="Carbs" value={`${product.carbsG}g`} />
-                  <NutritionPill label="Fat" value={`${product.fatG}g`} />
+                  <NutritionPill label={t("fuel.calories")} value={`${Math.round(product.calories)}`} />
+                  <NutritionPill label={t("fuel.protein")} value={`${product.proteinG}g`} />
+                  <NutritionPill label={t("fuel.carbs")} value={`${product.carbsG}g`} />
+                  <NutritionPill label={t("fuel.fat")} value={`${product.fatG}g`} />
                 </View>
                 <View style={styles.mealPickerCompact}>
                   {(["Breakfast", "Lunch", "Dinner", "Snack"] as MealType[]).map((mealType) => (
@@ -1882,20 +1903,20 @@ export function FoodScannerScreen() {
                         pressed && styles.sendButtonMuted
                       ]}
                     >
-                      <Text style={[styles.mealChipSmallText, selectedMeal === mealType && styles.mealChipSmallTextActive]}>{mealType}</Text>
+                      <Text style={[styles.mealChipSmallText, selectedMeal === mealType && styles.mealChipSmallTextActive]}>{t(`fuel.${mealType.toLowerCase()}`, { defaultValue: mealType })}</Text>
                     </Pressable>
                   ))}
                 </View>
                 <PrimaryButton disabled={!user || savingFood} onPress={handleSaveScannedFood}>
-                  {savingFood ? "Saving..." : user ? "Save to Fuel" : "Sign in to Save"}
+                  {savingFood ? t("common.saving") : user ? t("foodScanner.saveToFuel", { defaultValue: "Save to Fuel" }) : t("foodScanner.signInToSave", { defaultValue: "Sign in to Save" })}
                 </PrimaryButton>
               </View>
             ) : null}
             {scannerError ? <Text style={styles.scannerStatusText}>{scannerError}</Text> : null}
-            <SecondaryButton onPress={resetScanner}>Scan Again</SecondaryButton>
+            <SecondaryButton onPress={resetScanner}>{t("foodScanner.scanAgain", { defaultValue: "Scan Again" })}</SecondaryButton>
           </View>
         ) : (
-          <Text style={styles.statusText}>No barcode captured yet.</Text>
+          <Text style={styles.statusText}>{t("foodScanner.noBarcode", { defaultValue: "No barcode captured yet." })}</Text>
         )}
       </Card>
     </AppScreen>
@@ -1903,6 +1924,7 @@ export function FoodScannerScreen() {
 }
 
 export function NutritionAnalysisScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const [logs, setLogs] = useState<FoodLog[]>([]);
@@ -1921,7 +1943,7 @@ export function NutritionAnalysisScreen() {
     try {
       setLogs(await loadTodayFoodLogs(user.id));
     } catch (loadError) {
-      setAnalysisError(getErrorMessage(loadError, "Could not load nutrition data."));
+      setAnalysisError(getErrorMessage(loadError, t("nutritionAnalysis.loadFailed", { defaultValue: "Could not load nutrition data." })));
     } finally {
       setLoading(false);
     }
@@ -1936,8 +1958,8 @@ export function NutritionAnalysisScreen() {
   return (
     <AppScreen contentStyle={styles.analysisScreen}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>Nutrition Analysis</Text>
+        <IconButton icon={ChevronLeft} label={t("common.back")} color={theme.colors.primary} onPress={() => navigation.goBack()} />
+        <Text style={styles.headerTitle}>{t("fuel.nutritionAnalysis")}</Text>
       </View>
 
       <Card style={styles.chatHeroCard}>
@@ -1946,9 +1968,9 @@ export function NutritionAnalysisScreen() {
             <PieChart color={theme.colors.onPrimary} size={28} />
           </View>
           <View style={styles.chatHeroCopy}>
-            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>Daily Nutrition</Text>
-            <Text style={styles.chatTitle}>Your food log, translated.</Text>
-            <Text style={styles.chatSubtitle}>Free analysis from meals and scanned foods saved in Fuel.</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.secondary }]}>{t("nutritionAnalysis.dailyNutrition", { defaultValue: "Daily Nutrition" })}</Text>
+            <Text style={styles.chatTitle}>{t("nutritionAnalysis.title", { defaultValue: "Your food log, translated." })}</Text>
+            <Text style={styles.chatSubtitle}>{t("nutritionAnalysis.subtitle", { defaultValue: "Free analysis from meals and scanned foods saved in Fuel." })}</Text>
           </View>
         </View>
       </Card>
@@ -1957,8 +1979,8 @@ export function NutritionAnalysisScreen() {
         <Card style={styles.statusCard}>
           <ShieldAlert color={theme.colors.secondary} size={22} />
           <View style={styles.statusCopy}>
-            <Text style={styles.statusTitle}>Sign in required</Text>
-            <Text style={styles.statusText}>Sign in to analyze saved food logs from Fuel.</Text>
+            <Text style={styles.statusTitle}>{t("auth.signInRequired", { defaultValue: "Sign in required" })}</Text>
+            <Text style={styles.statusText}>{t("nutritionAnalysis.signInRequired", { defaultValue: "Sign in to analyze saved food logs from Fuel." })}</Text>
           </View>
         </Card>
       ) : null}
@@ -1966,37 +1988,37 @@ export function NutritionAnalysisScreen() {
       {analysisError ? <Text style={styles.chatErrorText}>{analysisError}</Text> : null}
 
       <View style={styles.statGrid}>
-        <MetricCard icon={Flame} label="Calories" value={`${analysis.calories}`} unit={`/${dailyNutritionTargets.calories}`} color="#f97316" style={styles.statMetricCard} />
-        <MetricCard icon={Sparkles} label="Meals" value={`${analysis.loggedMeals}`} unit="logged" color={theme.colors.secondary} style={styles.statMetricCard} />
+        <MetricCard icon={Flame} label={t("fuel.calories")} value={`${analysis.calories}`} unit={`/${dailyNutritionTargets.calories}`} color="#f97316" style={styles.statMetricCard} />
+        <MetricCard icon={Sparkles} label={t("nutritionAnalysis.meals", { defaultValue: "Meals" })} value={`${analysis.loggedMeals}`} unit={t("nutritionAnalysis.logged", { defaultValue: "logged" })} color={theme.colors.secondary} style={styles.statMetricCard} />
       </View>
 
       <Card style={styles.analysisCard}>
-        <SectionHeader title="Macro Balance" actionLabel={loading ? "Loading" : "Today"} />
+        <SectionHeader title={t("nutritionAnalysis.macroBalance", { defaultValue: "Macro Balance" })} actionLabel={loading ? t("common.loading") : t("fuel.today")} />
         <View style={styles.analysisMacroGrid}>
-          <MacroBar label="Protein" current={analysis.proteinG} goal={dailyNutritionTargets.proteinG} unit="g" />
-          <MacroBar label="Carbs" current={analysis.carbsG} goal={dailyNutritionTargets.carbsG} unit="g" color={theme.colors.secondary} />
-          <MacroBar label="Fat" current={analysis.fatG} goal={dailyNutritionTargets.fatG} unit="g" color={theme.colors.tertiary} />
+          <MacroBar label={t("fuel.protein")} current={analysis.proteinG} goal={dailyNutritionTargets.proteinG} unit="g" />
+          <MacroBar label={t("fuel.carbs")} current={analysis.carbsG} goal={dailyNutritionTargets.carbsG} unit="g" color={theme.colors.secondary} />
+          <MacroBar label={t("fuel.fat")} current={analysis.fatG} goal={dailyNutritionTargets.fatG} unit="g" color={theme.colors.tertiary} />
         </View>
       </Card>
 
       <Card style={styles.statusCard}>
         <Sparkles color={theme.colors.secondary} size={22} />
         <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>FitAI Insight</Text>
+          <Text style={styles.statusTitle}>{t("nutritionAnalysis.fitaiInsight", { defaultValue: "FitAI Insight" })}</Text>
           <Text style={styles.statusText}>{analysis.insight}</Text>
         </View>
       </Card>
 
       <View style={styles.section}>
-        <SectionHeader title="Meal Breakdown" actionLabel={`${logs.length} foods`} />
+        <SectionHeader title={t("nutritionAnalysis.mealBreakdown", { defaultValue: "Meal Breakdown" })} actionLabel={t("nutritionAnalysis.foodCount", { count: logs.length, defaultValue: "{{count}} foods" })} />
         <Card>
           {analysis.mealBreakdown.map((meal, index) => (
             <View key={meal.mealType}>
               <ListRow
                 icon={PieChart}
-                title={meal.mealType}
-                subtitle={meal.itemCount ? `${meal.itemCount} foods · ${meal.proteinG}g protein` : "No foods logged"}
-                value={`${meal.calories} kcal`}
+                title={t(`fuel.${meal.mealType.toLowerCase()}`, { defaultValue: meal.mealType })}
+                subtitle={meal.itemCount ? t("nutritionAnalysis.mealSubtitle", { count: meal.itemCount, protein: meal.proteinG, defaultValue: "{{count}} foods - {{protein}}g protein" }) : t("fuel.noMealFoods")}
+                value={`${meal.calories} ${t("fuel.kcal")}`}
                 color={meal.itemCount ? theme.colors.primary : theme.colors.outline}
               />
               {index < analysis.mealBreakdown.length - 1 ? <View style={styles.divider} /> : null}
@@ -2006,12 +2028,12 @@ export function NutritionAnalysisScreen() {
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Recent Food Data" actionLabel={loading ? "Loading" : "Today"} />
+        <SectionHeader title={t("nutritionAnalysis.recentFoodData", { defaultValue: "Recent Food Data" })} actionLabel={loading ? t("common.loading") : t("fuel.today")} />
         <Card>
           {loading ? (
             <View style={styles.lookupLoading}>
               <ActivityIndicator color={theme.colors.primary} />
-              <Text style={styles.chatMetaText}>Loading saved foods...</Text>
+              <Text style={styles.chatMetaText}>{t("nutritionAnalysis.loadingSavedFoods", { defaultValue: "Loading saved foods..." })}</Text>
             </View>
           ) : logs.length ? (
             logs.slice(0, 5).map((log, index) => (
@@ -2019,14 +2041,14 @@ export function NutritionAnalysisScreen() {
                 <ListRow
                   icon={FileText}
                   title={log.foodName}
-                  subtitle={`${log.mealType} · ${log.servingLabel ?? "Serving not set"}`}
-                  value={`${log.calories} kcal`}
+                  subtitle={`${t(`fuel.${log.mealType.toLowerCase()}`, { defaultValue: log.mealType })} - ${log.servingLabel ?? t("nutritionAnalysis.servingNotSet", { defaultValue: "Serving not set" })}`}
+                  value={`${log.calories} ${t("fuel.kcal")}`}
                 />
                 {index < Math.min(logs.length, 5) - 1 ? <View style={styles.divider} /> : null}
               </View>
             ))
           ) : (
-            <Text style={styles.emptyText}>No food logs yet today. Add food in Fuel or scan a barcode.</Text>
+            <Text style={styles.emptyText}>{t("nutritionAnalysis.noFoodLogs", { defaultValue: "No food logs yet today. Add food in Fuel or scan a barcode." })}</Text>
           )}
         </Card>
       </View>

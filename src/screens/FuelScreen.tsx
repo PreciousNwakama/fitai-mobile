@@ -4,6 +4,7 @@ import { Barcode, Bookmark, Camera, CircleUserRound, Droplets, Heart, Pencil, Pl
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen, Card, IconButton, PrimaryButton, SectionHeader, SecondaryButton } from "../components";
 import {
@@ -60,6 +61,7 @@ const defaultForm: FuelFoodForm = {
 };
 
 export function FuelScreen() {
+  const { t } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
@@ -267,10 +269,10 @@ export function FuelScreen() {
       if (product) {
         openFoodDetail(product);
       } else {
-        setError("No food found for that barcode. You can still quick-add it manually.");
+        setError(t("fuel.noBarcodeResult", { defaultValue: "No food found for that barcode. You can still quick-add it manually." }));
       }
     } catch (lookupError) {
-      setError(getErrorMessage(lookupError, "Barcode lookup failed."));
+      setError(getErrorMessage(lookupError, t("fuel.barcodeLookupFailed", { defaultValue: "Barcode lookup failed." })));
     } finally {
       setSearching(false);
     }
@@ -322,7 +324,7 @@ export function FuelScreen() {
         await deleteFoodLog(log.id, user.id);
         setLogs((current) => current.filter((item) => item.id !== log.id));
       } catch (deleteError) {
-        setError(getErrorMessage(deleteError, "Could not delete this food."));
+        setError(getErrorMessage(deleteError, t("fuel.deleteFailed", { defaultValue: "Could not delete this food." })));
       }
     };
 
@@ -331,9 +333,9 @@ export function FuelScreen() {
       return;
     }
 
-    Alert.alert("Delete food?", `Remove ${log.foodName} from today's log?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => void remove() }
+    Alert.alert(t("fuel.deleteFood"), t("fuel.confirmDelete", { food: log.foodName, defaultValue: `Remove ${log.foodName} from today's log?` }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.delete"), style: "destructive", onPress: () => void remove() }
     ]);
   }
 
@@ -350,7 +352,7 @@ export function FuelScreen() {
       await saveMeal(user.id, { name: `${mealType} template`, logs: logsForMeal });
       await refreshFuelData();
     } catch (saveError) {
-      setError(getErrorMessage(saveError, "Could not save this meal."));
+      setError(getErrorMessage(saveError, t("fuel.saveMealFailed", { defaultValue: "Could not save this meal." })));
     } finally {
       setSaving(false);
     }
@@ -367,7 +369,7 @@ export function FuelScreen() {
 
   async function handleAddWater(amountMl = 250) {
     if (!user || !isConfigured || savingWater) {
-      setError(!user ? "Sign in to save water intake." : undefined);
+      setError(!user ? t("fuel.signInToSaveWater", { defaultValue: "Sign in to save water intake." }) : undefined);
       return;
     }
 
@@ -379,7 +381,7 @@ export function FuelScreen() {
       const nextWaterIntake = await getTodayWater(user.id);
       setWaterIntakeMl(nextWaterIntake);
     } catch (waterError) {
-      setError(getErrorMessage(waterError, "Could not save water intake."));
+      setError(getErrorMessage(waterError, t("fuel.waterSaveFailed", { defaultValue: "Could not save water intake." })));
     } finally {
       setSavingWater(false);
     }
@@ -392,14 +394,14 @@ export function FuelScreen() {
     >
       <View style={styles.fuelHeader}>
         <View>
-          <Text style={styles.headerEyebrow}>Nutrition command center</Text>
-          <Text style={styles.headerTitle}>Fuel</Text>
+          <Text style={styles.headerEyebrow}>{t("fuel.subtitle")}</Text>
+          <Text style={styles.headerTitle}>{t("fuel.title")}</Text>
         </View>
         <View style={styles.headerActions}>
           {loading ? <ActivityIndicator color="#cebdff" /> : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open profile and more"
+            accessibilityLabel={t("profile.openProfileMore")}
             onPress={() => rootNavigation.navigate("ProfileMore")}
             style={({ pressed }) => [styles.headerIcon, pressed && styles.pressed]}
           >
@@ -409,31 +411,31 @@ export function FuelScreen() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateRail}>
-        <Text style={styles.dateMuted}>Yesterday</Text>
-        <Text style={styles.dateActive}>Today, {todayLabel}</Text>
-        <Text style={styles.dateMuted}>Tomorrow</Text>
+        <Text style={styles.dateMuted}>{t("fuel.yesterday")}</Text>
+        <Text style={styles.dateActive}>{t("fuel.today")}, {todayLabel}</Text>
+        <Text style={styles.dateMuted}>{t("fuel.tomorrow")}</Text>
       </ScrollView>
 
       <View style={styles.fuelSummaryCard}>
         <View style={styles.summaryTop}>
           <View>
-            <Text style={styles.overline}>Calorie intake</Text>
+            <Text style={styles.overline}>{t("fuel.calorieIntake", { defaultValue: t("fuel.calories") })}</Text>
             <Text style={styles.calorieHeadline}>
               {summary.calories.toLocaleString()}
               <Text style={styles.calorieGoal}>/{calorieTarget.toLocaleString()}</Text>
             </Text>
           </View>
           <View style={styles.remainingPill}>
-            <Text style={styles.remainingText}>{remainingCalories.toLocaleString()} remaining</Text>
+            <Text style={styles.remainingText}>{t("fuel.remaining", { kcal: remainingCalories.toLocaleString() })}</Text>
           </View>
         </View>
 
         <ProgressBar progress={summary.calories / calorieTarget} color="#6c3ce1" height={12} />
 
         <View style={styles.macroGrid}>
-          <MacroPill label="Protein" value={`${summary.protein}g`} goal={`${Math.round(macroTargets.protein)}g`} progress={summary.protein / macroTargets.protein} color="#ffb3b0" />
-          <MacroPill label="Carbs" value={`${summary.carbs}g`} goal={`${Math.round(macroTargets.carbs)}g`} progress={summary.carbs / macroTargets.carbs} color="#47d6ff" />
-          <MacroPill label="Fat" value={`${summary.fat}g`} goal={`${Math.round(macroTargets.fat)}g`} progress={summary.fat / macroTargets.fat} color="#cebdff" />
+          <MacroPill label={t("fuel.protein")} value={`${summary.protein}g`} goal={`${Math.round(macroTargets.protein)}g`} progress={summary.protein / macroTargets.protein} color="#ffb3b0" />
+          <MacroPill label={t("fuel.carbs")} value={`${summary.carbs}g`} goal={`${Math.round(macroTargets.carbs)}g`} progress={summary.carbs / macroTargets.carbs} color="#47d6ff" />
+          <MacroPill label={t("fuel.fat")} value={`${summary.fat}g`} goal={`${Math.round(macroTargets.fat)}g`} progress={summary.fat / macroTargets.fat} color="#cebdff" />
         </View>
       </View>
 
@@ -443,11 +445,11 @@ export function FuelScreen() {
             <Droplets color="#47d6ff" size={22} />
           </View>
           <View>
-            <Text style={styles.overline}>Water intake</Text>
+            <Text style={styles.overline}>{t("fuel.waterIntake", { defaultValue: t("fuel.water") })}</Text>
             <Text style={styles.waterTitle}>
               {formatWaterLiters(waterIntakeMl)}L <Text style={styles.waterGoalText}>/ {formatWaterLiters(waterGoalMl)}L</Text>
             </Text>
-            <Text style={styles.waterProgressText}>{Math.round(waterProgress * 100)}% of daily goal</Text>
+            <Text style={styles.waterProgressText}>{t("today.goalPercent", { percent: Math.round(waterProgress * 100) })}</Text>
           </View>
         </View>
         <Pressable accessibilityRole="button" disabled={savingWater} onPress={() => void handleAddWater(250)} style={[styles.waterButton, savingWater && styles.disabledButton]}>
@@ -466,8 +468,8 @@ export function FuelScreen() {
 
       {!user ? (
         <Card style={styles.noticeCard}>
-          <Text style={styles.noticeTitle}>Sign in required</Text>
-          <Text style={styles.noticeText}>Food search works in preview, but saving logs, favorites, and meals requires your account.</Text>
+          <Text style={styles.noticeTitle}>{t("auth.signIn")}</Text>
+          <Text style={styles.noticeText}>{t("fuel.signInRequired", { defaultValue: "Food search works in preview, but saving logs, favorites, and meals requires your account." })}</Text>
         </Card>
       ) : null}
 
@@ -475,7 +477,7 @@ export function FuelScreen() {
         <View style={styles.searchBox}>
           <Search color="rgba(203,195,215,0.6)" size={19} />
           <TextInput
-            placeholder="Search foods..."
+            placeholder={t("fuel.searchFood")}
             placeholderTextColor="rgba(203,195,215,0.45)"
             value={searchText}
             onChangeText={setSearchText}
@@ -489,7 +491,7 @@ export function FuelScreen() {
       </View>
 
       <Card style={styles.searchCard}>
-        <SectionHeader title="Add Food" actionLabel={searching ? "Searching" : "USDA + OFF"} />
+        <SectionHeader title={t("fuel.addFood")} actionLabel={searching ? t("common.search") : "USDA + OFF"} />
         {recentFoods.length || favoriteFoods.length ? (
           <View style={styles.compactRail}>
             {[...favoriteFoods.map((food) => ({ ...food, type: "Favorite" })), ...recentFoods.map((food) => ({ ...food, type: "Recent" }))].slice(0, 6).map((food) => (
@@ -514,30 +516,30 @@ export function FuelScreen() {
             </View>
           ))}
           {searchText.trim().length >= 2 && !searching && searchResults.length === 0 ? (
-            <Text style={styles.emptyText}>No results yet. Try a simpler food name or use Quick Calories.</Text>
+            <Text style={styles.emptyText}>{t("fuel.noResults", { defaultValue: "No results yet. Try a simpler food name or use Quick Calories." })}</Text>
           ) : null}
         </View>
       </Card>
 
       <Card style={styles.barcodeCard}>
-        <SectionHeader title="Barcode" actionLabel="Open Food Facts" />
+        <SectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts", { defaultValue: "Open Food Facts" })} />
         <View style={styles.barcodeRow}>
           <View style={styles.barcodeInput}>
             <Barcode color={theme.colors.secondary} size={19} />
             <TextInput
               keyboardType="number-pad"
-              placeholder="Enter barcode manually"
+              placeholder={t("fuel.enterBarcode", { defaultValue: "Enter barcode manually" })}
               placeholderTextColor={theme.colors.onSurfaceVariant}
               value={barcodeText}
               onChangeText={(value) => setBarcodeText(value.replace(/[^0-9]/g, ""))}
               style={styles.searchInput}
             />
           </View>
-          <IconButton icon={Search} label="Lookup barcode" color={theme.colors.secondary} onPress={handleBarcodeLookup} />
+          <IconButton icon={Search} label={t("fuel.lookupBarcode", { defaultValue: "Lookup barcode" })} color={theme.colors.secondary} onPress={handleBarcodeLookup} />
         </View>
         <View style={styles.actionGrid}>
-          <ActionButton icon={Camera} label="Scan Barcode" color={theme.colors.secondary} onPress={() => rootNavigation.navigate("FoodScanner")} />
-          <ActionButton icon={Plus} label="Quick Calories" color={theme.colors.primary} onPress={openManualQuickAdd} />
+          <ActionButton icon={Camera} label={t("actions.scanFood")} color={theme.colors.secondary} onPress={() => rootNavigation.navigate("FoodScanner")} />
+          <ActionButton icon={Plus} label={t("fuel.quickCalories", { defaultValue: "Quick Calories" })} color={theme.colors.primary} onPress={openManualQuickAdd} />
         </View>
       </Card>
 
@@ -557,7 +559,7 @@ export function FuelScreen() {
       <View style={styles.selectedMealList}>
         <View style={styles.mealListHeader}>
           <View>
-            <Text style={styles.overline}>Selected meal</Text>
+            <Text style={styles.overline}>{t("fuel.selectedMeal", { defaultValue: "Selected meal" })}</Text>
             <Text style={styles.mealListTitle}>{selectedMeal}</Text>
           </View>
           <Text style={styles.foodCalories}>{sumCalories(mealLogs)} kcal</Text>
@@ -577,8 +579,8 @@ export function FuelScreen() {
         ) : (
           <Pressable accessibilityRole="button" onPress={openManualQuickAdd} style={({ pressed }) => [styles.emptyMealCard, pressed && styles.pressed]}>
             <Utensils color="#cebdff" size={20} />
-            <Text style={styles.emptyMealTitle}>No {selectedMeal.toLowerCase()} foods logged yet</Text>
-            <Text style={styles.emptyMealText}>Search, scan, or quick-add food to build this meal.</Text>
+            <Text style={styles.emptyMealTitle}>{t("fuel.noMealFoods", { meal: selectedMeal.toLowerCase(), defaultValue: `No ${selectedMeal.toLowerCase()} foods logged yet` })}</Text>
+            <Text style={styles.emptyMealText}>{t("fuel.logFirstMeal")}</Text>
           </Pressable>
         )}
       </View>
@@ -602,7 +604,7 @@ export function FuelScreen() {
       ))}
 
       <View style={styles.section}>
-        <SectionHeader title="Saved Meals" actionLabel={savedMeals.length ? `${savedMeals.length}` : "None"} />
+        <SectionHeader title={t("fuel.savedMeals", { defaultValue: "Saved Meals" })} actionLabel={savedMeals.length ? `${savedMeals.length}` : t("fuel.none", { defaultValue: "None" })} />
         <Card>
           {savedMeals.length ? (
             savedMeals.map((meal, index) => (
@@ -612,7 +614,7 @@ export function FuelScreen() {
               </View>
             ))
           ) : (
-            <Text style={styles.emptyText}>Save a meal template from a meal section to reuse it later.</Text>
+            <Text style={styles.emptyText}>{t("fuel.savedMealHint", { defaultValue: "Save a meal template from a meal section to reuse it later." })}</Text>
           )}
         </Card>
       </View>
@@ -658,6 +660,8 @@ function FoodResultRow({ food, onPress }: { food: FoodSearchResult; onPress: () 
 }
 
 function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => void; onDelete: () => void }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.logRow}>
       <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.logPressArea, pressed && styles.pressed]}>
@@ -667,14 +671,14 @@ function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => voi
         <View style={styles.foodCopy}>
           <Text numberOfLines={1} style={styles.foodName}>{log.foodName}</Text>
           <Text numberOfLines={1} style={styles.foodMeta}>
-            {[log.brand, log.servingLabel ?? "1 serving", formatTime(log.loggedAt)].filter(Boolean).join(" - ")}
+            {[log.brand, log.servingLabel ?? t("fuel.oneServing", { defaultValue: "1 serving" }), formatTime(log.loggedAt)].filter(Boolean).join(" - ")}
           </Text>
         </View>
-        <Text style={styles.foodCalories}>{log.calories} kcal</Text>
+        <Text style={styles.foodCalories}>{log.calories} {t("fuel.kcal")}</Text>
       </Pressable>
       <View style={styles.rowActions}>
-        <IconButton icon={Pencil} label="Edit food" color={theme.colors.secondary} onPress={onEdit} />
-        <IconButton icon={Trash2} label="Delete food" color={theme.colors.error} onPress={onDelete} />
+        <IconButton icon={Pencil} label={t("fuel.editFood")} color={theme.colors.secondary} onPress={onEdit} />
+        <IconButton icon={Trash2} label={t("fuel.deleteFood")} color={theme.colors.error} onPress={onDelete} />
       </View>
     </View>
   );
@@ -743,28 +747,30 @@ function FoodDetailModal({
   onChange: (nextForm: Partial<FuelFoodForm>) => void;
   onSave: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
       <View style={styles.modalBackdrop}>
         <View style={styles.modalPanel}>
           <View style={styles.modalHeader}>
             <View>
-              <Text style={styles.eyebrow}>{mode === "edit" ? "Edit Food" : mode === "manual" ? "Quick Add" : "Food Details"}</Text>
-              <Text style={styles.modalTitle}>{form.foodName || "Food item"}</Text>
+              <Text style={styles.eyebrow}>{mode === "edit" ? t("fuel.editFood") : mode === "manual" ? t("fuel.quickAdd") : t("modal.foodDetail")}</Text>
+              <Text style={styles.modalTitle}>{form.foodName || t("fuel.foodItem")}</Text>
             </View>
-            <SecondaryButton onPress={onClose}>Close</SecondaryButton>
+            <SecondaryButton onPress={onClose}>{t("common.close")}</SecondaryButton>
           </View>
 
           <View style={styles.formStack}>
             <TextInput
-              placeholder="Food name"
+              placeholder={t("fuel.foodName")}
               placeholderTextColor={theme.colors.onSurfaceVariant}
               value={form.foodName}
               onChangeText={(foodName) => onChange({ foodName })}
               style={styles.textInput}
             />
             <TextInput
-              placeholder="Brand optional"
+              placeholder={t("fuel.brandOptional")}
               placeholderTextColor={theme.colors.onSurfaceVariant}
               value={form.brand}
               onChangeText={(brand) => onChange({ brand })}
@@ -779,17 +785,17 @@ function FoodDetailModal({
                   onPress={() => onChange({ mealType })}
                   style={({ pressed }) => [styles.mealChip, form.mealType === mealType && styles.mealChipActive, pressed && styles.pressed]}
                 >
-                  <Text style={[styles.mealChipText, form.mealType === mealType && styles.mealChipTextActive]}>{mealType}</Text>
+                  <Text style={[styles.mealChipText, form.mealType === mealType && styles.mealChipTextActive]}>{t(`fuel.${mealType.toLowerCase()}`, { defaultValue: mealType })}</Text>
                 </Pressable>
               ))}
             </View>
 
             <View style={styles.twoColumn}>
-              <FormInput label="Quantity" value={form.servingQuantity} keyboardType="numeric" onChangeText={(servingQuantity) => onChange({ servingQuantity: cleanNumber(servingQuantity) })} />
-              <FormInput label="Weight g" value={form.servingWeightG} keyboardType="numeric" onChangeText={(servingWeightG) => onChange({ servingWeightG: cleanNumber(servingWeightG) })} />
+              <FormInput label={t("fuel.quantity")} value={form.servingQuantity} keyboardType="numeric" onChangeText={(servingQuantity) => onChange({ servingQuantity: cleanNumber(servingQuantity) })} />
+              <FormInput label={t("fuel.weightG")} value={form.servingWeightG} keyboardType="numeric" onChangeText={(servingWeightG) => onChange({ servingWeightG: cleanNumber(servingWeightG) })} />
             </View>
             <TextInput
-              placeholder="Serving label, e.g. 1 cup"
+              placeholder={t("fuel.servingLabelPlaceholder")}
               placeholderTextColor={theme.colors.onSurfaceVariant}
               value={form.servingLabel}
               onChangeText={(servingLabel) => onChange({ servingLabel })}
@@ -797,10 +803,10 @@ function FoodDetailModal({
             />
 
             <View style={styles.twoColumn}>
-              <FormInput label="Calories" value={form.calories} keyboardType="numeric" onChangeText={(calories) => onChange({ calories: cleanNumber(calories) })} />
-              <FormInput label="Protein g" value={form.proteinG} keyboardType="numeric" onChangeText={(proteinG) => onChange({ proteinG: cleanNumber(proteinG) })} />
-              <FormInput label="Carbs g" value={form.carbsG} keyboardType="numeric" onChangeText={(carbsG) => onChange({ carbsG: cleanNumber(carbsG) })} />
-              <FormInput label="Fat g" value={form.fatG} keyboardType="numeric" onChangeText={(fatG) => onChange({ fatG: cleanNumber(fatG) })} />
+              <FormInput label={t("fuel.calories")} value={form.calories} keyboardType="numeric" onChangeText={(calories) => onChange({ calories: cleanNumber(calories) })} />
+              <FormInput label={t("fuel.proteinG")} value={form.proteinG} keyboardType="numeric" onChangeText={(proteinG) => onChange({ proteinG: cleanNumber(proteinG) })} />
+              <FormInput label={t("fuel.carbsG")} value={form.carbsG} keyboardType="numeric" onChangeText={(carbsG) => onChange({ carbsG: cleanNumber(carbsG) })} />
+              <FormInput label={t("fuel.fatG")} value={form.fatG} keyboardType="numeric" onChangeText={(fatG) => onChange({ fatG: cleanNumber(fatG) })} />
             </View>
 
             <Pressable
@@ -810,12 +816,12 @@ function FoodDetailModal({
               style={({ pressed }) => [styles.favoriteToggle, form.isFavorite && styles.favoriteToggleActive, pressed && styles.pressed]}
             >
               <Heart color={form.isFavorite ? theme.colors.onTertiaryFixed : theme.colors.tertiary} fill={form.isFavorite ? theme.colors.tertiary : "transparent"} size={20} />
-              <Text style={[styles.favoriteText, form.isFavorite && styles.favoriteTextActive]}>Save as favorite</Text>
+              <Text style={[styles.favoriteText, form.isFavorite && styles.favoriteTextActive]}>{t("modal.saveFavorite")}</Text>
             </Pressable>
           </View>
 
           <PrimaryButton disabled={!canSave || saving} onPress={onSave}>
-            {saving ? "Saving..." : mode === "edit" ? "Update Food" : "Log Food"}
+            {saving ? t("common.saving") : mode === "edit" ? t("fuel.updateFood") : t("today.logFood")}
           </PrimaryButton>
         </View>
       </View>

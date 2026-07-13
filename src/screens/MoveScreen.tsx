@@ -14,6 +14,7 @@ import {
   TextInput,
   View
 } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
 import { useAuth } from "../data/auth";
@@ -35,12 +36,12 @@ import {
 
 type MoveFilter = WorkoutGoal | "all" | "yoga";
 
-const filters: Array<{ id: MoveFilter; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "lose_fat", label: "Lose Fat" },
-  { id: "build_muscle", label: "Build Muscle" },
-  { id: "improve_endurance", label: "Endurance" },
-  { id: "yoga", label: "Yoga" }
+const filters: Array<{ id: MoveFilter; labelKey: string }> = [
+  { id: "all", labelKey: "move.all" },
+  { id: "lose_fat", labelKey: "move.loseFat" },
+  { id: "build_muscle", labelKey: "move.buildMuscle" },
+  { id: "improve_endurance", labelKey: "move.endurance" },
+  { id: "yoga", labelKey: "move.yoga" }
 ];
 
 const workoutImages = [
@@ -54,6 +55,7 @@ const workoutImages = [
 const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuDR0U1J8EK9Il5Rqg7I7aJ3gczSxHeQGuolNxcF-nFCJrsdsKfLMkrJ3-OGlBt-jSHOyzJ6zXou2G6n9gUpligeiVF2TXUVcr_oRD8JGQm0w_d7j9V2pU7muDCPU4sLU5Utad9VBZa-vhFgpc_M15zihdVBhhbFqpTCdgTD6LR9hyzj7uL-Ik6jY_oZd2lUD5SuvIoRRmeImJdGvbJJih4ZHOHlcwQ9ze91Jg-lgj0_BnMbfcT9nYT0p5Rt6ER2qHlUGU6tth_IqVQ";
 
 export function MoveScreen() {
+  const { t } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
@@ -112,7 +114,7 @@ export function MoveScreen() {
       setHistory(nextHistory);
       setTodayLogs(nextToday);
     } catch (historyError) {
-      setError(historyError instanceof Error ? historyError.message : "Could not load workout history.");
+      setError(historyError instanceof Error ? historyError.message : t("move.historyLoadFailed", { defaultValue: "Could not load workout history." }));
     }
   }, [isConfigured, user]);
 
@@ -165,11 +167,11 @@ export function MoveScreen() {
             <View style={styles.avatarContainer}>
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             </View>
-            <Text style={styles.headerTitle}>Move</Text>
+            <Text style={styles.headerTitle}>{t("move.title")}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open profile and more"
+            accessibilityLabel={t("profile.openProfileMore")}
             onPress={() => rootNavigation.navigate("ProfileMore")}
             style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}
           >
@@ -182,7 +184,7 @@ export function MoveScreen() {
             <Search color="rgba(255,255,255,0.48)" size={18} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search workouts..."
+              placeholder={t("move.searchWorkouts")}
               placeholderTextColor="rgba(255,255,255,0.42)"
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -197,7 +199,7 @@ export function MoveScreen() {
           {filters.map((filter) => (
             <FilterPill
               key={filter.id}
-              label={filter.label}
+              label={t(filter.labelKey, { defaultValue: filter.id === "yoga" ? "Yoga" : filter.labelKey })}
               selected={activeFilter === filter.id}
               onPress={() => {
                 HapticService.selection();
@@ -213,11 +215,16 @@ export function MoveScreen() {
             imageUrl={getWorkoutImage(featuredWorkout.id, 0)}
             onView={() => openRoutine(featuredWorkout)}
             onStart={() => startRoutine(featuredWorkout)}
+            labels={{
+              workoutOfDay: t("move.workoutOfDay", { defaultValue: t("move.workoutOfTheDay") }),
+              startNow: t("move.startNow"),
+              moves: t("move.exercises")
+            }}
           />
         ) : null}
 
         <View style={styles.listHeader}>
-          <Text style={styles.listTitle}>Recommended for You</Text>
+          <Text style={styles.listTitle}>{t("move.recommended")}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -226,7 +233,7 @@ export function MoveScreen() {
             }}
             style={({ pressed }) => [styles.listActionButton, pressed && styles.pressed]}
           >
-            <Text style={styles.listAction}>View All</Text>
+            <Text style={styles.listAction}>{t("common.viewAll")}</Text>
           </Pressable>
         </View>
 
@@ -251,15 +258,15 @@ export function MoveScreen() {
           ))}
           {!workouts.length ? (
             <BlurView intensity={18} tint="dark" style={styles.noticeCard}>
-              <Text style={styles.noticeText}>No workouts match that search yet.</Text>
+              <Text style={styles.noticeText}>{t("move.noWorkouts")}</Text>
             </BlurView>
           ) : null}
         </View>
 
         <View style={styles.historySummary}>
-          <SummaryChip label="This Week" value={`${history.length}`} />
-          <SummaryChip label="Favorites" value={`${favorites.size}`} />
-          <SummaryChip label="Today" value={`${todayLogs.length}`} />
+          <SummaryChip label={t("progress.thisWeek", { period: t("progress.week").toLowerCase() })} value={`${history.length}`} />
+          <SummaryChip label={t("profile.favorites", { defaultValue: "Favorites" })} value={`${favorites.size}`} />
+          <SummaryChip label={t("tabs.today")} value={`${todayLogs.length}`} />
         </View>
       </ScrollView>
 
@@ -290,12 +297,18 @@ function FeaturedWorkoutCard({
   workout,
   imageUrl,
   onView,
-  onStart
+  onStart,
+  labels
 }: {
   workout: WorkoutDetails;
   imageUrl: string;
   onView: () => void;
   onStart: () => void;
+  labels: {
+    workoutOfDay: string;
+    startNow: string;
+    moves: string;
+  };
 }) {
   return (
     <View style={styles.featuredContainer}>
@@ -306,7 +319,7 @@ function FeaturedWorkoutCard({
             <Image source={{ uri: imageUrl }} style={styles.featuredImage} />
             <LinearGradient colors={["rgba(10,10,26,0.02)", "rgba(10,10,26,0.92)"]} style={StyleSheet.absoluteFill} />
             <View style={styles.featuredBadge}>
-              <Text style={styles.featuredBadgeText}>Workout of the Day</Text>
+              <Text style={styles.featuredBadgeText}>{labels.workoutOfDay}</Text>
             </View>
           </View>
           <View style={styles.featuredContent}>
@@ -314,11 +327,11 @@ function FeaturedWorkoutCard({
             <View style={styles.featuredMeta}>
               <MetaPill icon={<Clock3 color="#cbc3d7" size={14} />} label={`${workout.duration} min`} />
               <MetaPill icon={<Dumbbell color="#cbc3d7" size={14} />} label={formatText(workout.difficulty)} />
-              <MetaPill icon={<Play color="#cbc3d7" size={14} />} label={`${workout.exercises.length} moves`} />
+              <MetaPill icon={<Play color="#cbc3d7" size={14} />} label={`${workout.exercises.length} ${labels.moves}`} />
             </View>
             <Pressable accessibilityRole="button" onPress={onStart} style={({ pressed }) => [styles.featuredButton, pressed && styles.pressed]}>
               <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.featuredButtonGradient}>
-                <Text style={styles.featuredButtonText}>Start Now</Text>
+                <Text style={styles.featuredButtonText}>{labels.startNow}</Text>
               </LinearGradient>
             </Pressable>
           </View>
