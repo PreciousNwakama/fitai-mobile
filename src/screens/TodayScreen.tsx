@@ -1,8 +1,8 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Flame, Footprints, Menu, Timer, Utensils, Bike, Dumbbell } from "lucide-react-native";
+import { Flame, Footprints, Timer, Utensils, Bike, Dumbbell } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -131,21 +131,6 @@ export function TodayScreen() {
           </View>
           <View style={styles.topActions}>
             {loading ? <ActivityIndicator color={activeTheme.colors.primary} /> : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open profile and more"
-              onPress={() => rootNavigation.navigate("ProfileMore")}
-              style={[styles.menuButton, { backgroundColor: activeTheme.colors.surfaceContainerLow }]}
-            >
-              <Menu color={activeTheme.colors.primary} size={22} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => rootNavigation.navigate("ProfileMore")}
-              style={[styles.avatar, { backgroundColor: activeTheme.colors.primary }]}
-            >
-              <Text style={[styles.avatarText, { color: activeTheme.colors.onPrimary }]}>{today?.avatarInitial ?? "F"}</Text>
-            </Pressable>
           </View>
         </View>
 
@@ -269,24 +254,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.sm
-  },
-  menuButton: {
-    width: 46,
-    height: 46,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.full
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.full
-  },
-  avatarText: {
-    fontSize: theme.typography.bodyLg.fontSize,
-    fontWeight: "900"
   },
   errorCard: {
     gap: theme.spacing.xs,

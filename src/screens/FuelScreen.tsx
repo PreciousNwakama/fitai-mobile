@@ -346,7 +346,7 @@ export function FuelScreen() {
 
   return (
     <AppScreen contentStyle={styles.screen}>
-      <TopBar onMenuPress={() => rootNavigation.navigate("ProfileMore")} />
+      <TopBar />
 
       <DailySummaryCard
         calories={summary.calories}

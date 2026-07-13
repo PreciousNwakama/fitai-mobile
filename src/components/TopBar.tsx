@@ -1,4 +1,4 @@
-import { Bell, CircleUserRound } from "lucide-react-native";
+import { Bell } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
 import { theme } from "../theme";
@@ -7,11 +7,10 @@ import { IconButton } from "./IconButton";
 
 type TopBarProps = {
   title?: string;
-  onMenuPress?: () => void;
   onNotificationPress?: () => void;
 };
 
-export function TopBar({ title = "FitAI", onMenuPress, onNotificationPress }: TopBarProps) {
+export function TopBar({ title = "FitAI", onNotificationPress }: TopBarProps) {
   const { theme: activeTheme } = useFitAITheme();
 
   return (
@@ -19,7 +18,6 @@ export function TopBar({ title = "FitAI", onMenuPress, onNotificationPress }: To
       <Text style={[styles.title, { color: activeTheme.colors.primary }]}>{title}</Text>
       <View style={styles.actions}>
         <IconButton icon={Bell} label="Notifications" color={activeTheme.colors.onSurfaceVariant} onPress={onNotificationPress} />
-        <IconButton icon={CircleUserRound} label="Open profile and more" color={activeTheme.colors.primary} onPress={onMenuPress} />
       </View>
     </View>
   );

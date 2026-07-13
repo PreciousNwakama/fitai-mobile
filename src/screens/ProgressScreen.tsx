@@ -1,5 +1,4 @@
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useMemo, useState } from "react";
 import { BarChart, LineChart } from "react-native-chart-kit";
 import { CalendarRange, Dumbbell, FileDown, Flame, Footprints, Target, TrendingUp, Utensils } from "lucide-react-native";
@@ -8,7 +7,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { AppScreen, Card, MetricCard, PrimaryButton, ProgressRing, SectionHeader, TopBar } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
-import type { RootStackParamList } from "../navigation";
 import {
   exportAnalyticsReport,
   loadAnalyticsDashboard,
@@ -24,7 +22,6 @@ const ranges: Array<{ id: AnalyticsRange; label: string }> = [
 ];
 
 export function ProgressScreen() {
-  const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
   const { width } = useWindowDimensions();
@@ -101,7 +98,7 @@ export function ProgressScreen() {
 
   return (
     <AppScreen contentStyle={styles.screen}>
-      <TopBar onMenuPress={() => rootNavigation.navigate("ProfileMore")} />
+      <TopBar />
 
       <Card style={styles.heroCard}>
         <View style={styles.heroHeader}>

@@ -1,6 +1,6 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Camera, CircleUserRound, Dumbbell, Search, SlidersHorizontal } from "lucide-react-native";
+import { Camera, Dumbbell, Search, SlidersHorizontal } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
@@ -141,7 +141,6 @@ export function MoveScreen() {
           </View>
           <View style={styles.headerActions}>
             <IconButton icon={Search} label="Search workouts" color={theme.colors.primary} onPress={() => HapticService.selection()} />
-            <IconButton icon={CircleUserRound} label="Open profile" color={theme.colors.primary} onPress={() => rootNavigation.navigate("ProfileMore")} />
           </View>
         </View>
 
