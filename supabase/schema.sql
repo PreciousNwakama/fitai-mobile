@@ -302,7 +302,7 @@ create table if not exists public.calendar_events (
 );
 
 alter table public.calendar_events add column if not exists description text;
-alter table public.calendar_events add column if not exists type text check (type in ('workout', 'meal_plan', 'reminder'));
+alter table public.calendar_events add column if not exists type text check (type in ('workout', 'meal', 'meal_plan', 'reminder'));
 alter table public.calendar_events add column if not exists scheduled_date date;
 alter table public.calendar_events add column if not exists start_time time;
 alter table public.calendar_events add column if not exists end_time time;
@@ -316,6 +316,25 @@ set
   description = coalesce(description, notes)
 where scheduled_date is null or type is null or start_time is null or description is null;
 alter table public.calendar_events alter column scheduled_date set not null;
+alter table public.calendar_events drop constraint if exists calendar_events_type_check;
+alter table public.calendar_events add constraint calendar_events_type_check
+  check (type in ('workout', 'meal', 'meal_plan', 'reminder'));
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'calendar_events'
+    ) then
+    alter publication supabase_realtime add table public.calendar_events;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
 
 create table if not exists public.chat_history (
   id uuid primary key default gen_random_uuid(),
@@ -480,6 +499,7 @@ create index if not exists idx_daily_summaries_user_id_date on public.daily_summ
 create index if not exists body_reports_user_id_created_at_idx on public.body_reports(user_id, created_at desc);
 create index if not exists calendar_events_user_id_starts_at_idx on public.calendar_events(user_id, starts_at);
 create index if not exists calendar_events_user_id_scheduled_date_idx on public.calendar_events(user_id, scheduled_date);
+create index if not exists idx_calendar_events_user_id_scheduled_date on public.calendar_events(user_id, scheduled_date desc);
 create index if not exists chat_history_user_id_created_at_idx on public.chat_history(user_id, created_at);
 create index if not exists idx_chat_history_user_id_created_at on public.chat_history(user_id, created_at desc);
 create index if not exists community_posts_created_at_idx on public.community_posts(created_at desc);

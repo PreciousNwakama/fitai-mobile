@@ -1,0 +1,1164 @@
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useNavigation } from "@react-navigation/native";
+import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Plus, Salad, Sparkles, Trash2, Utensils, Droplets } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
+import { clearSyncedCalendarEvents, getCalendarSyncStatus, syncActivityToDeviceCalendar, type CalendarSyncStatus } from "../data/calendarSync";
+import { useAuth } from "../data/auth";
+import { loadFoodLogsInRange, type FoodLog } from "../data/foodLogsRepository";
+import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
+import { supabase } from "../lib/supabase";
+import type { RootStackParamList } from "../navigation";
+import { HapticService } from "../services/HapticService";
+
+type CalendarEventType = "workout" | "meal" | "reminder";
+
+type CalendarEventRow = {
+  id: string;
+  user_id: string;
+  title: string;
+  description?: string | null;
+  notes?: string | null;
+  type?: string | null;
+  event_type?: string | null;
+  scheduled_date: string;
+  start_time?: string | null;
+  starts_at?: string | null;
+  created_at?: string | null;
+};
+
+type DraftCalendarEvent = {
+  title: string;
+  type: CalendarEventType;
+  time: string;
+  notes: string;
+};
+
+const eventTypes: Record<CalendarEventType, { label: string; color: string; icon: typeof Dumbbell }> = {
+  workout: { label: "Workout", color: "#cebdff", icon: Dumbbell },
+  meal: { label: "Meal", color: "#47d6ff", icon: Utensils },
+  reminder: { label: "Reminder", color: "#ffb3b0", icon: Droplets }
+};
+
+const weekLabels = ["S", "M", "T", "W", "T", "F", "S"];
+const avatarGradient = ["rgba(108,60,225,0.88)", "rgba(71,214,255,0.34)"] as const;
+
+export function CalendarScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { user, isConfigured } = useAuth();
+  const today = useMemo(() => new Date(), []);
+  const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(today));
+  const [selectedDate, setSelectedDate] = useState(() => toDateKey(today));
+  const [events, setEvents] = useState<CalendarEventRow[]>([]);
+  const [foodLogs, setFoodLogs] = useState<FoodLog[]>([]);
+  const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [draft, setDraft] = useState<DraftCalendarEvent>({ title: "", type: "workout", time: "08:00", notes: "" });
+  const [submitting, setSubmitting] = useState(false);
+  const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
+  const [syncingCalendar, setSyncingCalendar] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string>();
+
+  const monthRange = useMemo(() => getMonthRange(visibleMonth), [visibleMonth]);
+  const monthDays = useMemo(() => buildMonthCells(visibleMonth), [visibleMonth]);
+  const selectedDayEvents = useMemo(() => getEventsForDate(events, selectedDate), [events, selectedDate]);
+  const calendarDots = useMemo(() => buildEventDots(events, foodLogs, workouts), [events, foodLogs, workouts]);
+  const stats = useMemo(() => {
+    const calories = foodLogs.reduce((total, log) => total + log.calories, 0);
+    const workoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+
+    return {
+      workouts: workouts.length,
+      steps: workoutMinutes ? `${Math.round(workoutMinutes / Math.max(workouts.length, 1))}m` : "--",
+      calories: calories >= 1000 ? `${(calories / 1000).toFixed(1)}k` : `${calories}`
+    };
+  }, [foodLogs, workouts]);
+
+  const loadCalendar = useCallback(async (mode: "initial" | "refresh" | "background" = "background") => {
+    if (mode === "initial") {
+      setLoading(true);
+    }
+    if (mode === "refresh") {
+      setRefreshing(true);
+    }
+
+    if (!user || !isConfigured || !supabase) {
+      setEvents([]);
+      setFoodLogs([]);
+      setWorkouts([]);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
+    try {
+      setStatusMessage(undefined);
+      const [nextEvents, nextFoods, nextWorkouts] = await Promise.all([
+        loadCalendarEvents(user.id, monthRange.start, monthRange.end),
+        loadFoodLogsInRange(user.id, monthRange.start, monthRange.end),
+        loadWorkoutsInRange(user.id, monthRange.start, monthRange.end)
+      ]);
+      setEvents(nextEvents);
+      setFoodLogs(nextFoods);
+      setWorkouts(nextWorkouts);
+    } catch (error) {
+      setStatusMessage(error instanceof Error ? error.message : "Could not load calendar.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [isConfigured, monthRange.end, monthRange.start, user]);
+
+  useEffect(() => {
+    void loadCalendar("initial");
+  }, [loadCalendar]);
+
+  useEffect(() => {
+    let active = true;
+    void getCalendarSyncStatus().then((nextStatus) => {
+      if (active) {
+        setCalendarSyncStatus(nextStatus);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !user) {
+      return;
+    }
+
+    const calendarSupabase = supabase;
+    const channel = calendarSupabase
+      .channel("calendar-events-screen")
+      .on("postgres_changes", { event: "*", schema: "public", table: "calendar_events", filter: `user_id=eq.${user.id}` }, () => void loadCalendar())
+      .subscribe();
+
+    return () => {
+      void calendarSupabase.removeChannel(channel);
+    };
+  }, [loadCalendar, user]);
+
+  function changeMonth(direction: "prev" | "next") {
+    HapticService.selection();
+    setVisibleMonth((current) => {
+      const next = new Date(current);
+      next.setMonth(current.getMonth() + (direction === "next" ? 1 : -1));
+      const nextSelected = new Date(next);
+      nextSelected.setDate(Math.min(Number(selectedDate.slice(-2)), getDaysInMonth(next)));
+      setSelectedDate(toDateKey(nextSelected));
+      return next;
+    });
+  }
+
+  async function addEvent() {
+    if (!user || !supabase) {
+      setStatusMessage("Sign in to add calendar events.");
+      return;
+    }
+
+    if (!draft.title.trim()) {
+      Alert.alert("Add Event", "Please enter an event title.");
+      return;
+    }
+
+    const normalizedTime = normalizeTime(draft.time);
+    if (!normalizedTime) {
+      Alert.alert("Add Event", "Enter time as HH:mm, for example 08:00.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const startsAt = new Date(`${selectedDate}T${normalizedTime}:00`);
+      const eventType = draft.type === "meal" ? "meal" : draft.type;
+      const { error } = await supabase.from("calendar_events").insert({
+        user_id: user.id,
+        title: draft.title.trim(),
+        description: draft.notes.trim() || null,
+        notes: draft.notes.trim() || null,
+        type: eventType,
+        event_type: eventType,
+        scheduled_date: selectedDate,
+        start_time: normalizedTime,
+        starts_at: startsAt.toISOString(),
+        metadata: { source: "fitai_calendar_screen" }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      HapticService.success();
+      setModalVisible(false);
+      setDraft({ title: "", type: "workout", time: "08:00", notes: "" });
+      await loadCalendar();
+    } catch (error) {
+      Alert.alert("Add Event", error instanceof Error ? error.message : "Failed to add event.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function confirmDeleteEvent(eventId: string) {
+    Alert.alert("Delete Event", "Are you sure you want to delete this event?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => void deleteEvent(eventId)
+      }
+    ]);
+  }
+
+  async function deleteEvent(eventId: string) {
+    if (!user || !supabase) {
+      return;
+    }
+
+    const { error } = await supabase.from("calendar_events").delete().eq("id", eventId).eq("user_id", user.id);
+    if (error) {
+      Alert.alert("Delete Event", error.message);
+      return;
+    }
+
+    HapticService.success();
+    await loadCalendar();
+  }
+
+  async function handleCalendarSync() {
+    setSyncingCalendar(true);
+    const nextStatus = await syncActivityToDeviceCalendar({ foodLogs, workouts });
+    setCalendarSyncStatus(nextStatus);
+    setSyncingCalendar(false);
+  }
+
+  async function handleClearCalendarSync() {
+    setSyncingCalendar(true);
+    const nextStatus = await clearSyncedCalendarEvents();
+    setCalendarSyncStatus(nextStatus);
+    setSyncingCalendar(false);
+  }
+
+  if (loading && !refreshing) {
+    return (
+      <AppScreen contentStyle={styles.loadingScreen}>
+        <ActivityIndicator color="#6c3ce1" size="large" />
+        <Text style={styles.loadingText}>Loading calendar...</Text>
+      </AppScreen>
+    );
+  }
+
+  return (
+    <AppScreen scroll={false} contentStyle={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadCalendar("refresh")} tintColor="#cebdff" />}
+      >
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+              <ChevronLeft color="#cebdff" size={22} />
+            </Pressable>
+            <View style={styles.avatar}>
+              <LinearGradient colors={avatarGradient} style={StyleSheet.absoluteFill} />
+              <CalendarDays color="#ffffff" size={20} />
+            </View>
+            <Text style={styles.headerTitle}>Calendar</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Bell color="#cebdff" size={19} />
+          </Pressable>
+        </View>
+
+        {!user ? (
+          <BlurView intensity={20} tint="dark" style={styles.noticeCard}>
+            <Text style={styles.noticeText}>Sign in to see saved events and add new calendar plans.</Text>
+          </BlurView>
+        ) : null}
+        {statusMessage ? <Text style={styles.errorText}>{statusMessage}</Text> : null}
+
+        <View style={styles.statsRow}>
+          <StatCard label="Workouts" value={`${stats.workouts}`} note="This month" />
+          <StatCard label="Avg Active" value={stats.steps} note="Per workout" />
+          <StatCard label="Calories" value={stats.calories} note="Logged food" />
+        </View>
+
+        <BlurView intensity={20} tint="dark" style={styles.calendarCard}>
+          <View style={styles.calendarHeader}>
+            <Text style={styles.calendarTitle}>{formatMonthTitle(visibleMonth)}</Text>
+            <View style={styles.calendarNav}>
+              <Pressable accessibilityRole="button" onPress={() => changeMonth("prev")} style={({ pressed }) => [styles.calendarNavButton, pressed && styles.pressed]}>
+                <ChevronLeft color="#cbc3d7" size={19} />
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => changeMonth("next")} style={({ pressed }) => [styles.calendarNavButton, pressed && styles.pressed]}>
+                <ChevronRight color="#cbc3d7" size={19} />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.weekDays}>
+            {weekLabels.map((day, index) => (
+              <Text key={`${day}-${index}`} style={styles.weekDayText}>{day}</Text>
+            ))}
+          </View>
+
+          <View style={styles.daysGrid}>
+            {monthDays.map((day, index) => (
+              <CalendarDayCell
+                key={day?.key ?? `empty-${index}`}
+                day={day}
+                selected={day?.key === selectedDate}
+                today={day?.key === toDateKey(today)}
+                dots={day ? calendarDots.get(day.key) ?? [] : []}
+                onPress={() => {
+                  if (day) {
+                    HapticService.selection();
+                    setSelectedDate(day.key);
+                  }
+                }}
+              />
+            ))}
+          </View>
+        </BlurView>
+
+        <View style={styles.dayDetailContainer}>
+          <View style={styles.dayDetailHeader}>
+            <View>
+              <Text style={styles.dayDetailLabel}>Selected Day</Text>
+              <Text style={styles.dayDetailDate}>{formatSelectedDate(selectedDate)}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => setModalVisible(true)} style={({ pressed }) => [styles.addEventButton, pressed && styles.pressed]}>
+              <Plus color="#cebdff" size={16} />
+              <Text style={styles.addEventText}>Add Event</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.eventsList}>
+            {selectedDayEvents.length ? (
+              selectedDayEvents.map((event) => (
+                <EventCard key={event.id} event={event} onDelete={() => confirmDeleteEvent(event.id)} />
+              ))
+            ) : (
+              <BlurView intensity={18} tint="dark" style={styles.noEventsCard}>
+                <Text style={styles.noEventsTitle}>No events for this day</Text>
+                <Text style={styles.noEventsSubtext}>Tap Add Event to schedule a workout, meal, or reminder.</Text>
+              </BlurView>
+            )}
+          </View>
+        </View>
+
+        <BlurView intensity={18} tint="dark" style={styles.syncCard}>
+          <CalendarDays color={calendarSyncStatus?.supported ? "#cebdff" : "rgba(255,255,255,0.48)"} size={22} />
+          <View style={styles.syncCopy}>
+            <Text style={styles.syncTitle}>{calendarSyncStatus?.supported ? "Device Calendar Sync" : "Browser Preview Mode"}</Text>
+            <Text style={styles.syncText}>{calendarSyncStatus?.message ?? "Checking calendar support..."}</Text>
+          </View>
+        </BlurView>
+
+        <View style={styles.syncActions}>
+          <PrimaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar || foodLogs.length + workouts.length === 0} onPress={handleCalendarSync}>
+            {syncingCalendar ? "Syncing..." : `Sync Activity (${foodLogs.length + workouts.length})`}
+          </PrimaryButton>
+          <SecondaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar} onPress={handleClearCalendarSync}>
+            Remove Synced Events
+          </SecondaryButton>
+        </View>
+
+        <View style={styles.bottomSpacer} />
+      </ScrollView>
+
+      <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}>
+        <View style={styles.aiOrbGlow} />
+        <BlurView intensity={30} tint="dark" style={styles.aiOrbBlur}>
+          <Sparkles color="#cebdff" size={27} />
+        </BlurView>
+      </Pressable>
+
+      <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={() => setModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <BlurView intensity={30} tint="dark" style={styles.modalBackdrop}>
+            <View style={styles.modalContainer}>
+              <View style={styles.modalHandle} />
+              <Text style={styles.modalTitle}>Add Event</Text>
+              <Text style={styles.modalSubtitle}>{formatSelectedDate(selectedDate)}</Text>
+
+              <View style={styles.modalField}>
+                <Text style={styles.modalLabel}>Title</Text>
+                <TextInput
+                  value={draft.title}
+                  onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
+                  placeholder="Enter event title"
+                  placeholderTextColor="rgba(255,255,255,0.34)"
+                  style={styles.modalInput}
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={styles.modalLabel}>Type</Text>
+                <View style={styles.modalTypeContainer}>
+                  {(Object.keys(eventTypes) as CalendarEventType[]).map((type) => {
+                    const Icon = eventTypes[type].icon;
+                    const active = draft.type === type;
+                    return (
+                      <Pressable key={type} accessibilityRole="button" onPress={() => setDraft((current) => ({ ...current, type }))} style={({ pressed }) => [styles.modalTypeButton, active && styles.modalTypeButtonActive, pressed && styles.pressed]}>
+                        <Icon color={active ? "#cebdff" : "rgba(255,255,255,0.54)"} size={17} />
+                        <Text style={[styles.modalTypeText, active && styles.modalTypeTextActive]}>{eventTypes[type].label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={styles.modalLabel}>Time</Text>
+                <TextInput
+                  value={draft.time}
+                  onChangeText={(time) => setDraft((current) => ({ ...current, time }))}
+                  placeholder="08:00"
+                  placeholderTextColor="rgba(255,255,255,0.34)"
+                  style={styles.modalInput}
+                />
+              </View>
+
+              <View style={styles.modalField}>
+                <Text style={styles.modalLabel}>Notes</Text>
+                <TextInput
+                  multiline
+                  value={draft.notes}
+                  onChangeText={(notes) => setDraft((current) => ({ ...current, notes }))}
+                  placeholder="Add notes..."
+                  placeholderTextColor="rgba(255,255,255,0.34)"
+                  style={[styles.modalInput, styles.modalInputMultiline]}
+                />
+              </View>
+
+              <View style={styles.modalActions}>
+                <Pressable accessibilityRole="button" onPress={() => setModalVisible(false)} style={({ pressed }) => [styles.modalButton, styles.modalButtonCancel, pressed && styles.pressed]}>
+                  <Text style={styles.modalCancelText}>Cancel</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" disabled={submitting} onPress={addEvent} style={({ pressed }) => [styles.modalButton, styles.modalButtonSave, submitting && styles.disabled, pressed && styles.pressed]}>
+                  <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
+                    <Text style={styles.modalSaveText}>{submitting ? "Saving..." : "Save Event"}</Text>
+                  </LinearGradient>
+                </Pressable>
+              </View>
+            </View>
+          </BlurView>
+        </View>
+      </Modal>
+    </AppScreen>
+  );
+}
+
+function StatCard({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <BlurView intensity={20} tint="dark" style={styles.statCard}>
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statChange}>{note}</Text>
+    </BlurView>
+  );
+}
+
+function CalendarDayCell({
+  day,
+  selected,
+  today,
+  dots,
+  onPress
+}: {
+  day?: { day: number; key: string };
+  selected: boolean;
+  today: boolean;
+  dots: string[];
+  onPress: () => void;
+}) {
+  if (!day) {
+    return <View style={styles.dayCell} />;
+  }
+
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.dayCell, selected && styles.dayCellSelected, today && !selected && styles.dayCellToday, pressed && styles.pressed]}>
+      <Text style={[styles.dayText, selected && styles.dayTextSelected, today && !selected && styles.dayTextToday]}>{day.day}</Text>
+      {dots.length ? (
+        <View style={styles.dayDots}>
+          {dots.slice(0, 3).map((color, index) => (
+            <View key={`${color}-${index}`} style={[styles.dayDot, { backgroundColor: color }]} />
+          ))}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function EventCard({ event, onDelete }: { event: CalendarEventRow; onDelete: () => void }) {
+  const eventType = normalizeEventType(event.type ?? event.event_type);
+  const typeInfo = eventTypes[eventType];
+  const Icon = typeInfo.icon;
+
+  return (
+    <BlurView intensity={20} tint="dark" style={styles.eventCard}>
+      <View style={[styles.eventIcon, { borderColor: `${typeInfo.color}55`, backgroundColor: `${typeInfo.color}22` }]}>
+        <Icon color={typeInfo.color} size={21} />
+      </View>
+      <View style={styles.eventInfo}>
+        <Text style={styles.eventTitle}>{event.title}</Text>
+        <Text style={styles.eventDetails}>{formatEventTime(event)} - {typeInfo.label}</Text>
+      </View>
+      <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.eventDelete, pressed && styles.pressed]}>
+        <Trash2 color="rgba(255,255,255,0.42)" size={17} />
+      </Pressable>
+    </BlurView>
+  );
+}
+
+async function loadCalendarEvents(userId: string, start: Date, end: Date) {
+  if (!supabase) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("calendar_events")
+    .select("id,user_id,title,description,notes,type,event_type,scheduled_date,start_time,starts_at,created_at")
+    .eq("user_id", userId)
+    .gte("scheduled_date", toDateKey(start))
+    .lt("scheduled_date", toDateKey(end))
+    .order("scheduled_date", { ascending: true })
+    .returns<CalendarEventRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data ?? [];
+}
+
+function buildMonthCells(month: Date) {
+  const daysInMonth = getDaysInMonth(month);
+  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
+  const cells: Array<{ day: number; key: string } | undefined> = Array.from({ length: firstDay }, () => undefined);
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    cells.push({ day, key: toDateKey(new Date(month.getFullYear(), month.getMonth(), day)) });
+  }
+
+  while (cells.length % 7 !== 0) {
+    cells.push(undefined);
+  }
+
+  return cells;
+}
+
+function buildEventDots(events: CalendarEventRow[], foodLogs: FoodLog[], workouts: WorkoutLog[]) {
+  const map = new Map<string, string[]>();
+  events.forEach((event) => {
+    const type = normalizeEventType(event.type ?? event.event_type);
+    appendDot(map, event.scheduled_date, eventTypes[type].color);
+  });
+  foodLogs.forEach((food) => appendDot(map, toDateKey(new Date(food.loggedAt)), eventTypes.meal.color));
+  workouts.forEach((workout) => appendDot(map, toDateKey(new Date(workout.completedAt)), eventTypes.workout.color));
+  return map;
+}
+
+function appendDot(map: Map<string, string[]>, key: string, color: string) {
+  const current = map.get(key) ?? [];
+  if (current.length < 3) {
+    current.push(color);
+  }
+  map.set(key, current);
+}
+
+function getEventsForDate(events: CalendarEventRow[], dateKey: string) {
+  return events.filter((event) => event.scheduled_date === dateKey);
+}
+
+function getMonthRange(month: Date) {
+  const start = startOfMonth(month);
+  const end = new Date(start);
+  end.setMonth(start.getMonth() + 1);
+  return { start, end };
+}
+
+function startOfMonth(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+function getDaysInMonth(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+}
+
+function toDateKey(date: Date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function formatMonthTitle(date: Date) {
+  return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(date);
+}
+
+function formatSelectedDate(dateKey: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric", year: "numeric" }).format(new Date(year, month - 1, day));
+}
+
+function formatEventTime(event: CalendarEventRow) {
+  const rawTime = event.start_time ?? (event.starts_at ? new Date(event.starts_at).toTimeString().slice(0, 5) : "08:00");
+  return rawTime.slice(0, 5);
+}
+
+function normalizeTime(value: string) {
+  const trimmed = value.trim();
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(trimmed);
+  return match ? trimmed : undefined;
+}
+
+function normalizeEventType(value?: string | null): CalendarEventType {
+  if (value === "meal" || value === "meal_plan") return "meal";
+  if (value === "reminder") return "reminder";
+  return "workout";
+}
+
+const styles = StyleSheet.create({
+  container: {
+    paddingHorizontal: 0
+  },
+  loadingScreen: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12
+  },
+  loadingText: {
+    color: "rgba(255,255,255,0.58)",
+    fontSize: 16,
+    lineHeight: 22
+  },
+  scrollContent: {
+    paddingBottom: 132
+  },
+  header: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8
+  },
+  headerLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  iconButton: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.3)",
+    borderRadius: 999
+  },
+  headerTitle: {
+    flex: 1,
+    color: "#cebdff",
+    fontSize: 24,
+    fontWeight: "800",
+    lineHeight: 30
+  },
+  noticeCard: {
+    overflow: "hidden",
+    marginHorizontal: 20,
+    marginBottom: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  noticeText: {
+    color: "#cbc3d7",
+    fontSize: 14,
+    lineHeight: 20
+  },
+  errorText: {
+    marginHorizontal: 20,
+    marginBottom: 12,
+    color: "#ffb3b0",
+    fontSize: 13,
+    lineHeight: 18
+  },
+  statsRow: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: 20,
+    marginBottom: 16
+  },
+  statCard: {
+    flex: 1,
+    alignItems: "center",
+    overflow: "hidden",
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  statLabel: {
+    color: "#cbc3d7",
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  statValue: {
+    color: "#cebdff",
+    fontSize: 20,
+    fontWeight: "900",
+    lineHeight: 26
+  },
+  statChange: {
+    color: "#47d6ff",
+    fontSize: 9,
+    fontWeight: "800",
+    lineHeight: 13
+  },
+  calendarCard: {
+    overflow: "hidden",
+    marginHorizontal: 20,
+    marginBottom: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  calendarHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16
+  },
+  calendarTitle: {
+    color: "#e7e0ee",
+    fontSize: 20,
+    fontWeight: "800",
+    lineHeight: 26
+  },
+  calendarNav: {
+    flexDirection: "row",
+    gap: 8
+  },
+  calendarNavButton: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  weekDays: {
+    flexDirection: "row",
+    marginBottom: 8
+  },
+  weekDayText: {
+    flex: 1,
+    color: "#cbc3d7",
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: 16,
+    textAlign: "center",
+    textTransform: "uppercase"
+  },
+  daysGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap"
+  },
+  dayCell: {
+    width: "14.285%",
+    aspectRatio: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999
+  },
+  dayCellSelected: {
+    backgroundColor: "#6c3ce1",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    elevation: 6
+  },
+  dayCellToday: {
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.42)"
+  },
+  dayText: {
+    color: "#e7e0ee",
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 18
+  },
+  dayTextSelected: {
+    color: "#ffffff",
+    fontWeight: "900"
+  },
+  dayTextToday: {
+    color: "#cebdff",
+    fontWeight: "900"
+  },
+  dayDots: {
+    flexDirection: "row",
+    gap: 2,
+    marginTop: 3
+  },
+  dayDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 999
+  },
+  dayDetailContainer: {
+    paddingHorizontal: 20,
+    marginBottom: 16
+  },
+  dayDetailHeader: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 12
+  },
+  dayDetailLabel: {
+    color: "#47d6ff",
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: 16,
+    textTransform: "uppercase"
+  },
+  dayDetailDate: {
+    color: "#e7e0ee",
+    fontSize: 20,
+    fontWeight: "800",
+    lineHeight: 26
+  },
+  addEventButton: {
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "#cebdff",
+    borderRadius: 8
+  },
+  addEventText: {
+    color: "#cebdff",
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: 16,
+    textTransform: "uppercase"
+  },
+  eventsList: {
+    gap: 8
+  },
+  eventCard: {
+    minHeight: 72,
+    flexDirection: "row",
+    alignItems: "center",
+    overflow: "hidden",
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  eventIcon: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+    borderWidth: 1,
+    borderRadius: 8
+  },
+  eventInfo: {
+    flex: 1,
+    minWidth: 0
+  },
+  eventTitle: {
+    color: "#e7e0ee",
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 21
+  },
+  eventDetails: {
+    color: "#cbc3d7",
+    fontSize: 12,
+    lineHeight: 16
+  },
+  eventDelete: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999
+  },
+  noEventsCard: {
+    alignItems: "center",
+    gap: 4,
+    overflow: "hidden",
+    paddingVertical: 26,
+    paddingHorizontal: 18,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  noEventsTitle: {
+    color: "rgba(255,255,255,0.62)",
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 22
+  },
+  noEventsSubtext: {
+    color: "rgba(255,255,255,0.38)",
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: "center"
+  },
+  syncCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    overflow: "hidden",
+    marginHorizontal: 20,
+    marginBottom: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  syncCopy: {
+    flex: 1,
+    gap: 3
+  },
+  syncTitle: {
+    color: "#e7e0ee",
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 21
+  },
+  syncText: {
+    color: "#cbc3d7",
+    fontSize: 13,
+    lineHeight: 18
+  },
+  syncActions: {
+    gap: 10,
+    paddingHorizontal: 20,
+    marginBottom: 16
+  },
+  aiOrb: {
+    position: "absolute",
+    right: 24,
+    bottom: 112,
+    zIndex: 60
+  },
+  aiOrbGlow: {
+    position: "absolute",
+    top: -8,
+    right: -8,
+    bottom: -8,
+    left: -8,
+    borderRadius: 40,
+    backgroundColor: "rgba(108,60,225,0.2)",
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.28,
+    shadowRadius: 20,
+    elevation: 4
+  },
+  aiOrbBlur: {
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.35)",
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.1)"
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end"
+  },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.52)"
+  },
+  modalContainer: {
+    padding: 24,
+    paddingBottom: 40,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    backgroundColor: "#1a1a2e"
+  },
+  modalHandle: {
+    width: 48,
+    height: 4,
+    alignSelf: "center",
+    marginBottom: 16,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.22)"
+  },
+  modalTitle: {
+    color: "#e7e0ee",
+    fontSize: 22,
+    fontWeight: "900",
+    lineHeight: 28
+  },
+  modalSubtitle: {
+    color: "#cbc3d7",
+    marginBottom: 16,
+    fontSize: 14,
+    lineHeight: 20
+  },
+  modalField: {
+    marginBottom: 16
+  },
+  modalLabel: {
+    color: "#cbc3d7",
+    marginBottom: 5,
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: 16,
+    textTransform: "uppercase"
+  },
+  modalInput: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 8,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    color: "#e7e0ee",
+    fontSize: 16,
+    lineHeight: 22
+  },
+  modalInputMultiline: {
+    minHeight: 82,
+    textAlignVertical: "top"
+  },
+  modalTypeContainer: {
+    flexDirection: "row",
+    gap: 8
+  },
+  modalTypeButton: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 8,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  modalTypeButtonActive: {
+    borderColor: "#6c3ce1",
+    backgroundColor: "rgba(108,60,225,0.22)"
+  },
+  modalTypeText: {
+    color: "rgba(255,255,255,0.56)",
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 14
+  },
+  modalTypeTextActive: {
+    color: "#cebdff"
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 8
+  },
+  modalButton: {
+    flex: 1,
+    height: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: 10
+  },
+  modalButtonCancel: {
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  modalCancelText: {
+    color: "rgba(255,255,255,0.58)",
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 22
+  },
+  modalButtonSave: {
+    backgroundColor: "#6c3ce1"
+  },
+  modalButtonGradient: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  modalSaveText: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 22
+  },
+  disabled: {
+    opacity: 0.6
+  },
+  bottomSpacer: {
+    height: 40
+  },
+  pressed: {
+    opacity: 0.84,
+    transform: [{ scale: 0.985 }]
+  }
+});

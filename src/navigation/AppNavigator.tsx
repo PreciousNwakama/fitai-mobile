@@ -9,7 +9,6 @@ import { FuelScreen } from "../screens/FuelScreen";
 import { MoveScreen } from "../screens/MoveScreen";
 import { ProgressScreen } from "../screens/ProgressScreen";
 import {
-  ActivityCalendarScreen,
   AICoachChatScreen,
   CommunityFeedScreen,
   FoodScannerScreen,
@@ -17,6 +16,7 @@ import {
   NutritionAnalysisScreen,
   SettingsLanguageScreen
 } from "../screens/SecondaryFeatureScreens";
+import { CalendarScreen as ActivityCalendarScreen } from "../screens/CalendarScreen";
 import { BodyReportScreen } from "../screens/BodyReportScreen";
 import { EmailVerificationScreen, ForgotPasswordScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
 import { TodayScreen } from "../screens/TodayScreen";
