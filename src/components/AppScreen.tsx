@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import {
   ScrollView,
   StyleSheet,
   View,
+  type RefreshControlProps,
   type StyleProp,
   type ViewStyle
 } from "react-native";
@@ -15,9 +16,10 @@ type AppScreenProps = {
   children: ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  refreshControl?: ReactElement<RefreshControlProps>;
 };
 
-export function AppScreen({ children, scroll = true, contentStyle }: AppScreenProps) {
+export function AppScreen({ children, scroll = true, contentStyle, refreshControl }: AppScreenProps) {
   const { theme: activeTheme } = useFitAITheme();
   const safeAreaStyle = [styles.safeArea, { backgroundColor: activeTheme.colors.background }];
 
@@ -33,6 +35,7 @@ export function AppScreen({ children, scroll = true, contentStyle }: AppScreenPr
     <SafeAreaView style={safeAreaStyle}>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, contentStyle]}
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         {children}

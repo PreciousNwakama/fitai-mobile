@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Barcode, Bookmark, CalendarDays, Camera, Droplets, Heart, Pencil, Plus, Search, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { AppScreen, Card, IconButton, PrimaryButton, SectionHeader, SecondaryButton } from "../components";
@@ -72,7 +72,9 @@ export function FuelScreen() {
   const [searchResults, setSearchResults] = useState<FoodSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [waterIntake, setWaterIntake] = useState(1.8);
   const [error, setError] = useState<string | undefined>();
   const [selectedFood, setSelectedFood] = useState<FoodSearchResult | undefined>();
   const [editingLog, setEditingLog] = useState<FoodLog | undefined>();
@@ -163,6 +165,8 @@ export function FuelScreen() {
   const remainingCalories = calorieTarget - summary.calories;
   const mealLogs = logs.filter((log) => log.mealType === selectedMeal);
   const canSave = Boolean(user && form.foodName.trim() && toNumber(form.calories) > 0 && !saving);
+  const waterGoal = profile.dailyWaterGoal ?? 2.5;
+  const todayLabel = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date());
 
   function openFoodDetail(food: FoodSearchResult) {
     const weight = food.servingWeightG ?? 100;
@@ -343,8 +347,24 @@ export function FuelScreen() {
     }
   }
 
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await refreshFuelData();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  function handleAddWater() {
+    setWaterIntake((current) => Math.min(Number((current + 0.25).toFixed(2)), waterGoal));
+  }
+
   return (
-    <AppScreen contentStyle={styles.screen}>
+    <AppScreen
+      contentStyle={styles.screen}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#cebdff" />}
+    >
       <View style={styles.fuelHeader}>
         <View>
           <Text style={styles.headerEyebrow}>Nutrition command center</Text>
@@ -360,7 +380,7 @@ export function FuelScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateRail}>
         <Text style={styles.dateMuted}>Yesterday</Text>
-        <Text style={styles.dateActive}>Today</Text>
+        <Text style={styles.dateActive}>Today, {todayLabel}</Text>
         <Text style={styles.dateMuted}>Tomorrow</Text>
       </ScrollView>
 
@@ -394,10 +414,12 @@ export function FuelScreen() {
           </View>
           <View>
             <Text style={styles.overline}>Water intake</Text>
-            <Text style={styles.waterTitle}>Daily hydration</Text>
+            <Text style={styles.waterTitle}>
+              {waterIntake.toFixed(1)}L <Text style={styles.waterGoalText}>/ {waterGoal.toFixed(1)}L</Text>
+            </Text>
           </View>
         </View>
-        <Pressable accessibilityRole="button" onPress={refreshFuelData} style={styles.waterButton}>
+        <Pressable accessibilityRole="button" onPress={handleAddWater} style={styles.waterButton}>
           <Plus color="#e7e0ee" size={20} />
         </Pressable>
       </View>
@@ -497,6 +519,35 @@ export function FuelScreen() {
           </Pressable>
         ))}
       </ScrollView>
+
+      <View style={styles.selectedMealList}>
+        <View style={styles.mealListHeader}>
+          <View>
+            <Text style={styles.overline}>Selected meal</Text>
+            <Text style={styles.mealListTitle}>{selectedMeal}</Text>
+          </View>
+          <Text style={styles.foodCalories}>{sumCalories(mealLogs)} kcal</Text>
+        </View>
+        {mealLogs.length ? (
+          <View style={styles.selectedFoodStack}>
+            {mealLogs.map((food) => (
+              <FoodCard
+                key={food.id}
+                food={food}
+                onPress={() => openEditLog(food)}
+                onEdit={() => openEditLog(food)}
+                onDelete={() => confirmDeleteLog(food)}
+              />
+            ))}
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={openManualQuickAdd} style={({ pressed }) => [styles.emptyMealCard, pressed && styles.pressed]}>
+            <Utensils color="#cebdff" size={20} />
+            <Text style={styles.emptyMealTitle}>No {selectedMeal.toLowerCase()} foods logged yet</Text>
+            <Text style={styles.emptyMealText}>Search, scan, or quick-add food to build this meal.</Text>
+          </Pressable>
+        )}
+      </View>
 
       {mealTypes.map((mealType) => (
         <MealSection
@@ -1080,6 +1131,11 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     lineHeight: theme.typography.headlineMd.lineHeight
   },
+  waterGoalText: {
+    color: "rgba(203,195,215,0.68)",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "700"
+  },
   waterButton: {
     width: 42,
     height: 42,
@@ -1307,6 +1363,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: theme.spacing.md
   },
+  selectedMealList: {
+    gap: theme.spacing.md
+  },
+  selectedFoodStack: {
+    gap: theme.spacing.sm
+  },
   mealListTitle: {
     color: theme.colors.onSurface,
     fontSize: theme.typography.bodyLg.fontSize,
@@ -1316,6 +1378,30 @@ const styles = StyleSheet.create({
   mealListActions: {
     flexDirection: "row",
     gap: theme.spacing.sm
+  },
+  emptyMealCard: {
+    minHeight: 132,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.xs,
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.055)"
+  },
+  emptyMealTitle: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.bodyMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyMd.lineHeight,
+    textAlign: "center"
+  },
+  emptyMealText: {
+    color: "rgba(203,195,215,0.68)",
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight,
+    textAlign: "center"
   },
   logRow: {
     gap: theme.spacing.sm,
