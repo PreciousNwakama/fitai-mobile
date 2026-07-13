@@ -360,13 +360,21 @@ create table if not exists public.community_posts (
   user_id uuid not null references auth.users(id) on delete cascade,
   content text not null,
   media_urls jsonb,
-  post_type text check (post_type in ('recipe', 'workout_update', 'nutrition_tip', 'general')),
-  category text check (category in ('recipes', 'workouts', 'nutrition', 'motivation')),
+  post_type text check (post_type in ('recipe', 'workout_update', 'nutrition_tip', 'general', 'motivation')),
+  category text check (category in ('recipes', 'workouts', 'nutrition', 'motivation', 'general')),
   likes_count integer not null default 0,
   comments_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists avatar_url text;
+alter table public.community_posts drop constraint if exists community_posts_post_type_check;
+alter table public.community_posts add constraint community_posts_post_type_check
+  check (post_type in ('recipe', 'workout_update', 'nutrition_tip', 'general', 'motivation'));
+alter table public.community_posts drop constraint if exists community_posts_category_check;
+alter table public.community_posts add constraint community_posts_category_check
+  check (category in ('recipes', 'workouts', 'nutrition', 'motivation', 'general'));
 
 create table if not exists public.community_comments (
   id uuid primary key default gen_random_uuid(),
@@ -383,6 +391,40 @@ create table if not exists public.community_likes (
   created_at timestamptz not null default now(),
   unique(post_id, user_id)
 );
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'community_posts'
+    ) then
+      alter publication supabase_realtime add table public.community_posts;
+    end if;
+
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'community_comments'
+    ) then
+      alter publication supabase_realtime add table public.community_comments;
+    end if;
+
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'community_likes'
+    ) then
+      alter publication supabase_realtime add table public.community_likes;
+    end if;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
 
 create table if not exists public.user_subscriptions (
   id uuid primary key default gen_random_uuid(),
@@ -441,9 +483,12 @@ create index if not exists calendar_events_user_id_scheduled_date_idx on public.
 create index if not exists chat_history_user_id_created_at_idx on public.chat_history(user_id, created_at);
 create index if not exists idx_chat_history_user_id_created_at on public.chat_history(user_id, created_at desc);
 create index if not exists community_posts_created_at_idx on public.community_posts(created_at desc);
+create index if not exists idx_community_posts_created_at on public.community_posts(created_at desc);
 create index if not exists community_posts_user_id_created_at_idx on public.community_posts(user_id, created_at desc);
 create index if not exists community_comments_post_id_created_at_idx on public.community_comments(post_id, created_at);
+create index if not exists idx_community_comments_post_id on public.community_comments(post_id, created_at desc);
 create index if not exists community_comments_user_id_created_at_idx on public.community_comments(user_id, created_at desc);
+create index if not exists idx_community_likes_post_id on public.community_likes(post_id);
 create index if not exists community_likes_user_id_created_at_idx on public.community_likes(user_id, created_at desc);
 create index if not exists user_subscriptions_user_id_idx on public.user_subscriptions(user_id);
 

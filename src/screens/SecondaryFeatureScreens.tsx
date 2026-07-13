@@ -43,7 +43,7 @@ import {
   type LucideIcon
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, Image as RNImage, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image as RNImage, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
@@ -62,6 +62,7 @@ import { useProfile } from "../data/profile";
 import { cancelLocalReminders, getLocalReminderStatus, syncLocalReminders, type LocalReminderStatus } from "../data/reminders";
 import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
 import type { RootStackParamList } from "../navigation";
+import { supabase } from "../lib/supabase";
 import { getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
 import { theme } from "../theme";
 import { useFitAITheme } from "../theme/ThemeProvider";
@@ -834,6 +835,8 @@ export function CommunityFeedScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
+  const [refreshingPosts, setRefreshingPosts] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<CommunityCategory>("All");
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
@@ -845,19 +848,43 @@ export function CommunityFeedScreen() {
   const authorName = user?.email?.split("@")[0] || "FitAI Member";
   const filteredPosts = useMemo(() => filterCommunityPosts(posts, selectedCategory), [posts, selectedCategory]);
 
-  useEffect(() => {
-    let active = true;
+  const loadFeed = useCallback(async (mode: "initial" | "refresh" | "background" = "background") => {
+    if (mode === "initial") {
+      setLoadingPosts(true);
+    }
+    if (mode === "refresh") {
+      setRefreshingPosts(true);
+    }
 
-    void loadCommunityPosts().then((nextPosts) => {
-      if (active) {
-        setPosts(nextPosts);
-      }
-    });
+    try {
+      setPosts(await loadCommunityPosts());
+    } finally {
+      setLoadingPosts(false);
+      setRefreshingPosts(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadFeed("initial");
+  }, [loadFeed]);
+
+  useEffect(() => {
+    if (!supabase || !user) {
+      return;
+    }
+
+    const communitySupabase = supabase;
+    const channel = communitySupabase
+      .channel("community-feed")
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => void loadFeed())
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => void loadFeed())
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => void loadFeed())
+      .subscribe();
 
     return () => {
-      active = false;
+      void communitySupabase.removeChannel(channel);
     };
-  }, []);
+  }, [loadFeed, user]);
 
   async function handleCreatePost() {
     const title = draftTitle.trim();
@@ -879,7 +906,7 @@ export function CommunityFeedScreen() {
     setDraftBody("");
     setComposerOpen(false);
     setSelectedCategory("All");
-    setFeedStatus("Posted locally on this device.");
+    setFeedStatus(supabase && user ? "Posted to the community." : "Posted locally on this device.");
   }
 
   async function handleLike(postId: string) {
@@ -905,7 +932,11 @@ export function CommunityFeedScreen() {
 
   return (
     <AppScreen scroll={false} contentStyle={styles.communityShell}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.communityScreen}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.communityScreen}
+        refreshControl={<RefreshControl refreshing={refreshingPosts} onRefresh={() => void loadFeed("refresh")} tintColor="#cebdff" />}
+      >
         <View style={styles.communityTopBar}>
         <View style={styles.communityBrandRow}>
           <View style={styles.communityAppAvatar}>
@@ -941,41 +972,15 @@ export function CommunityFeedScreen() {
 
         {feedStatus ? <Text style={styles.communityStatusText}>{feedStatus}</Text> : null}
 
-        {composerOpen ? (
-          <View style={styles.communityComposer}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityComposerCategories}>
-            {communityCategories.filter((category) => category !== "All").map((category) => (
-              <Pressable
-                key={category}
-                accessibilityRole="button"
-                onPress={() => setDraftCategory(category)}
-                style={[styles.communityMiniPill, draftCategory === category && styles.communityMiniPillActive]}
-              >
-                <Text style={[styles.communityMiniPillText, draftCategory === category && styles.communityMiniPillTextActive]}>{category}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <TextInput
-            value={draftTitle}
-            onChangeText={setDraftTitle}
-            placeholder="Post title"
-            placeholderTextColor="rgba(203,195,215,0.52)"
-            style={styles.communityDarkInput}
-          />
-          <TextInput
-            multiline
-            value={draftBody}
-            onChangeText={setDraftBody}
-            placeholder="Share a quick update..."
-            placeholderTextColor="rgba(203,195,215,0.52)"
-            style={[styles.communityDarkInput, styles.communityDarkBodyInput]}
-          />
-          <PrimaryButton onPress={handleCreatePost}>Post Update</PrimaryButton>
+        {loadingPosts ? (
+          <View style={styles.communityEmptyCard}>
+            <ActivityIndicator color="#cebdff" />
+            <Text style={styles.communityEmptyText}>Loading community posts...</Text>
           </View>
         ) : null}
 
         <View style={styles.communityPostStack}>
-        {filteredPosts.length ? (
+        {!loadingPosts && filteredPosts.length ? (
           filteredPosts.map((post) => (
             <CommunityPostCard
               key={post.id}
@@ -987,11 +992,11 @@ export function CommunityFeedScreen() {
               onAddComment={() => handleAddComment(post.id)}
             />
           ))
-        ) : (
+        ) : !loadingPosts ? (
           <View style={styles.communityEmptyCard}>
             <Text style={styles.communityEmptyText}>No posts in this category yet. Start the conversation with a quick update.</Text>
           </View>
-        )}
+        ) : null}
         </View>
 
         <View style={styles.communitySafetyCard}>
@@ -1005,6 +1010,50 @@ export function CommunityFeedScreen() {
       <Pressable accessibilityRole="button" onPress={() => setComposerOpen((open) => !open)} style={({ pressed }) => [styles.communityFab, pressed && styles.communityFabPressed]}>
         <Plus color="#ffffff" size={30} />
       </Pressable>
+
+      <Modal transparent animationType="slide" visible={composerOpen} onRequestClose={() => setComposerOpen(false)}>
+        <View style={styles.communityModalOverlay}>
+          <View style={styles.communityModalCard}>
+            <View style={styles.communityModalHandle} />
+            <Text style={styles.communityModalTitle}>Create Post</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityComposerCategories}>
+              {communityCategories.filter((category) => category !== "All").map((category) => (
+                <Pressable
+                  key={category}
+                  accessibilityRole="button"
+                  onPress={() => setDraftCategory(category)}
+                  style={[styles.communityMiniPill, draftCategory === category && styles.communityMiniPillActive]}
+                >
+                  <Text style={[styles.communityMiniPillText, draftCategory === category && styles.communityMiniPillTextActive]}>{category}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <TextInput
+              value={draftTitle}
+              onChangeText={setDraftTitle}
+              placeholder="Post title"
+              placeholderTextColor="rgba(203,195,215,0.52)"
+              style={styles.communityDarkInput}
+            />
+            <TextInput
+              multiline
+              value={draftBody}
+              onChangeText={setDraftBody}
+              placeholder="Share a quick update..."
+              placeholderTextColor="rgba(203,195,215,0.52)"
+              style={[styles.communityDarkInput, styles.communityDarkBodyInput]}
+            />
+            <View style={styles.communityModalActions}>
+              <SecondaryButton onPress={() => setComposerOpen(false)} style={styles.communityModalButton}>
+                Cancel
+              </SecondaryButton>
+              <PrimaryButton onPress={handleCreatePost} style={styles.communityModalButton}>
+                Post
+              </PrimaryButton>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <View style={styles.communityDock}>
         <CommunityDockItem icon={CalendarDays} label="Today" onPress={() => navigation.navigate("Main", { screen: "Today" })} />
@@ -2287,6 +2336,42 @@ const styles = StyleSheet.create({
   },
   communityFabPressed: {
     transform: [{ scale: 0.94 }]
+  },
+  communityModalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.58)"
+  },
+  communityModalCard: {
+    gap: theme.spacing.md,
+    minHeight: 320,
+    padding: theme.spacing.lg,
+    paddingBottom: 40,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "#1a1a2e"
+  },
+  communityModalHandle: {
+    width: 48,
+    height: 4,
+    alignSelf: "center",
+    borderRadius: 2,
+    backgroundColor: "rgba(255,255,255,0.22)"
+  },
+  communityModalTitle: {
+    color: "#e7e0ee",
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  communityModalActions: {
+    flexDirection: "row",
+    gap: theme.spacing.sm
+  },
+  communityModalButton: {
+    flex: 1
   },
   communityDock: {
     position: "absolute",

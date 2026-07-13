@@ -1,5 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { supabase } from "../lib/supabase";
+
 export type CommunityCategory = "All" | "Recipes" | "Workouts" | "Nutrition" | "Motivation";
 
 export type CommunityComment = {
@@ -97,6 +99,11 @@ const mockCommunityPosts: CommunityPost[] = [
 ];
 
 export async function loadCommunityPosts() {
+  const remotePosts = await loadRemoteCommunityPosts();
+  if (remotePosts) {
+    return remotePosts;
+  }
+
   const storedPosts = await AsyncStorage.getItem(communityPostsKey);
   if (!storedPosts) {
     return mockCommunityPosts;
@@ -120,6 +127,23 @@ export async function createCommunityPost(input: {
   title: string;
   body: string;
 }) {
+  const user = await getCurrentSupabaseUser();
+  if (supabase && user) {
+    const { error } = await supabase.from("community_posts").insert({
+      user_id: user.id,
+      content: `${input.title.trim()}\n\n${input.body.trim()}`,
+      category: toDbCategory(input.category),
+      post_type: toDbPostType(input.category),
+      likes_count: 0,
+      comments_count: 0,
+      updated_at: new Date().toISOString()
+    });
+
+    if (!error) {
+      return loadCommunityPosts();
+    }
+  }
+
   const currentPosts = await loadCommunityPosts();
   const nextPost: CommunityPost = {
     id: `local-${Date.now()}`,
@@ -142,6 +166,25 @@ export async function createCommunityPost(input: {
 }
 
 export async function toggleCommunityLike(postId: string) {
+  const user = await getCurrentSupabaseUser();
+  if (supabase && user && !postId.startsWith("local-")) {
+    const { data: existingLike } = await supabase
+      .from("community_likes")
+      .select("id")
+      .eq("post_id", postId)
+      .eq("user_id", user.id)
+      .maybeSingle<{ id: string }>();
+
+    if (existingLike) {
+      await supabase.from("community_likes").delete().eq("id", existingLike.id);
+    } else {
+      await supabase.from("community_likes").insert({ post_id: postId, user_id: user.id });
+    }
+
+    await refreshRemotePostCounts(postId);
+    return loadCommunityPosts();
+  }
+
   const currentPosts = await loadCommunityPosts();
   const nextPosts = currentPosts.map((post) => {
     if (post.id !== postId) {
@@ -168,6 +211,20 @@ export async function toggleCommunitySave(postId: string) {
 }
 
 export async function addCommunityComment(postId: string, authorName: string, text: string) {
+  const user = await getCurrentSupabaseUser();
+  if (supabase && user && !postId.startsWith("local-")) {
+    const { error } = await supabase.from("community_comments").insert({
+      post_id: postId,
+      user_id: user.id,
+      content: text.trim()
+    });
+
+    if (!error) {
+      await refreshRemotePostCounts(postId);
+      return loadCommunityPosts();
+    }
+  }
+
   const currentPosts = await loadCommunityPosts();
   const nextPosts = currentPosts.map((post) => {
     if (post.id !== postId) {
@@ -218,6 +275,164 @@ function buildInitials(name: string) {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("") || "FA";
+}
+
+async function loadRemoteCommunityPosts() {
+  const user = await getCurrentSupabaseUser();
+  if (!supabase || !user) {
+    return null;
+  }
+
+  const { data: postRows, error: postError } = await supabase
+    .from("community_posts")
+    .select("id,user_id,content,media_urls,post_type,category,likes_count,comments_count,created_at")
+    .order("created_at", { ascending: false });
+
+  if (postError || !postRows) {
+    return null;
+  }
+
+  if (postRows.length === 0) {
+    return [];
+  }
+
+  const postIds = postRows.map((post) => post.id as string);
+  const authorIds = Array.from(new Set(postRows.map((post) => post.user_id as string).filter(Boolean)));
+
+  const [{ data: profileRows }, { data: commentRows }, { data: likedRows }] = await Promise.all([
+    supabase.from("profiles").select("id,full_name,avatar_url").in("id", authorIds),
+    supabase.from("community_comments").select("id,post_id,user_id,content,created_at").in("post_id", postIds).order("created_at", { ascending: true }),
+    supabase.from("community_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds)
+  ]);
+
+  const commentAuthorIds = Array.from(new Set((commentRows ?? []).map((comment) => comment.user_id as string).filter(Boolean)));
+  const missingAuthorIds = commentAuthorIds.filter((id) => !authorIds.includes(id));
+  const { data: commentProfileRows } = missingAuthorIds.length
+    ? await supabase.from("profiles").select("id,full_name,avatar_url").in("id", missingAuthorIds)
+    : { data: [] as Array<{ id: string; full_name: string | null; avatar_url: string | null }> };
+
+  const profiles = new Map<string, { full_name?: string | null; avatar_url?: string | null }>();
+  [...(profileRows ?? []), ...(commentProfileRows ?? [])].forEach((profile) => {
+    profiles.set(profile.id as string, {
+      full_name: profile.full_name as string | null,
+      avatar_url: profile.avatar_url as string | null
+    });
+  });
+
+  const likedPostIds = new Set((likedRows ?? []).map((like) => like.post_id as string));
+
+  return postRows.map((post) => {
+    const authorProfile = profiles.get(post.user_id as string);
+    const authorName = authorProfile?.full_name ?? "FitAI Member";
+    const category = fromDbCategory(post.category as string | null);
+    const { title, body } = splitPostContent((post.content as string | null) ?? "");
+    const postComments = (commentRows ?? [])
+      .filter((comment) => comment.post_id === post.id)
+      .map((comment) => {
+        const commentAuthor = profiles.get(comment.user_id as string);
+
+        return {
+          id: comment.id as string,
+          authorName: commentAuthor?.full_name ?? "FitAI Member",
+          text: (comment.content as string | null) ?? "",
+          createdAt: (comment.created_at as string | null) ?? new Date().toISOString()
+        };
+      });
+
+    return {
+      id: post.id as string,
+      authorName,
+      authorInitials: buildInitials(authorName),
+      category,
+      title,
+      body,
+      createdAt: (post.created_at as string | null) ?? new Date().toISOString(),
+      likes: Number(post.likes_count ?? 0),
+      comments: postComments,
+      saved: false,
+      liked: likedPostIds.has(post.id as string),
+      accentColor: getCategoryAccent(category),
+      avatarUrl: authorProfile?.avatar_url ?? undefined,
+      imageUrl: getImageFromMediaUrls(post.media_urls)
+    } satisfies CommunityPost;
+  });
+}
+
+async function getCurrentSupabaseUser() {
+  if (!supabase) {
+    return null;
+  }
+
+  const { data } = await supabase.auth.getUser();
+  return data.user ?? null;
+}
+
+async function refreshRemotePostCounts(postId: string) {
+  if (!supabase) {
+    return;
+  }
+
+  const [{ count: likesCount }, { count: commentsCount }] = await Promise.all([
+    supabase.from("community_likes").select("id", { count: "exact", head: true }).eq("post_id", postId),
+    supabase.from("community_comments").select("id", { count: "exact", head: true }).eq("post_id", postId)
+  ]);
+
+  await supabase
+    .from("community_posts")
+    .update({
+      likes_count: likesCount ?? 0,
+      comments_count: commentsCount ?? 0,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", postId);
+}
+
+function splitPostContent(content: string) {
+  const [firstLine, ...rest] = content.split(/\n+/).map((part) => part.trim()).filter(Boolean);
+
+  return {
+    title: firstLine || "Community update",
+    body: rest.join("\n") || firstLine || ""
+  };
+}
+
+function toDbCategory(category: Exclude<CommunityCategory, "All">) {
+  return category.toLowerCase();
+}
+
+function fromDbCategory(category: string | null): Exclude<CommunityCategory, "All"> {
+  switch (category) {
+    case "recipes":
+      return "Recipes";
+    case "workouts":
+      return "Workouts";
+    case "nutrition":
+      return "Nutrition";
+    case "motivation":
+    default:
+      return "Motivation";
+  }
+}
+
+function toDbPostType(category: Exclude<CommunityCategory, "All">) {
+  switch (category) {
+    case "Recipes":
+      return "recipe";
+    case "Workouts":
+      return "workout_update";
+    case "Nutrition":
+      return "nutrition_tip";
+    case "Motivation":
+      return "motivation";
+  }
+}
+
+function getImageFromMediaUrls(value: unknown) {
+  if (Array.isArray(value) && typeof value[0] === "string") {
+    return value[0];
+  }
+
+  return undefined;
 }
 
 function getCategoryAccent(category: Exclude<CommunityCategory, "All">) {
