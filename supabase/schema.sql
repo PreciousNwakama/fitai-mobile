@@ -62,6 +62,8 @@ create table if not exists public.foods (
   serving_size text,
   serving_weight_g numeric,
   image_url text,
+  ingredients jsonb,
+  nutrition_benefits text,
   source text check (source in ('usda', 'openfoodfacts', 'manual')),
   created_at timestamptz not null default now()
 );
@@ -105,8 +107,12 @@ alter table public.food_logs add column if not exists carbs_grams numeric;
 alter table public.food_logs add column if not exists fat_grams numeric;
 alter table public.food_logs add column if not exists barcode text;
 alter table public.food_logs add column if not exists is_favorite boolean not null default false;
+alter table public.food_logs add column if not exists meal_calorie_target integer;
 alter table public.food_logs add column if not exists created_at timestamptz not null default now();
 alter table public.food_logs add column if not exists updated_at timestamptz not null default now();
+alter table public.foods add column if not exists image_url text;
+alter table public.foods add column if not exists ingredients jsonb;
+alter table public.foods add column if not exists nutrition_benefits text;
 
 do $$
 begin
@@ -159,6 +165,29 @@ create table if not exists public.daily_steps (
   source text check (source in ('healthkit', 'healthconnect', 'manual')),
   date date default current_date,
   created_at timestamptz not null default now()
+);
+
+create table if not exists public.water_logs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  amount_ml integer not null,
+  logged_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.daily_summaries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  date date not null default current_date,
+  total_calories integer not null default 0,
+  total_protein numeric not null default 0,
+  total_carbs numeric not null default 0,
+  total_fat numeric not null default 0,
+  total_water_ml integer not null default 0,
+  total_steps integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(user_id, date)
 );
 
 create table if not exists public.body_reports (
@@ -286,6 +315,8 @@ alter table public.workouts enable row level security;
 alter table public.workout_logs enable row level security;
 alter table public.workout_exercise_logs enable row level security;
 alter table public.daily_steps enable row level security;
+alter table public.water_logs enable row level security;
+alter table public.daily_summaries enable row level security;
 alter table public.body_reports enable row level security;
 alter table public.calendar_events enable row level security;
 alter table public.chat_history enable row level security;
@@ -310,6 +341,8 @@ create index if not exists workout_logs_user_id_logged_at_idx on public.workout_
 create index if not exists workout_exercise_logs_workout_log_id_idx on public.workout_exercise_logs(workout_log_id);
 create index if not exists daily_steps_user_id_date_idx on public.daily_steps(user_id, date desc);
 create unique index if not exists daily_steps_user_id_date_source_idx on public.daily_steps(user_id, date, source);
+create index if not exists water_logs_user_id_logged_at_idx on public.water_logs(user_id, logged_at desc);
+create unique index if not exists daily_summaries_user_id_date_idx on public.daily_summaries(user_id, date);
 create index if not exists body_reports_user_id_created_at_idx on public.body_reports(user_id, created_at desc);
 create index if not exists calendar_events_user_id_starts_at_idx on public.calendar_events(user_id, starts_at);
 create index if not exists calendar_events_user_id_scheduled_date_idx on public.calendar_events(user_id, scheduled_date);
@@ -363,6 +396,10 @@ create policy "Users can manage own workout exercise logs" on public.workout_exe
     )
   );
 create policy "Users can manage own daily steps" on public.daily_steps
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "Users can manage own water logs" on public.water_logs
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "Users can manage own daily summaries" on public.daily_summaries
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Users can manage own body reports" on public.body_reports
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);

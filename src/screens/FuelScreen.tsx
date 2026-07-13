@@ -4,7 +4,16 @@ import { Barcode, Bookmark, Camera, Flame, Heart, Pencil, Plus, Search, Trash2, 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { AppScreen, Card, IconButton, MacroBar, PrimaryButton, SectionHeader, SecondaryButton, TopBar } from "../components";
+import { AppScreen, Card, IconButton, PrimaryButton, SectionHeader, SecondaryButton, TopBar } from "../components";
+import {
+  DailySummaryCard,
+  FoodCard,
+  FoodDetailModal as EnhancedFoodDetailModal,
+  MealSection,
+  WaterCard,
+  type FuelDetailMode,
+  type FuelFoodForm
+} from "../components/fuel";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
@@ -13,6 +22,7 @@ import {
   createFoodLog,
   deleteFoodLog,
   getFavoriteFoods,
+  getMealCalorieTarget,
   getRecentFoods,
   getSavedMeals,
   getTodayLogs,
@@ -31,24 +41,7 @@ import {
 } from "../services/FoodService";
 import { theme } from "../theme";
 
-type DetailMode = "create" | "edit" | "manual";
-
-type FoodForm = {
-  mealType: MealType;
-  foodName: string;
-  brand: string;
-  servingLabel: string;
-  servingQuantity: string;
-  servingWeightG: string;
-  calories: string;
-  proteinG: string;
-  carbsG: string;
-  fatG: string;
-  barcode: string;
-  isFavorite: boolean;
-};
-
-const defaultForm: FoodForm = {
+const defaultForm: FuelFoodForm = {
   mealType: "Breakfast",
   foodName: "",
   brand: "",
@@ -60,7 +53,10 @@ const defaultForm: FoodForm = {
   carbsG: "",
   fatG: "",
   barcode: "",
-  isFavorite: false
+  isFavorite: false,
+  imageUrl: undefined,
+  ingredients: [],
+  nutritionBenefits: undefined
 };
 
 export function FuelScreen() {
@@ -81,8 +77,8 @@ export function FuelScreen() {
   const [error, setError] = useState<string | undefined>();
   const [selectedFood, setSelectedFood] = useState<FoodSearchResult | undefined>();
   const [editingLog, setEditingLog] = useState<FoodLog | undefined>();
-  const [form, setForm] = useState<FoodForm>(defaultForm);
-  const [detailMode, setDetailMode] = useState<DetailMode>("create");
+  const [form, setForm] = useState<FuelFoodForm>(defaultForm);
+  const [detailMode, setDetailMode] = useState<FuelDetailMode>("create");
   const [modalVisible, setModalVisible] = useState(false);
 
   const refreshFuelData = useCallback(async () => {
@@ -188,7 +184,10 @@ export function FuelScreen() {
       carbsG: String(calculated.carbsG),
       fatG: String(calculated.fatG),
       barcode: food.barcode ?? "",
-      isFavorite: false
+      isFavorite: false,
+      imageUrl: food.imageUrl,
+      ingredients: food.ingredients ?? [],
+      nutritionBenefits: food.nutritionBenefits
     });
     setModalVisible(true);
   }
@@ -217,12 +216,15 @@ export function FuelScreen() {
       carbsG: String(log.carbsG),
       fatG: String(log.fatG),
       barcode: log.barcode ?? "",
-      isFavorite: log.isFavorite
+      isFavorite: log.isFavorite,
+      imageUrl: log.imageUrl,
+      ingredients: log.ingredients ?? [],
+      nutritionBenefits: log.nutritionBenefits
     });
     setModalVisible(true);
   }
 
-  function handleServingChange(nextForm: Partial<FoodForm>) {
+  function handleServingChange(nextForm: Partial<FuelFoodForm>) {
     setForm((current) => {
       const merged = { ...current, ...nextForm };
       if (!selectedFood || detailMode !== "create") {
@@ -323,8 +325,9 @@ export function FuelScreen() {
     ]);
   }
 
-  async function handleSaveSelectedMeal() {
-    if (!user || mealLogs.length === 0) {
+  async function handleSaveMeal(mealType: MealType) {
+    const logsForMeal = logs.filter((log) => log.mealType === mealType);
+    if (!user || logsForMeal.length === 0) {
       return;
     }
 
@@ -332,7 +335,7 @@ export function FuelScreen() {
     setError(undefined);
 
     try {
-      await saveMeal(user.id, { name: `${selectedMeal} template`, logs: mealLogs });
+      await saveMeal(user.id, { name: `${mealType} template`, logs: logsForMeal });
       await refreshFuelData();
     } catch (saveError) {
       setError(getErrorMessage(saveError, "Could not save this meal."));
@@ -345,30 +348,19 @@ export function FuelScreen() {
     <AppScreen contentStyle={styles.screen}>
       <TopBar onMenuPress={() => rootNavigation.navigate("ProfileMore")} />
 
-      <Card style={styles.summaryCard}>
-        <View style={styles.summaryTop}>
-          <View style={styles.summaryIcon}>
-            <Utensils color={theme.colors.onPrimary} size={26} />
-          </View>
-          <View style={styles.summaryCopy}>
-            <Text style={styles.eyebrow}>Fuel Tracking</Text>
-            <Text style={styles.title}>{summary.calories.toLocaleString()} kcal logged</Text>
-            <Text style={styles.subtitle}>
-              {remainingCalories >= 0
-                ? `${remainingCalories.toLocaleString()} kcal remaining today.`
-                : `${Math.abs(remainingCalories).toLocaleString()} kcal above target today.`}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${Math.min((summary.calories / calorieTarget) * 100, 100)}%` }]} />
-        </View>
-        <View style={styles.summaryStats}>
-          <SummaryStat label="Goal" value={`${calorieTarget}`} />
-          <SummaryStat label="Meals" value={`${new Set(logs.map((log) => log.mealType)).size}`} />
-          <SummaryStat label="Foods" value={`${logs.length}`} />
-        </View>
-      </Card>
+      <DailySummaryCard
+        calories={summary.calories}
+        calorieGoal={calorieTarget}
+        protein={summary.protein}
+        proteinGoal={macroTargets.protein}
+        carbs={summary.carbs}
+        carbsGoal={macroTargets.carbs}
+        fat={summary.fat}
+        fatGoal={macroTargets.fat}
+        loading={loading}
+      />
+
+      <WaterCard userId={user?.id} weightKg={profile.weightKg} onChange={refreshFuelData} />
 
       {error ? (
         <Card style={styles.errorCard}>
@@ -382,15 +374,6 @@ export function FuelScreen() {
           <Text style={styles.noticeText}>Food search works in preview, but saving logs, favorites, and meals requires your account.</Text>
         </Card>
       ) : null}
-
-      <Card style={styles.macroCard}>
-        <SectionHeader title="Macros" actionLabel={loading ? "Syncing" : "Today"} />
-        <View style={styles.macroGrid}>
-          <MacroBar label="Protein" current={summary.protein} goal={macroTargets.protein} unit="g" />
-          <MacroBar label="Carbs" current={summary.carbs} goal={macroTargets.carbs} unit="g" color={theme.colors.secondary} />
-          <MacroBar label="Fat" current={summary.fat} goal={macroTargets.fat} unit="g" color={theme.colors.tertiary} />
-        </View>
-      </Card>
 
       <Card style={styles.searchCard}>
         <SectionHeader title="Add Food" actionLabel={searching ? "Searching" : "USDA + OFF"} />
@@ -425,7 +408,7 @@ export function FuelScreen() {
         <View style={styles.resultList}>
           {searchResults.map((food, index) => (
             <View key={food.id}>
-              <FoodResultRow food={food} onPress={() => openFoodDetail(food)} />
+              <FoodCard food={food} mode="result" onPress={() => openFoodDetail(food)} />
               {index < searchResults.length - 1 ? <View style={styles.divider} /> : null}
             </View>
           ))}
@@ -457,42 +440,23 @@ export function FuelScreen() {
         </View>
       </Card>
 
-      <View style={styles.section}>
-        <SectionHeader title="Meals" actionLabel={selectedMeal} />
-        <View style={styles.mealTabs}>
-          {mealTypes.map((mealType) => (
-            <Pressable
-              accessibilityRole="button"
-              key={mealType}
-              onPress={() => setSelectedMeal(mealType)}
-              style={({ pressed }) => [styles.mealTab, selectedMeal === mealType && styles.mealTabActive, pressed && styles.pressed]}
-            >
-              <Text style={[styles.mealTabText, selectedMeal === mealType && styles.mealTabTextActive]}>{mealType}</Text>
-              <Text style={[styles.mealTabMeta, selectedMeal === mealType && styles.mealTabTextActive]}>{sumCalories(logs.filter((log) => log.mealType === mealType))} kcal</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Card style={styles.mealListCard}>
-          <View style={styles.mealListHeader}>
-            <Text style={styles.mealListTitle}>{selectedMeal}</Text>
-            <View style={styles.mealListActions}>
-              <IconButton icon={Bookmark} label="Save meal" color={theme.colors.tertiary} onPress={handleSaveSelectedMeal} />
-              <IconButton icon={Plus} label="Add food" color={theme.colors.primary} onPress={openManualQuickAdd} />
-            </View>
-          </View>
-          {mealLogs.length ? (
-            mealLogs.map((log, index) => (
-              <View key={log.id}>
-                <FoodLogRow log={log} onEdit={() => openEditLog(log)} onDelete={() => confirmDeleteLog(log)} />
-                {index < mealLogs.length - 1 ? <View style={styles.divider} /> : null}
-              </View>
-            ))
-          ) : (
-            <Text style={styles.emptyText}>No {selectedMeal.toLowerCase()} foods logged yet.</Text>
-          )}
-        </Card>
-      </View>
+      {mealTypes.map((mealType) => (
+        <MealSection
+          key={mealType}
+          mealType={mealType}
+          foods={logs.filter((log) => log.mealType === mealType)}
+          targetCalories={getMealCalorieTarget(calorieTarget, mealType)}
+          selected={selectedMeal === mealType}
+          onSelect={() => setSelectedMeal(mealType)}
+          onAddFood={() => {
+            setSelectedMeal(mealType);
+            openManualQuickAdd();
+          }}
+          onSaveMeal={() => void handleSaveMeal(mealType)}
+          onFoodPress={openEditLog}
+          onDeleteFood={confirmDeleteLog}
+        />
+      ))}
 
       <View style={styles.section}>
         <SectionHeader title="Saved Meals" actionLabel={savedMeals.length ? `${savedMeals.length}` : "None"} />
@@ -510,7 +474,7 @@ export function FuelScreen() {
         </Card>
       </View>
 
-      <FoodDetailModal
+      <EnhancedFoodDetailModal
         visible={modalVisible}
         mode={detailMode}
         form={form}
@@ -608,12 +572,12 @@ function FoodDetailModal({
   onSave
 }: {
   visible: boolean;
-  mode: DetailMode;
-  form: FoodForm;
+  mode: FuelDetailMode;
+  form: FuelFoodForm;
   saving: boolean;
   canSave: boolean;
   onClose: () => void;
-  onChange: (nextForm: Partial<FoodForm>) => void;
+  onChange: (nextForm: Partial<FuelFoodForm>) => void;
   onSave: () => void;
 }) {
   return (
@@ -722,7 +686,7 @@ function FormInput({
   );
 }
 
-function buildLogInput(userId: string, form: FoodForm) {
+function buildLogInput(userId: string, form: FuelFoodForm) {
   return {
     userId,
     mealType: form.mealType,

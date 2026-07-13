@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { supabase } from "../lib/supabase";
+import { FoodImageService } from "./FoodImageService";
 
 export type MealType = "Breakfast" | "Lunch" | "Dinner" | "Snack";
 export type FoodSource = "usda" | "openfoodfacts" | "manual";
@@ -17,6 +18,8 @@ export type FoodSearchResult = {
   servingSize?: string;
   servingWeightG?: number;
   imageUrl?: string;
+  ingredients?: string[];
+  nutritionBenefits?: string;
   barcode?: string;
   source: FoodSource;
 };
@@ -37,6 +40,9 @@ export type FoodLog = {
   fatG: number;
   barcode?: string;
   isFavorite: boolean;
+  imageUrl?: string;
+  ingredients?: string[];
+  nutritionBenefits?: string;
   loggedAt: string;
 };
 
@@ -94,6 +100,8 @@ type FoodRow = {
   serving_size: string | null;
   serving_weight_g: number | null;
   image_url: string | null;
+  ingredients?: string[] | null;
+  nutrition_benefits?: string | null;
   source: FoodSource | null;
 };
 
@@ -117,6 +125,11 @@ type FoodLogRow = {
   fat_grams?: number | null;
   barcode?: string | null;
   is_favorite?: boolean | null;
+  foods?: {
+    image_url?: string | null;
+    ingredients?: string[] | null;
+    nutrition_benefits?: string | null;
+  } | null;
   logged_at: string;
 };
 
@@ -198,7 +211,7 @@ export async function searchUSDA(query: string) {
 
   const apiKey = process.env.EXPO_PUBLIC_USDA_API_KEY;
   if (!apiKey) {
-    return searchLocalFoods(cleanedQuery);
+    return enrichFoodImages(searchLocalFoods(cleanedQuery));
   }
 
   const response = await axios.get<UsdaFoodSearchResponse>("https://api.nal.usda.gov/fdc/v1/foods/search", {
@@ -211,7 +224,7 @@ export async function searchUSDA(query: string) {
   });
 
   const results = response.data.foods?.map(mapUsdaFood).filter(isFoodSearchResult) ?? [];
-  return results.length ? results : searchLocalFoods(cleanedQuery);
+  return enrichFoodImages(results.length ? results : searchLocalFoods(cleanedQuery));
 }
 
 export async function searchOpenFoodFacts(barcode: string) {
@@ -259,8 +272,14 @@ export async function searchOpenFoodFacts(barcode: string) {
     servingSize: product.serving_size || product.quantity,
     servingWeightG: parseServingWeight(product.serving_size || product.quantity),
     imageUrl: product.image_front_url,
+    ingredients: [],
+    nutritionBenefits: "Nutrition data from Open Food Facts.",
     source: "openfoodfacts"
   } satisfies FoodSearchResult;
+}
+
+export async function searchFoodWithImages(query: string) {
+  return searchUSDA(query);
 }
 
 export async function getFoodDetails(foodId: string) {
@@ -281,6 +300,7 @@ export async function saveFoodToCache(foodData: FoodSearchResult) {
     return foodData;
   }
 
+  const imageUrl = foodData.imageUrl ?? await FoodImageService.getFoodImage(foodData.name);
   const { data, error } = await supabase
     .from("foods")
     .upsert(
@@ -294,7 +314,9 @@ export async function saveFoodToCache(foodData: FoodSearchResult) {
         fat_per_100g: foodData.fatPer100g,
         serving_size: foodData.servingSize ?? null,
         serving_weight_g: foodData.servingWeightG ?? null,
-        image_url: foodData.imageUrl ?? null,
+        image_url: imageUrl,
+        ingredients: foodData.ingredients ?? [],
+        nutrition_benefits: foodData.nutritionBenefits ?? buildNutritionBenefits(foodData),
         source: foodData.source
       },
       { onConflict: "fdc_id" }
@@ -349,7 +371,7 @@ export async function getFoodLogsInRange(userId: string, start: Date, end: Date)
 
   const { data, error } = await supabase
     .from("food_logs")
-    .select("*")
+    .select("*, foods(image_url, ingredients, nutrition_benefits)")
     .eq("user_id", userId)
     .gte("logged_at", start.toISOString())
     .lt("logged_at", end.toISOString())
@@ -389,7 +411,7 @@ export async function createFoodLog(input: FoodLogInput) {
     is_favorite: Boolean(input.isFavorite)
   };
 
-  const { data, error } = await supabase.from("food_logs").insert(payload).select("*").single<FoodLogRow>();
+  const { data, error } = await supabase.from("food_logs").insert(payload).select("*, foods(image_url, ingredients, nutrition_benefits)").single<FoodLogRow>();
 
   if (error) {
     throw error;
@@ -397,7 +419,8 @@ export async function createFoodLog(input: FoodLogInput) {
 
   await Promise.all([
     upsertRecentFood(input.userId, data.food_id ?? undefined, input.foodName),
-    input.isFavorite && data.food_id ? addToFavorites(input.userId, data.food_id, input.foodName) : Promise.resolve()
+    input.isFavorite && data.food_id ? addToFavorites(input.userId, data.food_id, input.foodName) : Promise.resolve(),
+    updateDailySummary(input.userId)
   ]);
 
   return mapFoodLogRow(data);
@@ -431,13 +454,14 @@ export async function updateFoodLog(logId: string, userId: string, input: Omit<F
     })
     .eq("id", logId)
     .eq("user_id", userId)
-    .select("*")
+    .select("*, foods(image_url, ingredients, nutrition_benefits)")
     .single<FoodLogRow>();
 
   if (error) {
     throw error;
   }
 
+  await updateDailySummary(userId);
   return mapFoodLogRow(data);
 }
 
@@ -450,6 +474,76 @@ export async function deleteFoodLog(logId: string, userId: string) {
   if (error) {
     throw error;
   }
+
+  await updateDailySummary(userId);
+}
+
+export async function getTodayFoodLogs(userId: string, now = new Date()) {
+  return getTodayLogs(userId, now);
+}
+
+export function getMealCalorieTarget(dailyCalorieGoal: number, mealType: MealType) {
+  const distribution: Record<MealType, number> = {
+    Breakfast: 0.25,
+    Lunch: 0.3,
+    Dinner: 0.3,
+    Snack: 0.15
+  };
+
+  return Math.round(dailyCalorieGoal * distribution[mealType]);
+}
+
+export async function getDailySummary(userId: string, now = new Date()) {
+  if (!supabase) {
+    return null;
+  }
+
+  const date = toDateKey(now);
+  const { data, error } = await supabase
+    .from("daily_summaries")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("date", date)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function updateDailySummary(userId: string, now = new Date()) {
+  if (!supabase) {
+    return null;
+  }
+
+  const logs = await getTodayLogs(userId, now);
+  const totals = summarizeFoodLogs(logs);
+  const date = toDateKey(now);
+
+  const { data, error } = await supabase
+    .from("daily_summaries")
+    .upsert(
+      {
+        user_id: userId,
+        date,
+        total_calories: totals.calories,
+        total_protein: totals.protein,
+        total_carbs: totals.carbs,
+        total_fat: totals.fat,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: "user_id,date" }
+    )
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
 }
 
 export async function getRecentFoods(userId: string) {
@@ -632,6 +726,17 @@ function searchLocalFoods(query: string) {
   return localFoodResults.filter((food) => food.name.toLowerCase().includes(normalized));
 }
 
+async function enrichFoodImages(foods: FoodSearchResult[]) {
+  return Promise.all(
+    foods.map(async (food) => ({
+      ...food,
+      imageUrl: food.imageUrl ?? await FoodImageService.getFoodImage(food.name),
+      ingredients: food.ingredients ?? inferIngredients(food.name),
+      nutritionBenefits: food.nutritionBenefits ?? buildNutritionBenefits(food)
+    }))
+  );
+}
+
 function isFoodSearchResult(value: FoodSearchResult | null): value is FoodSearchResult {
   return Boolean(value);
 }
@@ -654,6 +759,8 @@ function mapUsdaFood(food: NonNullable<UsdaFoodSearchResponse["foods"]>[number])
     fatPer100g: readUsdaNutrient(nutrients, ["Total lipid", "204"]),
     servingSize: food.servingSize ? `${food.servingSize} ${food.servingSizeUnit ?? "g"}` : "100 g",
     servingWeightG: food.servingSize,
+    ingredients: inferIngredients(food.description),
+    nutritionBenefits: "USDA nutrition profile with calories and macros.",
     source: "usda"
   };
 }
@@ -671,6 +778,8 @@ function mapFoodRow(row: FoodRow): FoodSearchResult {
     servingSize: row.serving_size ?? undefined,
     servingWeightG: row.serving_weight_g ? Number(row.serving_weight_g) : undefined,
     imageUrl: row.image_url ?? undefined,
+    ingredients: Array.isArray(row.ingredients) ? row.ingredients : [],
+    nutritionBenefits: row.nutrition_benefits ?? undefined,
     source: row.source ?? "manual"
   };
 }
@@ -692,6 +801,9 @@ function mapFoodLogRow(row: FoodLogRow): FoodLog {
     fatG: Number(row.fat_g ?? row.fat_grams ?? 0),
     barcode: row.barcode ?? undefined,
     isFavorite: Boolean(row.is_favorite),
+    imageUrl: row.foods?.image_url ?? undefined,
+    ingredients: Array.isArray(row.foods?.ingredients) ? row.foods?.ingredients : [],
+    nutritionBenefits: row.foods?.nutrition_benefits ?? undefined,
     loggedAt: row.logged_at
   };
 }
@@ -730,6 +842,44 @@ function normalizeMealType(value?: string | null): MealType {
     return "Dinner";
   }
   return "Snack";
+}
+
+function toDateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function inferIngredients(foodName: string) {
+  const lower = foodName.toLowerCase();
+  const ingredients: string[] = [];
+  if (lower.includes("yogurt")) {
+    ingredients.push("Milk", "Live cultures");
+  }
+  if (lower.includes("chicken")) {
+    ingredients.push("Chicken");
+  }
+  if (lower.includes("oat")) {
+    ingredients.push("Oats");
+  }
+  if (lower.includes("rice")) {
+    ingredients.push("Rice");
+  }
+  if (lower.includes("egg")) {
+    ingredients.push("Eggs");
+  }
+  return ingredients;
+}
+
+function buildNutritionBenefits(food: Pick<FoodSearchResult, "proteinPer100g" | "carbsPer100g" | "fatPer100g" | "name">) {
+  if (food.proteinPer100g >= 15) {
+    return `${food.name} is protein-forward and can support muscle recovery.`;
+  }
+  if (food.carbsPer100g >= 40) {
+    return `${food.name} is carbohydrate-rich and can help fuel training.`;
+  }
+  if (food.fatPer100g >= 15) {
+    return `${food.name} is higher in fats, so portion size matters for calorie balance.`;
+  }
+  return `${food.name} can fit into your day when the serving matches your goals.`;
 }
 
 function readUsdaNutrient(nutrients: NonNullable<UsdaFoodSearchResponse["foods"]>[number]["foodNutrients"], aliases: string[]) {

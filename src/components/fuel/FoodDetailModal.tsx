@@ -1,0 +1,293 @@
+import { Image } from "expo-image";
+import { Heart, X } from "lucide-react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { PrimaryButton, SecondaryButton } from "..";
+import { FoodImageService } from "../../services/FoodImageService";
+import type { MealType } from "../../services/FoodService";
+import { mealTypes } from "../../services/FoodService";
+import { useFitAITheme } from "../../theme/ThemeProvider";
+
+export type FuelDetailMode = "create" | "edit" | "manual";
+
+export type FuelFoodForm = {
+  mealType: MealType;
+  foodName: string;
+  brand: string;
+  servingLabel: string;
+  servingQuantity: string;
+  servingWeightG: string;
+  calories: string;
+  proteinG: string;
+  carbsG: string;
+  fatG: string;
+  barcode: string;
+  isFavorite: boolean;
+  imageUrl?: string;
+  ingredients?: string[];
+  nutritionBenefits?: string;
+};
+
+type FoodDetailModalProps = {
+  visible: boolean;
+  mode: FuelDetailMode;
+  form: FuelFoodForm;
+  saving: boolean;
+  canSave: boolean;
+  onClose: () => void;
+  onChange: (nextForm: Partial<FuelFoodForm>) => void;
+  onSave: () => void;
+};
+
+export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose, onChange, onSave }: FoodDetailModalProps) {
+  const { theme } = useFitAITheme();
+  const imageUrl = form.imageUrl || FoodImageService.getEmojiFallback(form.foodName || "food");
+
+  return (
+    <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <View style={[styles.panel, { backgroundColor: theme.colors.background, borderColor: theme.glass.borderColor }]}>
+          <View style={styles.header}>
+            <View style={styles.heading}>
+              <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{mode === "edit" ? "Edit Food" : mode === "manual" ? "Quick Add" : "Food Details"}</Text>
+              <Text numberOfLines={1} style={[styles.title, { color: theme.colors.onSurface }]}>{form.foodName || "Food item"}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={onClose} style={[styles.closeButton, { backgroundColor: theme.glass.backgroundColor, borderColor: theme.glass.borderColor }]}>
+              <X color={theme.colors.onSurface} size={20} />
+            </Pressable>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+            <Image source={{ uri: imageUrl }} style={styles.heroImage} contentFit="cover" />
+            {form.nutritionBenefits ? <Text style={[styles.benefit, { color: theme.colors.onSurfaceVariant }]}>{form.nutritionBenefits}</Text> : null}
+            {form.ingredients?.length ? (
+              <View style={styles.ingredientWrap}>
+                {form.ingredients.slice(0, 8).map((ingredient) => (
+                  <View key={ingredient} style={[styles.ingredientPill, { backgroundColor: theme.colors.surfaceContainerLow, borderColor: theme.colors.outlineVariant }]}>
+                    <Text style={[styles.ingredientText, { color: theme.colors.onSurfaceVariant }]}>{ingredient}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            <TextInput placeholder="Food name" placeholderTextColor={theme.colors.onSurfaceVariant} value={form.foodName} onChangeText={(foodName) => onChange({ foodName })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
+            <TextInput placeholder="Brand optional" placeholderTextColor={theme.colors.onSurfaceVariant} value={form.brand} onChangeText={(brand) => onChange({ brand })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
+
+            <View style={styles.mealPicker}>
+              {mealTypes.map((mealType) => (
+                <Pressable
+                  accessibilityRole="button"
+                  key={mealType}
+                  onPress={() => onChange({ mealType })}
+                  style={({ pressed }) => [
+                    styles.mealChip,
+                    {
+                      borderColor: form.mealType === mealType ? theme.colors.primary : theme.colors.outlineVariant,
+                      backgroundColor: form.mealType === mealType ? `${theme.colors.primary}22` : theme.colors.surfaceContainerLowest
+                    },
+                    pressed && styles.pressed
+                  ]}
+                >
+                  <Text style={[styles.mealChipText, { color: form.mealType === mealType ? theme.colors.primary : theme.colors.onSurfaceVariant }]}>{mealType}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <View style={styles.twoColumn}>
+              <FormInput label="Quantity" value={form.servingQuantity} onChangeText={(servingQuantity) => onChange({ servingQuantity })} />
+              <FormInput label="Weight g" value={form.servingWeightG} onChangeText={(servingWeightG) => onChange({ servingWeightG })} />
+            </View>
+            <TextInput placeholder="Serving label, e.g. 1 cup" placeholderTextColor={theme.colors.onSurfaceVariant} value={form.servingLabel} onChangeText={(servingLabel) => onChange({ servingLabel })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
+
+            <View style={styles.twoColumn}>
+              <FormInput label="Calories" value={form.calories} onChangeText={(calories) => onChange({ calories })} />
+              <FormInput label="Protein g" value={form.proteinG} onChangeText={(proteinG) => onChange({ proteinG })} />
+              <FormInput label="Carbs g" value={form.carbsG} onChangeText={(carbsG) => onChange({ carbsG })} />
+              <FormInput label="Fat g" value={form.fatG} onChangeText={(fatG) => onChange({ fatG })} />
+            </View>
+
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: form.isFavorite }}
+              onPress={() => onChange({ isFavorite: !form.isFavorite })}
+              style={({ pressed }) => [
+                styles.favoriteToggle,
+                {
+                  borderColor: form.isFavorite ? theme.colors.tertiary : theme.colors.outlineVariant,
+                  backgroundColor: form.isFavorite ? `${theme.colors.tertiary}22` : theme.colors.surfaceContainerLowest
+                },
+                pressed && styles.pressed
+              ]}
+            >
+              <Heart color={theme.colors.tertiary} fill={form.isFavorite ? theme.colors.tertiary : "transparent"} size={20} />
+              <Text style={[styles.favoriteText, { color: form.isFavorite ? theme.colors.tertiary : theme.colors.onSurfaceVariant }]}>Save as favorite</Text>
+            </Pressable>
+
+            <PrimaryButton disabled={!canSave || saving} onPress={onSave}>
+              {saving ? "Saving..." : mode === "edit" ? "Update Food" : "Log Food"}
+            </PrimaryButton>
+            <SecondaryButton disabled={saving} onPress={onClose}>Cancel</SecondaryButton>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function FormInput({ label, value, onChangeText }: { label: string; value: string; onChangeText: (value: string) => void }) {
+  const { theme } = useFitAITheme();
+
+  return (
+    <View style={styles.formInputWrap}>
+      <Text style={[styles.inputLabel, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
+      <TextInput
+        keyboardType="numeric"
+        placeholder="0"
+        placeholderTextColor={theme.colors.onSurfaceVariant}
+        value={value}
+        onChangeText={(next) => onChangeText(next.replace(/[^0-9.]/g, ""))}
+        style={[styles.numberInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.54)"
+  },
+  panel: {
+    maxHeight: "92%",
+    padding: 18,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    borderWidth: 1,
+    gap: 14
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12
+  },
+  heading: {
+    flex: 1,
+    minWidth: 0
+  },
+  closeButton: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderRadius: 999
+  },
+  content: {
+    gap: 14,
+    paddingBottom: 18
+  },
+  heroImage: {
+    width: "100%",
+    aspectRatio: 1.7,
+    borderRadius: 24,
+    backgroundColor: "#172331"
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16,
+    textTransform: "uppercase"
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "900",
+    lineHeight: 30
+  },
+  benefit: {
+    fontSize: 14,
+    lineHeight: 20
+  },
+  ingredientWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  ingredientPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderRadius: 999
+  },
+  ingredientText: {
+    fontSize: 11,
+    fontWeight: "900",
+    textTransform: "capitalize"
+  },
+  textInput: {
+    minHeight: 50,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 16,
+    fontSize: 16,
+    lineHeight: 22
+  },
+  mealPicker: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  mealChip: {
+    minHeight: 38,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 999
+  },
+  mealChipText: {
+    fontSize: 13,
+    fontWeight: "900"
+  },
+  twoColumn: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10
+  },
+  formInputWrap: {
+    flexGrow: 1,
+    flexBasis: "47%",
+    gap: 5
+  },
+  inputLabel: {
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  numberInput: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 14,
+    fontSize: 16,
+    lineHeight: 22
+  },
+  favoriteToggle: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 16
+  },
+  favoriteText: {
+    fontSize: 14,
+    fontWeight: "900"
+  },
+  pressed: {
+    opacity: 0.78,
+    transform: [{ scale: 0.99 }]
+  }
+});
