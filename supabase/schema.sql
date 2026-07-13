@@ -151,6 +151,22 @@ create table if not exists public.workout_logs (
   created_at timestamptz not null default now()
 );
 
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'workout_logs'
+    ) then
+    alter publication supabase_realtime add table public.workout_logs;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
+
 create table if not exists public.workout_exercise_logs (
   id uuid primary key default gen_random_uuid(),
   workout_log_id uuid references public.workout_logs(id) on delete cascade,
@@ -204,10 +220,29 @@ create table if not exists public.daily_summaries (
   total_fat numeric not null default 0,
   total_water_ml integer not null default 0,
   total_steps integer not null default 0,
+  total_workouts integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique(user_id, date)
 );
+
+alter table public.daily_summaries add column if not exists total_workouts integer not null default 0;
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'daily_summaries'
+    ) then
+    alter publication supabase_realtime add table public.daily_summaries;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
 
 create table if not exists public.body_reports (
   id uuid primary key default gen_random_uuid(),
@@ -399,6 +434,7 @@ create index if not exists daily_steps_user_id_date_idx on public.daily_steps(us
 create unique index if not exists daily_steps_user_id_date_source_idx on public.daily_steps(user_id, date, source);
 create index if not exists water_logs_user_id_logged_at_idx on public.water_logs(user_id, logged_at desc);
 create unique index if not exists daily_summaries_user_id_date_idx on public.daily_summaries(user_id, date);
+create index if not exists idx_daily_summaries_user_id_date on public.daily_summaries(user_id, date desc);
 create index if not exists body_reports_user_id_created_at_idx on public.body_reports(user_id, created_at desc);
 create index if not exists calendar_events_user_id_starts_at_idx on public.calendar_events(user_id, starts_at);
 create index if not exists calendar_events_user_id_scheduled_date_idx on public.calendar_events(user_id, scheduled_date);
