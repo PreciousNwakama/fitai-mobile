@@ -7,15 +7,21 @@ import {
   CalendarDays,
   Camera,
   ChevronLeft,
+  ChevronRight,
   CircleUserRound,
   Dumbbell,
   FileText,
   Flame,
   Globe2,
+  HelpCircle,
   HeartPulse,
   Clock3,
   Bookmark,
   Heart,
+  LockKeyhole,
+  LogOut,
+  Mail,
+  Moon,
   PieChart,
   Languages,
   MapPin,
@@ -31,11 +37,13 @@ import {
   ShieldAlert,
   Sparkles,
   Star,
+  Sun,
+  Trash2,
   UsersRound,
   type LucideIcon
 } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image as RNImage, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ActivityIndicator, Image as RNImage, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
@@ -56,6 +64,7 @@ import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository
 import type { RootStackParamList } from "../navigation";
 import { getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
 import { theme } from "../theme";
+import { useFitAITheme } from "../theme/ThemeProvider";
 
 type FeatureRow = {
   icon: LucideIcon;
@@ -1118,13 +1127,18 @@ function formatCommunityCount(value: number) {
 
 export function SettingsLanguageScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { user } = useAuth();
+  const auth = useAuth();
+  const { user } = auth;
+  const { isDark, toggleTheme } = useFitAITheme();
   const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
   const [reminderStatus, setReminderStatus] = useState<LocalReminderStatus>();
   const [syncingReminders, setSyncingReminders] = useState(false);
   const [healthSyncStatus, setHealthSyncStatus] = useState<HealthSyncStatus>();
   const [syncingHealth, setSyncingHealth] = useState(false);
+  const [accountLoading, setAccountLoading] = useState(false);
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const [settingsStatus, setSettingsStatus] = useState<string | undefined>();
 
   useEffect(() => {
@@ -1242,138 +1256,310 @@ export function SettingsLanguageScreen() {
     setSyncingHealth(false);
   }
 
+  async function handleSignOut() {
+    setAccountLoading(true);
+    try {
+      await auth.signOut();
+      setSignOutModalVisible(false);
+    } finally {
+      setAccountLoading(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setAccountLoading(true);
+    try {
+      await auth.deleteAccount();
+      setDeleteModalVisible(false);
+    } catch (accountError) {
+      setSettingsStatus(accountError instanceof Error ? accountError.message : "Failed to delete account. Please try again.");
+    } finally {
+      setAccountLoading(false);
+    }
+  }
+
   return (
-    <AppScreen contentStyle={styles.analysisScreen}>
-      <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label="Go back" color={theme.colors.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle}>Settings</Text>
-      </View>
-
-      <Card style={styles.chatHeroCard}>
-        <View style={styles.heroTop}>
-          <View style={[styles.heroIcon, { backgroundColor: theme.colors.onSurfaceVariant }]}>
-            <Settings color={theme.colors.onPrimary} size={28} />
-          </View>
-          <View style={styles.chatHeroCopy}>
-            <Text style={[styles.eyebrow, { color: theme.colors.onSurfaceVariant }]}>Preferences</Text>
-            <Text style={styles.chatTitle}>Language, units, and reminders.</Text>
-            <Text style={styles.chatSubtitle}>Saved locally for now. Account sync can come later with a profile schema update.</Text>
-          </View>
+    <AppScreen scroll={false} contentStyle={styles.settingsContainer}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.settingsScrollContent}>
+        <View style={styles.settingsHeader}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.settingsBackButton, pressed && styles.settingsPressed]}>
+            <ChevronLeft color="#e7e0ee" size={25} />
+          </Pressable>
+          <Text style={styles.settingsHeaderTitle}>Settings</Text>
         </View>
-      </Card>
 
-      {loadingPreferences ? (
-        <View style={styles.lookupLoading}>
-          <ActivityIndicator color={theme.colors.primary} />
-          <Text style={styles.chatMetaText}>Loading preferences...</Text>
+        {loadingPreferences ? (
+          <View style={styles.settingsLoadingCard}>
+            <ActivityIndicator color="#6c3ce1" />
+            <Text style={styles.settingsStatusText}>Loading preferences...</Text>
+          </View>
+        ) : null}
+
+        {settingsStatus ? (
+          <View style={styles.settingsNoticeCard}>
+            <Sparkles color="#cebdff" size={17} />
+            <Text style={styles.settingsStatusText}>{settingsStatus}</Text>
+          </View>
+        ) : null}
+
+        <SettingsSection title="Preferences">
+          <SettingsToggleItem icon={isDark ? Moon : Sun} label="Dark Mode" value={isDark} onValueChange={() => void toggleTheme()} />
+          <SettingsPickerItem
+            icon={Globe2}
+            label="Language"
+            value={preferences.language}
+            options={languageOptions}
+            onSelect={(language) => setPreference("language", language)}
+          />
+          <View style={styles.settingsPreferenceItem}>
+            <View style={styles.settingsPreferenceLeft}>
+              <Scale color="#cebdff" size={20} />
+              <Text style={styles.settingsPreferenceLabel}>Units</Text>
+            </View>
+            <View style={styles.settingsUnitToggle}>
+              {unitOptions.map((units) => (
+                <Pressable
+                  key={units}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: preferences.units === units }}
+                  onPress={() => setPreference("units", units)}
+                  style={({ pressed }) => [styles.settingsUnitButton, preferences.units === units && styles.settingsUnitButtonActive, pressed && styles.settingsPressed]}
+                >
+                  <Text style={[styles.settingsUnitText, preferences.units === units && styles.settingsUnitTextActive]}>{units}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <SettingsToggleItem icon={Bell} label="Notifications" value={preferences.dailySummary} onValueChange={(value) => setPreference("dailySummary", value)} />
+        </SettingsSection>
+
+        <SettingsSection title="Notification Schedule">
+          <SettingsToggleItem icon={Dumbbell} label="Workout reminders" subtitle="Morning movement reminder at 7:30 AM." value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
+          <SettingsToggleItem icon={Salad} label="Meal reminders" subtitle="Midday food logging reminder at 12:30 PM." value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
+          <SettingsMenuItem icon={Bell} label={reminderStatus?.supported ? "Sync Local Reminders" : "Browser Preview Mode"} subtitle={reminderStatus?.message ?? "Checking reminder support..."} disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailySummary && !preferences.workoutReminders && !preferences.mealReminders)} onPress={handleSyncReminders} rightText={syncingReminders ? "Syncing" : undefined} />
+          <SettingsMenuItem icon={ShieldAlert} label="Cancel Scheduled Reminders" disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders} />
+        </SettingsSection>
+
+        <SettingsSection title="Health Data">
+          <SettingsToggleItem icon={HeartPulse} label="HealthKit / Health Connect" subtitle={healthSyncStatus?.message ?? "Connect supported device step sources."} value={preferences.healthKitEnabled || preferences.healthConnectEnabled} onValueChange={(value) => setPreference(Platform.OS === "ios" ? "healthKitEnabled" : "healthConnectEnabled", value)} />
+          <SettingsMenuItem icon={HeartPulse} label="Step Tracking" subtitle={`${healthSyncStatus?.source ?? "Manual"} health sync`} onPress={handleSyncPreviewHealth} rightText={syncingHealth ? "Syncing" : "Sync"} />
+          <SettingsMenuItem icon={FileText} label="Manual Entry" subtitle="Use manual steps when native sync is unavailable." onPress={handleResetHealthPreview} rightText="Reset" />
+        </SettingsSection>
+
+        <SettingsSection title="Account">
+          <SettingsMenuItem icon={CircleUserRound} label="Profile" onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
+          <SettingsMenuItem icon={LockKeyhole} label="Change Password" onPress={() => setSettingsStatus("Password reset is available from the signed-out Forgot Password flow.")} />
+          <SettingsMenuItem icon={Mail} label="Email Preferences" onPress={() => setSettingsStatus("Email preference sync will be connected when account notification tables are added.")} />
+          <SettingsMenuItem icon={Trash2} label="Delete Account" danger onPress={() => setDeleteModalVisible(true)} />
+        </SettingsSection>
+
+        <SettingsSection title="Support">
+          <SettingsMenuItem icon={HelpCircle} label="Help Center" onPress={() => setSettingsStatus("Help Center content will be added before store release.")} />
+          <SettingsMenuItem icon={Mail} label="Contact Us" onPress={() => Linking.openURL("mailto:support@fitai.app")} />
+          <SettingsMenuItem icon={ShieldAlert} label="Privacy Policy" onPress={() => setSettingsStatus("Privacy Policy screen will be linked before store submission.")} />
+          <SettingsMenuItem icon={FileText} label="Terms of Service" onPress={() => setSettingsStatus("Terms of Service screen will be linked before store submission.")} />
+        </SettingsSection>
+
+        <Pressable accessibilityRole="button" onPress={() => setSignOutModalVisible(true)} style={({ pressed }) => [styles.settingsSignOutButton, pressed && styles.settingsPressed]}>
+          <LogOut color="#ff6b6b" size={20} />
+          <Text style={styles.settingsSignOutText}>Sign Out</Text>
+        </Pressable>
+
+        <View style={styles.settingsVersionContainer}>
+          <Text style={styles.settingsVersionText}>FitAI Version 1.0.0 (Build 429)</Text>
+          <Text style={styles.settingsVersionSubtext}>Powered by Advanced Biometrics AI</Text>
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={handleResetPreferences} style={({ pressed }) => [styles.settingsResetButton, pressed && styles.settingsPressed]}>
+          <Text style={styles.settingsResetText}>Reset Preferences</Text>
+        </Pressable>
+
+        <View style={styles.settingsBottomSpacer} />
+      </ScrollView>
+
+      <SettingsConfirmModal
+        visible={signOutModalVisible}
+        title="Sign Out"
+        message="Are you sure you want to sign out?"
+        confirmLabel={accountLoading ? "Signing out..." : "Sign Out"}
+        loading={accountLoading}
+        onCancel={() => setSignOutModalVisible(false)}
+        onConfirm={handleSignOut}
+      />
+
+      <SettingsConfirmModal
+        visible={deleteModalVisible}
+        title="Delete Account"
+        message="Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed."
+        confirmLabel={accountLoading ? "Deleting..." : "Delete"}
+        loading={accountLoading}
+        onCancel={() => setDeleteModalVisible(false)}
+        onConfirm={handleDeleteAccount}
+      />
+    </AppScreen>
+  );
+}
+
+function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.settingsSection}>
+      <Text style={styles.settingsSectionTitle}>{title}</Text>
+      <View style={styles.settingsSectionCard}>{children}</View>
+    </View>
+  );
+}
+
+function SettingsToggleItem({
+  icon: Icon,
+  label,
+  subtitle,
+  value,
+  onValueChange
+}: {
+  icon: LucideIcon;
+  label: string;
+  subtitle?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  return (
+    <View style={styles.settingsPreferenceItem}>
+      <View style={styles.settingsPreferenceLeft}>
+        <Icon color="#cebdff" size={20} />
+        <View style={styles.settingsPreferenceCopy}>
+          <Text style={styles.settingsPreferenceLabel}>{label}</Text>
+          {subtitle ? <Text style={styles.settingsPreferenceSubtitle}>{subtitle}</Text> : null}
+        </View>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ false: "rgba(255,255,255,0.2)", true: "#6c3ce1" }}
+        thumbColor="#ffffff"
+      />
+    </View>
+  );
+}
+
+function SettingsPickerItem<T extends string>({
+  icon: Icon,
+  label,
+  value,
+  options,
+  onSelect
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: T;
+  options: T[];
+  onSelect: (value: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View>
+      <Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={({ pressed }) => [styles.settingsPreferenceItem, pressed && styles.settingsPressed]}>
+        <View style={styles.settingsPreferenceLeft}>
+          <Icon color="#cebdff" size={20} />
+          <Text style={styles.settingsPreferenceLabel}>{label}</Text>
+        </View>
+        <View style={styles.settingsPreferenceRight}>
+          <Text style={styles.settingsPreferenceValue}>{value}</Text>
+          <ChevronRight color="rgba(255,255,255,0.3)" size={18} />
+        </View>
+      </Pressable>
+      {open ? (
+        <View style={styles.settingsOptionList}>
+          {options.map((option) => (
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              accessibilityState={{ selected: option === value }}
+              onPress={() => {
+                onSelect(option);
+                setOpen(false);
+              }}
+              style={({ pressed }) => [styles.settingsOptionPill, option === value && styles.settingsOptionPillActive, pressed && styles.settingsPressed]}
+            >
+              <Text style={[styles.settingsOptionText, option === value && styles.settingsOptionTextActive]}>{option}</Text>
+            </Pressable>
+          ))}
         </View>
       ) : null}
+    </View>
+  );
+}
 
-      {settingsStatus ? <Text style={styles.scannerStatusText}>{settingsStatus}</Text> : null}
-
-      <Card style={styles.analysisCard}>
-        <SectionHeader title="Language" actionLabel={preferences.language} />
-        <View style={styles.optionGrid}>
-          {languageOptions.map((language) => (
-            <PreferenceChip
-              key={language}
-              label={language}
-              selected={preferences.language === language}
-              onPress={() => setPreference("language", language)}
-            />
-          ))}
+function SettingsMenuItem({
+  icon: Icon,
+  label,
+  subtitle,
+  rightText,
+  danger,
+  disabled,
+  onPress
+}: {
+  icon: LucideIcon;
+  label: string;
+  subtitle?: string;
+  rightText?: string;
+  danger?: boolean;
+  disabled?: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.settingsMenuItem, danger && styles.settingsMenuItemDanger, disabled && styles.settingsDisabled, pressed && styles.settingsPressed]}
+    >
+      <View style={styles.settingsMenuLeft}>
+        <Icon color={danger ? "#ff6b6b" : "#cebdff"} size={20} />
+        <View style={styles.settingsPreferenceCopy}>
+          <Text style={[styles.settingsMenuLabel, danger && styles.settingsMenuLabelDanger]}>{label}</Text>
+          {subtitle ? <Text style={styles.settingsPreferenceSubtitle}>{subtitle}</Text> : null}
         </View>
-      </Card>
-
-      <Card style={styles.analysisCard}>
-        <SectionHeader title="Units" actionLabel={preferences.units} />
-        <View style={styles.optionGrid}>
-          {unitOptions.map((units) => (
-            <PreferenceChip
-              key={units}
-              label={units}
-              selected={preferences.units === units}
-              onPress={() => setPreference("units", units)}
-            />
-          ))}
-        </View>
-      </Card>
-
-      <View style={styles.section}>
-        <SectionHeader title="Notifications" actionLabel="Local" />
-        <Card>
-          <ToggleRow icon={Bell} title="Daily summary" subtitle="Evening check-in at 8:30 PM." value={preferences.dailySummary} onValueChange={(value) => setPreference("dailySummary", value)} />
-          <View style={styles.divider} />
-          <ToggleRow icon={Dumbbell} title="Workout reminders" subtitle="Morning movement reminder at 7:30 AM." value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
-          <View style={styles.divider} />
-          <ToggleRow icon={Salad} title="Meal reminders" subtitle="Midday food logging reminder at 12:30 PM." value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
-        </Card>
       </View>
+      {rightText ? <Text style={styles.settingsMenuRightText}>{rightText}</Text> : <ChevronRight color="rgba(255,255,255,0.3)" size={18} />}
+    </Pressable>
+  );
+}
 
-      <Card style={styles.statusCard}>
-        <Bell color={reminderStatus?.supported ? theme.colors.primary : theme.colors.onSurfaceVariant} size={22} />
-        <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>
-            {reminderStatus?.supported ? "Local Reminder Status" : "Browser Preview Mode"}
-          </Text>
-          <Text style={styles.statusText}>
-            {reminderStatus?.message ?? "Checking reminder support..."}
-          </Text>
+function SettingsConfirmModal({
+  visible,
+  title,
+  message,
+  confirmLabel,
+  loading,
+  onCancel,
+  onConfirm
+}: {
+  visible: boolean;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  loading: boolean;
+  onCancel: () => void;
+  onConfirm: () => void | Promise<void>;
+}) {
+  return (
+    <Modal transparent animationType="fade" visible={visible} onRequestClose={onCancel}>
+      <View style={styles.settingsModalOverlay}>
+        <View style={styles.settingsModalCard}>
+          <Text style={styles.settingsModalTitle}>{title}</Text>
+          <Text style={styles.settingsModalText}>{message}</Text>
+          <View style={styles.settingsModalActions}>
+            <SecondaryButton disabled={loading} onPress={onCancel} style={styles.settingsModalButton}>
+              Cancel
+            </SecondaryButton>
+            <PrimaryButton disabled={loading} onPress={onConfirm} style={[styles.settingsModalButton, styles.settingsModalDangerButton]}>
+              {confirmLabel}
+            </PrimaryButton>
+          </View>
         </View>
-      </Card>
-
-      <View style={styles.actions}>
-        <PrimaryButton
-          disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailySummary && !preferences.workoutReminders && !preferences.mealReminders)}
-          onPress={handleSyncReminders}
-        >
-          {syncingReminders ? "Syncing Reminders..." : "Sync Local Reminders"}
-        </PrimaryButton>
-        <SecondaryButton disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders}>
-          Cancel Scheduled Reminders
-        </SecondaryButton>
       </View>
-
-      <View style={styles.section}>
-        <SectionHeader title="Connected Apps" actionLabel="Later" />
-        <Card>
-          <ToggleRow icon={HeartPulse} title="HealthKit" subtitle="Apple Health preference for iPhone builds." value={preferences.healthKitEnabled} onValueChange={(value) => setPreference("healthKitEnabled", value)} />
-          <View style={styles.divider} />
-          <ToggleRow icon={Globe2} title="Health Connect" subtitle="Android step sync for supported phone builds." value={preferences.healthConnectEnabled} onValueChange={(value) => setPreference("healthConnectEnabled", value)} />
-        </Card>
-      </View>
-
-      <Card style={styles.statusCard}>
-        <HeartPulse color={healthSyncStatus?.connected ? theme.colors.primary : theme.colors.onSurfaceVariant} size={22} />
-        <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>
-            {healthSyncStatus?.source ?? "Manual"} Health Sync
-          </Text>
-          <Text style={styles.statusText}>
-            {healthSyncStatus?.message ?? "Checking health sync status..."}
-          </Text>
-        </View>
-      </Card>
-
-      <View style={styles.actions}>
-        <PrimaryButton disabled={syncingHealth} onPress={handleSyncPreviewHealth}>
-          {syncingHealth ? "Syncing Steps..." : "Sync Steps"}
-        </PrimaryButton>
-        <SecondaryButton disabled={syncingHealth} onPress={handleResetHealthPreview}>
-          Reset Step Preview
-        </SecondaryButton>
-      </View>
-
-      <Card style={styles.statusCard}>
-        <ShieldAlert color={theme.colors.onSurfaceVariant} size={22} />
-        <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>Free-first settings</Text>
-          <Text style={styles.statusText}>Step sync uses HealthKit on iOS, Health Connect on Android, and manual entry as the free fallback.</Text>
-        </View>
-      </Card>
-
-      <SecondaryButton onPress={handleResetPreferences}>Reset Preferences</SecondaryButton>
-    </AppScreen>
+    </Modal>
   );
 }
 
@@ -2904,6 +3090,305 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radii.full,
     backgroundColor: theme.colors.primary
+  },
+  settingsContainer: {
+    flex: 1,
+    backgroundColor: "#0a0a1a",
+    paddingHorizontal: 0
+  },
+  settingsScrollContent: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 112
+  },
+  settingsHeader: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12
+  },
+  settingsBackButton: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 20,
+    marginLeft: -8
+  },
+  settingsHeaderTitle: {
+    color: "#e7e0ee",
+    fontSize: 24,
+    fontWeight: "800",
+    marginLeft: 8
+  },
+  settingsLoadingCard: {
+    minHeight: 86,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.05)",
+    marginBottom: 16
+  },
+  settingsNoticeCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.2)",
+    backgroundColor: "rgba(206,189,255,0.08)",
+    marginBottom: 16
+  },
+  settingsStatusText: {
+    flex: 1,
+    color: "#cbc3d7",
+    fontSize: 14,
+    lineHeight: 20
+  },
+  settingsSection: {
+    marginBottom: 24
+  },
+  settingsSectionTitle: {
+    color: "#cbc3d7",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    marginBottom: 8,
+    paddingLeft: 4,
+    textTransform: "uppercase"
+  },
+  settingsSectionCard: {
+    overflow: "hidden",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  settingsPreferenceItem: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(255,255,255,0.06)"
+  },
+  settingsPreferenceLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  settingsPreferenceCopy: {
+    flex: 1
+  },
+  settingsPreferenceLabel: {
+    color: "#e7e0ee",
+    fontSize: 16,
+    fontWeight: "700"
+  },
+  settingsPreferenceSubtitle: {
+    color: "rgba(255,255,255,0.46)",
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 2
+  },
+  settingsPreferenceRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4
+  },
+  settingsPreferenceValue: {
+    color: "#cbc3d7",
+    fontSize: 14,
+    fontWeight: "700"
+  },
+  settingsUnitToggle: {
+    flexDirection: "row",
+    padding: 2,
+    borderRadius: 8,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  settingsUnitButton: {
+    minWidth: 64,
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6
+  },
+  settingsUnitButtonActive: {
+    backgroundColor: "#6c3ce1"
+  },
+  settingsUnitText: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 12,
+    fontWeight: "800"
+  },
+  settingsUnitTextActive: {
+    color: "#ffffff"
+  },
+  settingsOptionList: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 14
+  },
+  settingsOptionPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  settingsOptionPillActive: {
+    borderColor: "#6c3ce1",
+    backgroundColor: "#6c3ce1"
+  },
+  settingsOptionText: {
+    color: "#cbc3d7",
+    fontSize: 12,
+    fontWeight: "800"
+  },
+  settingsOptionTextActive: {
+    color: "#ffffff"
+  },
+  settingsMenuItem: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(255,255,255,0.06)"
+  },
+  settingsMenuItemDanger: {
+    backgroundColor: "rgba(255,107,107,0.05)"
+  },
+  settingsMenuLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  settingsMenuLabel: {
+    color: "#e7e0ee",
+    fontSize: 16,
+    fontWeight: "700"
+  },
+  settingsMenuLabelDanger: {
+    color: "#ff6b6b"
+  },
+  settingsMenuRightText: {
+    color: "#cebdff",
+    fontSize: 12,
+    fontWeight: "900",
+    textTransform: "uppercase"
+  },
+  settingsDisabled: {
+    opacity: 0.48
+  },
+  settingsSignOutButton: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,107,107,0.2)",
+    backgroundColor: "rgba(255,107,107,0.1)",
+    marginTop: 8
+  },
+  settingsSignOutText: {
+    color: "#ff6b6b",
+    fontSize: 18,
+    fontWeight: "900"
+  },
+  settingsVersionContainer: {
+    alignItems: "center",
+    paddingTop: 18
+  },
+  settingsVersionText: {
+    color: "rgba(255,255,255,0.42)",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    textTransform: "uppercase"
+  },
+  settingsVersionSubtext: {
+    color: "rgba(255,255,255,0.24)",
+    fontSize: 10,
+    letterSpacing: 1,
+    marginTop: 4,
+    textTransform: "uppercase"
+  },
+  settingsResetButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
+    marginTop: 12
+  },
+  settingsResetText: {
+    color: "#cebdff",
+    fontSize: 13,
+    fontWeight: "900",
+    textTransform: "uppercase"
+  },
+  settingsModalOverlay: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+    backgroundColor: "rgba(10,10,26,0.68)"
+  },
+  settingsModalCard: {
+    width: "100%",
+    maxWidth: 420,
+    padding: 22,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "#211e28"
+  },
+  settingsModalTitle: {
+    color: "#ff6b6b",
+    fontSize: 24,
+    fontWeight: "900"
+  },
+  settingsModalText: {
+    color: "#cbc3d7",
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 10
+  },
+  settingsModalActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 20
+  },
+  settingsModalButton: {
+    flex: 1
+  },
+  settingsModalDangerButton: {
+    backgroundColor: "#ff6b6b"
+  },
+  settingsPressed: {
+    opacity: 0.78,
+    transform: [{ scale: 0.985 }]
+  },
+  settingsBottomSpacer: {
+    height: 20
   },
   scannerStatusText: {
     color: theme.colors.onSurfaceVariant,

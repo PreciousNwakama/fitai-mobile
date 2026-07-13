@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export type AppLanguage = "English" | "Spanish" | "French";
+export type AppLanguage = "English" | "Chinese" | "Spanish" | "French";
 export type UnitSystem = "Metric" | "Imperial";
 
 export type AppPreferences = {
@@ -25,7 +25,7 @@ export const defaultPreferences: AppPreferences = {
   healthConnectEnabled: false
 };
 
-export const languageOptions: AppLanguage[] = ["English", "Spanish", "French"];
+export const languageOptions: AppLanguage[] = ["English", "Chinese", "Spanish", "French"];
 export const unitOptions: UnitSystem[] = ["Metric", "Imperial"];
 
 export async function loadPreferences() {
