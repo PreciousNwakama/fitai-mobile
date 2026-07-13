@@ -20,7 +20,10 @@ const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfe
 export function ExerciseDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ExerciseDetail">>();
-  const workout = useMemo(() => getWorkoutDetails(route.params.routineId) ?? getWorkoutDetails(workoutRoutines[0].id), [route.params.routineId]);
+  const workout = useMemo(
+    () => resolveWorkout(route.params.routineId, route.params.exerciseId),
+    [route.params.exerciseId, route.params.routineId]
+  );
   const initialIndex = useMemo(() => getInitialExerciseIndex(workout, route.params.exerciseId, route.params.exerciseIndex), [route.params.exerciseId, route.params.exerciseIndex, workout]);
   const [exerciseIndex, setExerciseIndex] = useState(initialIndex);
   const [completedSets, setCompletedSets] = useState(0);
@@ -129,7 +132,7 @@ export function ExerciseDetailScreen() {
       return;
     }
 
-    navigation.navigate("WorkoutDetail", { routineId: workout?.id ?? route.params.routineId });
+    navigation.navigate("WorkoutDetail", { routineId: workout?.id ?? route.params.routineId ?? workoutRoutines[0].id });
   }
 
   function openEntry(index: number) {
@@ -320,6 +323,24 @@ function getInitialExerciseIndex(workout?: WorkoutDetails, exerciseId?: string, 
 
   const foundIndex = workout.exercises.findIndex((entry) => entry.exercise.id === exerciseId || entry.exercise_id === exerciseId);
   return foundIndex >= 0 ? foundIndex : 0;
+}
+
+function resolveWorkout(routineId?: string, exerciseId?: string) {
+  if (routineId) {
+    const workout = getWorkoutDetails(routineId);
+    if (workout) {
+      return workout;
+    }
+  }
+
+  if (exerciseId) {
+    const routine = workoutRoutines.find((candidate) => candidate.exercises.some((entry) => entry.exercise_id === exerciseId));
+    if (routine) {
+      return getWorkoutDetails(routine.id);
+    }
+  }
+
+  return getWorkoutDetails(workoutRoutines[0].id);
 }
 
 function getExerciseCategory(entry: WorkoutExerciseDetail) {

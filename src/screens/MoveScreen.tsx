@@ -213,7 +213,16 @@ export function MoveScreen() {
 
         <View style={styles.listHeader}>
           <Text style={styles.listTitle}>Recommended for You</Text>
-          <Text style={styles.listAction}>View All</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              HapticService.selection();
+              rootNavigation.navigate("ExerciseLibrary");
+            }}
+            style={({ pressed }) => [styles.listActionButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.listAction}>View All</Text>
+          </Pressable>
         </View>
 
         {error ? (
@@ -652,6 +661,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     lineHeight: 16,
     textTransform: "uppercase"
+  },
+  listActionButton: {
+    minHeight: 38,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    borderRadius: 999
   },
   workoutList: {
     gap: 12,
