@@ -49,9 +49,9 @@ export async function loadTodayData({ userId, email, profile, now = new Date() }
     userId ? loadTodayFoodLogs(userId, now) : Promise.resolve([]),
     userId ? loadTodayWorkouts(userId, now) : Promise.resolve([])
   ]);
-  const caloriesConsumed = sum(foodLogs, "calories") || healthSummary.caloriesConsumed || todaySummary.caloriesConsumed;
-  const caloriesBurned = healthSummary.caloriesBurned || todaySummary.caloriesBurned;
   const steps = stepRecord.stepCount || healthSummary.steps || todaySummary.steps;
+  const caloriesConsumed = sum(foodLogs, "calories") || healthSummary.caloriesConsumed || todaySummary.caloriesConsumed;
+  const caloriesBurned = estimateCaloriesBurned(steps);
   const stepGoal = profile.dailyStepGoal ?? healthSummary.stepGoal ?? todaySummary.stepGoal;
   const activeMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0) || healthSummary.activeMinutes || todaySummary.activeMinutes;
   const distanceKm = estimateDistanceKm(steps, profile.heightCm);
@@ -134,6 +134,10 @@ function estimateDistanceKm(steps: number, heightCm?: number) {
   const strideMeters = heightCm ? heightCm * 0.00415 : 0.74;
 
   return round((steps * strideMeters) / 1000);
+}
+
+function estimateCaloriesBurned(steps: number) {
+  return Math.round(steps * 0.04);
 }
 
 function sum<T extends Record<string, unknown>>(items: T[], key: keyof T) {

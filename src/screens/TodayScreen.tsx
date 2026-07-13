@@ -1,8 +1,8 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Timer, Utensils } from "lucide-react-native";
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -15,6 +15,17 @@ import { handleManualEntry } from "../services/HealthService";
 import { loadTodayData, type TodayData } from "../services/TodayService";
 import { theme } from "../theme";
 
+const motivationalQuotes = [
+  "\"The only bad workout is the one that didn't happen.\"",
+  "\"Consistency is the key to all progress.\"",
+  "\"Your only limit is you. Push harder.\"",
+  "\"Fuel your body, feed your soul.\"",
+  "\"Small steps every day lead to big results.\"",
+  "\"Progress is progress, no matter how small.\"",
+  "\"Your future self will thank you for today's effort.\"",
+  "\"Don't stop when you're tired. Stop when you're done.\""
+];
+
 export function TodayScreen() {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
@@ -22,8 +33,10 @@ export function TodayScreen() {
   const scrollY = useSharedValue(0);
   const [today, setToday] = useState<TodayData | undefined>();
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [savingManualSteps, setSavingManualSteps] = useState(false);
   const [manualSteps, setManualSteps] = useState("");
+  const [quoteIndex, setQuoteIndex] = useState(0);
   const [error, setError] = useState<string | undefined>();
 
   const refreshToday = useCallback(async () => {
@@ -51,6 +64,14 @@ export function TodayScreen() {
     }, [refreshToday])
   );
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setQuoteIndex((current) => (current + 1) % motivationalQuotes.length);
+    }, 8000);
+
+    return () => clearInterval(interval);
+  }, []);
+
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollY.value = event.contentOffset.y;
@@ -75,6 +96,15 @@ export function TodayScreen() {
       setError(manualError instanceof Error ? manualError.message : "Could not save manual steps.");
     } finally {
       setSavingManualSteps(false);
+    }
+  }
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await refreshToday();
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -108,9 +138,17 @@ export function TodayScreen() {
       <Animated.ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#cebdff" />}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
       >
+        {loading && !today ? (
+          <View style={styles.loadingPanel}>
+            <ActivityIndicator color="#cebdff" />
+            <Text style={styles.loadingText}>Loading your dashboard...</Text>
+          </View>
+        ) : null}
+
         <View style={styles.header}>
           <View style={styles.greetingRow}>
             <View style={styles.avatarOrb}>
@@ -136,7 +174,7 @@ export function TodayScreen() {
         <View style={styles.stepCenterpiece}>
           <AnimatedProgressRing
             progress={stepProgress}
-            size={256}
+            size={280}
             strokeWidth={12}
             value={today ? today.steps.toLocaleString() : "--"}
             label={today ? `/ ${today.stepGoal.toLocaleString()} steps` : "steps"}
@@ -239,7 +277,7 @@ export function TodayScreen() {
         </GlassPanel>
 
         <View style={styles.quote}>
-          <Text style={styles.quoteText}>"Small steps every day lead to big results."</Text>
+          <Text style={styles.quoteText}>{motivationalQuotes[quoteIndex]}</Text>
           <Text style={styles.quoteMeta}>Motivation for Today</Text>
         </View>
       </Animated.ScrollView>
@@ -346,6 +384,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: theme.spacing.md
+  },
+  loadingPanel: {
+    minHeight: 112,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.sm,
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.055)"
+  },
+  loadingText: {
+    color: "rgba(203,195,215,0.76)",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   greetingRow: {
     flex: 1,
