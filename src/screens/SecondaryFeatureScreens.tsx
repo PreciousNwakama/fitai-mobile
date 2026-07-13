@@ -79,6 +79,8 @@ type FeatureStat = {
   value: string;
 };
 
+const reminderTimeOptions = ["06:30", "07:30", "09:00", "12:30", "18:00", "21:00"];
+
 type FeatureScreenProps = {
   eyebrow: string;
   title: string;
@@ -1179,6 +1181,7 @@ export function SettingsLanguageScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const { user } = auth;
+  const { profile } = useProfile();
   const { isDark, toggleTheme } = useFitAITheme();
   const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
@@ -1230,7 +1233,9 @@ export function SettingsLanguageScreen() {
     if (options.syncReminders) {
       setSyncingReminders(true);
       const nextReminderStatus = await syncLocalReminders(nextPreferences, {
-        requestPermission: options.requestReminderPermission
+        requestPermission: options.requestReminderPermission,
+        userId: user?.id,
+        stepGoal: profile.dailyStepGoal
       });
       setReminderStatus(nextReminderStatus);
       setSyncingReminders(false);
@@ -1247,7 +1252,10 @@ export function SettingsLanguageScreen() {
     const nextPreferences = await resetPreferences();
     setPreferences(nextPreferences);
     const [nextReminderStatus, nextHealthSyncStatus] = await Promise.all([
-      syncLocalReminders(nextPreferences),
+      syncLocalReminders(nextPreferences, {
+        userId: user?.id,
+        stepGoal: profile.dailyStepGoal
+      }),
       resetHealthPreviewData(nextPreferences)
     ]);
     setReminderStatus(nextReminderStatus);
@@ -1260,7 +1268,7 @@ export function SettingsLanguageScreen() {
       ...preferences,
       [key]: value
     };
-    const isReminderPreference = key === "dailySummary" || key === "workoutReminders" || key === "mealReminders";
+    const isReminderPreference = key === "dailyStepReminders" || key === "workoutReminders" || key === "mealReminders" || key === "mealReminderTime" || key === "workoutReminderTime";
     const isHealthPreference = key === "healthKitEnabled" || key === "healthConnectEnabled";
 
     if (isHealthPreference && value === true) {
@@ -1276,7 +1284,11 @@ export function SettingsLanguageScreen() {
 
   async function handleSyncReminders() {
     setSyncingReminders(true);
-    const nextReminderStatus = await syncLocalReminders(preferences, { requestPermission: true });
+    const nextReminderStatus = await syncLocalReminders(preferences, {
+      requestPermission: true,
+      userId: user?.id,
+      stepGoal: profile.dailyStepGoal
+    });
     setReminderStatus(nextReminderStatus);
     setSettingsStatus(nextReminderStatus.message);
     setSyncingReminders(false);
@@ -1380,13 +1392,27 @@ export function SettingsLanguageScreen() {
               ))}
             </View>
           </View>
-          <SettingsToggleItem icon={Bell} label="Notifications" value={preferences.dailySummary} onValueChange={(value) => setPreference("dailySummary", value)} />
+          <SettingsToggleItem icon={Bell} label="Daily step recap" subtitle="9:00 PM step recap against your daily goal." value={preferences.dailyStepReminders} onValueChange={(value) => setPreference("dailyStepReminders", value)} />
         </SettingsSection>
 
         <SettingsSection title="Notification Schedule">
-          <SettingsToggleItem icon={Dumbbell} label="Workout reminders" subtitle="Morning movement reminder at 7:30 AM." value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
-          <SettingsToggleItem icon={Salad} label="Meal reminders" subtitle="Midday food logging reminder at 12:30 PM." value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
-          <SettingsMenuItem icon={Bell} label={reminderStatus?.supported ? "Sync Local Reminders" : "Browser Preview Mode"} subtitle={reminderStatus?.message ?? "Checking reminder support..."} disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailySummary && !preferences.workoutReminders && !preferences.mealReminders)} onPress={handleSyncReminders} rightText={syncingReminders ? "Syncing" : undefined} />
+          <SettingsToggleItem icon={Dumbbell} label="Workout reminders" subtitle={`Daily workout reminder at ${formatReminderTimeLabel(preferences.workoutReminderTime)}.`} value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
+          <SettingsPickerItem
+            icon={Clock3}
+            label="Workout reminder time"
+            value={preferences.workoutReminderTime}
+            options={reminderTimeOptions}
+            onSelect={(time) => setPreference("workoutReminderTime", time)}
+          />
+          <SettingsToggleItem icon={Salad} label="Meal reminders" subtitle={`Daily meal logging reminder at ${formatReminderTimeLabel(preferences.mealReminderTime)}.`} value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
+          <SettingsPickerItem
+            icon={Clock3}
+            label="Meal reminder time"
+            value={preferences.mealReminderTime}
+            options={reminderTimeOptions}
+            onSelect={(time) => setPreference("mealReminderTime", time)}
+          />
+          <SettingsMenuItem icon={Bell} label={reminderStatus?.supported ? "Sync Local Reminders" : "Browser Preview Mode"} subtitle={reminderStatus?.message ?? "Checking reminder support..."} disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailyStepReminders && !preferences.workoutReminders && !preferences.mealReminders)} onPress={handleSyncReminders} rightText={syncingReminders ? "Syncing" : undefined} />
           <SettingsMenuItem icon={ShieldAlert} label="Cancel Scheduled Reminders" disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders} />
         </SettingsSection>
 
@@ -1448,6 +1474,20 @@ export function SettingsLanguageScreen() {
       />
     </AppScreen>
   );
+}
+
+function formatReminderTimeLabel(value: string) {
+  const [hourPart = "0", minutePart = "0"] = value.split(":");
+  const hour = Number.parseInt(hourPart, 10);
+  const minute = Number.parseInt(minutePart, 10);
+
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) {
+    return value;
+  }
+
+  const period = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 || 12;
+  return `${displayHour}:${minute.toString().padStart(2, "0")} ${period}`;
 }
 
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {

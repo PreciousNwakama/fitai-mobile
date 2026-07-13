@@ -1,18 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import type { AppPreferences } from "./preferences";
-
-type ReminderKind = "dailySummary" | "workoutReminders" | "mealReminders";
-
-type ReminderPlan = {
-  key: ReminderKind;
-  title: string;
-  body: string;
-  hour: number;
-  minute: number;
-};
+import {
+  cancelAllNotifications,
+  getPermissionStatus,
+  scheduleDailyStepReminder,
+  scheduleMealReminder,
+  scheduleWorkoutReminder,
+  setupNotifications
+} from "../services/NotificationService";
 
 export type LocalReminderStatus = {
   supported: boolean;
@@ -23,43 +20,8 @@ export type LocalReminderStatus = {
 
 const reminderIdsKey = "fitai:localReminderIds";
 
-const reminderPlans: ReminderPlan[] = [
-  {
-    key: "dailySummary",
-    title: "FitAI daily check-in",
-    body: "Review your fuel, movement, and progress for today.",
-    hour: 20,
-    minute: 30
-  },
-  {
-    key: "workoutReminders",
-    title: "Time to move",
-    body: "A short workout still counts. Log your movement when you are done.",
-    hour: 7,
-    minute: 30
-  },
-  {
-    key: "mealReminders",
-    title: "Log your meal",
-    body: "Capture your meal while it is fresh in your mind.",
-    hour: 12,
-    minute: 30
-  }
-];
-
 export function configureLocalNotificationPresentation() {
-  if (Platform.OS === "web") {
-    return;
-  }
-
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false
-    })
-  });
+  void setupNotifications();
 }
 
 export async function getLocalReminderStatus(): Promise<LocalReminderStatus> {
@@ -73,8 +35,8 @@ export async function getLocalReminderStatus(): Promise<LocalReminderStatus> {
   }
 
   try {
-    const permissions = await Notifications.getPermissionsAsync();
     const scheduledIds = await loadReminderIds();
+    const permissions = await getPermissionStatus();
 
     return {
       supported: true,
@@ -94,7 +56,7 @@ export async function getLocalReminderStatus(): Promise<LocalReminderStatus> {
 
 export async function syncLocalReminders(
   preferences: AppPreferences,
-  options: { requestPermission?: boolean } = {}
+  options: { requestPermission?: boolean; userId?: string; stepGoal?: number } = {}
 ): Promise<LocalReminderStatus> {
   if (Platform.OS === "web") {
     return getLocalReminderStatus();
@@ -103,8 +65,13 @@ export async function syncLocalReminders(
   try {
     await cancelLocalReminders();
 
-    const activePlans = reminderPlans.filter((plan) => preferences[plan.key]);
-    if (!activePlans.length) {
+    const activeReminderCount = [
+      preferences.dailyStepReminders,
+      preferences.workoutReminders,
+      preferences.mealReminders
+    ].filter(Boolean).length;
+
+    if (!activeReminderCount) {
       return {
         supported: true,
         permissionStatus: "undetermined",
@@ -114,10 +81,10 @@ export async function syncLocalReminders(
     }
 
     const permissions = options.requestPermission
-      ? await Notifications.requestPermissionsAsync()
-      : await Notifications.getPermissionsAsync();
+      ? await setupNotifications()
+      : await getPermissionStatus();
 
-    if (permissions.status !== "granted") {
+    if (!permissions.granted) {
       return {
         supported: true,
         permissionStatus: permissions.status,
@@ -128,27 +95,20 @@ export async function syncLocalReminders(
       };
     }
 
-    await ensureAndroidReminderChannel();
-
-    const scheduledIds = await Promise.all(
-      activePlans.map((plan) =>
-        Notifications.scheduleNotificationAsync({
-          content: {
-            title: plan.title,
-            body: plan.body,
-            data: {
-              fitaiReminder: plan.key
-            }
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DAILY,
-            channelId: "fitai-reminders",
-            hour: plan.hour,
-            minute: plan.minute
-          }
+    const scheduleResults = await Promise.all([
+      preferences.dailyStepReminders
+        ? scheduleDailyStepReminder({
+          userId: options.userId,
+          goal: options.stepGoal,
+          time: "21:00"
         })
-      )
-    );
+        : undefined,
+      preferences.mealReminders ? scheduleMealReminder(preferences.mealReminderTime) : undefined,
+      preferences.workoutReminders ? scheduleWorkoutReminder(preferences.workoutReminderTime) : undefined
+    ]);
+    const scheduledIds = scheduleResults
+      .map((result) => result?.identifier)
+      .filter((identifier): identifier is string => Boolean(identifier));
 
     await saveReminderIds(scheduledIds);
 
@@ -173,14 +133,10 @@ export async function cancelLocalReminders(): Promise<LocalReminderStatus> {
     return getLocalReminderStatus();
   }
 
-  const scheduledIds = await loadReminderIds();
-
-  await Promise.all(
-    scheduledIds.map((identifier) => Notifications.cancelScheduledNotificationAsync(identifier))
-  );
+  await cancelAllNotifications();
   await saveReminderIds([]);
 
-  const permissions = await Notifications.getPermissionsAsync();
+  const permissions = await getPermissionStatus();
 
   return {
     supported: true,
@@ -188,19 +144,6 @@ export async function cancelLocalReminders(): Promise<LocalReminderStatus> {
     scheduledCount: 0,
     message: "FitAI local reminders have been canceled on this device."
   };
-}
-
-async function ensureAndroidReminderChannel() {
-  if (Platform.OS !== "android") {
-    return;
-  }
-
-  await Notifications.setNotificationChannelAsync("fitai-reminders", {
-    name: "FitAI reminders",
-    importance: Notifications.AndroidImportance.DEFAULT,
-    vibrationPattern: [0, 250, 250, 250],
-    lightColor: "#2dd4bf"
-  });
 }
 
 async function loadReminderIds() {

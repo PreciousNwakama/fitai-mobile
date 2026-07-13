@@ -6,9 +6,11 @@ export type UnitSystem = "Metric" | "Imperial";
 export type AppPreferences = {
   language: AppLanguage;
   units: UnitSystem;
-  dailySummary: boolean;
+  dailyStepReminders: boolean;
   workoutReminders: boolean;
   mealReminders: boolean;
+  mealReminderTime: string;
+  workoutReminderTime: string;
   healthKitEnabled: boolean;
   healthConnectEnabled: boolean;
 };
@@ -18,9 +20,11 @@ const preferencesKey = "fitai:preferences";
 export const defaultPreferences: AppPreferences = {
   language: "English",
   units: "Metric",
-  dailySummary: true,
+  dailyStepReminders: true,
   workoutReminders: true,
   mealReminders: false,
+  mealReminderTime: "12:30",
+  workoutReminderTime: "07:30",
   healthKitEnabled: false,
   healthConnectEnabled: false
 };
@@ -35,11 +39,16 @@ export async function loadPreferences() {
   }
 
   try {
-    const parsedPreferences = JSON.parse(storedPreferences) as Partial<AppPreferences> & Record<string, boolean | undefined>;
-    const legacyHealthConnectPreference = parsedPreferences["google" + "FitEnabled"];
+    const parsedPreferences = JSON.parse(storedPreferences) as Partial<AppPreferences> & {
+      dailySummary?: boolean;
+      googleFitEnabled?: boolean;
+    };
+    const legacyHealthConnectPreference = parsedPreferences.googleFitEnabled;
+    const legacyDailySummaryPreference = parsedPreferences.dailyStepReminders ?? parsedPreferences.dailySummary;
     return {
       ...defaultPreferences,
       ...parsedPreferences,
+      dailyStepReminders: legacyDailySummaryPreference ?? defaultPreferences.dailyStepReminders,
       healthConnectEnabled: parsedPreferences.healthConnectEnabled ?? legacyHealthConnectPreference ?? defaultPreferences.healthConnectEnabled
     };
   } catch {
