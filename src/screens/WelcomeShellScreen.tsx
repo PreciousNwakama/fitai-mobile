@@ -1,4 +1,4 @@
-import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { CircleCheck } from "lucide-react-native";
@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../data/auth";
 import { theme } from "../theme";
-import type { AuthStackParamList, RootStackParamList } from "../navigation";
+import type { AuthStackParamList } from "../navigation";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
@@ -26,7 +26,6 @@ const { width: initialWidth, height: initialHeight } = Dimensions.get("window");
 export function WelcomeShellScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -73,11 +72,6 @@ export function WelcomeShellScreen({ navigation }: Props) {
     navigation.navigate("SignIn");
   }
 
-  function skipToPreview() {
-    auth.clearAuthNotice();
-    rootNavigation?.navigate("Main", { screen: "Today" });
-  }
-
   return (
     <View style={styles.root}>
       <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
@@ -105,10 +99,6 @@ export function WelcomeShellScreen({ navigation }: Props) {
       </View>
 
       <SafeAreaView style={styles.safeArea}>
-        <Pressable accessibilityRole="button" onPress={skipToPreview} style={({ pressed }) => [styles.skipButton, pressed && styles.pressed]}>
-          <Text style={styles.skipText}>{t("common.skip")}</Text>
-        </Pressable>
-
         <View style={styles.content}>
           {auth.authNotice ? (
             <View style={styles.noticeCard}>
@@ -186,20 +176,6 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1
-  },
-  skipButton: {
-    position: "absolute",
-    top: 18,
-    right: 24,
-    zIndex: 10,
-    padding: theme.spacing.sm
-  },
-  skipText: {
-    color: "#ffffff",
-    fontSize: theme.typography.bodyMd.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.bodyMd.lineHeight,
-    opacity: 0.9
   },
   content: {
     flex: 1,
