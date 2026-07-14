@@ -20,7 +20,7 @@ const welcomeImages = [
   "https://lh3.googleusercontent.com/aida/AP1WRLsWIv7DEbv0h67sY5qZMz3xjs7bX8grQsT3p1dseQCLnYIkwSgLKXIRX-aw_tyMoL6bhbpqtA_Tx2JzssuWiw-kBwvoM2YO9f48Qm6iOvjyvgjx5XUZ6voUI6vfklMueKz8wVdW8Rtim9ETN5LAIqBiVqZcfY_9D7LeswMZ9gicux9krTDIdmsEXxwlnP4c093LJqBxAHg38_rROtWZyUZpzA1--Vqh30ZmhyO8vpE3oynLiS2wxNjF1g"
 ] as const;
 
-const welcomeBackgroundImages = [...welcomeImages, ...welcomeImages];
+const welcomeBackgroundImages = [...welcomeImages, ...welcomeImages, ...welcomeImages];
 const { width: initialWidth, height: initialHeight } = Dimensions.get("window");
 
 export function WelcomeShellScreen({ navigation }: Props) {
@@ -39,24 +39,28 @@ export function WelcomeShellScreen({ navigation }: Props) {
   }, []);
 
   useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(scrollY, {
-          toValue: -initialHeight * welcomeImages.length,
-          duration: 60000,
-          easing: Easing.linear,
-          useNativeDriver: true
-        }),
-        Animated.timing(scrollY, {
-          toValue: 0,
-          duration: 0,
-          useNativeDriver: true
-        })
-      ])
-    );
-    loop.start();
+    let mounted = true;
+    const cycleHeight = initialHeight * welcomeImages.length;
+    const startAnimation = () => {
+      scrollY.setValue(0);
+      Animated.timing(scrollY, {
+        toValue: -cycleHeight,
+        duration: 60000,
+        easing: Easing.linear,
+        useNativeDriver: true
+      }).start(({ finished }) => {
+        if (mounted && finished) {
+          startAnimation();
+        }
+      });
+    };
 
-    return () => loop.stop();
+    startAnimation();
+
+    return () => {
+      mounted = false;
+      scrollY.stopAnimation();
+    };
   }, [scrollY]);
 
   function goToStart() {
@@ -71,7 +75,7 @@ export function WelcomeShellScreen({ navigation }: Props) {
 
   function skipToPreview() {
     auth.clearAuthNotice();
-    rootNavigation?.replace("Main", { screen: "Today" });
+    rootNavigation?.navigate("Main", { screen: "Today" });
   }
 
   return (

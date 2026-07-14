@@ -209,7 +209,10 @@ export function AppNavigator() {
         screenOptions={{ headerShown: false }}
       >
         {needsAuthFlow ? (
-          <RootStack.Screen name="Auth" component={AuthNavigator} />
+          <>
+            <RootStack.Screen name="Auth" component={AuthNavigator} />
+            <RootStack.Screen name="Main" component={MainTabNavigator} />
+          </>
         ) : (
           <>
             <RootStack.Screen name="Main" component={MainTabNavigator} />
