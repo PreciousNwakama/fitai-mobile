@@ -6,11 +6,13 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "fitai",
+    "icon": "./assets/icon-ios-1024.png",
     "description": "A React Native health and fitness companion for food tracking, workouts, progress, coaching, and wellness planning.",
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
+      "icon": "./assets/icon-ios-1024.png",
       "supportsTablet": true,
       "entitlements": {
         "com.apple.developer.healthkit": true
@@ -26,6 +28,12 @@
       "bundleIdentifier": "com.fitai.mobile"
     },
     "android": {
+      "icon": "./assets/icon-android-512.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon-foreground.png",
+        "backgroundImage": "./assets/adaptive-icon-background.png",
+        "backgroundColor": "#0A0A1A"
+      },
       "package": "com.fitai.mobile",
       "versionCode": 1,
       "permissions": [
@@ -58,7 +66,20 @@
         }
       ],
       "react-native-localize",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "backgroundColor": "#0A0A1A",
+          "imageWidth": 260,
+          "resizeMode": "contain",
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#0A0A1A"
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {

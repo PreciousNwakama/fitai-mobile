@@ -1,3 +1,4 @@
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -9,9 +10,16 @@ import { configureLocalNotificationPresentation } from "./src/data/reminders";
 import { AppNavigator } from "./src/navigation";
 import { FitAIThemeProvider, useFitAITheme } from "./src/theme/ThemeProvider";
 
+void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({
+  duration: 650,
+  fade: true
+});
+
 export default function App() {
   useEffect(() => {
     configureLocalNotificationPresentation();
+    void SplashScreen.hideAsync();
   }, []);
 
   return (
