@@ -31,6 +31,7 @@ type ProfileContextValue = {
   saving: boolean;
   error?: string;
   refreshProfile: () => Promise<void>;
+  updateCachedProfile: (patch: Partial<UserProfile>) => void;
   saveOnboarding: (input: OnboardingProfileInput) => Promise<void>;
 };
 
@@ -80,6 +81,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       saving,
       error,
       refreshProfile,
+      updateCachedProfile: (patch) => {
+        setProfile((current) => ({ ...current, ...patch }));
+      },
       saveOnboarding: async (input) => {
         if (!user) {
           throw new Error("Please sign in before completing onboarding.");

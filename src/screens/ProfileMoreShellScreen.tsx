@@ -34,7 +34,7 @@ export function ProfileMoreShellScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
-  const { profile, loading, error, refreshProfile } = useProfile();
+  const { profile, loading, error, refreshProfile, updateCachedProfile } = useProfile();
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
@@ -51,7 +51,7 @@ export function ProfileMoreShellScreen() {
   const fruitEmoji = getFruitEmoji(accountName || accountEmail);
 
   useEffect(() => {
-    if (profile.avatarUrl && !uploadingAvatar) {
+    if (!uploadingAvatar && profile.avatarUrl) {
       setAvatarUrl(appendAvatarCacheBust(profile.avatarUrl));
     }
   }, [profile.avatarUrl, uploadingAvatar]);
@@ -90,6 +90,7 @@ export function ProfileMoreShellScreen() {
     setUploadingAvatar(true);
     try {
       const uploadedAvatarUrl = await uploadAvatar(nextLocalAvatarUri, auth.user.id);
+      updateCachedProfile({ avatarUrl: uploadedAvatarUrl });
       setAvatarUrl(appendAvatarCacheBust(uploadedAvatarUrl));
       void refreshProfile().catch(() => {
         setAvatarUrl(appendAvatarCacheBust(uploadedAvatarUrl));
