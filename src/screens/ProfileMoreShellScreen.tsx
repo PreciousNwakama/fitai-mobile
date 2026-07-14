@@ -1,5 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { decode } from "base64-arraybuffer";
+import * as FileSystem from "expo-file-system/legacy";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import {
@@ -49,8 +51,10 @@ export function ProfileMoreShellScreen() {
   const fruitEmoji = getFruitEmoji(accountName || accountEmail);
 
   useEffect(() => {
-    setAvatarUrl(profile.avatarUrl ? appendAvatarCacheBust(profile.avatarUrl) : undefined);
-  }, [profile.avatarUrl]);
+    if (profile.avatarUrl && !uploadingAvatar) {
+      setAvatarUrl(appendAvatarCacheBust(profile.avatarUrl));
+    }
+  }, [profile.avatarUrl, uploadingAvatar]);
 
   async function handleAvatarPress() {
     if (!auth.user) {
@@ -86,8 +90,10 @@ export function ProfileMoreShellScreen() {
     setUploadingAvatar(true);
     try {
       const uploadedAvatarUrl = await uploadAvatar(nextLocalAvatarUri, auth.user.id);
-      await refreshProfile();
       setAvatarUrl(appendAvatarCacheBust(uploadedAvatarUrl));
+      void refreshProfile().catch(() => {
+        setAvatarUrl(appendAvatarCacheBust(uploadedAvatarUrl));
+      });
     } catch (uploadError) {
       setAvatarUrl(previousAvatarUrl);
       Alert.alert(t("common.error", { defaultValue: "Error" }), uploadError instanceof Error ? uploadError.message : t("profile.avatarUploadFailed", { defaultValue: "Failed to upload avatar. Please try again." }));
@@ -101,9 +107,8 @@ export function ProfileMoreShellScreen() {
       throw new Error(t("profile.avatarSupabaseRequired", { defaultValue: "Supabase must be configured before profile photos can upload." }));
     }
 
-    const response = await fetch(uri);
-    const fileBody = await response.arrayBuffer();
     const extension = getImageExtension(uri);
+    const fileBody = decode(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }));
     const filePath = `${userId}/avatar.${extension}`;
 
     const { error: uploadError } = await supabase.storage.from("avatars").upload(filePath, fileBody, {
