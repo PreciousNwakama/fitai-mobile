@@ -20,6 +20,7 @@ import {
 import { CalendarScreen as ActivityCalendarScreen } from "../screens/CalendarScreen";
 import { GymFinderScreen } from "../screens/GymFinderScreen";
 import { BodyReportScreen } from "../screens/BodyReportScreen";
+import { EditProfileScreen } from "../screens/EditProfileScreen";
 import { EmailVerificationScreen, ForgotPasswordScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
 import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
@@ -213,6 +214,7 @@ export function AppNavigator() {
           <>
             <RootStack.Screen name="Main" component={MainTabNavigator} />
             <RootStack.Screen name="EditOnboarding" component={OnboardingShellScreen} options={modalOptions} />
+            <RootStack.Screen name="EditProfile" component={EditProfileScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} options={modalOptions} />
             <RootStack.Screen name="Notifications" component={NotificationsScreen} options={modalOptions} />
             <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} options={transparentModalOptions} />
@@ -267,6 +269,7 @@ const linking: LinkingOptions<RootStackParamList> = {
         }
       },
       EditOnboarding: "edit-onboarding",
+      EditProfile: "edit-profile",
       Notifications: "notifications",
       AICoachChat: "coach",
       AIChat: "ai-chat",

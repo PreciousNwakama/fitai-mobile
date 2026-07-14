@@ -23,6 +23,7 @@ export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList> | undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   EditOnboarding: undefined;
+  EditProfile: undefined;
   ProfileMore: undefined;
   Notifications: undefined;
   AICoachChat: undefined;

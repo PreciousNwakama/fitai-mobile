@@ -30,6 +30,7 @@ type ProfileContextValue = {
   loading: boolean;
   saving: boolean;
   error?: string;
+  refreshProfile: () => Promise<void>;
   saveOnboarding: (input: OnboardingProfileInput) => Promise<void>;
 };
 
@@ -47,42 +48,29 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadProfile() {
-      if (!user) {
-        setProfile(defaultProfile);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      setError(undefined);
-
-      try {
-        const remoteProfile = await getProfile(user.id);
-
-        if (active) {
-          setProfile(remoteProfile ?? createDraftProfile(user));
-        }
-      } catch (remoteError) {
-        if (active) {
-          setError(getErrorMessage(remoteError));
-          setProfile(createDraftProfile(user));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
+  async function refreshProfile() {
+    if (!user) {
+      setProfile(defaultProfile);
+      setLoading(false);
+      return;
     }
 
-    void loadProfile();
+    setLoading(true);
+    setError(undefined);
 
-    return () => {
-      active = false;
-    };
+    try {
+      const remoteProfile = await getProfile(user.id);
+      setProfile(remoteProfile ?? createDraftProfile(user));
+    } catch (remoteError) {
+      setError(getErrorMessage(remoteError));
+      setProfile(createDraftProfile(user));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void refreshProfile();
   }, [user]);
 
   const value = useMemo<ProfileContextValue>(
@@ -91,6 +79,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       loading,
       saving,
       error,
+      refreshProfile,
       saveOnboarding: async (input) => {
         if (!user) {
           throw new Error("Please sign in before completing onboarding.");

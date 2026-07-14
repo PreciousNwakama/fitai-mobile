@@ -1,8 +1,10 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
+import * as ImagePicker from "expo-image-picker";
 import {
   Bell,
+  Camera,
   CalendarDays,
   ChevronRight,
   HeartPulse,
@@ -14,23 +16,25 @@ import {
   Sparkles
 } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useEffect, useState } from "react";
 
 import { AppScreen } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
+import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
+import { getFruitEmoji } from "../utils/avatar";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
-
-const profileAvatarUrl =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuCaimJnbxOZ2udbkDmlflRqPl6yWHcQh_iRRSuPfNQD0TvOf2WgjfsBNrcYCypMies8OjKS8x6HEVdktm8ZBG4CSFg_ZNuFqQgfz4_frkOuuzhR6FCJOKcf6wnzYeaPGiutvIJH_3ji1dRqjpoCy3M2z0UrZf7Xq71UeIToRcDMrB0p7Im7GxeqjFkBv5KneDish7Jw866M5KISRJLvOEoybvSmzz5TGnH89bu8ltIOloHCwJJQAUicxXJiORcCdebhgc28Dxh-9mk";
 
 export function ProfileMoreShellScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
-  const { profile, loading, error } = useProfile();
+  const { profile, loading, error, refreshProfile } = useProfile();
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
   const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
@@ -42,6 +46,81 @@ export function ProfileMoreShellScreen() {
   const weight = profile.weightKg ? round(profile.weightKg) : undefined;
   const height = profile.heightCm ? round(profile.heightCm) : undefined;
   const goalWeight = weight ? Math.max(40, weight - (profile.fitnessGoal === "lose_fat" ? 4 : 0)) : undefined;
+  const fruitEmoji = getFruitEmoji(accountName || accountEmail);
+
+  useEffect(() => {
+    setAvatarUrl(profile.avatarUrl);
+  }, [profile.avatarUrl]);
+
+  async function handleAvatarPress() {
+    if (!auth.user) {
+      Alert.alert(t("auth.signIn", { defaultValue: "Sign in" }), t("profile.signInToUploadAvatar", { defaultValue: "Please sign in to upload a profile photo." }));
+      return;
+    }
+
+    if (!supabase) {
+      Alert.alert(t("settings.syncUnavailable", { defaultValue: "Sync unavailable" }), t("profile.avatarSupabaseRequired", { defaultValue: "Supabase must be configured before profile photos can upload." }));
+      return;
+    }
+
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(t("profile.photoPermissionTitle", { defaultValue: "Permission needed" }), t("profile.photoPermissionMessage", { defaultValue: "Please allow photo access to change your profile picture." }));
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.82
+    });
+
+    if (result.canceled || !result.assets[0]?.uri) {
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      await uploadAvatar(result.assets[0].uri, auth.user.id);
+      await refreshProfile();
+    } catch (uploadError) {
+      Alert.alert(t("common.error", { defaultValue: "Error" }), uploadError instanceof Error ? uploadError.message : t("profile.avatarUploadFailed", { defaultValue: "Failed to upload avatar. Please try again." }));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
+  async function uploadAvatar(uri: string, userId: string) {
+    if (!supabase) {
+      return;
+    }
+
+    const response = await fetch(uri);
+    const blob = await response.blob();
+    const extension = getImageExtension(uri, blob.type);
+    const filePath = `${userId}/avatar.${extension}`;
+
+    const { error: uploadError } = await supabase.storage.from("avatars").upload(filePath, blob, {
+      cacheControl: "3600",
+      contentType: blob.type || `image/${extension}`,
+      upsert: true
+    });
+
+    if (uploadError) {
+      throw uploadError;
+    }
+
+    const { data } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const nextAvatarUrl = data.publicUrl;
+
+    const { error: updateError } = await supabase.from("profiles").update({ avatar_url: nextAvatarUrl, updated_at: new Date().toISOString() }).eq("id", userId);
+    if (updateError) {
+      throw updateError;
+    }
+
+    setAvatarUrl(nextAvatarUrl);
+  }
 
   if (loading) {
     return (
@@ -75,15 +154,21 @@ export function ProfileMoreShellScreen() {
         ) : null}
 
         <View style={styles.profileHero}>
-          <View style={styles.profileImageContainer}>
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel={t("profile.changePhoto", { defaultValue: "Change profile photo" })} disabled={uploadingAvatar} onPress={handleAvatarPress} style={styles.profileImageContainer}>
             <View style={styles.profileImageWrapper}>
               <View style={styles.profileImageGlow} />
-              <Image source={{ uri: profileAvatarUrl }} style={styles.profileImage} />
+              {avatarUrl ? (
+                <Image source={{ uri: avatarUrl }} style={styles.profileImage} />
+              ) : (
+                <View style={styles.fruitAvatarContainer}>
+                  <Text style={styles.fruitAvatarEmoji}>{fruitEmoji}</Text>
+                </View>
+              )}
             </View>
-            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("EditOnboarding")} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
-              <Pencil color="#ffffff" size={16} />
-            </Pressable>
-          </View>
+            <View style={styles.editButton}>
+              {uploadingAvatar ? <ActivityIndicator color="#ffffff" size="small" /> : <Camera color="#ffffff" size={15} />}
+            </View>
+          </Pressable>
           <Text style={styles.profileName}>{accountName}</Text>
           <Text style={styles.profileEmail}>{accountEmail}</Text>
           <View style={styles.goalBadge}>
@@ -100,6 +185,7 @@ export function ProfileMoreShellScreen() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
+          <MenuItem icon={<Pencil color="#cebdff" size={19} />} title={t("profile.editProfileInfo", { defaultValue: "Edit Profile Info" })} subtitle={t("profile.editProfileInfoSubtitle", { defaultValue: "Update your personal details and fitness preferences" })} onPress={() => navigation.navigate("EditProfile")} />
           <MenuItem icon={<Scale color="#cebdff" size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
           <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("Calendar")} />
           <MenuItem icon={<MapPin color="#cebdff" size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
@@ -214,6 +300,23 @@ function round(value: number) {
   return Math.round(value * 10) / 10;
 }
 
+function getImageExtension(uri: string, mimeType?: string) {
+  const fromUri = uri.split("?")[0]?.split(".").pop()?.toLowerCase();
+  if (fromUri && ["jpg", "jpeg", "png", "webp"].includes(fromUri)) {
+    return fromUri === "jpg" ? "jpeg" : fromUri;
+  }
+
+  if (mimeType?.includes("png")) {
+    return "png";
+  }
+
+  if (mimeType?.includes("webp")) {
+    return "webp";
+  }
+
+  return "jpeg";
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -324,6 +427,18 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     borderRadius: 62
+  },
+  fruitAvatarContainer: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 62,
+    backgroundColor: "rgba(108,60,225,0.15)"
+  },
+  fruitAvatarEmoji: {
+    fontSize: 58,
+    lineHeight: 68
   },
   editButton: {
     position: "absolute",

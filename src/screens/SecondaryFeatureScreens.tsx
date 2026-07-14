@@ -69,6 +69,7 @@ import { getChatHistory, sendMessage as sendCoachMessage } from "../services/Cha
 import { handleScanResult } from "../services/BarcodeService";
 import { theme } from "../theme";
 import { useFitAITheme } from "../theme/ThemeProvider";
+import { getFruitEmoji } from "../utils/avatar";
 
 type FeatureRow = {
   icon: LucideIcon;
@@ -1106,7 +1107,7 @@ function CommunityPostCard({
             {post.avatarUrl ? (
               <RNImage source={{ uri: post.avatarUrl }} resizeMode="cover" style={styles.communityAvatarImage} />
             ) : (
-              <Text style={styles.communityAvatarTextDark}>{post.authorInitials}</Text>
+              <Text style={styles.communityAvatarTextDark}>{getFruitEmoji(post.authorName)}</Text>
             )}
           </View>
           <View style={styles.communityAuthorCopy}>
@@ -2275,9 +2276,9 @@ const styles = StyleSheet.create({
   },
   communityAvatarTextDark: {
     color: "#ffffff",
-    fontSize: theme.typography.labelMd.fontSize,
+    fontSize: 24,
     fontWeight: "900",
-    lineHeight: theme.typography.labelMd.lineHeight
+    lineHeight: 30
   },
   communityAuthorCopy: {
     flex: 1,
