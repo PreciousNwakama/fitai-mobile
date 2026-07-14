@@ -10,6 +10,9 @@ import { SoundService } from "../../services/SoundService";
 import { useFitAITheme } from "../../theme/ThemeProvider";
 import { animationSprings } from "../../utils/animations";
 
+const aiOrbSize = 44;
+const aiPulseSize = 48;
+
 type FloatingAIChatButtonProps = {
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
@@ -51,7 +54,7 @@ export function FloatingAIChatButton({ onPress, style }: FloatingAIChatButtonPro
       >
         <Animated.View style={buttonStyle}>
           <LinearGradient colors={[...theme.gradients.vitality]} style={styles.button}>
-            <Bot color={theme.colors.onPrimary} size={24} />
+            <Bot color={theme.colors.onPrimary} size={20} />
           </LinearGradient>
         </Animated.View>
       </Pressable>
@@ -61,23 +64,23 @@ export function FloatingAIChatButton({ onPress, style }: FloatingAIChatButtonPro
 
 const styles = StyleSheet.create({
   wrap: {
-    width: 62,
-    height: 62,
+    width: aiPulseSize,
+    height: aiPulseSize,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 31
+    borderRadius: aiPulseSize / 2
   },
   pulse: {
     position: "absolute",
-    width: 62,
-    height: 62,
-    borderRadius: 31
+    width: aiPulseSize,
+    height: aiPulseSize,
+    borderRadius: aiPulseSize / 2
   },
   button: {
-    width: 58,
-    height: 58,
+    width: aiOrbSize,
+    height: aiOrbSize,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 29
+    borderRadius: aiOrbSize / 2
   }
 });

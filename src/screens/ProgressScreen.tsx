@@ -2,7 +2,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bot, CalendarRange, CircleUserRound, Dumbbell, FileDown, Flame, Footprints, TrendingUp } from "lucide-react-native";
+import { CalendarRange, CircleUserRound, Dumbbell, FileDown, Flame, Footprints, TrendingUp } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { LineChart } from "react-native-chart-kit";
@@ -279,16 +279,6 @@ export function ProgressScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("chat.coach")}
-        onPress={() => navigation.navigate("AICoachChat")}
-        style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}
-      >
-        <BlurView intensity={30} tint="dark" style={styles.aiOrbBlur}>
-          <Bot color="#cebdff" size={25} />
-        </BlurView>
-      </Pressable>
     </AppScreen>
   );
 }
@@ -751,23 +741,6 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 18,
     fontWeight: "800"
-  },
-  aiOrb: {
-    position: "absolute",
-    right: 24,
-    bottom: 100,
-    zIndex: 60
-  },
-  aiOrbBlur: {
-    width: 56,
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.36)",
-    backgroundColor: "rgba(255,255,255,0.1)"
   },
   pressed: {
     opacity: 0.78,

@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronLeft, Filter, Heart, Search, Sparkles } from "lucide-react-native";
+import { Bell, ChevronLeft, Filter, Heart, Search } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -191,12 +191,6 @@ export function ExerciseLibraryScreen() {
         ListFooterComponent={<View style={styles.bottomSpacer} />}
       />
 
-      <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}>
-        <View style={styles.aiOrbGlow} />
-        <BlurView intensity={30} tint="dark" style={styles.aiOrbBlur}>
-          <Sparkles color="#cebdff" size={27} />
-        </BlurView>
-      </Pressable>
     </AppScreen>
   );
 }
@@ -597,37 +591,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center"
-  },
-  aiOrb: {
-    position: "absolute",
-    right: 24,
-    bottom: 100,
-    zIndex: 60
-  },
-  aiOrbGlow: {
-    position: "absolute",
-    top: -8,
-    right: -8,
-    bottom: -8,
-    left: -8,
-    borderRadius: 40,
-    backgroundColor: "rgba(108,60,225,0.2)",
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.28,
-    shadowRadius: 20,
-    elevation: 4
-  },
-  aiOrbBlur: {
-    width: 56,
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.35)",
-    borderRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.1)"
   },
   bottomSpacer: {
     height: 30

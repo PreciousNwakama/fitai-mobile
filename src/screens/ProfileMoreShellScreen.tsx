@@ -3,7 +3,6 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   Bell,
-  Bot,
   CalendarDays,
   ChevronRight,
   Globe2,
@@ -230,13 +229,6 @@ export function ProfileMoreShellScreen() {
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
-
-      <Pressable accessibilityRole="button" accessibilityLabel={t("chat.coach")} onPress={() => navigation.navigate("AICoachChat")} style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}>
-        <View style={styles.aiOrbGlow} />
-        <View style={styles.aiOrbInner}>
-          <Bot color="#6c3ce1" size={27} />
-        </View>
-      </Pressable>
 
       <ConfirmModal
         visible={deleteModalVisible}
@@ -838,39 +830,6 @@ const styles = StyleSheet.create({
     color: "rgba(255,107,107,0.82)",
     fontSize: 14,
     fontWeight: "800"
-  },
-  aiOrb: {
-    position: "absolute",
-    bottom: 128,
-    right: 32,
-    zIndex: 60
-  },
-  aiOrbGlow: {
-    position: "absolute",
-    top: -8,
-    left: -8,
-    right: -8,
-    bottom: -8,
-    borderRadius: 36,
-    backgroundColor: "rgba(108,60,225,0.12)",
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.35,
-    shadowRadius: 30,
-    elevation: 6
-  },
-  aiOrbInner: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "rgba(255,255,255,0.04)",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.32,
-    shadowRadius: 8,
-    elevation: 4
   },
   modalOverlay: {
     flex: 1,

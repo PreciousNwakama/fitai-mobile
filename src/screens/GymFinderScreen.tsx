@@ -4,11 +4,11 @@ import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { ChevronLeft, MapPin, Mic, Navigation, Search, SlidersHorizontal, Sparkles, Star } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
-import { Animated, Dimensions, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, Dimensions, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
-import { buildDirectionsUrl, filterGymLocations, getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
+import { filterGymLocations, getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
@@ -56,7 +56,7 @@ export function GymFinderScreen() {
   }
 
   async function openDirections(gym: GymWithStatus) {
-    const url = buildDirectionsUrl(gym, Platform.OS);
+    const url = buildGoogleMapsDirectionsUrl(gym);
 
     try {
       HapticService.impactLight();
@@ -291,6 +291,11 @@ function getLocalizedGymStatus(t: ReturnType<typeof useTranslation>["t"], gym: G
   return gym.openNow
     ? t("gymFinder.openUntil", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) })
     : t("gymFinder.opensAt", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) });
+}
+
+function buildGoogleMapsDirectionsUrl(gym: GymWithStatus) {
+  const destination = encodeURIComponent(`${gym.name}, ${gym.address}`);
+  return `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=walking`;
 }
 
 const styles = StyleSheet.create({

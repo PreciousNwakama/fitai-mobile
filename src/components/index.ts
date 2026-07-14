@@ -10,6 +10,7 @@ export { ProgressRing } from "./ProgressRing";
 export { SectionHeader } from "./SectionHeader";
 export { ToggleRow } from "./ToggleRow";
 export { TopBar } from "./TopBar";
+export { FloatingAIButton } from "./common";
 export {
   AnimatedProgressRing,
   FloatingAIChatButton,

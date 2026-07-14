@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Camera, Check, CircleUserRound, Clock3, Dumbbell, Play, Search, Sparkles, Star } from "lucide-react-native";
+import { Camera, Check, CircleUserRound, Clock3, Dumbbell, Play, Search, Star } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import {
   Image,
@@ -207,7 +207,7 @@ export function MoveScreen() {
           </BlurView>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterContent}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterContainer} contentContainerStyle={styles.filterContent}>
           {filters.map((filter) => (
             <FilterPill
               key={filter.id}
@@ -282,12 +282,6 @@ export function MoveScreen() {
         </View>
       </ScrollView>
 
-      <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.aiOrb, pressed && styles.pressed]}>
-        <View style={styles.aiOrbGlow} />
-        <BlurView intensity={30} tint="dark" style={styles.aiOrbBlur}>
-          <Sparkles color="#cebdff" size={28} />
-        </BlurView>
-      </Pressable>
     </AppScreen>
   );
 }
@@ -538,12 +532,17 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   filterContent: {
+    flexDirection: "row",
     gap: 8,
     paddingHorizontal: 20,
     paddingVertical: 4,
     marginBottom: 16
   },
+  filterContainer: {
+    maxHeight: 50
+  },
   filterPill: {
+    flexShrink: 0,
     minHeight: 36,
     justifyContent: "center",
     paddingHorizontal: 20,
@@ -863,37 +862,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     lineHeight: 13,
     textTransform: "uppercase"
-  },
-  aiOrb: {
-    position: "absolute",
-    right: 24,
-    bottom: 100,
-    zIndex: 60
-  },
-  aiOrbGlow: {
-    position: "absolute",
-    top: -9,
-    right: -9,
-    bottom: -9,
-    left: -9,
-    borderRadius: 42,
-    backgroundColor: "rgba(108,60,225,0.2)",
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.28,
-    shadowRadius: 20,
-    elevation: 4
-  },
-  aiOrbBlur: {
-    width: 64,
-    height: 64,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.4)",
-    borderRadius: 32,
-    backgroundColor: "rgba(255,255,255,0.1)"
   },
   pressed: {
     opacity: 0.84,
