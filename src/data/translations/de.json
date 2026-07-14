@@ -42,7 +42,8 @@
     "today": "Heute",
     "fuel": "Ernährung",
     "move": "Bewegen",
-    "progress": "Fortschritt"
+    "progress": "Fortschritt",
+    "profile": "Profil"
   },
   "actions": {
     "startWorkout": "Training starten",

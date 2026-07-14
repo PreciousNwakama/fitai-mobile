@@ -1074,7 +1074,7 @@ export function CommunityFeedScreen() {
         <CommunityDockItem icon={Salad} label={t("tabs.fuel")} onPress={() => navigation.navigate("Main", { screen: "Fuel" })} />
         <CommunityDockItem icon={Dumbbell} label={t("tabs.move")} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
         <CommunityDockItem icon={UsersRound} label={t("community.title")} active />
-        <CommunityDockItem icon={CircleUserRound} label={t("profile.title")} onPress={() => navigation.navigate("ProfileMore")} />
+        <CommunityDockItem icon={CircleUserRound} label={t("profile.title")} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
       </View>
     </AppScreen>
   );
@@ -1450,7 +1450,7 @@ export function SettingsLanguageScreen() {
         </SettingsSection>
 
         <SettingsSection title={t("settings.sections.account")}>
-          <SettingsMenuItem icon={CircleUserRound} label={t("settings.profile")} onPress={() => navigation.navigate("ProfileMore")} />
+          <SettingsMenuItem icon={CircleUserRound} label={t("settings.profile")} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
           <SettingsMenuItem icon={LockKeyhole} label={t("settings.changePassword")} onPress={() => setSettingsStatus(t("settings.passwordResetNotice"))} />
           <SettingsMenuItem icon={Mail} label={t("settings.emailPreferences")} onPress={() => setSettingsStatus(t("settings.emailPreferenceNotice"))} />
           <SettingsMenuItem icon={Trash2} label={t("settings.deleteAccount")} danger onPress={() => setDeleteModalVisible(true)} />

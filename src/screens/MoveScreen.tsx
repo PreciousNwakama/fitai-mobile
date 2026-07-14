@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Camera, Check, CircleUserRound, Clock3, Dumbbell, Play, Search, Star } from "lucide-react-native";
+import { Bell, Camera, Check, Clock3, Dumbbell, Play, Search, Settings, Star } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import {
   Image,
@@ -181,14 +181,24 @@ export function MoveScreen() {
             </View>
             <Text style={styles.headerTitle}>{t("move.title")}</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("profile.openProfileMore")}
-            onPress={() => rootNavigation.navigate("ProfileMore")}
-            style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}
-          >
-            <CircleUserRound color="#cebdff" size={19} />
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })}
+              onPress={() => rootNavigation.navigate("Notifications")}
+              style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}
+            >
+              <Bell color="#cebdff" size={18} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("settings.title", { defaultValue: "Settings" })}
+              onPress={() => rootNavigation.navigate("Settings")}
+              style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}
+            >
+              <Settings color="#cebdff" size={18} />
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.searchContainer}>
@@ -471,6 +481,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
   },
   avatarContainer: {
     width: 40,

@@ -1,6 +1,6 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Bike, Bot, ChevronRight, CircleUserRound, Dumbbell, Flame, Footprints, MapPin, Timer, Utensils } from "lucide-react-native";
+import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
@@ -165,14 +165,25 @@ export function TodayScreen() {
               <Text style={styles.date}>{today?.dateLabel ?? t("today.loadingToday", { defaultValue: "Loading today" })}</Text>
             </View>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("profile.openProfileMore", { defaultValue: "Open profile and more" })}
-            onPress={() => rootNavigation.navigate("ProfileMore")}
-            style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
-          >
-            {loading ? <ActivityIndicator color="#cebdff" /> : <CircleUserRound color="#e7e0ee" size={22} />}
-          </Pressable>
+          <View style={styles.headerActions}>
+            {loading ? <ActivityIndicator color="#cebdff" /> : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })}
+              onPress={() => rootNavigation.navigate("Notifications")}
+              style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
+            >
+              <Bell color="#e7e0ee" size={20} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("settings.title", { defaultValue: "Settings" })}
+              onPress={() => rootNavigation.navigate("Settings")}
+              style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
+            >
+              <Settings color="#e7e0ee" size={20} />
+            </Pressable>
+          </View>
         </View>
 
         {error ? (
@@ -480,6 +491,11 @@ const styles = StyleSheet.create({
   greetingCopy: {
     flex: 1,
     minWidth: 0
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
   },
   greeting: {
     color: "#e7e0ee",

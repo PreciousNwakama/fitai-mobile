@@ -1,7 +1,7 @@
 import { NavigationContainer, useNavigationContainerRef, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
-import { CalendarDays, ChartNoAxesCombined, Dumbbell, Utensils } from "lucide-react-native";
+import { CalendarDays, ChartNoAxesCombined, CircleUserRound, Dumbbell, Utensils } from "lucide-react-native";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -96,16 +96,33 @@ function MainTabNavigator() {
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
         tabBarStyle: {
-          minHeight: 76,
-          paddingTop: 10,
-          paddingBottom: 16,
-          borderTopWidth: 0,
-          backgroundColor: theme.colors.surfaceContainerLowest
+          position: "absolute",
+          left: 16,
+          right: 16,
+          bottom: 16,
+          height: 82,
+          paddingTop: 8,
+          paddingBottom: 12,
+          borderTopWidth: 1,
+          borderTopColor: "rgba(255,255,255,0.08)",
+          borderRadius: 18,
+          backgroundColor: "rgba(20,18,27,0.92)",
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: -4 },
+          shadowOpacity: 0.3,
+          shadowRadius: 20,
+          elevation: 10
         },
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "800"
-        }
+          fontSize: 10,
+          fontWeight: "800",
+          letterSpacing: 0.5,
+          textTransform: "uppercase"
+        },
+        tabBarItemStyle: {
+          paddingVertical: 4
+        },
+        tabBarHideOnKeyboard: true
       }}
     >
       <MainTabs.Screen
@@ -138,6 +155,14 @@ function MainTabNavigator() {
         options={{
           tabBarLabel: t("tabs.progress"),
           tabBarIcon: ({ color, size }) => <ChartNoAxesCombined color={color} size={size} />
+        }}
+      />
+      <MainTabs.Screen
+        name="Profile"
+        component={ProfileMoreShellScreen}
+        options={{
+          tabBarLabel: t("tabs.profile", { defaultValue: t("profile.title") }),
+          tabBarIcon: ({ color, size }) => <CircleUserRound color={color} size={size} />
         }}
       />
     </MainTabs.Navigator>
@@ -237,7 +262,8 @@ const linking: LinkingOptions<RootStackParamList> = {
           Today: "today",
           Fuel: "fuel",
           Move: "move",
-          Progress: "progress"
+          Progress: "progress",
+          Profile: "profile"
         }
       },
       EditOnboarding: "edit-onboarding",

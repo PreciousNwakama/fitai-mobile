@@ -1,6 +1,6 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Barcode, Bookmark, Camera, CircleUserRound, Droplets, Heart, Pencil, Plus, Search, Trash2, Utensils } from "lucide-react-native";
+import { Barcode, Bell, Bookmark, Camera, Droplets, Heart, Pencil, Plus, Search, Settings, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -418,11 +418,19 @@ export function FuelScreen() {
           {loading ? <ActivityIndicator color={fuelColors.primaryGreen} /> : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("profile.openProfileMore")}
-            onPress={() => rootNavigation.navigate("ProfileMore")}
+            accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })}
+            onPress={() => rootNavigation.navigate("Notifications")}
             style={({ pressed }) => [styles.headerIcon, pressed && styles.pressed]}
           >
-            <CircleUserRound color="#cbc3d7" size={20} />
+            <Bell color="#cbc3d7" size={19} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("settings.title", { defaultValue: "Settings" })}
+            onPress={() => rootNavigation.navigate("Settings")}
+            style={({ pressed }) => [styles.headerIcon, pressed && styles.pressed]}
+          >
+            <Settings color="#cbc3d7" size={19} />
           </Pressable>
         </View>
       </View>
