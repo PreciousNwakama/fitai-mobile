@@ -44,6 +44,15 @@ import { getTodayWater, getWaterGoal, logWater } from "../services/WaterService"
 import { theme } from "../theme";
 import { formatLocalizedDate, formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
 
+const fuelColors = {
+  primaryGreen: "#00F5A0",
+  darkGreen: "#059669",
+  lightGreen: "#34D399",
+  veryLightGreen: "#6EE7B7",
+  greenTint: "rgba(0,245,160,0.15)",
+  greenBorder: "rgba(0,245,160,0.3)"
+};
+
 const defaultForm: FuelFoodForm = {
   mealType: "Breakfast",
   foodName: "",
@@ -88,6 +97,8 @@ export function FuelScreen() {
   const [form, setForm] = useState<FuelFoodForm>(defaultForm);
   const [detailMode, setDetailMode] = useState<FuelDetailMode>("create");
   const [modalVisible, setModalVisible] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [barcodeFocused, setBarcodeFocused] = useState(false);
 
   const refreshFuelData = useCallback(async () => {
     if (!user || !isConfigured) {
@@ -392,7 +403,7 @@ export function FuelScreen() {
   return (
     <AppScreen
       contentStyle={styles.screen}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#cebdff" />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={fuelColors.primaryGreen} />}
     >
       <View style={styles.fuelHeader}>
         <View>
@@ -400,7 +411,7 @@ export function FuelScreen() {
           <Text style={styles.headerTitle}>{t("fuel.title")}</Text>
         </View>
         <View style={styles.headerActions}>
-          {loading ? <ActivityIndicator color="#cebdff" /> : null}
+          {loading ? <ActivityIndicator color={fuelColors.primaryGreen} /> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("profile.openProfileMore")}
@@ -432,12 +443,12 @@ export function FuelScreen() {
           </View>
         </View>
 
-        <ProgressBar progress={summary.calories / calorieTarget} color="#6c3ce1" height={12} />
+        <ProgressBar progress={summary.calories / calorieTarget} color={fuelColors.primaryGreen} height={12} />
 
         <View style={styles.macroGrid}>
-          <MacroPill label={t("fuel.protein")} value={`${summary.protein}g`} goal={`${Math.round(macroTargets.protein)}g`} progress={summary.protein / macroTargets.protein} color="#ffb3b0" />
-          <MacroPill label={t("fuel.carbs")} value={`${summary.carbs}g`} goal={`${Math.round(macroTargets.carbs)}g`} progress={summary.carbs / macroTargets.carbs} color="#47d6ff" />
-          <MacroPill label={t("fuel.fat")} value={`${summary.fat}g`} goal={`${Math.round(macroTargets.fat)}g`} progress={summary.fat / macroTargets.fat} color="#cebdff" />
+          <MacroPill label={t("fuel.protein")} value={`${summary.protein}g`} goal={`${Math.round(macroTargets.protein)}g`} progress={summary.protein / macroTargets.protein} color={fuelColors.primaryGreen} />
+          <MacroPill label={t("fuel.carbs")} value={`${summary.carbs}g`} goal={`${Math.round(macroTargets.carbs)}g`} progress={summary.carbs / macroTargets.carbs} color={fuelColors.lightGreen} />
+          <MacroPill label={t("fuel.fat")} value={`${summary.fat}g`} goal={`${Math.round(macroTargets.fat)}g`} progress={summary.fat / macroTargets.fat} color={fuelColors.veryLightGreen} />
         </View>
       </View>
 
@@ -476,19 +487,21 @@ export function FuelScreen() {
       ) : null}
 
       <View style={styles.searchRow}>
-        <View style={styles.searchBox}>
+        <View style={[styles.searchBox, searchFocused && styles.searchBoxFocused]}>
           <Search color="rgba(203,195,215,0.6)" size={19} />
           <TextInput
             placeholder={t("fuel.searchFood")}
             placeholderTextColor="rgba(203,195,215,0.45)"
             value={searchText}
             onChangeText={setSearchText}
+            onBlur={() => setSearchFocused(false)}
+            onFocus={() => setSearchFocused(true)}
             style={styles.searchInput}
           />
-          {searching ? <ActivityIndicator color="#cebdff" /> : null}
+          {searching ? <ActivityIndicator color={fuelColors.primaryGreen} /> : null}
         </View>
         <Pressable accessibilityRole="button" onPress={() => rootNavigation.navigate("FoodScanner")} style={styles.scanCircle}>
-          <Barcode color="#e7e0ee" size={22} />
+          <Barcode color={fuelColors.primaryGreen} size={22} />
         </Pressable>
       </View>
 
@@ -526,22 +539,24 @@ export function FuelScreen() {
       <Card style={styles.barcodeCard}>
         <SectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts")} />
         <View style={styles.barcodeRow}>
-          <View style={styles.barcodeInput}>
-            <Barcode color={theme.colors.secondary} size={19} />
+          <View style={[styles.barcodeInput, barcodeFocused && styles.searchBoxFocused]}>
+            <Barcode color={fuelColors.primaryGreen} size={19} />
             <TextInput
               keyboardType="number-pad"
               placeholder={t("fuel.enterBarcode", { defaultValue: "Enter barcode manually" })}
               placeholderTextColor={theme.colors.onSurfaceVariant}
               value={barcodeText}
               onChangeText={(value) => setBarcodeText(value.replace(/[^0-9]/g, ""))}
+              onBlur={() => setBarcodeFocused(false)}
+              onFocus={() => setBarcodeFocused(true)}
               style={styles.searchInput}
             />
           </View>
-          <IconButton icon={Search} label={t("fuel.lookupBarcode", { defaultValue: "Lookup barcode" })} color={theme.colors.secondary} onPress={handleBarcodeLookup} />
+          <IconButton icon={Search} label={t("fuel.lookupBarcode", { defaultValue: "Lookup barcode" })} color={fuelColors.primaryGreen} onPress={handleBarcodeLookup} />
         </View>
         <View style={styles.actionGrid}>
-          <ActionButton icon={Camera} label={t("actions.scanFood")} color={theme.colors.secondary} onPress={() => rootNavigation.navigate("FoodScanner")} />
-          <ActionButton icon={Plus} label={t("fuel.quickCalories", { defaultValue: "Quick Calories" })} color={theme.colors.primary} onPress={openManualQuickAdd} />
+          <ActionButton icon={Camera} label={t("actions.scanFood")} colors={["rgba(0,245,160,0.22)", "rgba(5,150,105,0.34)"]} onPress={() => rootNavigation.navigate("FoodScanner")} />
+          <ActionButton icon={Plus} label={t("fuel.quickCalories", { defaultValue: "Quick Calories" })} colors={[fuelColors.primaryGreen, fuelColors.darkGreen]} onPress={openManualQuickAdd} />
         </View>
       </Card>
 
@@ -580,7 +595,7 @@ export function FuelScreen() {
           </View>
         ) : (
           <Pressable accessibilityRole="button" onPress={openManualQuickAdd} style={({ pressed }) => [styles.emptyMealCard, pressed && styles.pressed]}>
-            <Utensils color="#cebdff" size={20} />
+            <Utensils color={fuelColors.primaryGreen} size={20} />
             <Text style={styles.emptyMealTitle}>{t("fuel.noMealFoods", { meal: translateMealType(t, selectedMeal).toLowerCase(), defaultValue: `No ${selectedMeal.toLowerCase()} foods logged yet` })}</Text>
             <Text style={styles.emptyMealText}>{t("fuel.logFirstMeal")}</Text>
           </Pressable>
@@ -648,7 +663,7 @@ function FoodResultRow({ food, onPress }: { food: FoodSearchResult; onPress: () 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.foodRow, pressed && styles.pressed]}>
       <View style={styles.foodIcon}>
-        <Utensils color={theme.colors.primary} size={19} />
+        <Utensils color={fuelColors.primaryGreen} size={19} />
       </View>
       <View style={styles.foodCopy}>
         <Text numberOfLines={1} style={styles.foodName}>{food.name}</Text>
@@ -668,7 +683,7 @@ function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => voi
     <View style={styles.logRow}>
       <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.logPressArea, pressed && styles.pressed]}>
         <View style={styles.foodIcon}>
-          {log.isFavorite ? <Heart color={theme.colors.tertiary} fill={theme.colors.tertiary} size={18} /> : <Utensils color={theme.colors.primary} size={18} />}
+          {log.isFavorite ? <Heart color={theme.colors.tertiary} fill={theme.colors.tertiary} size={18} /> : <Utensils color={fuelColors.primaryGreen} size={18} />}
         </View>
         <View style={styles.foodCopy}>
           <Text numberOfLines={1} style={styles.foodName}>{log.foodName}</Text>
@@ -679,7 +694,7 @@ function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => voi
         <Text style={styles.foodCalories}>{log.calories} {t("fuel.kcal")}</Text>
       </Pressable>
       <View style={styles.rowActions}>
-        <IconButton icon={Pencil} label={t("fuel.editFood")} color={theme.colors.secondary} onPress={onEdit} />
+        <IconButton icon={Pencil} label={t("fuel.editFood")} color={fuelColors.primaryGreen} onPress={onEdit} />
         <IconButton icon={Trash2} label={t("fuel.deleteFood")} color={theme.colors.error} onPress={onDelete} />
       </View>
     </View>
@@ -701,11 +716,13 @@ function SavedMealRow({ meal }: { meal: SavedMeal }) {
   );
 }
 
-function ActionButton({ icon: Icon, label, color, onPress }: { icon: typeof Camera; label: string; color: string; onPress: () => void }) {
+function ActionButton({ icon: Icon, label, colors, onPress }: { icon: typeof Camera; label: string; colors: readonly [string, string]; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, { backgroundColor: color }, pressed && styles.pressed]}>
-      <Icon color="#ffffff" size={21} />
-      <Text style={styles.actionButtonText}>{label}</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
+      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionButtonGradient}>
+        <Icon color="#ffffff" size={21} />
+        <Text style={styles.actionButtonText}>{label}</Text>
+      </LinearGradient>
     </Pressable>
   );
 }
@@ -980,7 +997,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   dateActive: {
-    color: "#cebdff",
+    color: fuelColors.primaryGreen,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelSm.lineHeight,
@@ -993,7 +1010,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
     backgroundColor: "rgba(255,255,255,0.06)",
-    shadowColor: "#6c3ce1",
+    shadowColor: fuelColors.primaryGreen,
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.18,
     shadowRadius: 28,
@@ -1033,11 +1050,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: theme.radii.full,
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.3)",
-    backgroundColor: "rgba(108,60,225,0.2)"
+    borderColor: fuelColors.greenBorder,
+    backgroundColor: fuelColors.greenTint
   },
   remainingText: {
-    color: "#cebdff",
+    color: fuelColors.primaryGreen,
     fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase"
@@ -1048,14 +1065,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.xl,
-    backgroundColor: theme.colors.primary
+    backgroundColor: fuelColors.primaryGreen
   },
   summaryCopy: {
     flex: 1,
     minWidth: 0
   },
   eyebrow: {
-    color: theme.colors.primary,
+    color: fuelColors.primaryGreen,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelSm.lineHeight,
@@ -1080,7 +1097,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: "100%",
     borderRadius: theme.radii.full,
-    backgroundColor: theme.colors.primary
+    backgroundColor: fuelColors.primaryGreen
   },
   summaryStats: {
     flexDirection: "row",
@@ -1245,6 +1262,10 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.full,
     backgroundColor: "rgba(255,255,255,0.06)"
   },
+  searchBoxFocused: {
+    borderColor: fuelColors.greenBorder,
+    backgroundColor: "rgba(0,245,160,0.08)"
+  },
   scanCircle: {
     width: 52,
     height: 52,
@@ -1252,8 +1273,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radii.full,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.06)"
+    borderColor: fuelColors.greenBorder,
+    backgroundColor: fuelColors.greenTint
   },
   searchInput: {
     flex: 1,
@@ -1276,7 +1297,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)"
   },
   railChipLabel: {
-    color: theme.colors.primary,
+    color: fuelColors.primaryGreen,
     fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase"
@@ -1302,7 +1323,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.md,
-    backgroundColor: "rgba(206,189,255,0.14)"
+    backgroundColor: fuelColors.greenTint
   },
   foodCopy: {
     flex: 1,
@@ -1320,13 +1341,15 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   foodCalories: {
-    color: theme.colors.primary,
+    color: fuelColors.primaryGreen,
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelMd.lineHeight
   },
   barcodeCard: {
-    gap: theme.spacing.md
+    gap: theme.spacing.md,
+    borderColor: fuelColors.greenBorder,
+    backgroundColor: "rgba(0,245,160,0.08)"
   },
   barcodeRow: {
     flexDirection: "row",
@@ -1342,9 +1365,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: fuelColors.greenBorder,
     borderRadius: theme.radii.full,
-    backgroundColor: "rgba(255,255,255,0.06)"
+    backgroundColor: fuelColors.greenTint
   },
   actionGrid: {
     flexDirection: "row",
@@ -1353,12 +1376,17 @@ const styles = StyleSheet.create({
   actionButton: {
     minHeight: 58,
     flex: 1,
+    overflow: "hidden",
+    borderRadius: theme.radii.lg
+  },
+  actionButtonGradient: {
+    minHeight: 58,
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.radii.lg
+    paddingHorizontal: theme.spacing.md
   },
   actionButtonText: {
     color: "#ffffff",
@@ -1384,8 +1412,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)"
   },
   mealCategoryPillActive: {
-    borderColor: "rgba(206,189,255,0.45)",
-    backgroundColor: "#6c3ce1"
+    borderColor: fuelColors.greenBorder,
+    backgroundColor: fuelColors.darkGreen
   },
   mealCategoryText: {
     color: "rgba(203,195,215,0.72)",
@@ -1415,8 +1443,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   mealTabActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: "rgba(206,189,255,0.14)"
+    borderColor: fuelColors.greenBorder,
+    backgroundColor: fuelColors.greenTint
   },
   mealTabText: {
     color: theme.colors.onSurface,
@@ -1431,7 +1459,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelSm.lineHeight
   },
   mealTabTextActive: {
-    color: theme.colors.primary
+    color: fuelColors.primaryGreen
   },
   mealListCard: {
     gap: theme.spacing.sm
@@ -1568,8 +1596,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   mealChipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: "rgba(206,189,255,0.14)"
+    borderColor: fuelColors.greenBorder,
+    backgroundColor: fuelColors.greenTint
   },
   mealChipText: {
     color: theme.colors.onSurfaceVariant,
@@ -1578,7 +1606,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   mealChipTextActive: {
-    color: theme.colors.primary
+    color: fuelColors.primaryGreen
   },
   twoColumn: {
     flexDirection: "row",
