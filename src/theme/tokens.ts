@@ -1,3 +1,13 @@
+import { Dimensions } from "react-native";
+
+const { height: screenHeight, width: screenWidth } = Dimensions.get("window");
+const fontScale = Math.min(screenWidth, screenHeight) / 375;
+
+function getFontSize(size: number) {
+  const scaled = size * fontScale;
+  return Math.min(Math.max(scaled, size * 0.9), size * 1.1);
+}
+
 export const lightColors = {
   surface: "#f8f9ff",
   surfaceDim: "#d0dbed",
@@ -129,51 +139,117 @@ export const radii = {
 export const typography = {
   displayLg: {
     fontFamily: "Inter",
-    fontSize: 40,
+    fontSize: getFontSize(40),
+    fontWeight: "800" as const,
+    lineHeight: getFontSize(48),
+    letterSpacing: 0
+  },
+  displayMd: {
+    fontFamily: "Inter",
+    fontSize: getFontSize(32),
     fontWeight: "700" as const,
-    lineHeight: 48
+    lineHeight: getFontSize(40),
+    letterSpacing: 0
+  },
+  displaySm: {
+    fontFamily: "Inter",
+    fontSize: getFontSize(28),
+    fontWeight: "700" as const,
+    lineHeight: getFontSize(34),
+    letterSpacing: 0
   },
   headlineLg: {
     fontFamily: "Inter",
-    fontSize: 32,
-    fontWeight: "600" as const,
-    lineHeight: 40
+    fontSize: getFontSize(24),
+    fontWeight: "700" as const,
+    lineHeight: getFontSize(32),
+    letterSpacing: 0
   },
   headlineLgMobile: {
     fontFamily: "Inter",
-    fontSize: 28,
-    fontWeight: "600" as const,
-    lineHeight: 36
+    fontSize: getFontSize(24),
+    fontWeight: "700" as const,
+    lineHeight: getFontSize(32),
+    letterSpacing: 0
   },
   headlineMd: {
     fontFamily: "Inter",
-    fontSize: 24,
+    fontSize: getFontSize(20),
     fontWeight: "600" as const,
-    lineHeight: 32
+    lineHeight: getFontSize(28),
+    letterSpacing: 0
+  },
+  headlineSm: {
+    fontFamily: "Inter",
+    fontSize: getFontSize(18),
+    fontWeight: "600" as const,
+    lineHeight: getFontSize(24),
+    letterSpacing: 0
   },
   bodyLg: {
     fontFamily: "Inter",
-    fontSize: 18,
+    fontSize: getFontSize(16),
     fontWeight: "400" as const,
-    lineHeight: 28
+    lineHeight: getFontSize(24),
+    letterSpacing: 0
   },
   bodyMd: {
     fontFamily: "Inter",
-    fontSize: 16,
+    fontSize: getFontSize(14),
     fontWeight: "400" as const,
-    lineHeight: 24
+    lineHeight: getFontSize(20),
+    letterSpacing: 0
+  },
+  bodySm: {
+    fontFamily: "Inter",
+    fontSize: getFontSize(12),
+    fontWeight: "400" as const,
+    lineHeight: getFontSize(16),
+    letterSpacing: 0
   },
   labelMd: {
     fontFamily: "Inter",
-    fontSize: 14,
+    fontSize: getFontSize(12),
     fontWeight: "500" as const,
-    lineHeight: 20
+    lineHeight: getFontSize(16),
+    letterSpacing: 0
   },
   labelSm: {
     fontFamily: "Inter",
-    fontSize: 12,
+    fontSize: getFontSize(11),
     fontWeight: "600" as const,
-    lineHeight: 16
+    lineHeight: getFontSize(14),
+    letterSpacing: 0.5
+  },
+  labelCaps: {
+    fontFamily: "Inter",
+    fontSize: getFontSize(11),
+    fontWeight: "600" as const,
+    lineHeight: getFontSize(14),
+    letterSpacing: 0.5,
+    textTransform: "uppercase" as const
+  },
+  labelCapsSm: {
+    fontFamily: "Inter",
+    fontSize: getFontSize(10),
+    fontWeight: "600" as const,
+    lineHeight: getFontSize(12),
+    letterSpacing: 0.5,
+    textTransform: "uppercase" as const
+  },
+  numberLarge: {
+    fontFamily: "Inter",
+    fontSize: getFontSize(36),
+    fontWeight: "800" as const,
+    lineHeight: getFontSize(44),
+    letterSpacing: 0
+  },
+  numberMedium: {
+    fontFamily: "Inter",
+    fontSize: getFontSize(28),
+    fontWeight: "700" as const,
+    lineHeight: getFontSize(36),
+    letterSpacing: 0
   }
 } as const;
 

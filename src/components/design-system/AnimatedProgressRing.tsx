@@ -14,13 +14,15 @@ type AnimatedProgressRingProps = {
   label: string;
   size?: number;
   strokeWidth?: number;
+  gradientColors?: readonly [string, string];
 };
 
-export function AnimatedProgressRing({ progress, value, label, size = 150, strokeWidth = 12 }: AnimatedProgressRingProps) {
+export function AnimatedProgressRing({ progress, value, label, size = 150, strokeWidth = 12, gradientColors }: AnimatedProgressRingProps) {
   const { theme } = useFitAITheme();
   const animatedProgress = useSharedValue(0);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
+  const ringGradient = gradientColors ?? [theme.colors.primaryContainer, theme.colors.secondaryContainer];
 
   useEffect(() => {
     animatedProgress.value = withSpring(Math.min(Math.max(progress, 0), 1), animationSprings.gentle);
@@ -35,8 +37,8 @@ export function AnimatedProgressRing({ progress, value, label, size = 150, strok
       <Svg width={size} height={size}>
         <Defs>
           <LinearGradient id="fitaiRingGradient" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={theme.colors.primaryContainer} />
-            <Stop offset="1" stopColor={theme.colors.secondaryContainer} />
+            <Stop offset="0" stopColor={ringGradient[0]} />
+            <Stop offset="1" stopColor={ringGradient[1]} />
           </LinearGradient>
         </Defs>
         <Circle
@@ -62,8 +64,8 @@ export function AnimatedProgressRing({ progress, value, label, size = 150, strok
         />
       </Svg>
       <View style={styles.content}>
-        <Text style={[styles.value, { color: theme.colors.primary }]}>{value}</Text>
-        <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
+        <Text style={[theme.typography.numberMedium, styles.value, { color: ringGradient[0] }]}>{value}</Text>
+        <Text style={[theme.typography.labelCapsSm, styles.label, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
       </View>
     </View>
   );
@@ -79,11 +81,9 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   value: {
-    fontSize: 30,
     fontWeight: "800"
   },
   label: {
-    fontSize: 12,
     fontWeight: "700",
     textTransform: "uppercase"
   }

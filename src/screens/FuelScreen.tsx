@@ -1035,10 +1035,10 @@ const styles = StyleSheet.create({
   },
   calorieHeadline: {
     color: "#e7e0ee",
-    fontSize: 36,
+    fontSize: theme.typography.numberLarge.fontSize,
     fontWeight: "900",
-    lineHeight: 44,
-    letterSpacing: -0.8
+    lineHeight: theme.typography.numberLarge.lineHeight,
+    letterSpacing: theme.typography.numberLarge.letterSpacing
   },
   calorieGoal: {
     color: "rgba(203,195,215,0.62)",
@@ -1055,7 +1055,8 @@ const styles = StyleSheet.create({
   },
   remainingText: {
     color: fuelColors.primaryGreen,
-    fontSize: 10,
+    fontSize: theme.typography.labelCapsSm.fontSize,
+    lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900",
     textTransform: "uppercase"
   },
@@ -1159,7 +1160,8 @@ const styles = StyleSheet.create({
   },
   macroLabel: {
     color: "rgba(203,195,215,0.66)",
-    fontSize: 10,
+    fontSize: theme.typography.labelCapsSm.fontSize,
+    lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900",
     textTransform: "uppercase"
   },
@@ -1171,7 +1173,8 @@ const styles = StyleSheet.create({
   },
   macroGoal: {
     color: "rgba(203,195,215,0.56)",
-    fontSize: 10
+    fontSize: theme.typography.labelCapsSm.fontSize,
+    lineHeight: theme.typography.labelCapsSm.lineHeight
   },
   waterCard: {
     minHeight: 82,
@@ -1240,7 +1243,7 @@ const styles = StyleSheet.create({
   waterProgressFill: {
     height: "100%",
     borderRadius: theme.radii.full,
-    backgroundColor: "#47d6ff"
+    backgroundColor: fuelColors.primaryGreen
   },
   searchCard: {
     gap: theme.spacing.md
@@ -1298,7 +1301,8 @@ const styles = StyleSheet.create({
   },
   railChipLabel: {
     color: fuelColors.primaryGreen,
-    fontSize: 10,
+    fontSize: theme.typography.labelCapsSm.fontSize,
+    lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900",
     textTransform: "uppercase"
   },
@@ -1413,7 +1417,7 @@ const styles = StyleSheet.create({
   },
   mealCategoryPillActive: {
     borderColor: fuelColors.greenBorder,
-    backgroundColor: fuelColors.darkGreen
+    backgroundColor: fuelColors.primaryGreen
   },
   mealCategoryText: {
     color: "rgba(203,195,215,0.72)",

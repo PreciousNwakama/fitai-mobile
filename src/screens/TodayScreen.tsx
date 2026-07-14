@@ -18,6 +18,15 @@ import { theme } from "../theme";
 import { formatLocalizedNumber } from "../utils/localeFormat";
 import { generateLocalizedDailyInsight, getMotivationalQuoteCount, getMotivationalQuoteKey } from "../utils/localizedCopy";
 
+const todayColors = {
+  primaryGreen: "#00F5A0",
+  lightGreen: "#34D399",
+  darkGreen: "#059669",
+  blue: "#47D6FF",
+  deepBlue: "#3A7BD5",
+  coral: "#FF6B6B"
+};
+
 export function TodayScreen() {
   const { t, i18n } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -178,6 +187,7 @@ export function TodayScreen() {
             progress={stepProgress}
             size={280}
             strokeWidth={12}
+            gradientColors={[todayColors.primaryGreen, todayColors.lightGreen]}
             value={today ? formatLocalizedNumber(today.steps, i18n.language) : "--"}
             label={today ? t("today.steps", { goal: formatLocalizedNumber(today.stepGoal, i18n.language) }) : t("today.stepsUnit", { defaultValue: "steps" })}
           />
@@ -189,7 +199,7 @@ export function TodayScreen() {
 
         <View style={styles.statsGrid}>
           {stats.map((stat) => (
-            <GlassPanel key={stat.label} style={styles.statCard}>
+            <GlassPanel key={stat.label} style={[styles.statCard, stat.label === t("today.calories") && styles.caloriesStatCard]}>
               <View style={styles.statLabelRow}>
                 <stat.icon color={stat.color} size={20} />
                 <Text style={styles.statLabel}>{stat.label}</Text>
@@ -212,21 +222,21 @@ export function TodayScreen() {
           </View>
 
           <View style={styles.energyBars}>
-            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#ffb3b0" />
+            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color={todayColors.primaryGreen} />
             <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#47d6ff" />
           </View>
         </GlassPanel>
 
         <View style={styles.actionStack}>
           <DashboardAction
-            colors={["#ff8b7e", "#901822"]}
+            colors={[todayColors.primaryGreen, todayColors.darkGreen]}
             icon={Utensils}
             title={t("today.logFood")}
             subtitle={t("today.logFoodSub")}
             onPress={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
           />
           <DashboardAction
-            colors={["#6c3ce1", "#380094"]}
+            colors={[todayColors.blue, todayColors.deepBlue]}
             icon={Dumbbell}
             title={t("today.startWorkout")}
             subtitle={t("today.startWorkoutSub")}
@@ -377,7 +387,7 @@ function translateGreeting(t: ReturnType<typeof useTranslation>["t"], greeting: 
 
 function getNetEnergyBadgeColor(status?: TodayData["netEnergyStatus"]) {
   if (status === "deficit") {
-    return "rgba(71,214,255,0.16)";
+    return "rgba(0,245,160,0.16)";
   }
   if (status === "surplus") {
     return "rgba(255,179,176,0.16)";
@@ -503,10 +513,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.full,
-    backgroundColor: "#006a82"
+    backgroundColor: "rgba(0,245,160,0.16)"
   },
   stepBadgeText: {
-    color: "#a4e6ff",
+    color: todayColors.primaryGreen,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelSm.lineHeight,
@@ -522,12 +532,19 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     padding: theme.spacing.sm
   },
+  caloriesStatCard: {
+    borderColor: "rgba(0,245,160,0.28)",
+    backgroundColor: "rgba(0,245,160,0.08)",
+    shadowColor: todayColors.primaryGreen,
+    shadowOpacity: 0.22
+  },
   statLabelRow: {
     gap: theme.spacing.xs
   },
   statLabel: {
     color: "rgba(231,224,238,0.7)",
-    fontSize: 10,
+    fontSize: theme.typography.labelCapsSm.fontSize,
+    lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900",
     textTransform: "uppercase"
   },
@@ -539,7 +556,8 @@ const styles = StyleSheet.create({
   },
   statUnit: {
     color: "rgba(203,195,215,0.7)",
-    fontSize: 11,
+    fontSize: theme.typography.labelCapsSm.fontSize,
+    lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "700"
   },
   netEnergyCard: {
@@ -564,8 +582,9 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.full
   },
   netBadgeText: {
-    color: "#ffb3b0",
-    fontSize: 11,
+    color: "#e7e0ee",
+    fontSize: theme.typography.labelCapsSm.fontSize,
+    lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900"
   },
   energyBars: {
@@ -611,7 +630,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     borderRadius: 24,
-    shadowColor: "#6c3ce1",
+    shadowColor: todayColors.primaryGreen,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.26,
     shadowRadius: 18,
@@ -643,7 +662,9 @@ const styles = StyleSheet.create({
   aiCard: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: theme.spacing.md
+    gap: theme.spacing.md,
+    borderColor: "rgba(0,245,160,0.22)",
+    backgroundColor: "rgba(0,245,160,0.08)"
   },
   aiIcon: {
     width: 48,
