@@ -214,22 +214,22 @@ export function TodayScreen() {
         <GlassPanel style={styles.netEnergyCard}>
           <View style={styles.netHeader}>
             <Text style={styles.sectionTitle}>{t("today.netEnergy")}</Text>
-            <View style={[styles.netBadge, { backgroundColor: getNetEnergyBadgeColor(today?.netEnergyStatus) }]}>
-              <Text style={styles.netBadgeText}>
+            <View style={[styles.netBadge, getNetEnergyBadgeStyle(today?.netEnergyStatus)]}>
+              <Text style={[styles.netBadgeText, { color: getNetEnergyTextColor(today?.netEnergyStatus) }]}>
                 {today ? getNetEnergyLabel(t, today.netEnergyStatus, Math.abs(today.netEnergy)) : t("common.syncing", { defaultValue: "Syncing" })}
               </Text>
             </View>
           </View>
 
           <View style={styles.energyBars}>
-            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color={todayColors.primaryGreen} />
-            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} color="#47d6ff" />
+            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={["#6C3CE1", "#CEBDFF"]} />
+            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={["#47D6FF", "#00D2FF"]} />
           </View>
         </GlassPanel>
 
         <View style={styles.actionStack}>
           <DashboardAction
-            colors={[todayColors.primaryGreen, todayColors.darkGreen]}
+            colors={["#FF6B6B", "#901822"]}
             icon={Utensils}
             title={t("today.logFood")}
             subtitle={t("today.logFoodSub")}
@@ -334,7 +334,7 @@ function DashboardAction({
   );
 }
 
-function EnergyBar({ label, value, max, color, unit }: { label: string; value: number; max: number; color: string; unit: string }) {
+function EnergyBar({ label, value, max, colors, unit }: { label: string; value: number; max: number; colors: readonly [string, string]; unit: string }) {
   const progress = Math.min(value / Math.max(max, 1), 1);
 
   return (
@@ -344,7 +344,9 @@ function EnergyBar({ label, value, max, color, unit }: { label: string; value: n
         <Text style={styles.energyValue}>{formatLocalizedNumber(value)} {unit}</Text>
       </View>
       <View style={styles.energyTrack}>
-        <View style={[styles.energyFill, { width: `${progress * 100}%`, backgroundColor: color }]} />
+        <View style={[styles.energyFill, { width: `${progress * 100}%` }]}>
+          <LinearGradient colors={[...colors]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+        </View>
       </View>
     </View>
   );
@@ -385,14 +387,36 @@ function translateGreeting(t: ReturnType<typeof useTranslation>["t"], greeting: 
   return t("today.morning");
 }
 
-function getNetEnergyBadgeColor(status?: TodayData["netEnergyStatus"]) {
+function getNetEnergyBadgeStyle(status?: TodayData["netEnergyStatus"]) {
   if (status === "deficit") {
-    return "rgba(0,245,160,0.16)";
+    return {
+      backgroundColor: "rgba(108,60,225,0.15)",
+      borderColor: "rgba(108,60,225,0.3)"
+    };
   }
   if (status === "surplus") {
-    return "rgba(255,179,176,0.16)";
+    return {
+      backgroundColor: "rgba(255,107,107,0.14)",
+      borderColor: "rgba(255,107,107,0.28)"
+    };
   }
-  return "rgba(206,189,255,0.16)";
+  return {
+    backgroundColor: "rgba(0,245,160,0.12)",
+    borderColor: "rgba(0,245,160,0.24)"
+  };
+}
+
+function getNetEnergyTextColor(status?: TodayData["netEnergyStatus"]) {
+  if (status === "deficit") {
+    return "#47D6FF";
+  }
+  if (status === "surplus") {
+    return "#FF6B6B";
+  }
+  if (status === "balanced") {
+    return "#00F5A0";
+  }
+  return "#CEBDFF";
 }
 
 const styles = StyleSheet.create({
@@ -579,6 +603,7 @@ const styles = StyleSheet.create({
   netBadge: {
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
+    borderWidth: 1,
     borderRadius: theme.radii.full
   },
   netBadgeText: {

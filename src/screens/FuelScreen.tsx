@@ -50,7 +50,11 @@ const fuelColors = {
   lightGreen: "#34D399",
   veryLightGreen: "#6EE7B7",
   greenTint: "rgba(0,245,160,0.15)",
-  greenBorder: "rgba(0,245,160,0.3)"
+  greenBorder: "rgba(0,245,160,0.3)",
+  purple: "#6C3CE1",
+  purpleSoft: "#CEBDFF",
+  blue: "#47D6FF",
+  coral: "#FFB3B0"
 };
 
 const defaultForm: FuelFoodForm = {
@@ -446,9 +450,9 @@ export function FuelScreen() {
         <ProgressBar progress={summary.calories / calorieTarget} color={fuelColors.primaryGreen} height={12} />
 
         <View style={styles.macroGrid}>
-          <MacroPill label={t("fuel.protein")} value={`${summary.protein}g`} goal={`${Math.round(macroTargets.protein)}g`} progress={summary.protein / macroTargets.protein} color={fuelColors.primaryGreen} />
-          <MacroPill label={t("fuel.carbs")} value={`${summary.carbs}g`} goal={`${Math.round(macroTargets.carbs)}g`} progress={summary.carbs / macroTargets.carbs} color={fuelColors.lightGreen} />
-          <MacroPill label={t("fuel.fat")} value={`${summary.fat}g`} goal={`${Math.round(macroTargets.fat)}g`} progress={summary.fat / macroTargets.fat} color={fuelColors.veryLightGreen} />
+          <MacroPill label={t("fuel.protein")} value={`${summary.protein}g`} goal={`${Math.round(macroTargets.protein)}g`} progress={summary.protein / macroTargets.protein} color={fuelColors.purpleSoft} />
+          <MacroPill label={t("fuel.carbs")} value={`${summary.carbs}g`} goal={`${Math.round(macroTargets.carbs)}g`} progress={summary.carbs / macroTargets.carbs} color={fuelColors.blue} />
+          <MacroPill label={t("fuel.fat")} value={`${summary.fat}g`} goal={`${Math.round(macroTargets.fat)}g`} progress={summary.fat / macroTargets.fat} color={fuelColors.coral} />
         </View>
       </View>
 
@@ -556,7 +560,7 @@ export function FuelScreen() {
         </View>
         <View style={styles.actionGrid}>
           <ActionButton icon={Camera} label={t("actions.scanFood")} colors={["rgba(0,245,160,0.22)", "rgba(5,150,105,0.34)"]} onPress={() => rootNavigation.navigate("FoodScanner")} />
-          <ActionButton icon={Plus} label={t("fuel.quickCalories", { defaultValue: "Quick Calories" })} colors={[fuelColors.primaryGreen, fuelColors.darkGreen]} onPress={openManualQuickAdd} />
+          <ActionButton icon={Plus} label={t("fuel.quickCalories", { defaultValue: "Quick Calories" })} variant="glass" onPress={openManualQuickAdd} />
         </View>
       </Card>
 
@@ -716,13 +720,34 @@ function SavedMealRow({ meal }: { meal: SavedMeal }) {
   );
 }
 
-function ActionButton({ icon: Icon, label, colors, onPress }: { icon: typeof Camera; label: string; colors: readonly [string, string]; onPress: () => void }) {
+function ActionButton({
+  icon: Icon,
+  label,
+  colors,
+  variant = "gradient",
+  onPress
+}: {
+  icon: typeof Camera;
+  label: string;
+  colors?: readonly [string, string];
+  variant?: "gradient" | "glass";
+  onPress: () => void;
+}) {
+  const isGlass = variant === "glass";
+
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
-      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionButtonGradient}>
-        <Icon color="#ffffff" size={21} />
-        <Text style={styles.actionButtonText}>{label}</Text>
-      </LinearGradient>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, isGlass && styles.actionButtonGlass, pressed && styles.pressed]}>
+      {isGlass ? (
+        <>
+          <Icon color="rgba(255,255,255,0.42)" size={21} />
+          <Text style={[styles.actionButtonText, styles.actionButtonTextMuted]}>{label}</Text>
+        </>
+      ) : (
+        <LinearGradient colors={[...(colors ?? [fuelColors.primaryGreen, fuelColors.darkGreen])]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionButtonGradient}>
+          <Icon color="#ffffff" size={21} />
+          <Text style={styles.actionButtonText}>{label}</Text>
+        </LinearGradient>
+      )}
     </Pressable>
   );
 }
@@ -1243,7 +1268,7 @@ const styles = StyleSheet.create({
   waterProgressFill: {
     height: "100%",
     borderRadius: theme.radii.full,
-    backgroundColor: fuelColors.primaryGreen
+    backgroundColor: fuelColors.veryLightGreen
   },
   searchCard: {
     gap: theme.spacing.md
@@ -1383,6 +1408,16 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: theme.radii.lg
   },
+  actionButtonGlass: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
   actionButtonGradient: {
     minHeight: 58,
     flex: 1,
@@ -1397,6 +1432,10 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelMd.lineHeight
+  },
+  actionButtonTextMuted: {
+    color: "rgba(255,255,255,0.6)",
+    fontWeight: "700"
   },
   section: {
     gap: theme.spacing.md
@@ -1416,8 +1455,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)"
   },
   mealCategoryPillActive: {
-    borderColor: fuelColors.greenBorder,
-    backgroundColor: fuelColors.primaryGreen
+    borderColor: fuelColors.purple,
+    backgroundColor: fuelColors.purple
   },
   mealCategoryText: {
     color: "rgba(203,195,215,0.72)",
@@ -1447,8 +1486,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   mealTabActive: {
-    borderColor: fuelColors.greenBorder,
-    backgroundColor: fuelColors.greenTint
+    borderColor: fuelColors.purple,
+    backgroundColor: fuelColors.purple
   },
   mealTabText: {
     color: theme.colors.onSurface,
@@ -1463,7 +1502,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelSm.lineHeight
   },
   mealTabTextActive: {
-    color: fuelColors.primaryGreen
+    color: "#ffffff"
   },
   mealListCard: {
     gap: theme.spacing.sm
@@ -1600,8 +1639,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   mealChipActive: {
-    borderColor: fuelColors.greenBorder,
-    backgroundColor: fuelColors.greenTint
+    borderColor: fuelColors.purple,
+    backgroundColor: fuelColors.purple
   },
   mealChipText: {
     color: theme.colors.onSurfaceVariant,
@@ -1610,7 +1649,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   mealChipTextActive: {
-    color: fuelColors.primaryGreen
+    color: "#ffffff"
   },
   twoColumn: {
     flexDirection: "row",
