@@ -510,6 +510,10 @@
     "gymSubtitle": "Search nearby gyms and open directions",
     "communitySubtitle": "Wellness feed with recipes and motivation",
     "connectedAppsSubtitle": "Health sync, language, reminders, and units",
+    "healthConnectStatus": "Health sync is managed in Settings.",
+    "notificationStatus": "Reminders and notification times live in Settings.",
+    "configurable": "Configurable",
+    "ready": "Ready",
     "favorites": "Favorites",
     "kg": "kg",
     "cm": "cm"

@@ -510,6 +510,10 @@
     "gymSubtitle": "Nahegelegene Studios suchen und Route öffnen",
     "communitySubtitle": "Wellness-Feed mit Rezepten und Motivation",
     "connectedAppsSubtitle": "Gesundheitssync, Sprache, Erinnerungen und Einheiten",
+    "healthConnectStatus": "Gesundheitssync wird in den Einstellungen verwaltet.",
+    "notificationStatus": "Erinnerungen und Benachrichtigungszeiten liegen in den Einstellungen.",
+    "configurable": "Konfigurierbar",
+    "ready": "Bereit",
     "favorites": "Favoriten",
     "kg": "kg",
     "cm": "cm"

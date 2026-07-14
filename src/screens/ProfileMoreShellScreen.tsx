@@ -5,32 +5,22 @@ import {
   Bell,
   CalendarDays,
   ChevronRight,
-  Globe2,
-  HelpCircle,
-  LockKeyhole,
-  LogOut,
-  Mail,
+  HeartPulse,
   MapPin,
   MessageCircle,
-  Moon,
   Pencil,
   Scale,
   Settings,
-  ShieldCheck,
-  Sparkles,
-  Sun,
-  Trash2
+  Sparkles
 } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import type { ReactNode } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
+import { AppScreen } from "../components";
 import { useAuth } from "../data/auth";
-import { getProfileCompletion, useProfile } from "../data/profile";
+import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
-import { HapticService } from "../services/HapticService";
-import { useFitAITheme } from "../theme/ThemeProvider";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
 const profileAvatarUrl =
@@ -41,15 +31,7 @@ export function ProfileMoreShellScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const { profile, loading, error } = useProfile();
-  const { isDark, toggleTheme } = useFitAITheme();
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [signOutModalVisible, setSignOutModalVisible] = useState(false);
-  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
-  const [signOutSubmitting, setSignOutSubmitting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | undefined>();
 
-  const completion = getProfileCompletion(profile);
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
   const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
   const goalText = profile.fitnessGoal
@@ -60,36 +42,6 @@ export function ProfileMoreShellScreen() {
   const weight = profile.weightKg ? round(profile.weightKg) : undefined;
   const height = profile.heightCm ? round(profile.heightCm) : undefined;
   const goalWeight = weight ? Math.max(40, weight - (profile.fitnessGoal === "lose_fat" ? 4 : 0)) : undefined;
-
-  async function handleDeleteAccount() {
-    setDeleteSubmitting(true);
-    setDeleteError(undefined);
-
-    try {
-      await auth.deleteAccount();
-      setDeleteModalVisible(false);
-    } catch (accountError) {
-      setDeleteError(accountError instanceof Error ? accountError.message : t("common.error"));
-    } finally {
-      setDeleteSubmitting(false);
-    }
-  }
-
-  async function handleSignOut() {
-    setSignOutSubmitting(true);
-
-    try {
-      await auth.signOut();
-      setSignOutModalVisible(false);
-    } finally {
-      setSignOutSubmitting(false);
-    }
-  }
-
-  function toggleNotifications() {
-    HapticService.selection();
-    setNotificationsEnabled((current) => !current);
-  }
 
   if (loading) {
     return (
@@ -104,12 +56,12 @@ export function ProfileMoreShellScreen() {
     <AppScreen scroll={false} contentStyle={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>{t("profile.title")}</Text>
+          <Text style={styles.headerTitle}>{t("appName")}</Text>
           <View style={styles.headerRight}>
             <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <Bell color="#948ea1" size={20} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("settings.title")} onPress={() => navigation.navigate("SettingsLanguage")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("settings.title")} onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <Settings color="#948ea1" size={20} />
             </Pressable>
           </View>
@@ -147,51 +99,29 @@ export function ProfileMoreShellScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t("profile.account")}</Text>
-          <MenuItem icon={<LockKeyhole color="#948ea1" size={19} />} title={t("profile.changePassword")} onPress={() => navigation.navigate("SettingsLanguage")} />
-          <MenuItem icon={<Mail color="#948ea1" size={19} />} title={t("profile.emailPreferences")} onPress={() => navigation.navigate("SettingsLanguage")} />
-          <MenuItem icon={<Pencil color="#948ea1" size={19} />} title={t("profile.editOnboarding")} subtitle={t("profile.completion", { completed: completion.completed, total: completion.total, defaultValue: `${completion.completed}/${completion.total} profile fields complete` })} onPress={() => navigation.navigate("EditOnboarding")} />
-          <MenuItem danger icon={<Trash2 color="#ff6b6b" size={19} />} title={t("profile.deleteAccount")} onPress={() => setDeleteModalVisible(true)} />
-        </View>
-
-        <View style={styles.preferencesSection}>
-          <PreferenceRow label={t("profile.language")} value="EN" onPress={() => navigation.navigate("SettingsLanguage")} />
-          <View style={styles.preferenceItem}>
-            <Text style={styles.preferenceLabel}>{t("profile.notifications")}</Text>
-            <Switch
-              value={notificationsEnabled}
-              onValueChange={toggleNotifications}
-              trackColor={{ false: "rgba(255,255,255,0.12)", true: "#6c3ce1" }}
-              thumbColor="#ffffff"
-            />
-          </View>
-          <View style={styles.preferenceItem}>
-            <Text style={styles.preferenceLabel}>{t("profile.appearance")}</Text>
-            <View style={styles.themeToggle}>
-              <Pressable accessibilityRole="button" onPress={() => !isDark ? undefined : void toggleTheme()} style={({ pressed }) => [styles.themeOption, !isDark && styles.themeOptionActive, pressed && styles.pressed]}>
-                <Sun color={!isDark ? "#ffffff" : "#948ea1"} size={16} />
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => isDark ? undefined : void toggleTheme()} style={({ pressed }) => [styles.themeOption, isDark && styles.themeOptionActive, pressed && styles.pressed]}>
-                <Moon color={isDark ? "#ffffff" : "#948ea1"} size={16} />
-              </Pressable>
-            </View>
-          </View>
-          <View style={styles.preferenceItem}>
-            <Text style={styles.preferenceLabel}>{t("profile.units")}</Text>
-            <View style={styles.unitToggle}>
-              <Text style={[styles.unitText, profile.units !== "imperial" && styles.unitTextActive]}>{t("profile.metric")}</Text>
-              <Text style={[styles.unitText, profile.units === "imperial" && styles.unitTextActive]}>{t("profile.imperial")}</Text>
-            </View>
-          </View>
+          <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
+          <MenuItem icon={<Scale color="#cebdff" size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
+          <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("Calendar")} />
+          <MenuItem icon={<MapPin color="#cebdff" size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
+          <MenuItem icon={<MessageCircle color="#cebdff" size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Wellness feed with recipes and motivation" })} onPress={() => navigation.navigate("Community")} />
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
-          <MenuItem icon={<Scale color="#cebdff" size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
-          <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("ActivityCalendar")} />
-          <MenuItem icon={<MapPin color="#cebdff" size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
-          <MenuItem icon={<MessageCircle color="#cebdff" size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Wellness feed with recipes and motivation" })} onPress={() => navigation.navigate("CommunityFeed")} />
-          <MenuItem icon={<Settings color="#cebdff" size={19} />} title={t("profile.connectedApps")} subtitle={t("profile.connectedAppsSubtitle", { defaultValue: "Health sync, language, reminders, and units" })} onPress={() => navigation.navigate("SettingsLanguage")} />
+          <Text style={styles.sectionTitle}>{t("profile.connectedApps")}</Text>
+          <StatusItem
+            icon={<HeartPulse color="#cebdff" size={19} />}
+            title={t("settings.healthConnect")}
+            subtitle={t("profile.healthConnectStatus", { defaultValue: "Health sync is managed in Settings." })}
+            status={t("profile.configurable", { defaultValue: "Configurable" })}
+            onPress={() => navigation.navigate("Settings")}
+          />
+          <StatusItem
+            icon={<Bell color="#cebdff" size={19} />}
+            title={t("profile.notifications")}
+            subtitle={t("profile.notificationStatus", { defaultValue: "Reminders and notification times live in Settings." })}
+            status={t("profile.ready", { defaultValue: "Ready" })}
+            onPress={() => navigation.navigate("Settings")}
+          />
         </View>
 
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("AICoachChat")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
@@ -211,44 +141,8 @@ export function ProfileMoreShellScreen() {
           </LinearGradient>
         </Pressable>
 
-        <View style={styles.footer}>
-          <View style={styles.footerLinks}>
-            <FooterLink icon={<HelpCircle color="rgba(255,255,255,0.36)" size={16} />} label={t("profile.help")} />
-            <FooterLink icon={<ShieldCheck color="rgba(255,255,255,0.36)" size={16} />} label={t("profile.privacy")} />
-            <FooterLink icon={<Globe2 color="rgba(255,255,255,0.36)" size={16} />} label={t("profile.terms")} />
-          </View>
-          <Text style={styles.footerVersion}>{t("profile.version", { version: "1.0.0" })}</Text>
-          <Pressable accessibilityRole="button" onPress={() => setSignOutModalVisible(true)} style={({ pressed }) => [styles.signOutButton, pressed && styles.pressed]}>
-            <LogOut color="rgba(255,107,107,0.8)" size={17} />
-            <Text style={styles.signOutText}>{t("profile.signOut")}</Text>
-          </Pressable>
-        </View>
-
         <View style={styles.bottomSpacer} />
       </ScrollView>
-
-      <ConfirmModal
-        visible={deleteModalVisible}
-        title={t("profile.deleteAccount")}
-        message={t("profile.deleteAccountConfirm")}
-        confirmLabel={deleteSubmitting ? t("settings.deleting") : t("common.delete")}
-        destructive
-        loading={deleteSubmitting}
-        error={deleteError}
-        onCancel={() => setDeleteModalVisible(false)}
-        onConfirm={handleDeleteAccount}
-      />
-
-      <ConfirmModal
-        visible={signOutModalVisible}
-        title={t("profile.signOut")}
-        message={t("profile.signOutConfirm")}
-        confirmLabel={signOutSubmitting ? t("settings.signingOut") : t("profile.signOut")}
-        destructive
-        loading={signOutSubmitting}
-        onCancel={() => setSignOutModalVisible(false)}
-        onConfirm={handleSignOut}
-      />
     </AppScreen>
   );
 }
@@ -269,34 +163,23 @@ function MenuItem({
   icon,
   title,
   subtitle,
-  danger,
   onPress
 }: {
   icon: ReactNode;
   title: string;
   subtitle?: string;
-  danger?: boolean;
   onPress?: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, danger && styles.menuItemDanger, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
       <View style={styles.menuLeft}>
         <View style={styles.menuIcon}>{icon}</View>
         <View style={styles.menuCopy}>
-          <Text style={[styles.menuText, danger && styles.menuTextDanger]}>{title}</Text>
+          <Text style={styles.menuText}>{title}</Text>
           {subtitle ? <Text style={styles.menuSubtitle}>{subtitle}</Text> : null}
         </View>
       </View>
-      <ChevronRight color={danger ? "rgba(255,107,107,0.55)" : "rgba(255,255,255,0.22)"} size={18} />
-    </Pressable>
-  );
-}
-
-function PreferenceRow({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.preferenceItem, pressed && styles.pressed]}>
-      <Text style={styles.preferenceLabel}>{label}</Text>
-      <Text style={styles.preferenceValue}>{value}</Text>
+      <ChevronRight color="rgba(255,255,255,0.22)" size={18} />
     </Pressable>
   );
 }
@@ -310,56 +193,20 @@ function UpgradeFeature({ text }: { text: string }) {
   );
 }
 
-function FooterLink({ icon, label }: { icon: ReactNode; label: string }) {
+function StatusItem({ icon, title, subtitle, status, onPress }: { icon: ReactNode; title: string; subtitle: string; status: string; onPress?: () => void }) {
   return (
-    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.footerLinkButton, pressed && styles.pressed]}>
-      {icon}
-      <Text style={styles.footerLink}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function ConfirmModal({
-  visible,
-  title,
-  message,
-  confirmLabel,
-  destructive,
-  loading,
-  error,
-  onCancel,
-  onConfirm
-}: {
-  visible: boolean;
-  title: string;
-  message: string;
-  confirmLabel: string;
-  destructive?: boolean;
-  loading?: boolean;
-  error?: string;
-  onCancel: () => void;
-  onConfirm: () => void | Promise<void>;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <Modal transparent animationType="fade" visible={visible} onRequestClose={onCancel}>
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
-          <Text style={[styles.modalTitle, destructive && styles.modalTitleDanger]}>{title}</Text>
-          <Text style={styles.modalText}>{message}</Text>
-          {error ? <Text style={styles.modalError}>{error}</Text> : null}
-          <View style={styles.modalActions}>
-            <SecondaryButton disabled={loading} onPress={onCancel} style={styles.modalButton}>
-              {t("common.cancel")}
-            </SecondaryButton>
-            <PrimaryButton disabled={loading} onPress={onConfirm} style={[styles.modalButton, destructive && styles.modalButtonDanger]}>
-              {confirmLabel}
-            </PrimaryButton>
-          </View>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.statusItem, pressed && styles.pressed]}>
+      <View style={styles.menuLeft}>
+        <View style={styles.menuIcon}>{icon}</View>
+        <View style={styles.menuCopy}>
+          <Text style={styles.menuText}>{title}</Text>
+          <Text style={styles.menuSubtitle}>{subtitle}</Text>
         </View>
       </View>
-    </Modal>
+      <View style={styles.statusPill}>
+        <Text style={styles.statusPillText}>{status}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -606,9 +453,39 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4
   },
-  menuItemDanger: {
+  statusItem: {
+    minHeight: 72,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.035)",
     borderWidth: 1,
-    borderColor: "rgba(255,107,107,0.22)"
+    borderColor: "rgba(206,189,255,0.12)",
+    shadowColor: "#000",
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  statusPill: {
+    flexShrink: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(108,60,225,0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.24)"
+  },
+  statusPillText: {
+    color: "#cebdff",
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    textTransform: "uppercase"
   },
   menuLeft: {
     flex: 1,
@@ -632,76 +509,11 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     color: "#e7e0ee"
   },
-  menuTextDanger: {
-    color: "rgba(255,107,107,0.84)"
-  },
   menuSubtitle: {
     marginTop: 2,
     color: "rgba(255,255,255,0.42)",
     fontSize: 12,
     lineHeight: 17
-  },
-  preferencesSection: {
-    marginTop: 16,
-    padding: 24,
-    borderRadius: 40,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4
-  },
-  preferenceItem: {
-    minHeight: 48,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 8
-  },
-  preferenceLabel: {
-    fontSize: 17,
-    fontWeight: "500",
-    color: "#e7e0ee"
-  },
-  preferenceValue: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: "#6c3ce1"
-  },
-  themeToggle: {
-    flexDirection: "row",
-    gap: 4,
-    padding: 4,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4
-  },
-  themeOption: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  themeOptionActive: {
-    backgroundColor: "#6c3ce1"
-  },
-  unitToggle: {
-    flexDirection: "row",
-    gap: 10
-  },
-  unitText: {
-    fontSize: 13,
-    fontWeight: "900",
-    color: "rgba(255,255,255,0.22)"
-  },
-  unitTextActive: {
-    color: "#6c3ce1"
   },
   upgradeCard: {
     marginTop: 18,
@@ -765,99 +577,6 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 16,
     fontWeight: "900"
-  },
-  footer: {
-    alignItems: "center",
-    paddingVertical: 24,
-    gap: 16
-  },
-  footerLinks: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 22
-  },
-  footerLinkButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6
-  },
-  footerLink: {
-    fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    color: "rgba(255,255,255,0.36)"
-  },
-  footerVersion: {
-    fontSize: 10,
-    letterSpacing: 0.5,
-    color: "rgba(255,255,255,0.22)",
-    textTransform: "uppercase"
-  },
-  signOutButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,107,107,0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(255,107,107,0.22)"
-  },
-  signOutText: {
-    color: "rgba(255,107,107,0.82)",
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  modalOverlay: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: "rgba(10,8,18,0.62)"
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: 420,
-    padding: 22,
-    borderRadius: 28,
-    backgroundColor: "#211e28",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)"
-  },
-  modalTitle: {
-    color: "#e7e0ee",
-    fontSize: 24,
-    fontWeight: "900"
-  },
-  modalTitleDanger: {
-    color: "#ff6b6b"
-  },
-  modalText: {
-    marginTop: 10,
-    color: "#cbc3d7",
-    fontSize: 15,
-    lineHeight: 22
-  },
-  modalError: {
-    marginTop: 12,
-    color: "#ff6b6b",
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: "700"
-  },
-  modalActions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 20
-  },
-  modalButton: {
-    flex: 1
-  },
-  modalButtonDanger: {
-    backgroundColor: "#ff6b6b"
   },
   pressed: {
     opacity: 0.78,

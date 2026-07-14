@@ -510,6 +510,10 @@
     "gymSubtitle": "Cerca palestre vicine e apri le indicazioni",
     "communitySubtitle": "Feed benessere con ricette e motivazione",
     "connectedAppsSubtitle": "Sync salute, lingua, promemoria e unità",
+    "healthConnectStatus": "La sincronizzazione salute si gestisce nelle Impostazioni.",
+    "notificationStatus": "Promemoria e orari delle notifiche sono nelle Impostazioni.",
+    "configurable": "Configurabile",
+    "ready": "Pronto",
     "favorites": "Preferiti",
     "kg": "kg",
     "cm": "cm"

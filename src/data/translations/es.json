@@ -510,6 +510,10 @@
     "gymSubtitle": "Busca gimnasios cercanos y abre indicaciones",
     "communitySubtitle": "Comunidad de bienestar con recetas y motivación",
     "connectedAppsSubtitle": "Sincronización de salud, idioma, recordatorios y unidades",
+    "healthConnectStatus": "La sincronización de salud se gestiona en Configuración.",
+    "notificationStatus": "Los recordatorios y horarios de notificación están en Configuración.",
+    "configurable": "Configurable",
+    "ready": "Listo",
     "favorites": "Favoritos",
     "kg": "kg",
     "cm": "cm"

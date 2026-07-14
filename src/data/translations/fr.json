@@ -510,6 +510,10 @@
     "gymSubtitle": "Recherche des salles proches et ouvre les itinéraires",
     "communitySubtitle": "Fil bien-être avec recettes et motivation",
     "connectedAppsSubtitle": "Sync santé, langue, rappels et unités",
+    "healthConnectStatus": "La synchronisation santé se gère dans les paramètres.",
+    "notificationStatus": "Les rappels et horaires de notification sont dans les paramètres.",
+    "configurable": "Configurable",
+    "ready": "Prêt",
     "favorites": "Favoris",
     "kg": "kg",
     "cm": "cm"

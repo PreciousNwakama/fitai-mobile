@@ -510,6 +510,10 @@
     "gymSubtitle": "搜索附近健身房并打开路线",
     "communitySubtitle": "包含食谱和动力的健康社区",
     "connectedAppsSubtitle": "健康同步、语言、提醒和单位",
+    "healthConnectStatus": "健康同步可在设置中管理。",
+    "notificationStatus": "提醒和通知时间可在设置中管理。",
+    "configurable": "可配置",
+    "ready": "已就绪",
     "favorites": "收藏",
     "kg": "kg",
     "cm": "cm"
