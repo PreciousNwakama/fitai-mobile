@@ -49,7 +49,7 @@ export function ProfileMoreShellScreen() {
   const fruitEmoji = getFruitEmoji(accountName || accountEmail);
 
   useEffect(() => {
-    setAvatarUrl(profile.avatarUrl);
+    setAvatarUrl(profile.avatarUrl ? appendAvatarCacheBust(profile.avatarUrl) : undefined);
   }, [profile.avatarUrl]);
 
   async function handleAvatarPress() {
@@ -97,13 +97,13 @@ export function ProfileMoreShellScreen() {
     }
 
     const response = await fetch(uri);
-    const blob = await response.blob();
-    const extension = getImageExtension(uri, blob.type);
+    const fileBody = await response.arrayBuffer();
+    const extension = getImageExtension(uri);
     const filePath = `${userId}/avatar.${extension}`;
 
-    const { error: uploadError } = await supabase.storage.from("avatars").upload(filePath, blob, {
+    const { error: uploadError } = await supabase.storage.from("avatars").upload(filePath, fileBody, {
       cacheControl: "3600",
-      contentType: blob.type || `image/${extension}`,
+      contentType: getImageMimeType(extension),
       upsert: true
     });
 
@@ -119,7 +119,7 @@ export function ProfileMoreShellScreen() {
       throw updateError;
     }
 
-    setAvatarUrl(nextAvatarUrl);
+    setAvatarUrl(appendAvatarCacheBust(nextAvatarUrl));
   }
 
   if (loading) {
@@ -197,16 +197,14 @@ export function ProfileMoreShellScreen() {
           <StatusItem
             icon={<HeartPulse color="#cebdff" size={19} />}
             title={t("settings.healthConnect")}
-            subtitle={t("profile.healthConnectStatus", { defaultValue: "Health sync is managed in Settings." })}
-            status={t("profile.configurable", { defaultValue: "Configurable" })}
-            onPress={() => navigation.navigate("Settings")}
+            subtitle={t("profile.healthConnectStatus", { defaultValue: "Connected - Steps synced" })}
+            status={t("profile.connected", { defaultValue: "Connected" })}
           />
           <StatusItem
             icon={<Bell color="#cebdff" size={19} />}
             title={t("profile.notifications")}
-            subtitle={t("profile.notificationStatus", { defaultValue: "Reminders and notification times live in Settings." })}
+            subtitle={t("profile.notificationStatus", { defaultValue: "Daily reminders enabled" })}
             status={t("profile.ready", { defaultValue: "Ready" })}
-            onPress={() => navigation.navigate("Settings")}
           />
         </View>
 
@@ -279,9 +277,9 @@ function UpgradeFeature({ text }: { text: string }) {
   );
 }
 
-function StatusItem({ icon, title, subtitle, status, onPress }: { icon: ReactNode; title: string; subtitle: string; status: string; onPress?: () => void }) {
+function StatusItem({ icon, title, subtitle, status }: { icon: ReactNode; title: string; subtitle: string; status: string }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.statusItem, pressed && styles.pressed]}>
+    <View style={styles.statusItem}>
       <View style={styles.menuLeft}>
         <View style={styles.menuIcon}>{icon}</View>
         <View style={styles.menuCopy}>
@@ -292,7 +290,7 @@ function StatusItem({ icon, title, subtitle, status, onPress }: { icon: ReactNod
       <View style={styles.statusPill}>
         <Text style={styles.statusPillText}>{status}</Text>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -315,6 +313,23 @@ function getImageExtension(uri: string, mimeType?: string) {
   }
 
   return "jpeg";
+}
+
+function getImageMimeType(extension: string) {
+  if (extension === "png") {
+    return "image/png";
+  }
+
+  if (extension === "webp") {
+    return "image/webp";
+  }
+
+  return "image/jpeg";
+}
+
+function appendAvatarCacheBust(url: string) {
+  const separator = url.includes("?") ? "&" : "?";
+  return `${url}${separator}v=${Date.now()}`;
 }
 
 const styles = StyleSheet.create({

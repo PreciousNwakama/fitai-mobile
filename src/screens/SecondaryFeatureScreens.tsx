@@ -1,6 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
 import {
   Bell,
   Bot,
@@ -857,6 +858,7 @@ export function CommunityFeedScreen() {
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
   const [draftCategory, setDraftCategory] = useState<Exclude<CommunityCategory, "All">>("Nutrition");
+  const [draftImages, setDraftImages] = useState<string[]>([]);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [feedStatus, setFeedStatus] = useState<string>();
 
@@ -914,14 +916,37 @@ export function CommunityFeedScreen() {
       authorName,
       category: draftCategory,
       title,
-      body
+      body,
+      imageUris: draftImages
     });
     setPosts(nextPosts);
     setDraftTitle("");
     setDraftBody("");
+    setDraftImages([]);
     setComposerOpen(false);
     setSelectedCategory("All");
     setFeedStatus(supabase && user ? "Posted to the community." : "Posted locally on this device.");
+  }
+
+  async function handleAddPostImage() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setFeedStatus(t("community.photoPermission", { defaultValue: "Photo access is needed to attach images to posts." }));
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsMultipleSelection: true,
+      quality: 0.82
+    });
+
+    if (result.canceled) {
+      return;
+    }
+
+    const selectedImages = result.assets.map((asset) => asset.uri).filter(Boolean);
+    setDraftImages((current) => [...current, ...selectedImages].slice(0, 5));
   }
 
   async function handleLike(postId: string) {
@@ -953,15 +978,18 @@ export function CommunityFeedScreen() {
         refreshControl={<RefreshControl refreshing={refreshingPosts} onRefresh={() => void loadFeed("refresh")} tintColor="#cebdff" />}
       >
         <View style={styles.communityTopBar}>
-        <View style={styles.communityBrandRow}>
-          <View style={styles.communityAppAvatar}>
-            <Text style={styles.communityAppAvatarText}>F</Text>
+          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.communityGlassIcon}>
+            <ChevronLeft color="#cebdff" size={21} />
+          </Pressable>
+          <View style={styles.communityBrandRow}>
+            <View style={styles.communityAppAvatar}>
+              <Text style={styles.communityAppAvatarText}>F</Text>
+            </View>
+            <Text style={styles.communityBrand}>{t("appName")}</Text>
           </View>
-          <Text style={styles.communityBrand}>{t("appName")}</Text>
-        </View>
-        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.communityGlassIcon}>
-          <Bell color="#cebdff" size={20} />
-        </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={styles.communityGlassIcon}>
+            <Bell color="#cebdff" size={20} />
+          </Pressable>
         </View>
 
         <View style={styles.communityHeaderBlock}>
@@ -1058,6 +1086,23 @@ export function CommunityFeedScreen() {
               placeholderTextColor="rgba(203,195,215,0.52)"
               style={[styles.communityDarkInput, styles.communityDarkBodyInput]}
             />
+            <View style={styles.communityImageComposer}>
+              <SecondaryButton onPress={handleAddPostImage}>
+                {t("community.addImages", { defaultValue: "Add Images" })}
+              </SecondaryButton>
+              {draftImages.length ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityImagePreviewRow}>
+                  {draftImages.map((uri) => (
+                    <View key={uri} style={styles.communityComposerImagePreview}>
+                      <RNImage source={{ uri }} resizeMode="cover" style={styles.communityComposerImagePreviewImage} />
+                      <Pressable accessibilityRole="button" onPress={() => setDraftImages((current) => current.filter((imageUri) => imageUri !== uri))} style={styles.communityComposerImageRemove}>
+                        <Text style={styles.communityComposerImageRemoveText}>x</Text>
+                      </Pressable>
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : null}
+            </View>
             <View style={styles.communityModalActions}>
               <SecondaryButton onPress={() => setComposerOpen(false)} style={styles.communityModalButton}>
                 {t("common.cancel")}
@@ -2495,6 +2540,43 @@ const styles = StyleSheet.create({
   communityModalActions: {
     flexDirection: "row",
     gap: theme.spacing.sm
+  },
+  communityImageComposer: {
+    gap: theme.spacing.sm
+  },
+  communityImagePreviewRow: {
+    gap: theme.spacing.sm,
+    paddingVertical: 2
+  },
+  communityComposerImagePreview: {
+    width: 86,
+    height: 86,
+    overflow: "hidden",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  communityComposerImagePreviewImage: {
+    width: "100%",
+    height: "100%"
+  },
+  communityComposerImageRemove: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: "rgba(10,10,26,0.82)"
+  },
+  communityComposerImageRemoveText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 18
   },
   communityModalButton: {
     flex: 1

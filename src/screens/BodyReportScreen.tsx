@@ -113,11 +113,22 @@ export function BodyReportScreen() {
     setNotice(undefined);
 
     try {
-      setNotice(await exportBodyReportPdf(report, profile));
+      const exportMessage = await exportBodyReportPdf(report, profile);
+      setNotice(exportMessage);
+      keepBodyReportFocused();
     } catch (error) {
       setNotice(getErrorMessage(error, t("bodyReport.exportFailed", { defaultValue: "Could not export body report." })));
+      keepBodyReportFocused();
     } finally {
       setExporting(false);
+    }
+  }
+
+  function keepBodyReportFocused() {
+    const state = navigation.getState();
+    const activeRoute = state.routes[state.index];
+    if (activeRoute?.name !== "BodyReport") {
+      navigation.navigate("BodyReport");
     }
   }
 

@@ -1,6 +1,7 @@
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import "./src/i18n";
@@ -26,11 +27,13 @@ function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <FitAIThemeProvider>
-        <AppContent />
-      </FitAIThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <FitAIThemeProvider>
+          <AppContent />
+        </FitAIThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

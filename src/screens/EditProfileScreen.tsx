@@ -36,6 +36,15 @@ export function EditProfileScreen() {
     setForm(createForm(profile));
   }, [profile]);
 
+  function returnToProfile() {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+
+    navigation.navigate("Main", { screen: "Profile" });
+  }
+
   async function handleSave() {
     if (!user || !supabase) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), t("profile.signInToEdit", { defaultValue: "Please sign in before editing your profile." }));
@@ -88,8 +97,7 @@ export function EditProfileScreen() {
       }
 
       await refreshProfile();
-      Alert.alert(t("profile.profileUpdated", { defaultValue: "Profile updated" }), t("profile.profileUpdatedMessage", { defaultValue: "Your profile details were saved successfully." }));
-      navigation.goBack();
+      returnToProfile();
     } catch (error) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), error instanceof Error ? error.message : t("profile.profileSaveFailed", { defaultValue: "Failed to save profile. Please try again." }));
     } finally {
@@ -111,7 +119,7 @@ export function EditProfileScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" hitSlop={12} onPress={returnToProfile} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
           <ChevronLeft color="#cebdff" size={24} />
         </Pressable>
         <Text style={styles.headerTitle}>{t("profile.editProfileInfo", { defaultValue: "Edit Profile Info" })}</Text>

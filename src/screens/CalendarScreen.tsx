@@ -2,9 +2,10 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Plus, Salad, Trash2, Utensils, Droplets } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Pencil, Plus, Salad, Trash2, Utensils, Droplets } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Swipeable } from "react-native-gesture-handler";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
@@ -47,6 +48,7 @@ const eventTypes: Record<CalendarEventType, { labelKey: string; color: string; i
 };
 
 const avatarGradient = ["rgba(108,60,225,0.88)", "rgba(71,214,255,0.34)"] as const;
+const defaultDraft: DraftCalendarEvent = { title: "", type: "workout", time: "08:00", notes: "" };
 
 export function CalendarScreen() {
   const { t, i18n } = useTranslation();
@@ -61,7 +63,8 @@ export function CalendarScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
-  const [draft, setDraft] = useState<DraftCalendarEvent>({ title: "", type: "workout", time: "08:00", notes: "" });
+  const [editingEventId, setEditingEventId] = useState<string>();
+  const [draft, setDraft] = useState<DraftCalendarEvent>(defaultDraft);
   const [submitting, setSubmitting] = useState(false);
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
   const [syncingCalendar, setSyncingCalendar] = useState(false);
@@ -72,6 +75,7 @@ export function CalendarScreen() {
   const selectedDayEvents = useMemo(() => getEventsForDate(events, selectedDate), [events, selectedDate]);
   const calendarDots = useMemo(() => buildEventDots(events, foodLogs, workouts), [events, foodLogs, workouts]);
   const weekLabels = useMemo(() => buildLocalizedWeekdayLabels(i18n.language), [i18n.language]);
+  const timeSlots = useMemo(() => generateTimeSlots(), []);
   const stats = useMemo(() => {
     const calories = foodLogs.reduce((total, log) => total + log.calories, 0);
     const workoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
@@ -163,7 +167,32 @@ export function CalendarScreen() {
     });
   }
 
-  async function addEvent() {
+  function openAddEvent() {
+    setEditingEventId(undefined);
+    setDraft(defaultDraft);
+    setModalVisible(true);
+  }
+
+  function openEditEvent(event: CalendarEventRow) {
+    HapticService.selection();
+    setSelectedDate(event.scheduled_date);
+    setEditingEventId(event.id);
+    setDraft({
+      title: event.title,
+      type: normalizeEventType(event.type ?? event.event_type),
+      time: getRawEventTime(event),
+      notes: event.notes ?? event.description ?? ""
+    });
+    setModalVisible(true);
+  }
+
+  function closeEventModal() {
+    setModalVisible(false);
+    setEditingEventId(undefined);
+    setDraft(defaultDraft);
+  }
+
+  async function saveEvent() {
     if (!user || !supabase) {
       setStatusMessage(t("calendar.signInToAdd", { defaultValue: "Sign in to add calendar events." }));
       return;
@@ -184,8 +213,7 @@ export function CalendarScreen() {
     try {
       const startsAt = new Date(`${selectedDate}T${normalizedTime}:00`);
       const eventType = draft.type === "meal" ? "meal" : draft.type;
-      const { error } = await supabase.from("calendar_events").insert({
-        user_id: user.id,
+      const eventPayload = {
         title: draft.title.trim(),
         description: draft.notes.trim() || null,
         notes: draft.notes.trim() || null,
@@ -195,18 +223,27 @@ export function CalendarScreen() {
         start_time: normalizedTime,
         starts_at: startsAt.toISOString(),
         metadata: { source: "fitai_calendar_screen" }
-      });
+      };
+
+      const { error } = editingEventId
+        ? await supabase.from("calendar_events").update(eventPayload).eq("id", editingEventId).eq("user_id", user.id)
+        : await supabase.from("calendar_events").insert({
+          user_id: user.id,
+          ...eventPayload
+        });
 
       if (error) {
         throw error;
       }
 
       HapticService.success();
-      setModalVisible(false);
-      setDraft({ title: "", type: "workout", time: "08:00", notes: "" });
+      closeEventModal();
       await loadCalendar();
     } catch (error) {
-      Alert.alert(t("calendar.addEvent"), error instanceof Error ? error.message : t("calendar.addFailed", { defaultValue: "Failed to add event." }));
+      Alert.alert(
+        editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent"),
+        error instanceof Error ? error.message : t("calendar.addFailed", { defaultValue: "Failed to save event." })
+      );
     } finally {
       setSubmitting(false);
     }
@@ -279,7 +316,7 @@ export function CalendarScreen() {
             </View>
             <Text style={styles.headerTitle}>{t("calendar.title")}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <Bell color="#cebdff" size={19} />
           </Pressable>
         </View>
@@ -342,7 +379,7 @@ export function CalendarScreen() {
               <Text style={styles.dayDetailLabel}>{t("calendar.selectedDay", { defaultValue: "Selected Day" })}</Text>
               <Text style={styles.dayDetailDate}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => setModalVisible(true)} style={({ pressed }) => [styles.addEventButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={openAddEvent} style={({ pressed }) => [styles.addEventButton, pressed && styles.pressed]}>
               <Plus color="#cebdff" size={16} />
               <Text style={styles.addEventText}>{t("calendar.addEvent")}</Text>
             </Pressable>
@@ -351,7 +388,7 @@ export function CalendarScreen() {
           <View style={styles.eventsList}>
             {selectedDayEvents.length ? (
               selectedDayEvents.map((event) => (
-                <EventCard key={event.id} event={event} onDelete={() => confirmDeleteEvent(event.id)} />
+                <EventCard key={event.id} event={event} onEdit={() => openEditEvent(event)} onDelete={() => confirmDeleteEvent(event.id)} />
               ))
             ) : (
               <BlurView intensity={18} tint="dark" style={styles.noEventsCard}>
@@ -382,12 +419,12 @@ export function CalendarScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={() => setModalVisible(false)}>
+      <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={closeEventModal}>
         <View style={styles.modalOverlay}>
           <BlurView intensity={30} tint="dark" style={styles.modalBackdrop}>
             <View style={styles.modalContainer}>
               <View style={styles.modalHandle} />
-              <Text style={styles.modalTitle}>{t("calendar.addEvent")}</Text>
+              <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
               <Text style={styles.modalSubtitle}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
 
               <View style={styles.modalField}>
@@ -419,13 +456,16 @@ export function CalendarScreen() {
 
               <View style={styles.modalField}>
                 <Text style={styles.modalLabel}>{t("calendar.eventTime")}</Text>
-                <TextInput
-                  value={draft.time}
-                  onChangeText={(time) => setDraft((current) => ({ ...current, time }))}
-                  placeholder="08:00"
-                  placeholderTextColor="rgba(255,255,255,0.34)"
-                  style={styles.modalInput}
-                />
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.timePickerContent}>
+                  {timeSlots.map((time) => {
+                    const active = draft.time === time;
+                    return (
+                      <Pressable key={time} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => setDraft((current) => ({ ...current, time }))} style={({ pressed }) => [styles.timePickerPill, active && styles.timePickerPillActive, pressed && styles.pressed]}>
+                        <Text style={[styles.timePickerText, active && styles.timePickerTextActive]}>{time}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
               </View>
 
               <View style={styles.modalField}>
@@ -441,10 +481,10 @@ export function CalendarScreen() {
               </View>
 
               <View style={styles.modalActions}>
-                <Pressable accessibilityRole="button" onPress={() => setModalVisible(false)} style={({ pressed }) => [styles.modalButton, styles.modalButtonCancel, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" onPress={closeEventModal} style={({ pressed }) => [styles.modalButton, styles.modalButtonCancel, pressed && styles.pressed]}>
                   <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" disabled={submitting} onPress={addEvent} style={({ pressed }) => [styles.modalButton, styles.modalButtonSave, submitting && styles.disabled, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" disabled={submitting} onPress={saveEvent} style={({ pressed }) => [styles.modalButton, styles.modalButtonSave, submitting && styles.disabled, pressed && styles.pressed]}>
                   <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
                     <Text style={styles.modalSaveText}>{submitting ? t("common.loading") : t("calendar.saveEvent")}</Text>
                   </LinearGradient>
@@ -488,38 +528,55 @@ function CalendarDayCell({
   }
 
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.dayCell, selected && styles.dayCellSelected, today && !selected && styles.dayCellToday, pressed && styles.pressed]}>
-      <Text style={[styles.dayText, selected && styles.dayTextSelected, today && !selected && styles.dayTextToday]}>{formatLocalizedNumber(day.day, language)}</Text>
-      {dots.length ? (
-        <View style={styles.dayDots}>
-          {dots.slice(0, 3).map((color, index) => (
-            <View key={`${color}-${index}`} style={[styles.dayDot, { backgroundColor: color }]} />
-          ))}
-        </View>
-      ) : null}
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.dayCell, pressed && styles.pressed]}>
+      <View style={[styles.dayCellInner, selected && styles.dayCellSelected, today && !selected && styles.dayCellToday]}>
+        <Text style={[styles.dayText, selected && styles.dayTextSelected, today && !selected && styles.dayTextToday]}>{formatLocalizedNumber(day.day, language)}</Text>
+        {dots.length ? (
+          <View style={styles.dayDots}>
+            {dots.slice(0, 3).map((color, index) => (
+              <View key={`${color}-${index}`} style={[styles.dayDot, { backgroundColor: color }]} />
+            ))}
+          </View>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
 
-function EventCard({ event, onDelete }: { event: CalendarEventRow; onDelete: () => void }) {
+function EventCard({ event, onEdit, onDelete }: { event: CalendarEventRow; onEdit: () => void; onDelete: () => void }) {
   const { t, i18n } = useTranslation();
   const eventType = normalizeEventType(event.type ?? event.event_type);
   const typeInfo = eventTypes[eventType];
   const Icon = typeInfo.icon;
 
-  return (
-    <BlurView intensity={20} tint="dark" style={styles.eventCard}>
-      <View style={[styles.eventIcon, { borderColor: `${typeInfo.color}55`, backgroundColor: `${typeInfo.color}22` }]}>
-        <Icon color={typeInfo.color} size={21} />
-      </View>
-      <View style={styles.eventInfo}>
-        <Text style={styles.eventTitle}>{event.title}</Text>
-        <Text style={styles.eventDetails}>{formatEventTime(event, i18n.language)} - {t(typeInfo.labelKey)}</Text>
-      </View>
-      <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.eventDelete, pressed && styles.pressed]}>
-        <Trash2 color="rgba(255,255,255,0.42)" size={17} />
+  const rightActions = () => (
+    <View style={styles.swipeActions}>
+      <Pressable accessibilityRole="button" onPress={onEdit} style={[styles.swipeAction, styles.swipeEdit]}>
+        <Pencil color="#ffffff" size={15} />
+        <Text style={styles.swipeActionText}>{t("common.edit", { defaultValue: "Edit" })}</Text>
       </Pressable>
-    </BlurView>
+      <Pressable accessibilityRole="button" onPress={onDelete} style={[styles.swipeAction, styles.swipeDelete]}>
+        <Trash2 color="#ffffff" size={15} />
+        <Text style={styles.swipeActionText}>{t("common.delete")}</Text>
+      </Pressable>
+    </View>
+  );
+
+  return (
+    <Swipeable renderRightActions={rightActions} overshootRight={false}>
+      <BlurView intensity={20} tint="dark" style={styles.eventCard}>
+        <View style={[styles.eventIcon, { borderColor: `${typeInfo.color}55`, backgroundColor: `${typeInfo.color}22` }]}>
+          <Icon color={typeInfo.color} size={21} />
+        </View>
+        <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.eventInfo, pressed && styles.pressed]}>
+          <Text style={styles.eventTitle}>{event.title}</Text>
+          <Text style={styles.eventDetails}>{formatEventTime(event, i18n.language)} - {t(typeInfo.labelKey)}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.eventDelete, pressed && styles.pressed]}>
+          <Trash2 color="rgba(255,255,255,0.42)" size={17} />
+        </Pressable>
+      </BlurView>
+    </Swipeable>
   );
 }
 
@@ -625,6 +682,29 @@ function formatEventTime(event: CalendarEventRow, language: string) {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
   return formatLocalizedTime(date, language, { hour: "numeric", minute: "2-digit" });
+}
+
+function getRawEventTime(event: CalendarEventRow) {
+  if (event.start_time) {
+    return event.start_time.slice(0, 5);
+  }
+
+  if (event.starts_at) {
+    const date = new Date(event.starts_at);
+    return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  }
+
+  return "08:00";
+}
+
+function generateTimeSlots() {
+  const slots: string[] = [];
+  for (let hour = 0; hour < 24; hour += 1) {
+    for (let minute = 0; minute < 60; minute += 30) {
+      slots.push(`${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`);
+    }
+  }
+  return slots;
 }
 
 function normalizeTime(value: string) {
@@ -814,6 +894,13 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 2
+  },
+  dayCellInner: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 999
   },
   dayCellSelected: {
@@ -836,6 +923,7 @@ const styles = StyleSheet.create({
   },
   dayTextSelected: {
     color: "#ffffff",
+    fontSize: 14,
     fontWeight: "900"
   },
   dayTextToday: {
@@ -848,9 +936,9 @@ const styles = StyleSheet.create({
     marginTop: 3
   },
   dayDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 999
+    width: 3,
+    height: 3,
+    borderRadius: 1.5
   },
   dayDetailContainer: {
     paddingHorizontal: 20,
@@ -940,6 +1028,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999
+  },
+  swipeActions: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    marginLeft: 8,
+    borderRadius: 12,
+    overflow: "hidden"
+  },
+  swipeAction: {
+    width: 76,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4
+  },
+  swipeEdit: {
+    backgroundColor: "#6c3ce1"
+  },
+  swipeDelete: {
+    backgroundColor: "#ff6b6b"
+  },
+  swipeActionText: {
+    color: "#ffffff",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 14
   },
   noEventsCard: {
     alignItems: "center",
@@ -1060,6 +1173,34 @@ const styles = StyleSheet.create({
   modalInputMultiline: {
     minHeight: 82,
     textAlignVertical: "top"
+  },
+  timePickerContent: {
+    gap: 8,
+    paddingVertical: 2
+  },
+  timePickerPill: {
+    minWidth: 68,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  timePickerPillActive: {
+    borderColor: "#6c3ce1",
+    backgroundColor: "rgba(108,60,225,0.26)"
+  },
+  timePickerText: {
+    color: "rgba(255,255,255,0.58)",
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 18
+  },
+  timePickerTextActive: {
+    color: "#cebdff"
   },
   modalTypeContainer: {
     flexDirection: "row",

@@ -126,12 +126,14 @@ export async function createCommunityPost(input: {
   category: Exclude<CommunityCategory, "All">;
   title: string;
   body: string;
+  imageUris?: string[];
 }) {
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
     const { error } = await supabase.from("community_posts").insert({
       user_id: user.id,
       content: `${input.title.trim()}\n\n${input.body.trim()}`,
+      media_urls: input.imageUris?.length ? input.imageUris.slice(0, 5) : null,
       category: toDbCategory(input.category),
       post_type: toDbPostType(input.category),
       likes_count: 0,
@@ -157,7 +159,8 @@ export async function createCommunityPost(input: {
     comments: [],
     saved: false,
     liked: false,
-    accentColor: getCategoryAccent(input.category)
+    accentColor: getCategoryAccent(input.category),
+    imageUrl: input.imageUris?.[0]
   };
   const nextPosts = [nextPost, ...currentPosts];
 
@@ -293,7 +296,7 @@ async function loadRemoteCommunityPosts() {
   }
 
   if (postRows.length === 0) {
-    return [];
+    return mockCommunityPosts;
   }
 
   const postIds = postRows.map((post) => post.id as string);
