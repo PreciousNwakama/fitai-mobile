@@ -1,0 +1,32 @@
+{
+  "appName": "FitAI",
+  "subtitle": "AI Health, Food & Fitness Coach",
+  "category": {
+    "iosPrimary": "Health & Fitness",
+    "iosSecondary": "Food & Drink",
+    "android": "Health & Fitness"
+  },
+  "support": {
+    "email": "support@fitai.app",
+    "website": "https://fitai.app/support",
+    "privacyPolicyUrl": "https://fitai.app/privacy-policy",
+    "termsOfServiceUrl": "https://fitai.app/terms"
+  },
+  "keywords": [
+    "fitness",
+    "nutrition",
+    "calorie tracker",
+    "food log",
+    "workout tracker",
+    "health coach",
+    "AI coach",
+    "meal planner",
+    "step tracker",
+    "body report"
+  ],
+  "shortDescription": "Track meals, workouts, steps, progress, and wellness goals with one personalized AI-powered companion.",
+  "fullDescription": "FitAI is an all-in-one health and fitness companion designed to help people build sustainable wellness habits. Log meals, track calories and macros, follow goal-based workouts, monitor steps and progress, generate body reports, and get contextual coaching from FitAI Coach. FitAI brings nutrition, movement, analytics, reminders, and community tools into one clean mobile experience so users can understand their daily choices and stay consistent.",
+  "promotionalText": "Your food log, workout tracker, progress dashboard, and AI wellness coach in one app.",
+  "releaseNotes": "FitAI 1.0.0 introduces personalized onboarding, food logging, water tracking, workout routines, progress analytics, body reports, AI coaching, calendar planning, gym discovery, multilingual support, notifications, and account safety controls.",
+  "disclaimer": "FitAI provides educational wellness information only and is not a substitute for professional medical advice, diagnosis, or treatment."
+}

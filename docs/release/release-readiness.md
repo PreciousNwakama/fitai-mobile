@@ -1,0 +1,56 @@
+# FitAI Release Readiness
+
+## Build Profiles
+
+- Development: Expo Dev Client internal build for local device testing.
+- Preview: Internal distribution build for QA and stakeholder testing.
+- Production: Store-ready build with auto-incremented native build numbers.
+
+Commands:
+
+```bash
+npx.cmd eas build --profile development --platform ios
+npx.cmd eas build --profile development --platform android
+npx.cmd eas build --profile preview --platform all
+npx.cmd eas build --profile production --platform all
+```
+
+## Store Metadata
+
+Store listing metadata lives in:
+
+```text
+docs/release/store-metadata.json
+```
+
+Before submission, replace placeholder URLs and support email if needed:
+
+- `support@fitai.app`
+- `https://fitai.app/support`
+- `https://fitai.app/privacy-policy`
+- `https://fitai.app/terms`
+
+## Legal Pages
+
+Local legal templates:
+
+- `docs/privacy-policy.html`
+- `docs/terms-of-service.html`
+
+These must be hosted publicly before App Store or Google Play submission.
+
+## Screenshot Prompts
+
+Screenshot generation prompts live in:
+
+```text
+docs/release/screenshot-prompts.md
+```
+
+## Required Manual Store Steps
+
+- Apple Developer Program membership is required for TestFlight/App Store builds.
+- Google Play Console account is required for internal testing and production release.
+- Sentry DSN should be set in `.env` and EAS secrets before production crash reporting.
+- Supabase migrations and Edge Functions must be deployed before production testing.
+- OAuth providers for Google and Apple sign-in must be configured before release if those buttons remain visible.

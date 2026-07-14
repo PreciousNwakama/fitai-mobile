@@ -2,7 +2,7 @@
   "expo": {
     "name": "FitAI",
     "slug": "fitai-mobile",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "fitai",
@@ -14,6 +14,8 @@
     "ios": {
       "icon": "./assets/icon-ios-1024.png",
       "supportsTablet": true,
+      "bundleIdentifier": "com.fitai.mobile",
+      "buildNumber": "1",
       "entitlements": {
         "com.apple.developer.healthkit": true
       },
@@ -23,9 +25,10 @@
         "NSCalendarsFullAccessUsageDescription": "FitAI uses calendar access to create and update FitAI activity events.",
         "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
         "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them.",
+        "NSMicrophoneUsageDescription": "FitAI uses the microphone only when you choose voice input for coaching or logging.",
+        "NSUserTrackingUsageDescription": "FitAI does not track you across other apps or websites.",
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "bundleIdentifier": "com.fitai.mobile"
+      }
     },
     "android": {
       "icon": "./assets/icon-android-512.png",
