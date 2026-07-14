@@ -4,6 +4,7 @@ import { Barcode, Bookmark, Camera, CircleUserRound, Droplets, Heart, Pencil, Pl
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen, Card, IconButton, PrimaryButton, SectionHeader, SecondaryButton } from "../components";
@@ -41,6 +42,7 @@ import {
 } from "../services/FoodService";
 import { getTodayWater, getWaterGoal, logWater } from "../services/WaterService";
 import { theme } from "../theme";
+import { formatLocalizedDate, formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
 
 const defaultForm: FuelFoodForm = {
   mealType: "Breakfast",
@@ -61,7 +63,7 @@ const defaultForm: FuelFoodForm = {
 };
 
 export function FuelScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
@@ -176,7 +178,7 @@ export function FuelScreen() {
   const remainingCalories = calorieTarget - summary.calories;
   const mealLogs = logs.filter((log) => log.mealType === selectedMeal);
   const canSave = Boolean(user && form.foodName.trim() && toNumber(form.calories) > 0 && !saving);
-  const todayLabel = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date());
+  const todayLabel = formatLocalizedDate(new Date(), i18n.language, { month: "short", day: "numeric" });
   const waterProgress = Math.min(waterIntakeMl / Math.max(waterGoalMl, 1), 1);
 
   function openFoodDetail(food: FoodSearchResult) {
@@ -421,12 +423,12 @@ export function FuelScreen() {
           <View>
             <Text style={styles.overline}>{t("fuel.calorieIntake", { defaultValue: t("fuel.calories") })}</Text>
             <Text style={styles.calorieHeadline}>
-              {summary.calories.toLocaleString()}
-              <Text style={styles.calorieGoal}>/{calorieTarget.toLocaleString()}</Text>
+              {formatLocalizedNumber(summary.calories, i18n.language)}
+              <Text style={styles.calorieGoal}>/{formatLocalizedNumber(calorieTarget, i18n.language)}</Text>
             </Text>
           </View>
           <View style={styles.remainingPill}>
-            <Text style={styles.remainingText}>{t("fuel.remaining", { kcal: remainingCalories.toLocaleString() })}</Text>
+            <Text style={styles.remainingText}>{t("fuel.remaining", { kcal: formatLocalizedNumber(remainingCalories, i18n.language) })}</Text>
           </View>
         </View>
 
@@ -551,7 +553,7 @@ export function FuelScreen() {
             onPress={() => setSelectedMeal(mealType)}
             style={[styles.mealCategoryPill, selectedMeal === mealType && styles.mealCategoryPillActive]}
           >
-            <Text style={[styles.mealCategoryText, selectedMeal === mealType && styles.mealCategoryTextActive]}>{mealType}</Text>
+            <Text style={[styles.mealCategoryText, selectedMeal === mealType && styles.mealCategoryTextActive]}>{translateMealType(t, mealType)}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -560,9 +562,9 @@ export function FuelScreen() {
         <View style={styles.mealListHeader}>
           <View>
             <Text style={styles.overline}>{t("fuel.selectedMeal", { defaultValue: "Selected meal" })}</Text>
-            <Text style={styles.mealListTitle}>{selectedMeal}</Text>
+            <Text style={styles.mealListTitle}>{translateMealType(t, selectedMeal)}</Text>
           </View>
-          <Text style={styles.foodCalories}>{sumCalories(mealLogs)} kcal</Text>
+          <Text style={styles.foodCalories}>{formatLocalizedNumber(sumCalories(mealLogs), i18n.language)} {t("fuel.kcal")}</Text>
         </View>
         {mealLogs.length ? (
           <View style={styles.selectedFoodStack}>
@@ -579,7 +581,7 @@ export function FuelScreen() {
         ) : (
           <Pressable accessibilityRole="button" onPress={openManualQuickAdd} style={({ pressed }) => [styles.emptyMealCard, pressed && styles.pressed]}>
             <Utensils color="#cebdff" size={20} />
-            <Text style={styles.emptyMealTitle}>{t("fuel.noMealFoods", { meal: selectedMeal.toLowerCase(), defaultValue: `No ${selectedMeal.toLowerCase()} foods logged yet` })}</Text>
+            <Text style={styles.emptyMealTitle}>{t("fuel.noMealFoods", { meal: translateMealType(t, selectedMeal).toLowerCase(), defaultValue: `No ${selectedMeal.toLowerCase()} foods logged yet` })}</Text>
             <Text style={styles.emptyMealText}>{t("fuel.logFirstMeal")}</Text>
           </Pressable>
         )}
@@ -905,6 +907,10 @@ function formatWaterLiters(amountMl: number) {
   return (amountMl / 1000).toFixed(1);
 }
 
+function translateMealType(t: TFunction, mealType: MealType) {
+  return t(`fuel.${mealType.toLowerCase()}`, { defaultValue: mealType });
+}
+
 function cleanNumber(value: string) {
   return value.replace(/[^0-9.]/g, "");
 }
@@ -914,10 +920,10 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 function formatTime(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
+  return formatLocalizedTime(new Date(value), undefined, {
     hour: "numeric",
     minute: "2-digit"
-  }).format(new Date(value));
+  });
 }
 
 const styles = StyleSheet.create({

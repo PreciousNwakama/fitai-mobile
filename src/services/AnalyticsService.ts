@@ -3,6 +3,8 @@ import { Platform, Share } from "react-native";
 import { loadFoodLogsInRange } from "../data/foodLogsRepository";
 import type { UserProfile } from "../data/profile";
 import { loadWorkoutsInRange } from "../data/workoutsRepository";
+import i18n from "../i18n";
+import { formatLocalizedDate, formatLocalizedNumber } from "../utils/localeFormat";
 import { getStepsForDateRange } from "./HealthService";
 
 declare const require: (moduleName: string) => unknown;
@@ -223,13 +225,25 @@ function buildAnalyticsInsights(summary: AnalyticsSummaryStats, progress: Analyt
   const calorieGoalPercent = Math.round(progress.calorieGoalPercent * 100);
   const calorieRelation = calorieGoalPercent >= 103 ? "above" : calorieGoalPercent <= 97 ? "below" : "near";
   const calorieGoal = profile?.dailyCalorieGoal ?? 2000;
+  const language = i18n.language;
 
   return [
-    `You walked ${Math.abs(summary.stepChangePercent)}% ${summary.stepChangePercent >= 0 ? "more" : "less"} than the previous period.`,
+    i18n.t("progress.insightSteps", {
+      percent: formatLocalizedNumber(Math.abs(summary.stepChangePercent), language),
+      direction: i18n.t(summary.stepChangePercent >= 0 ? "progress.more" : "progress.less")
+    }),
     calorieRelation === "near"
-      ? `Your calories are close to your ${calorieGoal.toLocaleString()} kcal daily target. Nice consistency.`
-      : `Your calories are ${Math.abs(100 - calorieGoalPercent)}% ${calorieRelation} your goal.`,
-    `You've completed ${summary.workoutsCompleted} workouts this period. ${summary.workoutChangePercent >= 0 ? "Keep it up." : "Try scheduling one short session next."}`
+      ? i18n.t("progress.insightCaloriesClose", {
+          calories: formatLocalizedNumber(calorieGoal, language)
+        })
+      : i18n.t("progress.insightCaloriesOff", {
+          percent: formatLocalizedNumber(Math.abs(100 - calorieGoalPercent), language),
+          relation: i18n.t(calorieRelation === "above" ? "progress.above" : "progress.below")
+        }),
+    i18n.t("progress.insightWorkouts", {
+      count: formatLocalizedNumber(summary.workoutsCompleted, language),
+      encouragement: i18n.t(summary.workoutChangePercent >= 0 ? "progress.keepItUp" : "progress.tryScheduling")
+    })
   ];
 }
 
@@ -265,10 +279,10 @@ function buildEmptySeries(start: Date, days: number) {
 
 function buildLabel(date: Date, days: number) {
   if (days <= 7) {
-    return new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date).slice(0, 3);
+    return formatLocalizedDate(date, i18n.language, { weekday: "short" });
   }
 
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
+  return formatLocalizedDate(date, i18n.language, { month: "short", day: "numeric" });
 }
 
 function estimateActiveCalories(steps: number, workoutMinutes: number, profile?: UserProfile) {
@@ -293,14 +307,14 @@ function getRangeDays(range: AnalyticsRange) {
 
 function getRangeLabel(range: AnalyticsRange) {
   if (range === "month") {
-    return "30 days";
+    return i18n.t("progress.rangeDays", { count: formatLocalizedNumber(30, i18n.language) });
   }
 
   if (range === "quarter") {
-    return "90 days";
+    return i18n.t("progress.rangeDays", { count: formatLocalizedNumber(90, i18n.language) });
   }
 
-  return "7 days";
+  return i18n.t("progress.rangeDays", { count: formatLocalizedNumber(7, i18n.language) });
 }
 
 function percentChange(current: number, previous: number) {

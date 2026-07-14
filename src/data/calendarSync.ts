@@ -4,6 +4,9 @@ import { Platform } from "react-native";
 
 import type { FoodLog } from "./foodLogsRepository";
 import type { WorkoutLog } from "./workoutsRepository";
+import i18n from "../i18n";
+import { formatLocalizedDate, formatLocalizedNumber } from "../utils/localeFormat";
+import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
 export type CalendarSyncStatus = {
   supported: boolean;
@@ -23,7 +26,7 @@ export async function getCalendarSyncStatus(): Promise<CalendarSyncStatus> {
       supported: false,
       permissionStatus: "unavailable",
       syncedEventCount: 0,
-      message: "Browser preview cannot access your device calendar. Calendar sync can be tested from a phone development build."
+      message: i18n.t("calendar.browserPreviewMessage")
     };
   }
 
@@ -46,7 +49,7 @@ export async function getCalendarSyncStatus(): Promise<CalendarSyncStatus> {
       supported: false,
       permissionStatus: "unavailable",
       syncedEventCount: 0,
-      message: "Calendar sync is not available in this runtime."
+      message: i18n.t("calendar.syncUnavailable")
     };
   }
 }
@@ -66,7 +69,7 @@ export async function syncActivityToDeviceCalendar(input: {
       supported: true,
       permissionStatus: "undetermined",
       syncedEventCount: 0,
-      message: "No activity is available to sync yet. Add food or workout logs first."
+      message: i18n.t("calendar.noActivityToSync")
     };
   }
 
@@ -80,8 +83,8 @@ export async function syncActivityToDeviceCalendar(input: {
         permissionStatus: permissions.status,
         syncedEventCount: 0,
         message: permissions.status === "denied"
-          ? "Calendar access is blocked for FitAI. Enable it in device settings to sync activity."
-          : "Calendar permission is needed before FitAI can sync activity."
+          ? i18n.t("calendar.accessBlocked")
+          : i18n.t("calendar.permissionNeeded")
       };
     }
 
@@ -111,14 +114,14 @@ export async function syncActivityToDeviceCalendar(input: {
       permissionStatus: "granted",
       syncedEventCount: eventIds.length,
       lastSyncedAt,
-      message: `${eventIds.length} FitAI event${eventIds.length === 1 ? "" : "s"} synced to your device calendar.`
+      message: i18n.t("calendar.eventsSynced", { count: formatLocalizedNumber(eventIds.length, i18n.language) })
     };
   } catch {
     return {
       supported: false,
       permissionStatus: "unavailable",
       syncedEventCount: 0,
-      message: "FitAI could not sync your device calendar from this runtime."
+      message: i18n.t("calendar.syncFailed")
     };
   }
 }
@@ -146,7 +149,7 @@ export async function clearSyncedCalendarEvents(): Promise<CalendarSyncStatus> {
     supported: true,
     permissionStatus: permissions.status,
     syncedEventCount: 0,
-    message: "FitAI synced calendar events have been removed from this device."
+    message: i18n.t("calendar.syncedEventsRemoved")
   };
 }
 
@@ -187,9 +190,9 @@ function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: Workou
     return {
       title: `FitAI Workout: ${workout.routineTitle}`,
       notes: [
-        workout.goal ? `Goal: ${workout.goal}` : undefined,
-        `${workout.durationMinutes ?? 0} minutes`,
-        "Synced from FitAI."
+        workout.goal ? i18n.t("calendar.eventGoalNote", { goal: localizeWorkoutGoal(i18n.language, workout.goal) }) : undefined,
+        i18n.t("common.minutesLong", { count: formatLocalizedNumber(workout.durationMinutes ?? 0, i18n.language) }),
+        i18n.t("calendar.syncedFromFitAI")
       ].filter(Boolean).join("\n"),
       startDate,
       endDate
@@ -203,10 +206,14 @@ function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: Workou
     return {
       title: `FitAI ${food.mealType}: ${food.foodName}`,
       notes: [
-        `${food.calories} kcal`,
-        `${food.proteinG}g protein, ${food.carbsG}g carbs, ${food.fatG}g fat`,
+        i18n.t("calendar.eventCaloriesNote", { calories: formatLocalizedNumber(food.calories, i18n.language) }),
+        i18n.t("calendar.eventMacrosNote", {
+          protein: formatLocalizedNumber(food.proteinG, i18n.language),
+          carbs: formatLocalizedNumber(food.carbsG, i18n.language),
+          fat: formatLocalizedNumber(food.fatG, i18n.language)
+        }),
         food.servingLabel,
-        "Synced from FitAI."
+        i18n.t("calendar.syncedFromFitAI")
       ].filter(Boolean).join("\n"),
       startDate,
       endDate
@@ -240,25 +247,28 @@ function buildCalendarStatusMessage(
   lastSyncedAt?: string
 ) {
   if (permissionStatus === "granted" && eventCount > 0 && lastSyncedAt) {
-    return `${eventCount} FitAI event${eventCount === 1 ? "" : "s"} synced. Last sync: ${formatCalendarSyncTime(lastSyncedAt)}.`;
+    return i18n.t("calendar.statusSynced", {
+      count: formatLocalizedNumber(eventCount, i18n.language),
+      time: formatCalendarSyncTime(lastSyncedAt)
+    });
   }
 
   if (permissionStatus === "granted") {
-    return "Calendar access is allowed. Sync this week to create FitAI events.";
+    return i18n.t("calendar.accessAllowed");
   }
 
   if (permissionStatus === "denied") {
-    return "Calendar access is blocked for FitAI. Enable it in device settings to sync activity.";
+    return i18n.t("calendar.accessBlocked");
   }
 
-  return "Calendar permission has not been requested yet.";
+  return i18n.t("calendar.permissionNotRequested");
 }
 
 function formatCalendarSyncTime(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
+  return formatLocalizedDate(new Date(value), i18n.language, {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit"
-  }).format(new Date(value));
+  });
 }

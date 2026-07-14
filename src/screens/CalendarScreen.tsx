@@ -15,6 +15,7 @@ import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository
 import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { buildLocalizedWeekdayLabels, formatDurationMinutes, formatLocalizedCompactNumber, formatLocalizedDate, formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
 
 type CalendarEventType = "workout" | "meal" | "reminder";
 
@@ -45,11 +46,10 @@ const eventTypes: Record<CalendarEventType, { labelKey: string; color: string; i
   reminder: { labelKey: "calendar.reminder", color: "#ffb3b0", icon: Droplets }
 };
 
-const weekLabels = ["S", "M", "T", "W", "T", "F", "S"];
 const avatarGradient = ["rgba(108,60,225,0.88)", "rgba(71,214,255,0.34)"] as const;
 
 export function CalendarScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const today = useMemo(() => new Date(), []);
@@ -71,16 +71,17 @@ export function CalendarScreen() {
   const monthDays = useMemo(() => buildMonthCells(visibleMonth), [visibleMonth]);
   const selectedDayEvents = useMemo(() => getEventsForDate(events, selectedDate), [events, selectedDate]);
   const calendarDots = useMemo(() => buildEventDots(events, foodLogs, workouts), [events, foodLogs, workouts]);
+  const weekLabels = useMemo(() => buildLocalizedWeekdayLabels(i18n.language), [i18n.language]);
   const stats = useMemo(() => {
     const calories = foodLogs.reduce((total, log) => total + log.calories, 0);
     const workoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
 
     return {
-      workouts: workouts.length,
-      steps: workoutMinutes ? `${Math.round(workoutMinutes / Math.max(workouts.length, 1))}m` : "--",
-      calories: calories >= 1000 ? `${(calories / 1000).toFixed(1)}k` : `${calories}`
+      workouts: formatLocalizedNumber(workouts.length, i18n.language),
+      steps: workoutMinutes ? formatDurationMinutes(Math.round(workoutMinutes / Math.max(workouts.length, 1)), t, i18n.language) : "--",
+      calories: formatLocalizedCompactNumber(calories, i18n.language)
     };
-  }, [foodLogs, workouts]);
+  }, [foodLogs, i18n.language, t, workouts]);
 
   const loadCalendar = useCallback(async (mode: "initial" | "refresh" | "background" = "background") => {
     if (mode === "initial") {
@@ -115,7 +116,7 @@ export function CalendarScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isConfigured, monthRange.end, monthRange.start, user]);
+  }, [isConfigured, monthRange.end, monthRange.start, t, user]);
 
   useEffect(() => {
     void loadCalendar("initial");
@@ -291,14 +292,14 @@ export function CalendarScreen() {
         {statusMessage ? <Text style={styles.errorText}>{statusMessage}</Text> : null}
 
         <View style={styles.statsRow}>
-          <StatCard label={t("calendar.workouts", { defaultValue: "Workouts" })} value={`${stats.workouts}`} note={t("calendar.thisMonth", { defaultValue: "This month" })} />
-          <StatCard label={t("calendar.avgSteps", { defaultValue: "Avg Active" })} value={stats.steps} note={t("calendar.perWorkout", { defaultValue: "Per workout" })} />
-          <StatCard label={t("calendar.calories", { defaultValue: "Calories" })} value={stats.calories} note={t("calendar.loggedFood", { defaultValue: "Logged food" })} />
+          <StatCard label={t("calendar.workouts")} value={`${stats.workouts}`} note={t("calendar.thisMonth")} />
+          <StatCard label={t("calendar.avgSteps")} value={stats.steps} note={t("calendar.perWorkout")} />
+          <StatCard label={t("calendar.calories")} value={stats.calories} note={t("calendar.loggedFood")} />
         </View>
 
         <BlurView intensity={20} tint="dark" style={styles.calendarCard}>
           <View style={styles.calendarHeader}>
-            <Text style={styles.calendarTitle}>{formatMonthTitle(visibleMonth)}</Text>
+            <Text style={styles.calendarTitle}>{formatMonthTitle(visibleMonth, i18n.language)}</Text>
             <View style={styles.calendarNav}>
               <Pressable accessibilityRole="button" onPress={() => changeMonth("prev")} style={({ pressed }) => [styles.calendarNavButton, pressed && styles.pressed]}>
                 <ChevronLeft color="#cbc3d7" size={19} />
@@ -323,6 +324,7 @@ export function CalendarScreen() {
                 selected={day?.key === selectedDate}
                 today={day?.key === toDateKey(today)}
                 dots={day ? calendarDots.get(day.key) ?? [] : []}
+                language={i18n.language}
                 onPress={() => {
                   if (day) {
                     HapticService.selection();
@@ -338,7 +340,7 @@ export function CalendarScreen() {
           <View style={styles.dayDetailHeader}>
             <View>
               <Text style={styles.dayDetailLabel}>{t("calendar.selectedDay", { defaultValue: "Selected Day" })}</Text>
-              <Text style={styles.dayDetailDate}>{formatSelectedDate(selectedDate)}</Text>
+              <Text style={styles.dayDetailDate}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={() => setModalVisible(true)} style={({ pressed }) => [styles.addEventButton, pressed && styles.pressed]}>
               <Plus color="#cebdff" size={16} />
@@ -370,10 +372,10 @@ export function CalendarScreen() {
 
         <View style={styles.syncActions}>
           <PrimaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar || foodLogs.length + workouts.length === 0} onPress={handleCalendarSync}>
-            {syncingCalendar ? t("common.syncing") : t("calendar.syncActivity", { count: foodLogs.length + workouts.length, defaultValue: `Sync Activity (${foodLogs.length + workouts.length})` })}
+            {syncingCalendar ? t("common.syncing") : t("calendar.syncActivity", { count: formatLocalizedNumber(foodLogs.length + workouts.length, i18n.language) })}
           </PrimaryButton>
           <SecondaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar} onPress={handleClearCalendarSync}>
-            {t("calendar.removeSyncedEvents", { defaultValue: "Remove Synced Events" })}
+            {t("calendar.removeSyncedEvents")}
           </SecondaryButton>
         </View>
 
@@ -393,14 +395,14 @@ export function CalendarScreen() {
             <View style={styles.modalContainer}>
               <View style={styles.modalHandle} />
               <Text style={styles.modalTitle}>{t("calendar.addEvent")}</Text>
-              <Text style={styles.modalSubtitle}>{formatSelectedDate(selectedDate)}</Text>
+              <Text style={styles.modalSubtitle}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
 
               <View style={styles.modalField}>
                 <Text style={styles.modalLabel}>{t("calendar.eventTitle")}</Text>
                 <TextInput
                   value={draft.title}
                   onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
-                  placeholder={t("calendar.enterEventTitle", { defaultValue: "Enter event title" })}
+                  placeholder={t("calendar.enterEventTitle")}
                   placeholderTextColor="rgba(255,255,255,0.34)"
                   style={styles.modalInput}
                 />
@@ -439,7 +441,7 @@ export function CalendarScreen() {
                   multiline
                   value={draft.notes}
                   onChangeText={(notes) => setDraft((current) => ({ ...current, notes }))}
-                  placeholder={t("calendar.addNotes", { defaultValue: "Add notes..." })}
+                  placeholder={t("calendar.addNotes")}
                   placeholderTextColor="rgba(255,255,255,0.34)"
                   style={[styles.modalInput, styles.modalInputMultiline]}
                 />
@@ -478,12 +480,14 @@ function CalendarDayCell({
   selected,
   today,
   dots,
+  language,
   onPress
 }: {
   day?: { day: number; key: string };
   selected: boolean;
   today: boolean;
   dots: string[];
+  language: string;
   onPress: () => void;
 }) {
   if (!day) {
@@ -492,7 +496,7 @@ function CalendarDayCell({
 
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.dayCell, selected && styles.dayCellSelected, today && !selected && styles.dayCellToday, pressed && styles.pressed]}>
-      <Text style={[styles.dayText, selected && styles.dayTextSelected, today && !selected && styles.dayTextToday]}>{day.day}</Text>
+      <Text style={[styles.dayText, selected && styles.dayTextSelected, today && !selected && styles.dayTextToday]}>{formatLocalizedNumber(day.day, language)}</Text>
       {dots.length ? (
         <View style={styles.dayDots}>
           {dots.slice(0, 3).map((color, index) => (
@@ -505,7 +509,7 @@ function CalendarDayCell({
 }
 
 function EventCard({ event, onDelete }: { event: CalendarEventRow; onDelete: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const eventType = normalizeEventType(event.type ?? event.event_type);
   const typeInfo = eventTypes[eventType];
   const Icon = typeInfo.icon;
@@ -517,7 +521,7 @@ function EventCard({ event, onDelete }: { event: CalendarEventRow; onDelete: () 
       </View>
       <View style={styles.eventInfo}>
         <Text style={styles.eventTitle}>{event.title}</Text>
-        <Text style={styles.eventDetails}>{formatEventTime(event)} - {t(typeInfo.labelKey)}</Text>
+        <Text style={styles.eventDetails}>{formatEventTime(event, i18n.language)} - {t(typeInfo.labelKey)}</Text>
       </View>
       <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.eventDelete, pressed && styles.pressed]}>
         <Trash2 color="rgba(255,255,255,0.42)" size={17} />
@@ -609,18 +613,25 @@ function toDateKey(date: Date) {
   ].join("-");
 }
 
-function formatMonthTitle(date: Date) {
-  return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(date);
+function formatMonthTitle(date: Date, language: string) {
+  return formatLocalizedDate(date, language, { month: "long", year: "numeric" });
 }
 
-function formatSelectedDate(dateKey: string) {
+function formatSelectedDate(dateKey: string, language: string) {
   const [year, month, day] = dateKey.split("-").map(Number);
-  return new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric", year: "numeric" }).format(new Date(year, month - 1, day));
+  return formatLocalizedDate(new Date(year, month - 1, day), language, { month: "long", day: "numeric", year: "numeric" });
 }
 
-function formatEventTime(event: CalendarEventRow) {
+function formatEventTime(event: CalendarEventRow, language: string) {
+  if (event.starts_at) {
+    return formatLocalizedTime(new Date(event.starts_at), language, { hour: "numeric", minute: "2-digit" });
+  }
+
   const rawTime = event.start_time ?? (event.starts_at ? new Date(event.starts_at).toTimeString().slice(0, 5) : "08:00");
-  return rawTime.slice(0, 5);
+  const [hour = 8, minute = 0] = rawTime.slice(0, 5).split(":").map(Number);
+  const date = new Date();
+  date.setHours(hour, minute, 0, 0);
+  return formatLocalizedTime(date, language, { hour: "numeric", minute: "2-digit" });
 }
 
 function normalizeTime(value: string) {

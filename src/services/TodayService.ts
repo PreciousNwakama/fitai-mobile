@@ -3,6 +3,8 @@ import { loadTodayHealthSummary } from "../data/healthSync";
 import { todaySummary } from "../data/mockHealth";
 import type { UserProfile } from "../data/profile";
 import { loadTodayWorkouts, type WorkoutLog } from "../data/workoutsRepository";
+import i18n from "../i18n";
+import { formatLocalizedDate } from "../utils/localeFormat";
 import { getTodaySteps, syncStepsToSupabase, type StepSource } from "./HealthService";
 import { generateDailyInsight } from "./InsightService";
 
@@ -73,11 +75,11 @@ export async function loadTodayData({ userId, email, profile, now = new Date() }
   const netEnergy = caloriesConsumed - caloriesBurned;
   const dataWithoutInsight = {
     greeting: buildGreeting(now),
-    dateLabel: new Intl.DateTimeFormat(undefined, {
+    dateLabel: formatLocalizedDate(now, i18n.language, {
       weekday: "long",
       month: "short",
       day: "numeric"
-    }).format(now),
+    }),
     profileName,
     avatarInitial: profileName.slice(0, 1).toUpperCase(),
     steps,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AIChatDrawer } from "./chat";
@@ -8,11 +9,13 @@ import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import { getChatHistory, sendMessage, type ChatMessage } from "../services/ChatService";
 import { theme } from "../theme";
+import { formatLocalizedNumber } from "../utils/localeFormat";
+import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
-const quickSuggestions = ["Meal ideas?", "Workout tips?", "Recovery routine"];
 const closeAnimationMs = 260;
 
 export function AICoachAssistant() {
+  const { t, i18n } = useTranslation();
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
   const insets = useSafeAreaInsets();
@@ -36,11 +39,11 @@ export function AICoachAssistant() {
     try {
       setMessages(await getChatHistory(user.id));
     } catch (error) {
-      setNotice(getErrorMessage(error, "Could not load coach history."));
+      setNotice(getErrorMessage(error, t("chat.loadingHistoryError")));
     } finally {
       setLoading(false);
     }
-  }, [isConfigured, user]);
+  }, [isConfigured, t, user]);
 
   useEffect(() => {
     if (drawerMounted) {
@@ -61,10 +64,26 @@ export function AICoachAssistant() {
   }
 
   const canSend = Boolean(user && draft.trim() && !sending);
+  const quickSuggestions = [t("chat.mealIdeas"), t("chat.workoutTips"), t("chat.recoveryRoutine")];
   const contextChips = [
-    { icon: "👣", label: `${(profile.dailyStepGoal ?? 10000).toLocaleString()} Step Goal` },
-    { icon: "🔥", label: `${(profile.dailyCalorieGoal ?? 0).toLocaleString()} Cal` },
-    { icon: "💪", label: profile.goal ?? profile.fitnessGoal?.replace(/_/g, " ") ?? "Goal Ready" }
+    {
+      icon: "👣",
+      label: t("chat.contextStepGoal", {
+        steps: formatLocalizedNumber(profile.dailyStepGoal ?? 10000, i18n.language)
+      })
+    },
+    {
+      icon: "🔥",
+      label: t("chat.contextCalories", {
+        calories: formatLocalizedNumber(profile.dailyCalorieGoal ?? 0, i18n.language)
+      })
+    },
+    {
+      icon: "💪",
+      label: profile.fitnessGoal
+        ? localizeWorkoutGoal(i18n.language, profile.fitnessGoal)
+        : profile.goal ?? t("chat.goalReady")
+    }
   ];
 
   async function handleSend(nextPrompt = draft) {
@@ -93,14 +112,14 @@ export function AICoachAssistant() {
         setMessages((current) => [...current, result.assistantMessage as ChatMessage]);
       }
     } catch (error) {
-      setNotice(getErrorMessage(error, "FitAI Coach could not respond right now."));
+      setNotice(getErrorMessage(error, t("chat.respondFailed")));
     } finally {
       setSending(false);
     }
   }
 
   function handleMicPress() {
-    setNotice("Voice input is ready as a UI control. Native speech-to-text can be connected when we add device speech permissions.");
+    setNotice(t("chat.micNotice"));
   }
 
   if (!user) {

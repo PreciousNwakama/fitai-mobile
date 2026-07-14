@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 
 import type { TodayData } from "../services/TodayService";
+import { formatLocalizedNumber } from "./localeFormat";
 
 const quoteKeys = [
   "today.quotes.badWorkout",
@@ -39,7 +40,7 @@ export function generateLocalizedDailyInsight(t: TFunction, today?: TodayData) {
 
   if (stepRemaining >= 2500) {
     return t("today.insights.stepsRemaining", {
-      steps: stepRemaining.toLocaleString(),
+      steps: formatLocalizedNumber(stepRemaining),
       defaultValue: "{{steps}} steps left. A 20-minute walk would pull today back on track."
     });
   }

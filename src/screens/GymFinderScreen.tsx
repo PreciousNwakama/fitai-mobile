@@ -12,6 +12,7 @@ import { buildDirectionsUrl, filterGymLocations, getGymLocationsWithStatus, gymC
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
+import { formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
 
 const { height } = Dimensions.get("window");
 
@@ -25,7 +26,7 @@ const gymImages = [
 ];
 
 export function GymFinderScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const gyms = useMemo(() => getGymLocationsWithStatus(), []);
   const [query, setQuery] = useState("");
@@ -61,7 +62,7 @@ export function GymFinderScreen() {
       HapticService.impactLight();
       SoundService.play("tap");
       await Linking.openURL(url);
-      setMapsStatus(t("gymFinder.openingDirections", { name: gym.name, defaultValue: `Opening directions to ${gym.name}.` }));
+      setMapsStatus(t("gymFinder.openingDirections", { name: getLocalizedGymName(t, gym), defaultValue: `Opening directions to ${gym.name}.` }));
     } catch {
       setMapsStatus(t("gymFinder.mapsFailed", { defaultValue: "Could not open maps from this preview runtime." }));
     }
@@ -107,7 +108,7 @@ export function GymFinderScreen() {
               ]}
             >
               <View style={styles.gymPinTooltip}>
-                <Text numberOfLines={1} style={styles.gymPinTooltipText}>{gym.name}</Text>
+                <Text numberOfLines={1} style={styles.gymPinTooltipText}>{getLocalizedGymName(t, gym)}</Text>
               </View>
               <View style={styles.gymPinIcon}>
                 <MapPin color="#ffffff" fill={selectedGym?.id === gym.id ? "#cebdff" : "#6c3ce1"} size={27} />
@@ -146,7 +147,7 @@ export function GymFinderScreen() {
                 }}
                 style={({ pressed }) => [styles.categoryPill, selectedCategory === category && styles.categoryPillActive, pressed && styles.pressed]}
               >
-                <Text style={[styles.categoryPillText, selectedCategory === category && styles.categoryPillTextActive]}>{category}</Text>
+                <Text style={[styles.categoryPillText, selectedCategory === category && styles.categoryPillTextActive]}>{getLocalizedGymCategory(t, category)}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -172,7 +173,7 @@ export function GymFinderScreen() {
             <View style={styles.sheetHeader}>
               <View>
                 <Text style={styles.sheetTitle}>{t("gymFinder.nearby")}</Text>
-                <Text style={styles.sheetSubtitle}>{selectedCategory === "All" ? t("gymFinder.allTrainingOptions", { defaultValue: "All training options" }) : selectedCategory}</Text>
+                <Text style={styles.sheetSubtitle}>{selectedCategory === "All" ? t("gymFinder.allTrainingOptions") : getLocalizedGymCategory(t, selectedCategory)}</Text>
               </View>
               <Text style={styles.sheetCount}>{t("gymFinder.results", { count: filteredGyms.length })}</Text>
             </View>
@@ -184,6 +185,7 @@ export function GymFinderScreen() {
                 <GymCard
                   key={gym.id}
                   gym={gym}
+                  language={i18n.language}
                   imageUrl={gymImages[index % gymImages.length]}
                   selected={selectedGym?.id === gym.id}
                   onSelect={() => {
@@ -209,12 +211,14 @@ export function GymFinderScreen() {
 
 function GymCard({
   gym,
+  language,
   imageUrl,
   selected,
   onSelect,
   onDirections
 }: {
   gym: GymWithStatus;
+  language: string;
   imageUrl: string;
   selected: boolean;
   onSelect: () => void;
@@ -237,19 +241,19 @@ function GymCard({
 
         <View style={styles.gymInfo}>
           <View style={styles.gymHeader}>
-            <Text numberOfLines={2} style={styles.gymName}>{gym.name}</Text>
+            <Text numberOfLines={2} style={styles.gymName}>{getLocalizedGymName(t, gym)}</Text>
             <View style={styles.gymRating}>
               <Star color="#ffb3b0" fill="#ffb3b0" size={12} />
-              <Text style={styles.gymRatingNumber}>{gym.rating}</Text>
+              <Text style={styles.gymRatingNumber}>{formatLocalizedNumber(gym.rating, language, { maximumFractionDigits: 1 })}</Text>
             </View>
           </View>
-          <Text style={styles.gymDistance}>{t("gymFinder.distanceAway", { distance: `${gym.distanceMiles.toFixed(1)} mi`, defaultValue: `${gym.distanceMiles.toFixed(1)} mi away` })} - {gym.neighborhood}</Text>
+          <Text style={styles.gymDistance}>{t("gymFinder.distanceAway", { distance: `${formatLocalizedNumber(gym.distanceMiles, language, { maximumFractionDigits: 1 })} mi`, defaultValue: `${gym.distanceMiles.toFixed(1)} mi away` })} - {getLocalizedGymNeighborhood(t, gym)}</Text>
           <Text numberOfLines={2} style={styles.gymAddress}>{gym.address}</Text>
-          <Text numberOfLines={2} style={styles.gymBestFor}>{gym.bestFor}</Text>
+          <Text numberOfLines={2} style={styles.gymBestFor}>{getLocalizedGymBestFor(t, gym)}</Text>
 
           <View style={styles.gymFooter}>
             <View style={[styles.gymHours, gym.openNow ? styles.gymHoursOpen : styles.gymHoursClosed]}>
-              <Text style={styles.gymHoursText}>{gym.openNow ? gym.statusLabel : t("gymFinder.closed", { defaultValue: "Closed" })}</Text>
+              <Text style={styles.gymHoursText}>{gym.openNow ? getLocalizedGymStatus(t, gym, language) : t("gymFinder.closed", { defaultValue: "Closed" })}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onDirections} style={({ pressed }) => [styles.gymDirectionsButton, pressed && styles.pressed]}>
               <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gymDirectionsGradient}>
@@ -262,6 +266,31 @@ function GymCard({
       </Pressable>
     </BlurView>
   );
+}
+
+function getLocalizedGymCategory(t: ReturnType<typeof useTranslation>["t"], category: GymCategory) {
+  return t(`gymFinder.categories.${category.toLowerCase()}`, { defaultValue: category });
+}
+
+function getLocalizedGymName(t: ReturnType<typeof useTranslation>["t"], gym: GymWithStatus) {
+  return t(`gymFinder.locations.${gym.id}.name`, { defaultValue: gym.name });
+}
+
+function getLocalizedGymBestFor(t: ReturnType<typeof useTranslation>["t"], gym: GymWithStatus) {
+  return t(`gymFinder.locations.${gym.id}.bestFor`, { defaultValue: gym.bestFor });
+}
+
+function getLocalizedGymNeighborhood(t: ReturnType<typeof useTranslation>["t"], gym: GymWithStatus) {
+  return t(`gymFinder.locations.${gym.id}.neighborhood`, { defaultValue: gym.neighborhood });
+}
+
+function getLocalizedGymStatus(t: ReturnType<typeof useTranslation>["t"], gym: GymWithStatus, language: string) {
+  const time = new Date();
+  time.setHours(gym.openNow ? gym.closeHour : gym.openHour, 0, 0, 0);
+
+  return gym.openNow
+    ? t("gymFinder.openUntil", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) })
+    : t("gymFinder.opensAt", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) });
 }
 
 const styles = StyleSheet.create({

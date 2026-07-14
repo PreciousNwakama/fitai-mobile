@@ -15,10 +15,11 @@ import type { RootStackParamList } from "../navigation";
 import { handleManualEntry } from "../services/HealthService";
 import { loadTodayData, type TodayData } from "../services/TodayService";
 import { theme } from "../theme";
+import { formatLocalizedNumber } from "../utils/localeFormat";
 import { generateLocalizedDailyInsight, getMotivationalQuoteCount, getMotivationalQuoteKey } from "../utils/localizedCopy";
 
 export function TodayScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -119,7 +120,7 @@ export function TodayScreen() {
     {
       icon: Timer,
       label: t("today.active"),
-      value: today ? `${today.activeMinutes}` : "--",
+      value: today ? formatLocalizedNumber(today.activeMinutes, i18n.language) : "--",
       unit: t("today.min"),
       color: "#cebdff"
     }
@@ -177,8 +178,8 @@ export function TodayScreen() {
             progress={stepProgress}
             size={280}
             strokeWidth={12}
-            value={today ? today.steps.toLocaleString() : "--"}
-            label={today ? t("today.steps", { goal: today.stepGoal.toLocaleString() }) : t("today.stepsUnit", { defaultValue: "steps" })}
+            value={today ? formatLocalizedNumber(today.steps, i18n.language) : "--"}
+            label={today ? t("today.steps", { goal: formatLocalizedNumber(today.stepGoal, i18n.language) }) : t("today.stepsUnit", { defaultValue: "steps" })}
           />
           <View style={styles.stepBadge}>
             <Footprints color="#001f28" size={17} />
@@ -249,7 +250,7 @@ export function TodayScreen() {
             <Text style={styles.sectionTitle}>{t("today.enterStepsManually", { defaultValue: "Enter steps manually" })}</Text>
             <Text style={styles.mutedText}>
               {t("today.manualFallbackDescription", {
-                steps: remainingSteps.toLocaleString(),
+                steps: formatLocalizedNumber(remainingSteps, i18n.language),
                 defaultValue: "{{steps}} steps remaining. Use manual entry when HealthKit or Health Connect is unavailable."
               })}
             </Text>
@@ -330,7 +331,7 @@ function EnergyBar({ label, value, max, color, unit }: { label: string; value: n
     <View style={styles.energyBarBlock}>
       <View style={styles.energyBarHeader}>
         <Text style={styles.energyLabel}>{label}</Text>
-        <Text style={styles.energyValue}>{value.toLocaleString()} {unit}</Text>
+        <Text style={styles.energyValue}>{formatLocalizedNumber(value)} {unit}</Text>
       </View>
       <View style={styles.energyTrack}>
         <View style={[styles.energyFill, { width: `${progress * 100}%`, backgroundColor: color }]} />

@@ -616,10 +616,10 @@ export function ActivityCalendarScreen() {
         <CalendarDays color={calendarSyncStatus?.supported ? theme.colors.tertiary : theme.colors.onSurfaceVariant} size={22} />
         <View style={styles.statusCopy}>
           <Text style={styles.statusTitle}>
-            {calendarSyncStatus?.supported ? "Device Calendar Sync" : "Browser Preview Mode"}
+            {calendarSyncStatus?.supported ? t("calendar.deviceCalendarSync", { defaultValue: "Device Calendar Sync" }) : t("calendar.browserPreviewMode", { defaultValue: "Browser Preview Mode" })}
           </Text>
           <Text style={styles.statusText}>
-            {calendarSyncStatus?.message ?? "Checking calendar sync support..."}
+            {calendarSyncStatus?.message ?? t("calendar.checkingSupport", { defaultValue: "Checking calendar sync support..." })}
           </Text>
         </View>
       </Card>
@@ -629,10 +629,10 @@ export function ActivityCalendarScreen() {
           disabled={!calendarSyncStatus?.supported || syncingCalendar || syncableCount === 0}
           onPress={handleCalendarSync}
         >
-          {syncingCalendar ? "Syncing Calendar..." : `Sync This Week (${syncableCount})`}
+          {syncingCalendar ? t("common.syncing") : t("calendar.syncActivity", { count: syncableCount })}
         </PrimaryButton>
         <SecondaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar} onPress={handleClearCalendarSync}>
-          Remove Synced Events
+          {t("calendar.removeSyncedEvents")}
         </SecondaryButton>
       </View>
     </AppScreen>

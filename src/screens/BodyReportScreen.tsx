@@ -23,6 +23,7 @@ import {
   type SavedBodyReport
 } from "../services/BodyReportService";
 import { HapticService } from "../services/HapticService";
+import { formatLocalizedDate, formatLocalizedNumber } from "../utils/localeFormat";
 
 type BodyReportForm = {
   heightCm: string;
@@ -43,7 +44,7 @@ const genderOptions: Array<{ id: Gender; labelKey: string }> = [
 ];
 
 export function BodyReportScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -213,7 +214,7 @@ export function BodyReportScreen() {
                   onPress={() => updateField("activityLevel", option.id)}
                   style={({ pressed }) => [styles.activityChip, form.activityLevel === option.id && styles.activityChipActive, pressed && styles.pressed]}
                 >
-                  <Text style={[styles.activityChipText, form.activityLevel === option.id && styles.activityChipTextActive]}>{option.label}</Text>
+                  <Text style={[styles.activityChipText, form.activityLevel === option.id && styles.activityChipTextActive]}>{t(`activityLevels.${option.id}`, { defaultValue: option.label })}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -259,12 +260,12 @@ export function BodyReportScreen() {
             </BlurView>
 
             <View style={styles.metricsRow}>
-              <MetricGlassCard icon={<Zap color="#cebdff" size={17} />} label={t("bodyReport.bmr")} value={report.bmr.toLocaleString()} unit={t("bodyReport.kcalDay")} />
-              <MetricGlassCard icon={<Flame color="#47d6ff" size={17} />} label={t("bodyReport.tdee")} value={report.tdee.toLocaleString()} unit={t("bodyReport.kcalActive")} valueColor="#47d6ff" />
+              <MetricGlassCard icon={<Zap color="#cebdff" size={17} />} label={t("bodyReport.bmr")} value={formatLocalizedNumber(report.bmr, i18n.language)} unit={t("bodyReport.kcalDay")} />
+              <MetricGlassCard icon={<Flame color="#47d6ff" size={17} />} label={t("bodyReport.tdee")} value={formatLocalizedNumber(report.tdee, i18n.language)} unit={t("bodyReport.kcalActive")} valueColor="#47d6ff" />
             </View>
 
             <View style={styles.metricsRow}>
-              <MetricGlassCard icon={<Target color="#ffb3b0" size={17} />} label={t("bodyReport.idealWeight")} value={`${report.idealWeightMinKg}-${report.idealWeightMaxKg}`} unit="kg" valueColor="#ffb3b0" />
+              <MetricGlassCard icon={<Target color="#ffb3b0" size={17} />} label={t("bodyReport.idealWeight")} value={`${formatLocalizedNumber(report.idealWeightMinKg, i18n.language)}-${formatLocalizedNumber(report.idealWeightMaxKg, i18n.language)}`} unit="kg" valueColor="#ffb3b0" />
               <MetricGlassCard icon={<Scale color="#cebdff" size={17} />} label={t("bodyReport.weight")} value={`${report.weightKg}`} unit="kg" />
             </View>
 
@@ -352,7 +353,7 @@ function MetricGlassCard({ icon, label, value, unit, valueColor = "#e7e0ee" }: {
 }
 
 function HistoryRow({ item, previous, onPress }: { item: SavedBodyReport; previous?: SavedBodyReport; onPress: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const weightChange = previous ? round(item.weightKg - previous.weightKg) : undefined;
 
   return (
@@ -361,8 +362,8 @@ function HistoryRow({ item, previous, onPress }: { item: SavedBodyReport; previo
         <View style={styles.historyLeft}>
           <Download color="#cebdff" size={18} />
           <View>
-            <Text style={styles.historyDate}>{formatHistoryDate(item.createdAt)}</Text>
-            <Text style={styles.historyDetails}>Weight: {item.weightKg}kg • BF: {item.bodyFatPercent ?? "--"}%</Text>
+            <Text style={styles.historyDate}>{formatHistoryDate(item.createdAt, i18n.language)}</Text>
+            <Text style={styles.historyDetails}>{t("bodyReport.historyDetails", { weight: formatLocalizedNumber(item.weightKg, i18n.language), bodyFat: item.bodyFatPercent ? formatLocalizedNumber(item.bodyFatPercent, i18n.language) : "--" })}</Text>
           </View>
         </View>
         <View style={styles.historyChange}>
@@ -427,12 +428,12 @@ function toOptionalNumber(value: string) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
-function formatHistoryDate(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
+function formatHistoryDate(value: string, language: string) {
+  return formatLocalizedDate(new Date(value), language, {
     month: "short",
     day: "numeric",
     year: "numeric"
-  }).format(new Date(value));
+  });
 }
 
 function getRecommendationTitle(index: number) {

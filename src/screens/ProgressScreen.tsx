@@ -19,6 +19,7 @@ import {
   type AnalyticsRange
 } from "../services/AnalyticsService";
 import { HapticService } from "../services/HapticService";
+import { formatLocalizedNumber } from "../utils/localeFormat";
 
 const avatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuDL1Q7AC5rj-LNtl4Wo-hOek-NVHoUn6gZ6mvLO9chlLmDeVNeOekTbzmQNVY1QDdRnQPklPa0FjEa18f3ekFxOl7X9RFyildcOoEWCKW6cc0Q0Q8fGNDNfAEwE-MhKSVNccb17Ecxs0mgvqWtIQyFO3pe0-g6G6Y_1L26d4ImQ63NvKZ-tUHMbfqKgc8zScC2wGUDDElrn6ldS5rtM1twMvhK0JdmhVGwbfe9QFZJI2UrRKvRjF1ZBren23KOA0gq85VnTP8b0QYA";
@@ -30,7 +31,7 @@ const ranges: Array<{ id: AnalyticsRange; labelKey: string }> = [
 ];
 
 export function ProgressScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -165,15 +166,15 @@ export function ProgressScreen() {
               <StatCard
                 icon={<Footprints color="#cebdff" size={18} />}
                 label={t("progress.totalSteps")}
-                value={analytics.summary.totalSteps.toLocaleString()}
-                subtext={t("progress.avg", { steps: Math.round(analytics.summary.totalSteps / analytics.days).toLocaleString(), defaultValue: `Avg: ${Math.round(analytics.summary.totalSteps / analytics.days).toLocaleString()}/day` })}
+                value={formatLocalizedNumber(analytics.summary.totalSteps, i18n.language)}
+                subtext={t("progress.avg", { steps: formatLocalizedNumber(Math.round(analytics.summary.totalSteps / analytics.days), i18n.language), defaultValue: `Avg: ${Math.round(analytics.summary.totalSteps / analytics.days).toLocaleString()}/day` })}
                 change={analytics.summary.stepChangePercent}
                 color="#cebdff"
               />
               <StatCard
                 icon={<Flame color="#ff6b6b" size={18} />}
                 label={t("progress.caloriesBurned")}
-                value={analytics.summary.totalCaloriesBurned.toLocaleString()}
+                value={formatLocalizedNumber(analytics.summary.totalCaloriesBurned, i18n.language)}
                 subtext={t("progress.activeEnergy", { defaultValue: "Active energy" })}
                 change={analytics.summary.calorieChangePercent}
                 color="#ff6b6b"
@@ -181,7 +182,7 @@ export function ProgressScreen() {
               <StatCard
                 icon={<Dumbbell color="#47d6ff" size={18} />}
                 label={t("progress.workouts", { defaultValue: t("progress.workoutsCompleted") })}
-                value={`${analytics.summary.workoutsCompleted}`}
+                value={formatLocalizedNumber(analytics.summary.workoutsCompleted, i18n.language)}
                 subtext={t("progress.thisWeek", { period: t(`progress.${range}`), defaultValue: `This ${range}` })}
                 change={analytics.summary.workoutChangePercent}
                 color="#47d6ff"
@@ -259,7 +260,7 @@ export function ProgressScreen() {
               {analytics.insights.map((insight, index) => (
                 <View key={insight} style={styles.insightRow}>
                   <View style={[styles.insightNumber, index === 1 && styles.insightNumberWarm, index === 2 && styles.insightNumberCool]}>
-                    <Text style={styles.insightNumberText}>{index + 1}</Text>
+                    <Text style={styles.insightNumberText}>{formatLocalizedNumber(index + 1, i18n.language)}</Text>
                   </View>
                   <Text style={styles.insightText}>{insight}</Text>
                 </View>
@@ -307,6 +308,7 @@ function StatCard({
   change: number;
   color: string;
 }) {
+  const { t, i18n } = useTranslation();
   const isPositive = change >= 0;
 
   return (
@@ -315,7 +317,7 @@ function StatCard({
         {icon}
         <View style={[styles.statChange, isPositive ? styles.statChangePositive : styles.statChangeNegative]}>
           <Text style={[styles.statChangeText, isPositive ? styles.statChangeTextPositive : styles.statChangeTextNegative]}>
-            {isPositive ? "Up" : "Down"} {Math.abs(change)}%
+            {isPositive ? t("progress.up") : t("progress.down")} {formatLocalizedNumber(Math.abs(change), i18n.language)}%
           </Text>
         </View>
       </View>

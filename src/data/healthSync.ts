@@ -3,7 +3,9 @@ import { Platform } from "react-native";
 
 import { progressSeries, todaySummary } from "./mockHealth";
 import { type AppPreferences } from "./preferences";
+import i18n from "../i18n";
 import { getStepsForDateRange, getTodaySteps, isHealthAvailable, syncStepsToSupabase } from "../services/HealthService";
+import { formatLocalizedDate } from "../utils/localeFormat";
 
 export type HealthSource = "Apple Health" | "Health Connect" | "Manual";
 
@@ -36,8 +38,8 @@ export async function loadTodayHealthSummary(): Promise<TodayHealthSummary> {
     steps: stepRecord.stepCount || storedSummary.steps,
     activeMinutes: Math.max(0, Math.round((stepRecord.stepCount || storedSummary.steps) / 130)),
     aiInsight: stepRecord.source === "manual"
-      ? "Manual steps are active. Connect phone health permissions later for automatic step sync."
-      : "Your phone step data is synced. Keep steady movement paired with balanced meals."
+      ? i18n.t("settings.manualStepsActive")
+      : i18n.t("settings.phoneStepsSynced")
   };
 }
 
@@ -88,7 +90,7 @@ export async function syncPreviewHealthData(preferences: AppPreferences, userId?
     connected: source !== "Manual" && sourceMatchesAvailability(source, availability.source),
     nativeAvailable: availability.available,
     lastSyncedAt: syncedAt,
-    message: `${source} steps synced into Today and Progress.`
+    message: i18n.t("settings.stepsSyncedIntoApp", { source })
   };
 }
 
@@ -181,11 +183,11 @@ function buildPreviewTodaySummary(series: HealthProgressSeries): TodayHealthSumm
   const steps = series.steps[Math.min(2, series.steps.length - 1)] ?? todaySummary.steps;
   const caloriesBurned = series.caloriesOut[Math.min(2, series.caloriesOut.length - 1)] ?? todaySummary.caloriesBurned;
   const activeMinutes = Math.max(28, Math.round(steps / 130));
-  const dateLabel = new Intl.DateTimeFormat(undefined, {
+  const dateLabel = formatLocalizedDate(new Date(), i18n.language, {
     weekday: "long",
     month: "short",
     day: "numeric"
-  }).format(new Date());
+  });
 
   return {
     ...todaySummary,
@@ -193,24 +195,24 @@ function buildPreviewTodaySummary(series: HealthProgressSeries): TodayHealthSumm
     steps,
     caloriesBurned,
     activeMinutes,
-    aiInsight: "Your synced activity is ready. Keep a steady pace and pair movement with balanced meals today."
+    aiInsight: i18n.t("settings.syncedActivityReady")
   };
 }
 
 function buildSyncMessage(status: Omit<HealthSyncStatus, "message">) {
   if (status.source === "Manual") {
-    return "Phone health sync is unavailable or not enabled. Manual step entry is active.";
+    return i18n.t("settings.phoneHealthSyncUnavailable");
   }
 
   if (!status.nativeAvailable) {
-    return `${status.source} is saved as your preference, but native sync is only available on the matching phone platform.`;
+    return i18n.t("settings.nativeSyncMismatch", { source: status.source });
   }
 
   if (status.lastSyncedAt) {
-    return `${status.source} is selected. Last step sync: ${formatSyncTime(status.lastSyncedAt)}.`;
+    return i18n.t("settings.lastStepSync", { source: status.source, time: formatSyncTime(status.lastSyncedAt) });
   }
 
-  return `${status.source} is selected. Request permissions from a real phone build.`;
+  return i18n.t("settings.requestPhonePermissions", { source: status.source });
 }
 
 function sourceMatchesAvailability(source: HealthSource, availableSource: string) {
@@ -218,10 +220,10 @@ function sourceMatchesAvailability(source: HealthSource, availableSource: string
 }
 
 function formatSyncTime(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
+  return formatLocalizedDate(new Date(value), i18n.language, {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit"
-  }).format(new Date(value));
+  });
 }

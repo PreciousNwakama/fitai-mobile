@@ -34,7 +34,9 @@
     "opening": "正在打开...",
     "continueArrow": "继续 ->",
     "placeholderStatus": "占位状态",
-    "mapped": "已映射"
+    "mapped": "已映射",
+    "minutesShort": "{{count}}分钟",
+    "minutesLong": "{{count}}分钟"
   },
   "tabs": {
     "today": "今日",
@@ -434,7 +436,20 @@
     "workoutsGoal": "训练",
     "shareReport": "分享报告",
     "fitaiInsights": "FitAI 洞察",
-    "reportMessage": "本地化文本"
+    "reportMessage": "本地化文本",
+    "insightSteps": "你比上一周期多走了{{percent}}%。",
+    "insightCaloriesClose": "你的热量接近每日{{calories}}千卡目标，保持得不错。",
+    "insightCaloriesOff": "你的热量比目标{{relation}}{{percent}}%。",
+    "insightWorkouts": "本周期你已完成{{count}}次训练。{{encouragement}}",
+    "more": "更多",
+    "less": "更少",
+    "above": "高出",
+    "below": "低于",
+    "keepItUp": "继续保持。",
+    "tryScheduling": "试着安排一次短训练。",
+    "rangeDays": "{{count}}天",
+    "up": "上升",
+    "down": "下降"
   },
   "profile": {
     "title": "个人资料",
@@ -562,7 +577,15 @@
     "spanish": "西班牙语",
     "french": "法语",
     "german": "德语",
-    "italian": "意大利语"
+    "italian": "意大利语",
+    "manualStepsActive": "手动步数已启用。稍后可连接手机健康权限进行自动同步。",
+    "phoneStepsSynced": "手机步数已同步。保持稳定活动并搭配均衡饮食。",
+    "stepsSyncedIntoApp": "{{source}}步数已同步到今日和进度。",
+    "syncedActivityReady": "同步活动已准备好。今天保持稳定节奏。",
+    "phoneHealthSyncUnavailable": "手机健康同步不可用或未启用。手动步数录入已启用。",
+    "nativeSyncMismatch": "{{source}}已保存为偏好，但原生同步只能在匹配的手机平台上使用。",
+    "lastStepSync": "已选择{{source}}。上次步数同步：{{time}}。",
+    "requestPhonePermissions": "已选择{{source}}。请在真实手机构建中请求权限。"
   },
   "calendar": {
     "title": "活动日历",
@@ -590,7 +613,44 @@
     "reminder": "提醒",
     "deleteEvent": "删除事件",
     "deleteConfirm": "确定要删除此事件吗？",
-    "weeklyActivity": "每周活动"
+    "weeklyActivity": "每周活动",
+    "browserPreviewMessage": "浏览器预览无法访问设备日历。请在手机开发构建中测试日历同步。",
+    "browserNativeCalendarMessage": "浏览器预览无法访问原生日历。请在手机开发构建中测试。",
+    "syncUnavailable": "此环境不支持日历同步。",
+    "nativeCalendarUnavailable": "此环境无法使用原生日历。",
+    "noActivityToSync": "暂无可同步活动。请先添加饮食或训练记录。",
+    "permissionNeeded": "FitAI 需要日历权限才能同步活动。",
+    "permissionAlreadyGranted": "日历权限已授权。",
+    "permissionGranted": "日历权限已授权。",
+    "permissionCheckFailed": "无法检查日历权限。",
+    "accessBlocked": "FitAI 的日历访问被阻止。请在设备设置中启用。",
+    "accessAllowed": "日历访问已允许。同步本周以创建 FitAI 事件。",
+    "permissionNotRequested": "尚未请求日历权限。",
+    "eventsSynced": "{{count}}个 FitAI 事件已同步到设备日历。",
+    "statusSynced": "{{count}}个 FitAI 事件已同步。上次同步：{{time}}。",
+    "syncedEventsRemoved": "已从此设备移除 FitAI 同步事件。",
+    "syncFailed": "FitAI 无法同步设备日历。",
+    "eventGoalNote": "目标：{{goal}}",
+    "syncedFromFitAI": "从 FitAI 同步。",
+    "eventCaloriesNote": "{{calories}}千卡",
+    "eventMacrosNote": "蛋白质{{protein}}克，碳水{{carbs}}克，脂肪{{fat}}克",
+    "singleEventSynced": "FitAI 事件已同步到设备日历。",
+    "singleEventSyncFailed": "FitAI 无法同步此事件。",
+    "noEventsToSync": "没有可同步的 FitAI 日历事件。",
+    "bulkEventsSynced": "{{synced}}个 FitAI 事件已同步，{{failed}}个失败。",
+    "browserCannotRemoveEvents": "浏览器预览无法移除原生日历事件。",
+    "singleEventRemoved": "FitAI 事件已移除。",
+    "singleEventRemoveFailed": "FitAI 无法移除此事件。",
+    "syncActivity": "同步活动（{{count}}）",
+    "removeSyncedEvents": "移除已同步事件",
+    "enterEventTitle": "输入事件标题",
+    "addNotes": "添加备注...",
+    "thisMonth": "本月",
+    "perWorkout": "每次训练",
+    "loggedFood": "已记录饮食",
+    "deviceCalendarSync": "??????",
+    "browserPreviewMode": "???????",
+    "checkingSupport": "??????????..."
   },
   "community": {
     "title": "社区",
@@ -663,7 +723,8 @@
     "bodySnapshot": "身体快照",
     "moreProfileData": "需要更多资料数据",
     "fitaiInterpretation": "FitAI 解读",
-    "wellnessNote": "健康提示"
+    "wellnessNote": "健康提示",
+    "historyDetails": "体重：{{weight}}kg · 体脂：{{bodyFat}}%"
   },
   "aiChat": {
     "title": "FitAI 教练",
@@ -732,7 +793,48 @@
     "openDirections": "打开路线",
     "spots": "名额",
     "avg": "平均",
-    "searchPlaceholder": "搜索健身房、工作室、恢复..."
+    "searchPlaceholder": "搜索健身房、工作室、恢复...",
+    "categories": {
+      "all": "全部",
+      "gym": "健身房",
+      "studio": "工作室",
+      "outdoor": "户外",
+      "recovery": "恢复"
+    },
+    "openUntil": "营业至{{time}}",
+    "opensAt": "{{time}}开门",
+    "locations": {
+      "pulse-performance": {
+        "name": "脉动表现俱乐部",
+        "bestFor": "力量训练和指导性体能训练",
+        "neighborhood": "市中心"
+      },
+      "form-lab": {
+        "name": "体态实验室工作室",
+        "bestFor": "低冲击力量与灵活性训练",
+        "neighborhood": "市政中心"
+      },
+      "harbor-run-loop": {
+        "name": "海港跑步环线",
+        "bestFor": "二区跑和恢复散步",
+        "neighborhood": "滨水区"
+      },
+      "lift-house": {
+        "name": "力量之家训练馆",
+        "bestFor": "增肌和渐进超负荷",
+        "neighborhood": "南园"
+      },
+      "recover-room": {
+        "name": "恢复空间",
+        "bestFor": "休息日和训练后恢复",
+        "neighborhood": "海斯谷"
+      },
+      "stride-studio": {
+        "name": "步频工作室",
+        "bestFor": "耐力和间歇体能训练",
+        "neighborhood": "使命区"
+      }
+    }
   },
   "chat": {
     "coach": "FitAI 教练",
@@ -746,7 +848,7 @@
     "placeholder": "给 FitAI 教练发消息...",
     "disclaimer": "仅供教育参考。请咨询医生。",
     "contextSteps": "{{steps}} 步",
-    "contextCalories": "{{calories}} 卡",
+    "contextCalories": "{{calories}}卡路里",
     "contextGoal": "本地化文本",
     "typing": "正在输入...",
     "closeCoach": "关闭 FitAI 教练",
@@ -756,7 +858,7 @@
     "emptyText": "FitAI 会使用你的资料、餐食、训练和进度给出实用建议。",
     "voiceInput": "语音输入",
     "sendMessage": "发送消息",
-    "loadingHistoryError": "无法加载 AI 教练历史。",
+    "loadingHistoryError": "无法加载教练历史。",
     "notReady": "AI 教练尚未准备好。",
     "askTitle": "询问餐食、训练或目标。",
     "medicalDisclaimerShort": "建议仅供参考，不能替代医疗意见。",
@@ -766,7 +868,11 @@
     "thinking": "FitAI 正在思考...",
     "askPlaceholder": "询问 FitAI...",
     "send": "发送",
-    "you": "你"
+    "you": "你",
+    "contextStepGoal": "{{steps}}步目标",
+    "goalReady": "目标已就绪",
+    "respondFailed": "FitAI 教练暂时无法回复。",
+    "micNotice": "语音输入已准备好；添加设备语音权限后可连接原生语音转文字。"
   },
   "exerciseLibrary": {
     "title": "练习库",
@@ -916,5 +1022,12 @@
     "calorieAbove": "你高于热量目标。下一餐更清淡，重点放在蛋白质和蔬菜，不要把它变成惩罚。",
     "calorieUnder": "你明显低于热量目标。补充一餐均衡餐，避免影响能量和恢复。",
     "calorieRemaining": "你今天大约还剩 {{calories}} 千卡。下一餐保持均衡并符合你的目标。"
+  },
+  "activityLevels": {
+    "sedentary": "久坐",
+    "lightly_active": "轻度活跃",
+    "moderately_active": "中度活跃",
+    "very_active": "非常活跃",
+    "extra_active": "极高活跃"
   }
 }

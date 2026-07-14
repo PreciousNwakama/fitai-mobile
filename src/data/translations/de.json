@@ -34,7 +34,9 @@
     "opening": "Wird geöffnet...",
     "continueArrow": "Weiter ->",
     "placeholderStatus": "Platzhalterstatus",
-    "mapped": "zugeordnet"
+    "mapped": "zugeordnet",
+    "minutesShort": "{{count}} Min.",
+    "minutesLong": "{{count}} Minuten"
   },
   "tabs": {
     "today": "Heute",
@@ -434,7 +436,20 @@
     "workoutsGoal": "TRAININGS",
     "shareReport": "Bericht teilen",
     "fitaiInsights": "FitAI Einblicke",
-    "reportMessage": "FitAI-Fortschrittsbericht\n\nSchritte: {{steps}}\nKalorien: {{calories}}\nWorkouts: {{workouts}}\n\nZ Generiert von FitAI"
+    "reportMessage": "FitAI-Fortschrittsbericht\n\nSchritte: {{steps}}\nKalorien: {{calories}}\nWorkouts: {{workouts}}\n\nZ Generiert von FitAI",
+    "insightSteps": "Du bist {{percent}}% {{direction}} gelaufen als im vorherigen Zeitraum.",
+    "insightCaloriesClose": "Deine Kalorien liegen nahe am Tagesziel von {{calories}} kcal. Gute Konstanz.",
+    "insightCaloriesOff": "Deine Kalorien liegen {{percent}}% {{relation}} deinem Ziel.",
+    "insightWorkouts": "Du hast in diesem Zeitraum {{count}} Workouts abgeschlossen. {{encouragement}}",
+    "more": "mehr",
+    "less": "weniger",
+    "above": "über",
+    "below": "unter",
+    "keepItUp": "Weiter so.",
+    "tryScheduling": "Plane eine kurze Einheit.",
+    "rangeDays": "{{count}} Tage",
+    "up": "Hoch",
+    "down": "Runter"
   },
   "profile": {
     "title": "Profil",
@@ -562,7 +577,8 @@
     "spanish": "Spanisch",
     "french": "Französisch",
     "german": "Deutsch",
-    "italian": "Italienisch"
+    "italian": "Italienisch",
+    "nativeSyncMismatch": "{{source}} ist als Präferenz gespeichert, aber native Synchronisierung ist nur auf der passenden Telefonplattform verfügbar."
   },
   "calendar": {
     "title": "Aktivitätskalender",
@@ -590,7 +606,44 @@
     "reminder": "Erinnerung",
     "deleteEvent": "Ereignis löschen",
     "deleteConfirm": "Sind Sie sicher, dass Sie dieses Ereignis löschen möchten?",
-    "weeklyActivity": "Wöchentliche Aktivität"
+    "weeklyActivity": "Wöchentliche Aktivität",
+    "syncActivity": "Aktivität synchronisieren ({{count}})",
+    "removeSyncedEvents": "Synchronisierte Ereignisse entfernen",
+    "enterEventTitle": "Ereignistitel eingeben",
+    "addNotes": "Notizen hinzufügen...",
+    "thisMonth": "Diesen Monat",
+    "perWorkout": "Pro Workout",
+    "loggedFood": "Protokolliertes Essen",
+    "browserPreviewMessage": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "browserNativeCalendarMessage": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "syncUnavailable": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "nativeCalendarUnavailable": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "noActivityToSync": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "permissionNeeded": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "permissionAlreadyGranted": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "permissionGranted": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "permissionCheckFailed": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "accessBlocked": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "accessAllowed": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "permissionNotRequested": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "eventsSynced": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "statusSynced": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "syncedEventsRemoved": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "syncFailed": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "eventGoalNote": "Goal: {{goal}}",
+    "syncedFromFitAI": "FitAI",
+    "eventCaloriesNote": "{{calories}} kcal",
+    "eventMacrosNote": "{{protein}}g / {{carbs}}g / {{fat}}g",
+    "singleEventSynced": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "singleEventSyncFailed": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "noEventsToSync": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "bulkEventsSynced": "{{synced}} / {{failed}}",
+    "browserCannotRemoveEvents": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "singleEventRemoved": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "singleEventRemoveFailed": "Die Browser-Vorschau kann nicht auf den Geräte-Kalender zugreifen. Teste mit einem Telefon-Development-Build.",
+    "deviceCalendarSync": "Ger?te-Kalender-Synchronisierung",
+    "browserPreviewMode": "Browser-Vorschaumodus",
+    "checkingSupport": "Kalendersynchronisierung wird gepr?ft..."
   },
   "community": {
     "title": "Gemeinschaft",
@@ -663,7 +716,8 @@
     "bodySnapshot": "Korpermomentaufnahme",
     "moreProfileData": "Weitere Profildaten erforderlich",
     "fitaiInterpretation": "FitAI Auslegung",
-    "wellnessNote": "Wellness-Notiz"
+    "wellnessNote": "Wellness-Notiz",
+    "historyDetails": "Gewicht: {{weight}}kg · KFA: {{bodyFat}}%"
   },
   "aiChat": {
     "title": "FitAI Coach",
@@ -732,7 +786,48 @@
     "openDirections": "Wegbeschreibung öffnen",
     "spots": "Platze",
     "avg": "durchschn.",
-    "searchPlaceholder": "Durchsuche Fitnessstudios, Studios, Erholung..."
+    "searchPlaceholder": "Durchsuche Fitnessstudios, Studios, Erholung...",
+    "categories": {
+      "all": "Alle",
+      "gym": "Gym",
+      "studio": "Studio",
+      "outdoor": "Outdoor",
+      "recovery": "Erholung"
+    },
+    "openUntil": "Geöffnet bis {{time}}",
+    "opensAt": "Öffnet um {{time}}",
+    "locations": {
+      "pulse-performance": {
+        "name": "Pulse Performance Club",
+        "bestFor": "Krafttraining und geführtes Conditioning",
+        "neighborhood": "Innenstadt"
+      },
+      "form-lab": {
+        "name": "Form Lab Studio",
+        "bestFor": "Schonende Kraft und Mobilität",
+        "neighborhood": "Civic Center"
+      },
+      "harbor-run-loop": {
+        "name": "Harbor Run Loop",
+        "bestFor": "Zone-2-Läufe und Erholungsspaziergänge",
+        "neighborhood": "Waterfront"
+      },
+      "lift-house": {
+        "name": "Lift House Training",
+        "bestFor": "Muskelaufbau und progressive Überlastung",
+        "neighborhood": "South Park"
+      },
+      "recover-room": {
+        "name": "Recover Room",
+        "bestFor": "Ruhetage und Regeneration nach dem Training",
+        "neighborhood": "Hayes Valley"
+      },
+      "stride-studio": {
+        "name": "Stride Studio",
+        "bestFor": "Ausdauer und Intervall-Conditioning",
+        "neighborhood": "Mission"
+      }
+    }
   },
   "chat": {
     "coach": "FitAI Coach",
@@ -746,7 +841,7 @@
     "placeholder": "Nachricht an FitAI Coach...",
     "disclaimer": "Nur zu Bildungszwecken. Bitte ärztlichen Rat einholen.",
     "contextSteps": "{{steps}} Schritte",
-    "contextCalories": "{{calories}} Kal",
+    "contextCalories": "{{calories}} Kal.",
     "contextGoal": "{{goal}}",
     "typing": "wird getippt...",
     "closeCoach": "FitAI Coach schließen",
@@ -756,7 +851,7 @@
     "emptyText": "Die FitAI nutzt Ihr Profil, Ihre Mahlzeiten, Ihr Training und Ihren Fortschritt, um praktische Anleitungen zu geben.",
     "voiceInput": "Spracheingabe",
     "sendMessage": "Nachricht senden",
-    "loadingHistoryError": "KI-Coach-Historie konnte nicht geladen werden.",
+    "loadingHistoryError": "Coach-Verlauf konnte nicht geladen werden.",
     "notReady": "KI-Coach ist noch nicht bereit.",
     "askTitle": "Fragen Sie nach Mahlzeiten, Workouts oder Ihrem Ziel.",
     "medicalDisclaimerShort": "Die Anleitung ist informativ und sollte keinen medizinischen Rat ersetzen.",
@@ -766,7 +861,11 @@
     "thinking": "Die FitAI denkt...",
     "askPlaceholder": "Fragen Sie FitAI...",
     "send": "Senden",
-    "you": "Du"
+    "you": "Du",
+    "contextStepGoal": "{{steps}}-Schritte-Ziel",
+    "goalReady": "Ziel bereit",
+    "respondFailed": "FitAI Coach kann gerade nicht antworten.",
+    "micNotice": "Spracheingabe ist bereit und kann mit Geräteberechtigungen verbunden werden."
   },
   "exerciseLibrary": {
     "title": "Übungsbibliothek",
@@ -916,5 +1015,12 @@
     "calorieAbove": "Du liegst über deinem Kalorienziel. Halte die nächste Mahlzeit leichter mit Protein und Gemüse, ohne Strafe.",
     "calorieUnder": "Du liegst deutlich unter deinem Kalorienziel. Ergänze eine ausgewogene Mahlzeit für Energie und Erholung.",
     "calorieRemaining": "Dir bleiben heute etwa {{calories}} Kalorien. Halte die nächste Mahlzeit ausgewogen und zielgerecht."
+  },
+  "activityLevels": {
+    "sedentary": "Sitzend",
+    "lightly_active": "Leicht aktiv",
+    "moderately_active": "Mäßig aktiv",
+    "very_active": "Sehr aktiv",
+    "extra_active": "Extra aktiv"
   }
 }

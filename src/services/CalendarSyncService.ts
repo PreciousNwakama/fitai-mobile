@@ -2,6 +2,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Calendar from "expo-calendar/legacy";
 import { Platform } from "react-native";
 
+import i18n from "../i18n";
+import { formatLocalizedNumber } from "../utils/localeFormat";
+
 export type FitAICalendarEvent = {
   id?: string;
   nativeEventId?: string;
@@ -39,7 +42,7 @@ export async function requestCalendarPermission(): Promise<CalendarPermissionRes
     return {
       granted: false,
       status: "unavailable",
-      message: "Browser preview cannot access your native calendar. Test calendar sync from a phone development build."
+      message: i18n.t("calendar.browserNativeCalendarMessage")
     };
   }
 
@@ -49,7 +52,7 @@ export async function requestCalendarPermission(): Promise<CalendarPermissionRes
       return {
         granted: true,
         status: "granted",
-        message: "Calendar permission is already granted."
+        message: i18n.t("calendar.permissionAlreadyGranted")
       };
     }
 
@@ -58,14 +61,14 @@ export async function requestCalendarPermission(): Promise<CalendarPermissionRes
       granted: next.status === "granted",
       status: normalizeCalendarStatus(next.status),
       message: next.status === "granted"
-        ? "Calendar permission granted."
-        : "Calendar permission is needed to sync FitAI events to your device."
+        ? i18n.t("calendar.permissionGranted")
+        : i18n.t("calendar.permissionNeeded")
     };
   } catch {
     return {
       granted: false,
       status: "unavailable",
-      message: "Calendar permission could not be checked in this runtime."
+      message: i18n.t("calendar.permissionCheckFailed")
     };
   }
 }
@@ -87,12 +90,12 @@ export async function syncEventToNative(event: FitAICalendarEvent): Promise<Cale
     return {
       success: true,
       nativeEventId,
-      message: "FitAI event synced to your device calendar."
+      message: i18n.t("calendar.singleEventSynced")
     };
   } catch {
     return {
       success: false,
-      message: "FitAI could not sync this event to your device calendar."
+      message: i18n.t("calendar.singleEventSyncFailed")
     };
   }
 }
@@ -103,7 +106,7 @@ export async function syncAllEventsToNative(events: FitAICalendarEvent[]): Promi
       success: true,
       syncedCount: 0,
       failedCount: 0,
-      message: "No FitAI calendar events are available to sync."
+      message: i18n.t("calendar.noEventsToSync")
     };
   }
 
@@ -125,7 +128,10 @@ export async function syncAllEventsToNative(events: FitAICalendarEvent[]): Promi
     success: failedCount === 0,
     syncedCount,
     failedCount,
-    message: `${syncedCount} FitAI event${syncedCount === 1 ? "" : "s"} synced${failedCount ? `, ${failedCount} failed` : ""}.`
+    message: i18n.t("calendar.bulkEventsSynced", {
+      synced: formatLocalizedNumber(syncedCount, i18n.language),
+      failed: formatLocalizedNumber(failedCount, i18n.language)
+    })
   };
 }
 
@@ -133,7 +139,7 @@ export async function removeEventFromNative(eventId: string): Promise<CalendarSy
   if (Platform.OS === "web") {
     return {
       success: false,
-      message: "Browser preview cannot remove native calendar events."
+      message: i18n.t("calendar.browserCannotRemoveEvents")
     };
   }
 
@@ -148,13 +154,13 @@ export async function removeEventFromNative(eventId: string): Promise<CalendarSy
     return {
       success: true,
       nativeEventId,
-      message: "FitAI event removed from your device calendar."
+      message: i18n.t("calendar.singleEventRemoved")
     };
   } catch {
     return {
       success: false,
       nativeEventId,
-      message: "FitAI could not remove this event from your device calendar."
+      message: i18n.t("calendar.singleEventRemoveFailed")
     };
   }
 }
