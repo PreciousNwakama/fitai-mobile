@@ -904,7 +904,29 @@
     "stepGoalMessage": "Fantastico! Hai raggiunto l obiettivo passi oggi: {{steps}} passi. Continua cosi!",
     "stepReminder": "Ti mancano {{remaining}} passi al tuo obiettivo! Una breve camminata puo bastare!",
     "mealReminder": "Non dimenticare di registrare il pasto! Cosa mangi oggi?",
-    "workoutReminder": "Pronto per l allenamento? Muoviamoci!"
+    "workoutReminder": "Pronto per l allenamento? Muoviamoci!",
+    "title": "Notifiche",
+    "markAllRead": "Segna tutte come lette",
+    "emptyTitle": "Nessuna notifica",
+    "emptySubtitle": "Ti avviseremo quando succede qualcosa di importante.",
+    "samples": {
+      "workoutTitle": "Allenamento completato",
+      "workoutMessage": "Hai completato Full Body Burn oggi. 350 calorie bruciate.",
+      "stepGoalTitle": "Obiettivo passi raggiunto",
+      "stepGoalMessage": "Hai raggiunto 10,000 passi oggi. Ottimo lavoro.",
+      "streakTitle": "Serie di 7 giorni",
+      "streakMessage": "Hai registrato i pasti per 7 giorni consecutivi. Continua cosi.",
+      "mealReminderTitle": "Ora di registrare il pasto",
+      "mealReminderMessage": "Non dimenticare di registrare la cena per restare in linea.",
+      "badgeTitle": "Badge ottenuto",
+      "badgeMessage": "Hai ottenuto il badge Early Bird registrando prima delle 8 AM."
+    },
+    "time": {
+      "twoHoursAgo": "2 ore fa",
+      "fourHoursAgo": "4 ore fa",
+      "yesterday": "Ieri",
+      "twoDaysAgo": "2 giorni fa"
+    }
   },
   "workouts": {
     "detailTitle": "Dettaglio allenamento",

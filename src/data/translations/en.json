@@ -911,7 +911,29 @@
     "stepGoalMessage": "Amazing! You hit your step goal today! {{steps}} steps - keep it up!",
     "stepReminder": "You're {{remaining}} steps away from your goal! A quick walk could get you there!",
     "mealReminder": "Don't forget to log your meal! What are you eating today?",
-    "workoutReminder": "Ready for your workout? Let's get moving!"
+    "workoutReminder": "Ready for your workout? Let's get moving!",
+    "title": "Notifications",
+    "markAllRead": "Mark All Read",
+    "emptyTitle": "No notifications yet",
+    "emptySubtitle": "We'll notify you when something important happens.",
+    "samples": {
+      "workoutTitle": "Workout Complete",
+      "workoutMessage": "You completed Full Body Burn today. 350 calories burned.",
+      "stepGoalTitle": "Step Goal Achieved",
+      "stepGoalMessage": "You hit 10,000 steps today. Amazing work.",
+      "streakTitle": "7-Day Streak",
+      "streakMessage": "You've logged meals for 7 days straight. Keep it up.",
+      "mealReminderTitle": "Time to Log Your Meal",
+      "mealReminderMessage": "Don't forget to log dinner to stay on track.",
+      "badgeTitle": "Badge Earned",
+      "badgeMessage": "You earned the Early Bird badge for logging before 8 AM."
+    },
+    "time": {
+      "twoHoursAgo": "2 hours ago",
+      "fourHoursAgo": "4 hours ago",
+      "yesterday": "Yesterday",
+      "twoDaysAgo": "2 days ago"
+    }
   },
   "workouts": {
     "detailTitle": "Workout Detail",

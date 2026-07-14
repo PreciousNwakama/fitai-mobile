@@ -904,7 +904,29 @@
     "stepGoalMessage": "Incroyable! Vous avez atteint votre objectif aujourd'hui! {{steps}} étapes - continuez comme ça!",
     "stepReminder": "Vous êtes {{remaining}} à quelques pas de votre objectif! Une promenade rapide pourrait vous y amener!",
     "mealReminder": "N'oubliez pas d'enregistrer votre repas! Qu'est-ce que tu manges aujourd'hui?",
-    "workoutReminder": "Prêt pour votre entraînement? Allons-y!"
+    "workoutReminder": "Prêt pour votre entraînement? Allons-y!",
+    "title": "Notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "emptyTitle": "Aucune notification pour le moment",
+    "emptySubtitle": "Nous vous avertirons lorsqu'un événement important se produira.",
+    "samples": {
+      "workoutTitle": "Entraînement terminé",
+      "workoutMessage": "Vous avez terminé Full Body Burn aujourd'hui. 350 calories brûlées.",
+      "stepGoalTitle": "Objectif de pas atteint",
+      "stepGoalMessage": "Vous avez atteint 10,000 pas aujourd'hui. Excellent travail.",
+      "streakTitle": "Série de 7 jours",
+      "streakMessage": "Vous avez enregistré vos repas pendant 7 jours d'affilée. Continuez.",
+      "mealReminderTitle": "Il est temps d'enregistrer votre repas",
+      "mealReminderMessage": "N'oubliez pas d'enregistrer le dîner pour rester sur la bonne voie.",
+      "badgeTitle": "Badge obtenu",
+      "badgeMessage": "Vous avez obtenu le badge Early Bird en enregistrant avant 8 h."
+    },
+    "time": {
+      "twoHoursAgo": "Il y a 2 heures",
+      "fourHoursAgo": "Il y a 4 heures",
+      "yesterday": "Hier",
+      "twoDaysAgo": "Il y a 2 jours"
+    }
   },
   "workouts": {
     "detailTitle": "Détails de l'entraînement",

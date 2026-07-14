@@ -911,7 +911,29 @@
     "stepGoalMessage": "太棒了！你今天达成步数目标：{{steps}} 步，继续保持！",
     "stepReminder": "距离目标还差 {{remaining}} 步！快走一会儿就能完成！",
     "mealReminder": "别忘了记录餐食！今天吃了什么？",
-    "workoutReminder": "准备好训练了吗？动起来！"
+    "workoutReminder": "准备好训练了吗？动起来！",
+    "title": "通知",
+    "markAllRead": "全部标为已读",
+    "emptyTitle": "暂无通知",
+    "emptySubtitle": "有重要动态时，我们会通知你。",
+    "samples": {
+      "workoutTitle": "训练已完成",
+      "workoutMessage": "你今天完成了 Full Body Burn，消耗 350 千卡。",
+      "stepGoalTitle": "步数目标达成",
+      "stepGoalMessage": "你今天达到了 10,000 步，太棒了。",
+      "streakTitle": "7 天连续记录",
+      "streakMessage": "你已经连续 7 天记录餐食。继续保持。",
+      "mealReminderTitle": "该记录餐食了",
+      "mealReminderMessage": "别忘了记录晚餐，保持进度。",
+      "badgeTitle": "获得徽章",
+      "badgeMessage": "你因早上 8 点前记录获得了 Early Bird 徽章。"
+    },
+    "time": {
+      "twoHoursAgo": "2 小时前",
+      "fourHoursAgo": "4 小时前",
+      "yesterday": "昨天",
+      "twoDaysAgo": "2 天前"
+    }
   },
   "workouts": {
     "detailTitle": "训练详情",

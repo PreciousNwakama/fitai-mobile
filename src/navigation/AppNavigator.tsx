@@ -1,6 +1,6 @@
 import { NavigationContainer, useNavigationContainerRef, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { CalendarDays, ChartNoAxesCombined, Dumbbell, Utensils } from "lucide-react-native";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,6 +26,7 @@ import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { ActiveWorkoutScreen, WorkoutDetailScreen } from "../screens/WorkoutScreens";
 import { ExerciseDetailScreen } from "../screens/ExerciseDetailScreen";
 import { ExerciseLibraryScreen } from "../screens/ExerciseLibraryScreen";
+import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { theme } from "../theme";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
 import { useAuth } from "../data/auth";
@@ -36,6 +37,17 @@ import { addNavigationBreadcrumb, registerNavigationContainer } from "../service
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const MainTabs = createBottomTabNavigator<MainTabParamList>();
+
+const modalOptions: NativeStackNavigationOptions = {
+  presentation: "modal",
+  gestureEnabled: true
+};
+
+const transparentModalOptions: NativeStackNavigationOptions = {
+  presentation: "transparentModal",
+  animation: "slide_from_bottom",
+  gestureEnabled: true
+};
 
 function AuthCallbackScreen() {
   return null;
@@ -175,24 +187,25 @@ export function AppNavigator() {
         ) : (
           <>
             <RootStack.Screen name="Main" component={MainTabNavigator} />
-            <RootStack.Screen name="EditOnboarding" component={OnboardingShellScreen} />
-            <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} />
-            <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} />
-            <RootStack.Screen name="AIChat" component={AICoachChatScreen} />
-            <RootStack.Screen name="BodyReport" component={BodyReportScreen} />
-            <RootStack.Screen name="ActivityCalendar" component={ActivityCalendarScreen} />
-            <RootStack.Screen name="Calendar" component={ActivityCalendarScreen} />
-            <RootStack.Screen name="GymFinder" component={GymFinderScreen} />
-            <RootStack.Screen name="CommunityFeed" component={CommunityFeedScreen} />
-            <RootStack.Screen name="Community" component={CommunityFeedScreen} />
-            <RootStack.Screen name="SettingsLanguage" component={SettingsLanguageScreen} />
-            <RootStack.Screen name="Settings" component={SettingsLanguageScreen} />
-            <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} />
-            <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} />
-            <RootStack.Screen name="WorkoutDetail" component={WorkoutDetailScreen} />
-            <RootStack.Screen name="ActiveWorkout" component={ActiveWorkoutScreen} />
-            <RootStack.Screen name="ExerciseLibrary" component={ExerciseLibraryScreen} />
-            <RootStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} />
+            <RootStack.Screen name="EditOnboarding" component={OnboardingShellScreen} options={modalOptions} />
+            <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} options={modalOptions} />
+            <RootStack.Screen name="Notifications" component={NotificationsScreen} options={modalOptions} />
+            <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} options={transparentModalOptions} />
+            <RootStack.Screen name="AIChat" component={AICoachChatScreen} options={transparentModalOptions} />
+            <RootStack.Screen name="BodyReport" component={BodyReportScreen} options={modalOptions} />
+            <RootStack.Screen name="ActivityCalendar" component={ActivityCalendarScreen} options={modalOptions} />
+            <RootStack.Screen name="Calendar" component={ActivityCalendarScreen} options={modalOptions} />
+            <RootStack.Screen name="GymFinder" component={GymFinderScreen} options={modalOptions} />
+            <RootStack.Screen name="CommunityFeed" component={CommunityFeedScreen} options={modalOptions} />
+            <RootStack.Screen name="Community" component={CommunityFeedScreen} options={modalOptions} />
+            <RootStack.Screen name="SettingsLanguage" component={SettingsLanguageScreen} options={modalOptions} />
+            <RootStack.Screen name="Settings" component={SettingsLanguageScreen} options={modalOptions} />
+            <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} options={modalOptions} />
+            <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} options={modalOptions} />
+            <RootStack.Screen name="WorkoutDetail" component={WorkoutDetailScreen} options={modalOptions} />
+            <RootStack.Screen name="ActiveWorkout" component={ActiveWorkoutScreen} options={modalOptions} />
+            <RootStack.Screen name="ExerciseLibrary" component={ExerciseLibraryScreen} options={modalOptions} />
+            <RootStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} options={modalOptions} />
           </>
         )}
       </RootStack.Navigator>
@@ -228,6 +241,7 @@ const linking: LinkingOptions<RootStackParamList> = {
         }
       },
       EditOnboarding: "edit-onboarding",
+      Notifications: "notifications",
       AICoachChat: "coach",
       AIChat: "ai-chat",
       BodyReport: "body-report",

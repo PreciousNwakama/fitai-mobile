@@ -33,9 +33,6 @@ import { HapticService } from "../services/HapticService";
 import { useFitAITheme } from "../theme/ThemeProvider";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
-const headerAvatarUrl =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuCzX1h7KWmSd6fKBYrPSGQZ44eRlX87rK0GtOKjHBJfFT2FNSz7MDY7TvW3GRy3JeV68RaxX23nqOPiVephUOLWMcONdAROJ-4Hvm9H1m5RhJcJMrafV9M9rTPCqqREnxYFOUD11Ytup9aWLc7KQe3OyKApp0CNMSDO2V2pmMvPJCKZCS-gL9LQbus9TYvNY3go4o1JvHpmS_4LXT9fhmhMoZ-9YhjP5FDdy5JUsTnFAPJseCTnEzQD0RTXp5FcDgsK2LV0alsRjQk";
-
 const profileAvatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCaimJnbxOZ2udbkDmlflRqPl6yWHcQh_iRRSuPfNQD0TvOf2WgjfsBNrcYCypMies8OjKS8x6HEVdktm8ZBG4CSFg_ZNuFqQgfz4_frkOuuzhR6FCJOKcf6wnzYeaPGiutvIJH_3ji1dRqjpoCy3M2z0UrZf7Xq71UeIToRcDMrB0p7Im7GxeqjFkBv5KneDish7Jw866M5KISRJLvOEoybvSmzz5TGnH89bu8ltIOloHCwJJQAUicxXJiORcCdebhgc28Dxh-9mk";
 
@@ -109,12 +106,12 @@ export function ProfileMoreShellScreen() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{t("profile.title")}</Text>
           <View style={styles.headerRight}>
-            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SettingsLanguage")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <Bell color="#948ea1" size={20} />
             </Pressable>
-            <View style={styles.headerAvatar}>
-              <Image source={{ uri: headerAvatarUrl }} style={styles.headerAvatarImage} />
-            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("settings.title")} onPress={() => navigation.navigate("SettingsLanguage")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+              <Settings color="#948ea1" size={20} />
+            </Pressable>
           </View>
         </View>
 
@@ -421,23 +418,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.32,
     shadowRadius: 8,
     elevation: 4
-  },
-  headerAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    padding: 4,
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.32,
-    shadowRadius: 8,
-    elevation: 4
-  },
-  headerAvatarImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 16
   },
   statusCard: {
     padding: 16,
