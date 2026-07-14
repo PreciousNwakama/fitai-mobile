@@ -135,15 +135,15 @@ export function EditProfileScreen() {
           <Field label={t("profile.fullName", { defaultValue: "Full Name" })} value={form.fullName} placeholder={t("profile.fullNamePlaceholder", { defaultValue: "Enter your full name" })} onChangeText={(fullName) => setForm((current) => ({ ...current, fullName }))} />
           <Field label={t("profile.age", { defaultValue: "Age" })} value={form.age} placeholder="25" keyboardType="numeric" onChangeText={(age) => setForm((current) => ({ ...current, age }))} />
 
-          <Selector label={t("profile.gender")} options={genderOptions.map((option) => ({ id: option.id, label: t(`onboarding.gender.${option.id}`, { defaultValue: option.label }) }))} value={form.gender} onChange={(gender) => setForm((current) => ({ ...current, gender }))} />
+          <Selector label={t("profile.gender")} options={genderOptions.map((option) => ({ id: option.id, label: t(getGenderTranslationKey(option.id), { defaultValue: option.label }) }))} value={form.gender} onChange={(gender) => setForm((current) => ({ ...current, gender }))} />
 
           <View style={styles.row}>
             <Field label={t("profile.heightCm", { defaultValue: "Height (cm)" })} value={form.heightCm} placeholder="180" keyboardType="numeric" onChangeText={(heightCm) => setForm((current) => ({ ...current, heightCm }))} style={styles.halfField} />
             <Field label={t("profile.weightKg", { defaultValue: "Weight (kg)" })} value={form.weightKg} placeholder="75" keyboardType="numeric" onChangeText={(weightKg) => setForm((current) => ({ ...current, weightKg }))} style={styles.halfField} />
           </View>
 
-          <Selector label={t("profile.fitnessGoal", { defaultValue: "Fitness Goal" })} options={fitnessGoals.map((goal) => ({ id: goal.id, label: t(`goals.${goal.id}`, { defaultValue: goal.label }) }))} value={form.fitnessGoal} onChange={(fitnessGoal) => setForm((current) => ({ ...current, fitnessGoal }))} />
-          <Selector label={t("profile.activityLevel", { defaultValue: "Activity Level" })} options={activityLevels.map((level) => ({ id: level.id, label: t(`activity.${level.id}`, { defaultValue: level.label }) }))} value={form.activityLevel} onChange={(activityLevel) => setForm((current) => ({ ...current, activityLevel }))} />
+          <Selector label={t("profile.fitnessGoal", { defaultValue: "Fitness Goal" })} options={fitnessGoals.map((goal) => ({ id: goal.id, label: t(getGoalTranslationKey(goal.id), { defaultValue: goal.label }) }))} value={form.fitnessGoal} onChange={(fitnessGoal) => setForm((current) => ({ ...current, fitnessGoal }))} />
+          <Selector label={t("profile.activityLevel", { defaultValue: "Activity Level" })} options={activityLevels.map((level) => ({ id: level.id, label: t(`activityLevels.${level.id}`, { defaultValue: level.label }) }))} value={form.activityLevel} onChange={(activityLevel) => setForm((current) => ({ ...current, activityLevel }))} />
         </BlurView>
       </ScrollView>
     </SafeAreaView>
@@ -201,6 +201,21 @@ function createForm(profile: ReturnType<typeof useProfile>["profile"]): EditProf
     fitnessGoal: profile.fitnessGoal ?? "maintain",
     activityLevel: profile.activityLevel ?? "sedentary"
   };
+}
+
+function getGenderTranslationKey(gender: Gender) {
+  return `onboarding.personalInfo.${gender}`;
+}
+
+function getGoalTranslationKey(goal: FitnessGoalId) {
+  const keys: Record<FitnessGoalId, string> = {
+    lose_fat: "onboarding.goal.loseFat",
+    build_muscle: "onboarding.goal.buildMuscle",
+    maintain: "onboarding.goal.maintain",
+    improve_endurance: "onboarding.goal.improveEndurance"
+  };
+
+  return keys[goal];
 }
 
 const styles = StyleSheet.create({
