@@ -1,9 +1,9 @@
 import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bot, CircleCheck } from "lucide-react-native";
+import { CircleCheck } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Image, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
+import { Animated, Dimensions, Easing, Image, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
@@ -20,15 +20,15 @@ const welcomeImages = [
   "https://lh3.googleusercontent.com/aida/AP1WRLsWIv7DEbv0h67sY5qZMz3xjs7bX8grQsT3p1dseQCLnYIkwSgLKXIRX-aw_tyMoL6bhbpqtA_Tx2JzssuWiw-kBwvoM2YO9f48Qm6iOvjyvgjx5XUZ6voUI6vfklMueKz8wVdW8Rtim9ETN5LAIqBiVqZcfY_9D7LeswMZ9gicux9krTDIdmsEXxwlnP4c093LJqBxAHg38_rROtWZyUZpzA1--Vqh30ZmhyO8vpE3oynLiS2wxNjF1g"
 ] as const;
 
-const { width: initialWidth } = Dimensions.get("window");
+const welcomeBackgroundImages = [...welcomeImages, ...welcomeImages];
+const { width: initialWidth, height: initialHeight } = Dimensions.get("window");
 
 export function WelcomeShellScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const auth = useAuth();
   const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const scrollX = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
+  const scrollY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -39,26 +39,17 @@ export function WelcomeShellScreen({ navigation }: Props) {
   }, []);
 
   useEffect(() => {
-    Animated.spring(scrollX, {
-      toValue: currentImageIndex * initialWidth,
-      useNativeDriver: true,
-      damping: 20,
-      mass: 1,
-      stiffness: 80
-    }).start();
-  }, [currentImageIndex, scrollX]);
-
-  useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 1400,
+        Animated.timing(scrollY, {
+          toValue: -initialHeight * welcomeImages.length,
+          duration: 60000,
+          easing: Easing.linear,
           useNativeDriver: true
         }),
-        Animated.timing(pulse, {
+        Animated.timing(scrollY, {
           toValue: 0,
-          duration: 1400,
+          duration: 0,
           useNativeDriver: true
         })
       ])
@@ -66,7 +57,7 @@ export function WelcomeShellScreen({ navigation }: Props) {
     loop.start();
 
     return () => loop.stop();
-  }, [pulse]);
+  }, [scrollY]);
 
   function goToStart() {
     auth.clearAuthNotice();
@@ -83,11 +74,6 @@ export function WelcomeShellScreen({ navigation }: Props) {
     rootNavigation?.replace("Main", { screen: "Today" });
   }
 
-  const pulseStyle = {
-    opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.05] }),
-    transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.28] }) }]
-  };
-
   return (
     <View style={styles.root}>
       <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
@@ -97,13 +83,13 @@ export function WelcomeShellScreen({ navigation }: Props) {
           style={[
             styles.carouselTrack,
             {
-              width: initialWidth * welcomeImages.length,
-              transform: [{ translateX: Animated.multiply(scrollX, -1) }]
+              height: initialHeight * welcomeBackgroundImages.length,
+              transform: [{ translateY: scrollY }]
             }
           ]}
         >
-          {welcomeImages.map((image) => (
-            <View key={image} style={[styles.carouselSlide, { width: initialWidth }]}>
+          {welcomeBackgroundImages.map((image, index) => (
+            <View key={`${image}-${index}`} style={[styles.carouselSlide, { width: initialWidth, height: initialHeight }]}>
               <Image source={{ uri: image }} resizeMode="cover" style={styles.backgroundImage} />
             </View>
           ))}
@@ -166,13 +152,6 @@ export function WelcomeShellScreen({ navigation }: Props) {
           ))}
         </View>
 
-        <View style={styles.footer}>
-          <Pressable accessibilityRole="button" onPress={goToStart} style={({ pressed }) => [styles.aiOrb, pressed && styles.buttonPressed]}>
-            <Animated.View pointerEvents="none" style={[styles.aiPulse, pulseStyle]} />
-            <BlurView pointerEvents="none" intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
-            <Bot color="#ffffff" size={27} />
-          </Pressable>
-        </View>
       </SafeAreaView>
     </View>
   );
@@ -192,11 +171,10 @@ const styles = StyleSheet.create({
     overflow: "hidden"
   },
   carouselTrack: {
-    flexDirection: "row",
-    height: "100%"
+    flexDirection: "column"
   },
   carouselSlide: {
-    height: "100%"
+    overflow: "hidden"
   },
   backgroundImage: {
     width: "100%",
@@ -369,37 +347,6 @@ const styles = StyleSheet.create({
   carouselDotInactive: {
     width: 8,
     backgroundColor: "rgba(255,255,255,0.22)"
-  },
-  footer: {
-    minHeight: 92,
-    alignItems: "flex-end",
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing.xl
-  },
-  aiOrb: {
-    overflow: "hidden",
-    width: 64,
-    height: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.full,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
-    backgroundColor: "rgba(108,60,225,0.82)",
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.52,
-    shadowRadius: 22,
-    elevation: 10
-  },
-  aiPulse: {
-    position: "absolute",
-    top: -8,
-    right: -8,
-    bottom: -8,
-    left: -8,
-    borderRadius: theme.radii.full,
-    backgroundColor: "#6c3ce1"
   },
   pressed: {
     opacity: 0.78
