@@ -80,11 +80,16 @@ export function ProfileMoreShellScreen() {
       return;
     }
 
+    const nextLocalAvatarUri = result.assets[0].uri;
+    const previousAvatarUrl = avatarUrl;
+    setAvatarUrl(nextLocalAvatarUri);
     setUploadingAvatar(true);
     try {
-      await uploadAvatar(result.assets[0].uri, auth.user.id);
+      const uploadedAvatarUrl = await uploadAvatar(nextLocalAvatarUri, auth.user.id);
       await refreshProfile();
+      setAvatarUrl(appendAvatarCacheBust(uploadedAvatarUrl));
     } catch (uploadError) {
+      setAvatarUrl(previousAvatarUrl);
       Alert.alert(t("common.error", { defaultValue: "Error" }), uploadError instanceof Error ? uploadError.message : t("profile.avatarUploadFailed", { defaultValue: "Failed to upload avatar. Please try again." }));
     } finally {
       setUploadingAvatar(false);
@@ -93,7 +98,7 @@ export function ProfileMoreShellScreen() {
 
   async function uploadAvatar(uri: string, userId: string) {
     if (!supabase) {
-      return;
+      throw new Error(t("profile.avatarSupabaseRequired", { defaultValue: "Supabase must be configured before profile photos can upload." }));
     }
 
     const response = await fetch(uri);
@@ -119,7 +124,7 @@ export function ProfileMoreShellScreen() {
       throw updateError;
     }
 
-    setAvatarUrl(appendAvatarCacheBust(nextAvatarUrl));
+    return nextAvatarUrl;
   }
 
   if (loading) {
@@ -199,12 +204,6 @@ export function ProfileMoreShellScreen() {
             title={t("settings.healthConnect")}
             subtitle={t("profile.healthConnectStatus", { defaultValue: "Connected - Steps synced" })}
             status={t("profile.connected", { defaultValue: "Connected" })}
-          />
-          <StatusItem
-            icon={<Bell color="#cebdff" size={19} />}
-            title={t("profile.notifications")}
-            subtitle={t("profile.notificationStatus", { defaultValue: "Daily reminders enabled" })}
-            status={t("profile.ready", { defaultValue: "Ready" })}
           />
         </View>
 
