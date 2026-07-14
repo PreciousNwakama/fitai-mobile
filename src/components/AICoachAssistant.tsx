@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -7,7 +8,7 @@ import { AIChatDrawer } from "./chat";
 import { FloatingAIChatButton } from "./design-system";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
-import { getChatHistory, sendMessage, type ChatMessage } from "../services/ChatService";
+import { clearChatHistory, getChatHistory, sendMessage, type ChatMessage } from "../services/ChatService";
 import { theme } from "../theme";
 import { formatLocalizedNumber } from "../utils/localeFormat";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
@@ -27,6 +28,20 @@ export function AICoachAssistant() {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | undefined>();
 
+  const createWelcomeMessage = useCallback(
+    (): ChatMessage => ({
+      id: `daily-welcome-${new Date().toISOString().slice(0, 10)}`,
+      userId: user?.id ?? "local",
+      role: "assistant",
+      content: t("chat.dailyWelcome", {
+        defaultValue:
+          "Good to see you today. Ask me about meals, workouts, recovery, or your progress and I will help you choose the next best step."
+      }),
+      createdAt: new Date().toISOString()
+    }),
+    [t, user?.id]
+  );
+
   const loadMessages = useCallback(async () => {
     if (!user || !isConfigured) {
       setMessages([]);
@@ -37,13 +52,25 @@ export function AICoachAssistant() {
     setNotice(undefined);
 
     try {
-      setMessages(await getChatHistory(user.id));
+      const todayKey = getTodayKey();
+      const sessionKey = getSessionStorageKey(user.id);
+      const savedDate = await AsyncStorage.getItem(sessionKey);
+
+      if (savedDate !== todayKey) {
+        await AsyncStorage.setItem(sessionKey, todayKey);
+        setMessages([createWelcomeMessage()]);
+        return;
+      }
+
+      const history = await getChatHistory(user.id);
+      const todayMessages = history.filter((message) => getTodayKey(message.createdAt) === todayKey);
+      setMessages(todayMessages.length ? todayMessages : [createWelcomeMessage()]);
     } catch (error) {
       setNotice(getErrorMessage(error, t("chat.loadingHistoryError")));
     } finally {
       setLoading(false);
     }
-  }, [isConfigured, t, user]);
+  }, [createWelcomeMessage, isConfigured, t, user]);
 
   useEffect(() => {
     if (drawerMounted) {
@@ -122,6 +149,25 @@ export function AICoachAssistant() {
     setNotice(t("chat.micNotice"));
   }
 
+  async function handleClearChat() {
+    if (!user) {
+      return;
+    }
+
+    setLoading(true);
+    setNotice(undefined);
+
+    try {
+      await clearChatHistory(user.id);
+      await AsyncStorage.setItem(getSessionStorageKey(user.id), getTodayKey());
+      setMessages([createWelcomeMessage()]);
+    } catch (error) {
+      setNotice(getErrorMessage(error, t("chat.clearFailed", { defaultValue: "Could not clear chat right now." })));
+    } finally {
+      setLoading(false);
+    }
+  }
+
   if (!user) {
     return null;
   }
@@ -155,6 +201,7 @@ export function AICoachAssistant() {
         onDraftChange={setDraft}
         onSend={handleSend}
         onMicPress={handleMicPress}
+        onClearChat={handleClearChat}
         onClose={closeDrawer}
       />
     </>
@@ -163,6 +210,18 @@ export function AICoachAssistant() {
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getSessionStorageKey(userId: string) {
+  return `fitai:ai-chat-session-date:${userId}`;
+}
+
+function getTodayKey(value?: string) {
+  const date = value ? new Date(value) : new Date();
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function getErrorMessage(error: unknown, fallback: string) {

@@ -54,6 +54,23 @@ export async function loadChatHistory(userId: string, limit = 24) {
   return data.map(mapRowToChatMessage).reverse();
 }
 
+export async function deleteChatHistory(userId: string) {
+  if (!supabase) {
+    return;
+  }
+
+  const { error } = await supabase.from("chat_history").delete().eq("user_id", userId);
+
+  if (error) {
+    captureApiError(error, {
+      service: "ChatRepository",
+      operation: "deleteChatHistory",
+      table: "chat_history"
+    });
+    throw error;
+  }
+}
+
 export async function createChatMessage(input: ChatMessageInput) {
   if (!supabase) {
     return null;

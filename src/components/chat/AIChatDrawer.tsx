@@ -1,8 +1,22 @@
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { Mic, MoreHorizontal, Send, Sparkles, UserRound, X } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  KeyboardAvoidingView,
+  Modal,
+  PanResponder,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from "react-native";
+import { History, Maximize2, Mic, Minimize2, MoreHorizontal, Send, Sparkles, Trash2, UserRound, X } from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -40,8 +54,13 @@ type AIChatDrawerProps = {
   onDraftChange: (value: string) => void;
   onSend: (message?: string) => void;
   onMicPress: () => void;
+  onClearChat: () => void;
   onClose: () => void;
 };
+
+const minDrawerHeightPercent = 58;
+const defaultDrawerHeightPercent = 80;
+const fullDrawerHeightPercent = 96;
 
 export function AIChatDrawer({
   visible,
@@ -57,12 +76,81 @@ export function AIChatDrawer({
   onDraftChange,
   onSend,
   onMicPress,
+  onClearChat,
   onClose
 }: AIChatDrawerProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const progress = useSharedValue(0);
+  const screenHeight = Dimensions.get("window").height;
+  const dragStartHeight = useRef(defaultDrawerHeightPercent);
+  const [drawerHeightPercent, setDrawerHeightPercent] = useState(defaultDrawerHeightPercent);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isExpanded = drawerHeightPercent >= 92;
+
+  const handleToggleExpanded = () => {
+    HapticService.selection();
+    setMenuOpen(false);
+    setDrawerHeightPercent(isExpanded ? defaultDrawerHeightPercent : fullDrawerHeightPercent);
+  };
+
+  const handleHistoryPress = () => {
+    HapticService.selection();
+    setMenuOpen(false);
+    Alert.alert(
+      t("chat.historyTitle", { defaultValue: "Chat History" }),
+      t("chat.historyComingSoon", { defaultValue: "Full chat history is saved and will be available in a dedicated history view soon." })
+    );
+  };
+
+  const handleClearPress = () => {
+    HapticService.selection();
+    setMenuOpen(false);
+    Alert.alert(
+      t("chat.clearTitle", { defaultValue: "Clear Chat" }),
+      t("chat.clearConfirm", { defaultValue: "Clear this conversation? Your chat drawer will start fresh for today." }),
+      [
+        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+        {
+          text: t("chat.clearAction", { defaultValue: "Clear" }),
+          style: "destructive",
+          onPress: onClearChat
+        }
+      ]
+    );
+  };
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 4,
+        onPanResponderGrant: () => {
+          dragStartHeight.current = drawerHeightPercent;
+          setMenuOpen(false);
+        },
+        onPanResponderMove: (_, gesture) => {
+          const heightDelta = (gesture.dy / screenHeight) * 100;
+          const nextHeight = Math.min(fullDrawerHeightPercent, Math.max(minDrawerHeightPercent, dragStartHeight.current - heightDelta));
+          setDrawerHeightPercent(nextHeight);
+        },
+        onPanResponderRelease: () => {
+          setDrawerHeightPercent((current) => {
+            if (current >= 90) {
+              return fullDrawerHeightPercent;
+            }
+
+            if (current <= 66) {
+              return minDrawerHeightPercent;
+            }
+
+            return defaultDrawerHeightPercent;
+          });
+        }
+      }),
+    [drawerHeightPercent, screenHeight]
+  );
 
   useEffect(() => {
     progress.value = withSpring(open ? 1 : 0, animationSprings.gentle);
@@ -94,11 +182,20 @@ export function AIChatDrawer({
           <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
         </Animated.View>
 
-        <Animated.View style={[styles.drawer, { paddingBottom: Math.max(insets.bottom, 12) }, sheetStyle]}>
+        <Animated.View
+          style={[
+            styles.drawer,
+            isExpanded && styles.drawerExpanded,
+            { height: `${drawerHeightPercent}%`, paddingBottom: Math.max(insets.bottom, 12) },
+            sheetStyle
+          ]}
+        >
           <BlurView intensity={42} tint="dark" style={StyleSheet.absoluteFill} />
 
           <View style={styles.drawerHeader}>
-            <View style={styles.drawerHandle} />
+            <View {...panResponder.panHandlers} style={styles.drawerHandleHitSlop}>
+              <View style={styles.drawerHandle} />
+            </View>
             <View style={styles.headerContent}>
               <View style={styles.headerLeft}>
                 <LinearGradient colors={["#6c3ce1", "#4a00e0"]} style={styles.headerAvatar}>
@@ -113,7 +210,23 @@ export function AIChatDrawer({
                 </View>
               </View>
               <View style={styles.headerActions}>
-                <Pressable accessibilityRole="button" accessibilityLabel={t("chat.coachOptions", { defaultValue: "Coach options" })} onPress={() => HapticService.selection()} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={isExpanded ? t("chat.collapseCoach", { defaultValue: "Collapse FitAI Coach" }) : t("chat.expandCoach", { defaultValue: "Expand FitAI Coach" })}
+                  onPress={handleToggleExpanded}
+                  style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+                >
+                  {isExpanded ? <Minimize2 color="#e7e0ee" size={20} /> : <Maximize2 color="#e7e0ee" size={20} />}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("chat.coachOptions", { defaultValue: "Coach options" })}
+                  onPress={() => {
+                    HapticService.selection();
+                    setMenuOpen((current) => !current);
+                  }}
+                  style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+                >
                   <MoreHorizontal color="#e7e0ee" size={22} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}>
@@ -121,6 +234,19 @@ export function AIChatDrawer({
                 </Pressable>
               </View>
             </View>
+            {menuOpen ? (
+              <View style={styles.menuPopover}>
+                <Pressable accessibilityRole="button" onPress={handleHistoryPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
+                  <History color="#cebdff" size={17} />
+                  <Text style={styles.menuItemText}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
+                </Pressable>
+                <View style={styles.menuDivider} />
+                <Pressable accessibilityRole="button" onPress={handleClearPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
+                  <Trash2 color="#ffb3b0" size={17} />
+                  <Text style={[styles.menuItemText, styles.menuItemDangerText]}>{t("chat.clearTitle", { defaultValue: "Clear Chat" })}</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsContainer} contentContainerStyle={styles.chipsContent}>
@@ -387,7 +513,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.4)"
   },
   drawer: {
-    height: "75%",
     overflow: "hidden",
     borderTopLeftRadius: 40,
     borderTopRightRadius: 40,
@@ -400,16 +525,26 @@ const styles = StyleSheet.create({
     shadowRadius: 32,
     elevation: 20
   },
+  drawerExpanded: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28
+  },
   drawerHeader: {
     alignItems: "center",
     paddingTop: 12,
     paddingBottom: 8,
     paddingHorizontal: 24
   },
+  drawerHandleHitSlop: {
+    width: "100%",
+    alignItems: "center",
+    paddingVertical: 8,
+    marginTop: -8,
+    marginBottom: 8
+  },
   drawerHandle: {
     width: 48,
     height: 4,
-    marginBottom: 16,
     borderRadius: 2,
     backgroundColor: "rgba(255,255,255,0.2)"
   },
@@ -464,15 +599,53 @@ const styles = StyleSheet.create({
   },
   headerActions: {
     flexDirection: "row",
-    gap: 8
+    gap: 6
   },
   headerIconButton: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  menuPopover: {
+    position: "absolute",
+    top: 68,
+    right: 24,
+    zIndex: 12,
+    minWidth: 184,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 18,
+    backgroundColor: "rgba(33,30,40,0.96)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.28,
+    shadowRadius: 18,
+    elevation: 14
+  },
+  menuItem: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12
+  },
+  menuItemText: {
+    color: "#e7e0ee",
+    fontSize: 15,
+    fontWeight: "800",
+    lineHeight: 20
+  },
+  menuItemDangerText: {
+    color: "#ffb3b0"
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.08)"
   },
   chipsContainer: {
     maxHeight: 48,
@@ -524,9 +697,9 @@ const styles = StyleSheet.create({
   },
   messagesContainer: {
     flexGrow: 1,
-    gap: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 16
+    gap: 18,
+    paddingHorizontal: 20,
+    paddingVertical: 20
   },
   loadingRow: {
     minHeight: 120,
@@ -561,7 +734,7 @@ const styles = StyleSheet.create({
     lineHeight: 20
   },
   messageWrapper: {
-    maxWidth: "88%",
+    maxWidth: "92%",
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 12
@@ -599,22 +772,23 @@ const styles = StyleSheet.create({
   messageBubble: {
     maxWidth: "100%",
     overflow: "hidden",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 16
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 20
   },
   messageBubbleUser: {
-    borderTopRightRadius: 4,
+    borderTopRightRadius: 6,
     backgroundColor: "#6c3ce1"
   },
   messageBubbleAI: {
-    borderTopLeftRadius: 4,
+    borderTopLeftRadius: 6,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   messageText: {
     fontSize: 16,
+    fontWeight: "500",
     lineHeight: 24
   },
   messageTextUser: {

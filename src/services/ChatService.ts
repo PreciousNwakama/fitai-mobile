@@ -1,4 +1,4 @@
-import { createChatMessage, loadChatHistory, type ChatMessage, type ChatRole } from "../data/chatRepository";
+import { createChatMessage, deleteChatHistory, loadChatHistory, type ChatMessage, type ChatRole } from "../data/chatRepository";
 import type { UserProfile } from "../data/profile";
 import { captureApiError } from "./CrashReportingService";
 import { trackAppEvent } from "./EventTrackingService";
@@ -79,6 +79,19 @@ export async function sendMessage(userId: string, message: string, userData: Cha
 
 export async function getChatHistory(userId: string) {
   return loadChatHistory(userId);
+}
+
+export async function clearChatHistory(userId: string) {
+  try {
+    await deleteChatHistory(userId);
+  } catch (error) {
+    captureApiError(error, {
+      service: "ChatService",
+      operation: "clearChatHistory",
+      table: "chat_history"
+    });
+    throw error;
+  }
 }
 
 export async function saveMessage(userId: string, role: ChatRole, message: string, context?: CoachContextSnapshot) {
