@@ -92,7 +92,7 @@ export function ProfileMoreShellScreen() {
       const uploadedAvatarUrl = await uploadAvatar(nextLocalAvatarUri, auth.user.id);
       updateCachedProfile({ avatarUrl: uploadedAvatarUrl });
       setAvatarUrl(appendAvatarCacheBust(uploadedAvatarUrl));
-      void refreshProfile().catch(() => {
+      void refreshProfile({ silent: true }).catch(() => {
         setAvatarUrl(appendAvatarCacheBust(uploadedAvatarUrl));
       });
     } catch (uploadError) {

@@ -123,8 +123,8 @@ export function EditProfileScreen() {
         dailyWaterGoal: targets.dailyWaterGoal,
         units: profile.units ?? "metric"
       });
-      void refreshProfile();
       routeToProfileAfterSave();
+      void refreshProfile({ silent: true });
     } catch (error) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), error instanceof Error ? error.message : t("profile.profileSaveFailed", { defaultValue: "Failed to save profile. Please try again." }));
     } finally {

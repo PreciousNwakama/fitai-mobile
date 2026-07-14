@@ -30,9 +30,13 @@ type ProfileContextValue = {
   loading: boolean;
   saving: boolean;
   error?: string;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: (options?: RefreshProfileOptions) => Promise<void>;
   updateCachedProfile: (patch: Partial<UserProfile>) => void;
   saveOnboarding: (input: OnboardingProfileInput) => Promise<void>;
+};
+
+type RefreshProfileOptions = {
+  silent?: boolean;
 };
 
 const defaultProfile: UserProfile = {
@@ -49,14 +53,17 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
-  async function refreshProfile() {
+  async function refreshProfile(options: RefreshProfileOptions = {}) {
     if (!user) {
       setProfile(defaultProfile);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
+    const shouldShowLoading = !options.silent && !hasUsableProfile(profile);
+    if (shouldShowLoading) {
+      setLoading(true);
+    }
     setError(undefined);
 
     try {
@@ -64,7 +71,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setProfile(remoteProfile ?? createDraftProfile(user));
     } catch (remoteError) {
       setError(getErrorMessage(remoteError));
-      setProfile(createDraftProfile(user));
+      setProfile((current) => (hasUsableProfile(current) ? current : createDraftProfile(user)));
     } finally {
       setLoading(false);
     }
@@ -121,6 +128,10 @@ function createDraftProfile(user: NonNullable<ReturnType<typeof useAuth>["user"]
     onboardingCompleted: false,
     onboardingSkipped: false
   };
+}
+
+function hasUsableProfile(profile: UserProfile) {
+  return Boolean(profile.id || profile.email || profile.fullName || profile.onboardingCompleted || profile.onboardingSkipped || profile.avatarUrl);
 }
 
 function getErrorMessage(error: unknown) {
