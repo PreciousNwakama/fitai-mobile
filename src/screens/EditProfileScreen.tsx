@@ -28,7 +28,7 @@ export function EditProfileScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
-  const { profile, loading, refreshProfile } = useProfile();
+  const { profile, loading, refreshProfile, updateCachedProfile } = useProfile();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<EditProfileForm>(() => createForm(profile));
 
@@ -105,7 +105,25 @@ export function EditProfileScreen() {
         throw error;
       }
 
-      await refreshProfile();
+      updateCachedProfile({
+        fullName,
+        age,
+        gender: form.gender,
+        heightCm,
+        weightKg,
+        goal: getGoalLabel(form.fitnessGoal),
+        fitnessGoal: form.fitnessGoal,
+        activityLevel: form.activityLevel,
+        activityLabel: getActivityLabel(form.activityLevel),
+        dailyCalorieGoal: targets.dailyCalorieGoal,
+        dailyProteinGoal: targets.dailyProteinGoal,
+        dailyCarbsGoal: targets.dailyCarbsGoal,
+        dailyFatGoal: targets.dailyFatGoal,
+        dailyStepGoal: targets.dailyStepGoal,
+        dailyWaterGoal: targets.dailyWaterGoal,
+        units: profile.units ?? "metric"
+      });
+      void refreshProfile();
       routeToProfileAfterSave();
     } catch (error) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), error instanceof Error ? error.message : t("profile.profileSaveFailed", { defaultValue: "Failed to save profile. Please try again." }));
