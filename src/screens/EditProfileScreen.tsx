@@ -1,5 +1,5 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { ChevronLeft } from "lucide-react-native";
@@ -43,15 +43,6 @@ export function EditProfileScreen() {
     }
 
     navigation.navigate("Main", { screen: "Profile" });
-  }
-
-  function routeToProfileAfterSave() {
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{ name: "Main", params: { screen: "Profile" } }]
-      })
-    );
   }
 
   async function handleSave() {
@@ -123,8 +114,14 @@ export function EditProfileScreen() {
         dailyWaterGoal: targets.dailyWaterGoal,
         units: profile.units ?? "metric"
       });
-      routeToProfileAfterSave();
       void refreshProfile({ silent: true });
+      if (navigation.canGoBack()) {
+        navigation.goBack();
+      } else if ("pop" in navigation && typeof navigation.pop === "function") {
+        navigation.pop();
+      } else {
+        navigation.navigate("Main", { screen: "Profile" });
+      }
     } catch (error) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), error instanceof Error ? error.message : t("profile.profileSaveFailed", { defaultValue: "Failed to save profile. Please try again." }));
     } finally {

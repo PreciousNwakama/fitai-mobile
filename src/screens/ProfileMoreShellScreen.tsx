@@ -1,4 +1,4 @@
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { decode } from "base64-arraybuffer";
 import * as FileSystem from "expo-file-system/legacy";
@@ -20,7 +20,7 @@ import {
 import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { AppScreen } from "../components";
 import { useAuth } from "../data/auth";
@@ -55,6 +55,13 @@ export function ProfileMoreShellScreen() {
       setAvatarUrl(appendAvatarCacheBust(profile.avatarUrl));
     }
   }, [profile.avatarUrl, uploadingAvatar]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshProfile({ silent: true });
+      return undefined;
+    }, [refreshProfile])
+  );
 
   async function handleAvatarPress() {
     if (!auth.user) {

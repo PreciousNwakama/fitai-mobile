@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "./auth";
 import {
@@ -49,18 +49,23 @@ const ProfileContext = createContext<ProfileContextValue | undefined>(undefined)
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [profile, setProfile] = useState<UserProfile>(defaultProfile);
+  const profileRef = useRef<UserProfile>(defaultProfile);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
-  async function refreshProfile(options: RefreshProfileOptions = {}) {
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  const refreshProfile = useCallback(async (options: RefreshProfileOptions = {}) => {
     if (!user) {
       setProfile(defaultProfile);
       setLoading(false);
       return;
     }
 
-    const shouldShowLoading = !options.silent && !hasUsableProfile(profile);
+    const shouldShowLoading = !options.silent && !hasUsableProfile(profileRef.current);
     if (shouldShowLoading) {
       setLoading(true);
     }
@@ -75,7 +80,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [user]);
 
   useEffect(() => {
     void refreshProfile();
