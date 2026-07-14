@@ -1,5 +1,5 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { ChevronLeft } from "lucide-react-native";
@@ -43,6 +43,15 @@ export function EditProfileScreen() {
     }
 
     navigation.navigate("Main", { screen: "Profile" });
+  }
+
+  function routeToProfileAfterSave() {
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: "Main", params: { screen: "Profile" } }]
+      })
+    );
   }
 
   async function handleSave() {
@@ -97,7 +106,7 @@ export function EditProfileScreen() {
       }
 
       await refreshProfile();
-      returnToProfile();
+      routeToProfileAfterSave();
     } catch (error) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), error instanceof Error ? error.message : t("profile.profileSaveFailed", { defaultValue: "Failed to save profile. Please try again." }));
     } finally {
