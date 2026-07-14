@@ -15,17 +15,7 @@ import type { RootStackParamList } from "../navigation";
 import { handleManualEntry } from "../services/HealthService";
 import { loadTodayData, type TodayData } from "../services/TodayService";
 import { theme } from "../theme";
-
-const motivationalQuotes = [
-  "\"The only bad workout is the one that didn't happen.\"",
-  "\"Consistency is the key to all progress.\"",
-  "\"Your only limit is you. Push harder.\"",
-  "\"Fuel your body, feed your soul.\"",
-  "\"Small steps every day lead to big results.\"",
-  "\"Progress is progress, no matter how small.\"",
-  "\"Your future self will thank you for today's effort.\"",
-  "\"Don't stop when you're tired. Stop when you're done.\""
-];
+import { generateLocalizedDailyInsight, getMotivationalQuoteCount, getMotivationalQuoteKey } from "../utils/localizedCopy";
 
 export function TodayScreen() {
   const { t } = useTranslation();
@@ -68,7 +58,7 @@ export function TodayScreen() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setQuoteIndex((current) => (current + 1) % motivationalQuotes.length);
+      setQuoteIndex((current) => (current + 1) % getMotivationalQuoteCount());
     }, 8000);
 
     return () => clearInterval(interval);
@@ -249,7 +239,7 @@ export function TodayScreen() {
           </View>
           <View style={styles.aiCopy}>
             <Text style={styles.sectionTitle}>{t("today.aiDailyInsight", { defaultValue: "AI Daily Insight" })}</Text>
-            <Text style={styles.mutedText}>{today?.insight ?? t("today.loadingInsight", { defaultValue: "Loading your daily recommendation." })}</Text>
+            <Text style={styles.mutedText}>{generateLocalizedDailyInsight(t, today)}</Text>
           </View>
         </GlassPanel>
 
@@ -293,7 +283,7 @@ export function TodayScreen() {
         </GlassPanel>
 
         <View style={styles.quote}>
-          <Text style={styles.quoteText}>{motivationalQuotes[quoteIndex]}</Text>
+          <Text style={styles.quoteText}>{t(getMotivationalQuoteKey(quoteIndex))}</Text>
           <Text style={styles.quoteMeta}>{t("today.motivation", { defaultValue: "Motivation for Today" })}</Text>
         </View>
       </Animated.ScrollView>

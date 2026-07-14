@@ -32,6 +32,7 @@ import { getProfileCompletion, useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useFitAITheme } from "../theme/ThemeProvider";
+import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
 const headerAvatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCzX1h7KWmSd6fKBYrPSGQZ44eRlX87rK0GtOKjHBJfFT2FNSz7MDY7TvW3GRy3JeV68RaxX23nqOPiVephUOLWMcONdAROJ-4Hvm9H1m5RhJcJMrafV9M9rTPCqqREnxYFOUD11Ytup9aWLc7KQe3OyKApp0CNMSDO2V2pmMvPJCKZCS-gL9LQbus9TYvNY3go4o1JvHpmS_4LXT9fhmhMoZ-9YhjP5FDdy5JUsTnFAPJseCTnEzQD0RTXp5FcDgsK2LV0alsRjQk";
@@ -40,7 +41,7 @@ const profileAvatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCaimJnbxOZ2udbkDmlflRqPl6yWHcQh_iRRSuPfNQD0TvOf2WgjfsBNrcYCypMies8OjKS8x6HEVdktm8ZBG4CSFg_ZNuFqQgfz4_frkOuuzhR6FCJOKcf6wnzYeaPGiutvIJH_3ji1dRqjpoCy3M2z0UrZf7Xq71UeIToRcDMrB0p7Im7GxeqjFkBv5KneDish7Jw866M5KISRJLvOEoybvSmzz5TGnH89bu8ltIOloHCwJJQAUicxXJiORcCdebhgc28Dxh-9mk";
 
 export function ProfileMoreShellScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const auth = useAuth();
   const { profile, loading, error } = useProfile();
@@ -55,7 +56,11 @@ export function ProfileMoreShellScreen() {
   const completion = getProfileCompletion(profile);
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
   const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
-  const goalText = profile.goal ? profile.goal.toUpperCase() : profile.onboardingSkipped ? t("profile.profileSkipped", { defaultValue: "PROFILE SKIPPED" }) : t("profile.setYourGoal", { defaultValue: "SET YOUR GOAL" });
+  const goalText = profile.fitnessGoal
+    ? localizeWorkoutGoal(i18n.language, profile.fitnessGoal).toUpperCase()
+    : profile.onboardingSkipped
+      ? t("profile.profileSkipped", { defaultValue: "PROFILE SKIPPED" })
+      : t("profile.setYourGoal", { defaultValue: "SET YOUR GOAL" });
   const weight = profile.weightKg ? round(profile.weightKg) : undefined;
   const height = profile.heightCm ? round(profile.heightCm) : undefined;
   const goalWeight = weight ? Math.max(40, weight - (profile.fitnessGoal === "lose_fat" ? 4 : 0)) : undefined;
@@ -187,7 +192,7 @@ export function ProfileMoreShellScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
           <MenuItem icon={<Scale color="#cebdff" size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
-          <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle", { defaultValue: "Weekly logs and optional calendar sync" })} onPress={() => navigation.navigate("ActivityCalendar")} />
+          <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("ActivityCalendar")} />
           <MenuItem icon={<MapPin color="#cebdff" size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
           <MenuItem icon={<MessageCircle color="#cebdff" size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Wellness feed with recipes and motivation" })} onPress={() => navigation.navigate("CommunityFeed")} />
           <MenuItem icon={<Settings color="#cebdff" size={19} />} title={t("profile.connectedApps")} subtitle={t("profile.connectedAppsSubtitle", { defaultValue: "Health sync, language, reminders, and units" })} onPress={() => navigation.navigate("SettingsLanguage")} />
@@ -346,6 +351,8 @@ function ConfirmModal({
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
+
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={onCancel}>
       <View style={styles.modalOverlay}>
@@ -355,7 +362,7 @@ function ConfirmModal({
           {error ? <Text style={styles.modalError}>{error}</Text> : null}
           <View style={styles.modalActions}>
             <SecondaryButton disabled={loading} onPress={onCancel} style={styles.modalButton}>
-              Cancel
+              {t("common.cancel")}
             </SecondaryButton>
             <PrimaryButton disabled={loading} onPress={onConfirm} style={[styles.modalButton, destructive && styles.modalButtonDanger]}>
               {confirmLabel}

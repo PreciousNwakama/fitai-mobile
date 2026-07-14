@@ -15,11 +15,20 @@ import type { RootStackParamList } from "../navigation";
 import { getWorkoutDetails, workoutRoutines, type WorkoutDetails, type WorkoutExerciseDetail } from "../services/WorkoutService";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
+import {
+  localizeDifficulty,
+  localizeEquipment,
+  localizeExerciseCategory,
+  localizeExerciseInstructions,
+  localizeExerciseName,
+  localizeMuscle,
+  localizeWorkoutName
+} from "../utils/workoutLocalization";
 
 const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80";
 
 export function ExerciseDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ExerciseDetail">>();
   const workout = useMemo(
@@ -38,6 +47,9 @@ export function ExerciseDetailScreen() {
 
   const entry = workout?.exercises[exerciseIndex];
   const nextEntry = workout?.exercises[exerciseIndex + 1];
+  const workoutName = workout ? localizeWorkoutName(i18n.language, workout.id, workout.name) : "";
+  const exerciseName = entry ? localizeExerciseName(i18n.language, entry.exercise.id, entry.exercise.name) : "";
+  const exerciseInstructions = entry ? localizeExerciseInstructions(i18n.language, entry.exercise.id, entry.exercise.instructions) : "";
   const progress = entry ? completedSets / entry.sets : 0;
   const progressStyle = useAnimatedStyle(() => ({
     width: `${Math.min(progress * 100, 100)}%`
@@ -149,7 +161,7 @@ export function ExerciseDetailScreen() {
   return (
     <AppScreen scroll={false} contentStyle={styles.fullScreen}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <Header title={workout.name} onBack={finish} />
+        <Header title={workoutName} onBack={finish} />
 
         <View style={styles.progressContainer}>
           <View style={styles.progressHeader}>
@@ -173,14 +185,14 @@ export function ExerciseDetailScreen() {
               <Sparkles color="#cebdff" size={42} />
             </Animated.View>
             <View style={styles.exerciseBadgeContainer}>
-              <Badge label={getExerciseCategory(entry)} tone="primary" />
-              <Badge label={entry.exercise.muscle_group[0] ?? "Full body"} tone="blue" />
-              <Badge label={entry.exercise.equipment} tone="neutral" />
+              <Badge label={getExerciseCategory(entry, i18n.language)} tone="primary" />
+              <Badge label={entry.exercise.muscle_group[0] ? localizeMuscle(i18n.language, entry.exercise.muscle_group[0]) : localizeMuscle(i18n.language, "full_body")} tone="blue" />
+              <Badge label={localizeEquipment(i18n.language, entry.exercise.equipment)} tone="neutral" />
             </View>
           </View>
           <View style={styles.exerciseInfo}>
-            <Text style={styles.exerciseName}>{entry.exercise.name}</Text>
-            <Text style={styles.exerciseDescription}>{entry.exercise.instructions}</Text>
+            <Text style={styles.exerciseName}>{exerciseName}</Text>
+            <Text style={styles.exerciseDescription}>{exerciseInstructions}</Text>
           </View>
         </BlurView>
 
@@ -189,7 +201,7 @@ export function ExerciseDetailScreen() {
             <Stat label={t("exerciseDetail.sets")} value={`${entry.sets}`} />
             <Stat label={t("exerciseDetail.reps")} value={`${entry.reps}`} bordered />
             <Stat label={t("exerciseDetail.rest")} value={`${entry.rest_seconds}s`} bordered />
-            <Stat label={t("exerciseDetail.lvl", { defaultValue: t("exerciseDetail.level") })} value={getLevel(workout.difficulty)} />
+            <Stat label={t("exerciseDetail.lvl", { defaultValue: t("exerciseDetail.level") })} value={localizeDifficulty(i18n.language, workout.difficulty)} />
           </View>
         </BlurView>
 
@@ -213,7 +225,7 @@ export function ExerciseDetailScreen() {
           <View style={styles.tagRow}>
             {entry.exercise.muscle_group.map((muscle) => (
               <View key={muscle} style={styles.tag}>
-                <Text style={styles.tagText}>{formatText(muscle)}</Text>
+                <Text style={styles.tagText}>{localizeMuscle(i18n.language, muscle)}</Text>
               </View>
             ))}
           </View>
@@ -224,7 +236,7 @@ export function ExerciseDetailScreen() {
             <ClipboardList color="#cebdff" size={17} />
             <Text style={styles.sectionTitle}>{t("exerciseDetail.howToDo", { defaultValue: t("exerciseDetail.instructions") })}</Text>
           </View>
-          {buildInstructions(entry).map((instruction, index) => (
+          {buildInstructions(entry, t, i18n.language).map((instruction, index) => (
             <View key={`${instruction}-${index}`} style={styles.instructionItem}>
               <View style={styles.instructionNumber}>
                 <Text style={styles.instructionNumberText}>{index + 1}</Text>
@@ -242,7 +254,7 @@ export function ExerciseDetailScreen() {
                 <Dumbbell color="#ffffff" size={24} />
               </View>
               <View style={styles.nextExerciseInfo}>
-                <Text style={styles.nextExerciseLabel}>{t("exerciseDetail.nextExercise")}: {nextEntry.exercise.name}</Text>
+                <Text style={styles.nextExerciseLabel}>{t("exerciseDetail.nextExercise")}: {localizeExerciseName(i18n.language, nextEntry.exercise.id, nextEntry.exercise.name)}</Text>
                 <Text style={styles.nextExerciseDetail}>{nextEntry.sets} {t("exerciseDetail.sets").toLowerCase()} - {nextEntry.reps} {t("exerciseDetail.reps").toLowerCase()}</Text>
               </View>
               <SkipForward color="#cbc3d7" size={20} />
@@ -291,7 +303,7 @@ function Header({ title, onBack }: { title: string; onBack: () => void }) {
 function Badge({ label, tone }: { label: string; tone: "primary" | "blue" | "neutral" }) {
   return (
     <View style={[styles.exerciseBadge, tone === "blue" && styles.exerciseBadgeBlue, tone === "neutral" && styles.exerciseBadgeNeutral]}>
-      <Text style={styles.exerciseBadgeText}>{formatText(label)}</Text>
+      <Text style={styles.exerciseBadgeText}>{label}</Text>
     </View>
   );
 }
@@ -345,40 +357,29 @@ function resolveWorkout(routineId?: string, exerciseId?: string) {
   return getWorkoutDetails(workoutRoutines[0].id);
 }
 
-function getExerciseCategory(entry: WorkoutExerciseDetail) {
+function getExerciseCategory(entry: WorkoutExerciseDetail, language: string) {
   if (entry.exercise.muscle_group.includes("cardio")) {
-    return "Cardio";
+    return localizeExerciseCategory(language, "cardio");
   }
 
   if (entry.exercise.equipment === "bodyweight") {
-    return "Body Only";
+    return localizeExerciseCategory(language, "bodyOnly");
   }
 
-  return "Strength";
+  return localizeExerciseCategory(language, "strength");
 }
 
-function getLevel(difficulty: string) {
-  switch (difficulty) {
-    case "beginner":
-      return "1";
-    case "intermediate":
-      return "2";
-    default:
-      return "3";
-  }
-}
-
-function buildInstructions(entry: WorkoutExerciseDetail) {
+function buildInstructions(entry: WorkoutExerciseDetail, t: ReturnType<typeof useTranslation>["t"], language: string) {
   return [
-    "Set your position and brace your core before the first rep.",
-    entry.exercise.instructions,
-    `Complete ${entry.reps} controlled reps, then rest for ${entry.rest_seconds} seconds.`,
-    "Stop if you feel sharp pain and choose a lighter movement if needed."
+    t("exerciseDetail.instructionPrepare", { defaultValue: "Set your position and brace your core before the first rep." }),
+    localizeExerciseInstructions(language, entry.exercise.id, entry.exercise.instructions),
+    t("exerciseDetail.instructionComplete", {
+      reps: entry.reps,
+      rest: entry.rest_seconds,
+      defaultValue: "Complete {{reps}} controlled reps, then rest for {{rest}} seconds."
+    }),
+    t("exerciseDetail.instructionSafety", { defaultValue: "Stop if you feel sharp pain and choose a lighter movement if needed." })
   ];
-}
-
-function formatText(value: string) {
-  return value.replace(/_/g, " ");
 }
 
 const styles = StyleSheet.create({

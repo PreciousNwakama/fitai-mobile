@@ -279,7 +279,26 @@
     "startSteady": "Beginnen Sie stetig",
     "deficitRange": "Defizitbereich. Nützlich für Fettabbautage, wenn das Protein hoch bleibt.",
     "surplusRange": "Überschüssiges Sortiment. Hilft beim Muskelaufbau, aber bewahre es absichtlich auf.",
-    "balancedRange": "Ausgewogene Reichweite. Sie sind auch für den Tag nah dran."
+    "balancedRange": "Ausgewogene Reichweite. Sie sind auch für den Tag nah dran.",
+    "quotes": {
+      "badWorkout": "\"Das einzige schlechte Training ist das, das nicht stattgefunden hat.\"",
+      "consistency": "\"Beständigkeit ist der Schlüssel zu jedem Fortschritt.\"",
+      "limit": "\"Deine einzige Grenze bist du. Geh weiter.\"",
+      "fuel": "\"Versorge deinen Körper, nähre deine Energie.\"",
+      "smallSteps": "\"Kleine Schritte jeden Tag führen zu großen Ergebnissen.\"",
+      "progress": "\"Fortschritt bleibt Fortschritt, egal wie klein.\"",
+      "futureSelf": "\"Dein zukünftiges Ich wird dir für den heutigen Einsatz danken.\"",
+      "stopDone": "\"Hör nicht auf, wenn du müde bist. Hör auf, wenn du fertig bist.\""
+    },
+    "insights": {
+      "proteinRemaining": "Dir fehlen heute noch {{grams}} g Protein. Ergänze eine magere Mahlzeit oder griechischen Joghurt.",
+      "stepsRemaining": "Noch {{steps}} Schritte. Ein 20-minütiger Spaziergang bringt den Tag wieder auf Kurs.",
+      "surplus": "Du bist heute im Kalorienüberschuss. Iss leichter zu Abend oder mach einen lockeren Spaziergang.",
+      "activeDeficit": "Solides Defizit mit Aktivität. Priorisiere Protein und Flüssigkeit für die Erholung.",
+      "movementStrong": "Deine Bewegung ist heute stark. Ergänze eine kurze Krafteinheit, wenn du Energie hast.",
+      "underFueled": "Du bist bisher unterversorgt. Plane eine ausgewogene Mahlzeit mit Protein, Kohlenhydraten und gesunden Fetten.",
+      "onTrack": "Sehr gut. Du bist heute auf Kurs. Halte die Mahlzeiten stabil und beende den Tag mit bewusster Bewegung."
+    }
   },
   "fuel": {
     "title": "Ernährung",
@@ -352,7 +371,8 @@
     "carbsShort": "C",
     "fatShort": "F",
     "oneServing": "1 Portion",
-    "openFoodFacts": "Open Food Facts"
+    "openFoodFacts": "Offene Lebensmitteldaten",
+    "openFoodFactsBenefits": "N?hrwertdaten aus {{source}}."
   },
   "move": {
     "title": "Bewegen",
@@ -463,7 +483,21 @@
     "signOut": "Ausloggen",
     "signOutConfirm": "Möchtest du dich wirklich ausloggen?",
     "version": "Version {{version}}",
-    "poweredBy": "Unterstützt durch fortschrittliche biometrische KI"
+    "poweredBy": "Unterstützt durch fortschrittliche biometrische KI",
+    "noEmail": "Keine E-Mail verbunden",
+    "profileSkipped": "PROFIL ÜBERSPRUNGEN",
+    "setYourGoal": "ZIEL FESTLEGEN",
+    "loading": "Profil wird geladen...",
+    "syncNote": "Hinweis zur Profilsynchronisierung",
+    "completion": "{{completed}}/{{total}} Profilfelder vollständig",
+    "bodyReportSubtitle": "BMI, BMR, TDEE und Wellness-Schätzung",
+    "calendarSubtitle": "Wöchentliche Logs und optionale Kalendersynchronisierung",
+    "gymSubtitle": "Nahegelegene Studios suchen und Route öffnen",
+    "communitySubtitle": "Wellness-Feed mit Rezepten und Motivation",
+    "connectedAppsSubtitle": "Gesundheitssync, Sprache, Erinnerungen und Einheiten",
+    "favorites": "Favoriten",
+    "kg": "kg",
+    "cm": "cm"
   },
   "settings": {
     "title": "Einstellungen",
@@ -660,7 +694,18 @@
     "inProgress": "In Bearbeitung",
     "complete": "Abgeschlossen!",
     "howToDo": "So geht's",
-    "completeSet": "Satz abschließen"
+    "completeSet": "Satz abschließen",
+    "instructionPrepare": "Nimm deine Position ein und spanne vor der ersten Wiederholung den Rumpf an.",
+    "instructionComplete": "Führe {{reps}} kontrollierte Wiederholungen aus und ruhe dann {{rest}} Sekunden.",
+    "instructionSafety": "Stoppe bei stechendem Schmerz und wähle bei Bedarf eine leichtere Bewegung.",
+    "notFound": "Übung nicht gefunden",
+    "returnToMove": "Kehre zu Move zurück und wähle ein anderes Training.",
+    "paused": "Pausiert",
+    "ready": "Bereit",
+    "setInProgress": "Satz {{set}} läuft",
+    "resting": "Pause...",
+    "resume": "Fortsetzen",
+    "skipRest": "Pause überspringen"
   },
   "gymFinder": {
     "title": "Fitnessstudio finden",
@@ -720,7 +765,8 @@
     "startQuestionSubtitle": "Versuchen Sie heute zu fragen, wie Sie Ihr Protein anpassen, welches Training zu Ihrem Ziel passt oder wie Sie sich nach dem Training erholen können.",
     "thinking": "Die FitAI denkt...",
     "askPlaceholder": "Fragen Sie FitAI...",
-    "send": "Senden"
+    "send": "Senden",
+    "you": "Du"
   },
   "exerciseLibrary": {
     "title": "Übungsbibliothek",
@@ -807,7 +853,7 @@
     "saveFailed": "Gescannte Lebensmittel konnten nicht gespeichert werden.",
     "barcodeScanner": "Barcode-Scanner",
     "title": "Verpackte Lebensmittel scannen.",
-    "subtitle": "Scannen Sie einen Barcode, bestätigen Sie die Ernährung von Open Food Facts und speichern Sie ihn dann im heutigen Kraftstoffprotokoll.",
+    "subtitle": "Scanne einen Barcode, best?tige die offenen Lebensmitteldaten und speichere sie im heutigen Fuel-Protokoll.",
     "cameraNeeded": "Kamerazugriff erforderlich",
     "cameraDescription": "Erlauben Sie dem Kamerazugriff, um Lebensmittel-Barcodes zu scannen.",
     "webCameraNote": "Verwenden Sie https oder localhost für den Zugriff auf die Browserkamera.",
@@ -819,11 +865,13 @@
     "waiting": "Warten",
     "barcodeType": "Barcodetyp: {{type}}",
     "ready": "Bereit",
-    "checkingOff": "Open Food Facts wird überprüft...",
+    "checkingOff": "Offene Lebensmitteldaten werden gepr?ft...",
     "saveToFuel": "Als Kraftstoff speichern",
     "signInToSave": "Melden Sie sich an, um zu speichern",
     "scanAgain": "Erneut scannen",
-    "noBarcode": "Noch kein Barcode erfasst."
+    "noBarcode": "Noch kein Barcode erfasst.",
+    "productFound": "{{name}} in {{source}} gefunden.",
+    "noNutritionData": "F?r diesen Barcode wurden noch keine N?hrwertdaten gefunden."
   },
   "nutritionAnalysis": {
     "loadFailed": "Ernährungsdaten konnten nicht geladen werden.",
@@ -843,5 +891,30 @@
     "servingNotSet": "Portion nicht eingestellt",
     "noFoodLogs": "Heute noch keine Lebensmittelprotokolle. Fügen Sie Lebensmittel in Fuel hinzu oder scannen Sie einen Barcode.",
     "foods": "Lebensmittel"
+  },
+  "coach": {
+    "noMeals": "Du hast heute noch keine Mahlzeit eingetragen. Starte mit Barcode-Scan oder Lebensmittelsuche.",
+    "proteinRemaining": "Dir fehlen heute {{grams}} g Protein. Probiere Eier, Hähnchen, Tofu oder griechischen Joghurt.",
+    "carbsOver": "Du liegst über deinem Kohlenhydratziel. Wähle ein kohlenhydratärmeres Abendessen mit magerem Protein und Gemüse.",
+    "stepsRemaining": "Dir fehlen {{steps}} Schritte bis zum Ziel. Ein 15-minütiger Spaziergang kann helfen.",
+    "caloriesOver": "Du liegst über deinem Kalorienziel. Wähle leichtere Optionen zum Abendessen und trinke Wasser.",
+    "caloriesUnder": "Du liegst unter deinem Kalorienziel. Iss genug, um deinen Tag mit Energie zu versorgen.",
+    "onTrack": "Sehr gut. Ernährung, Bewegung und Ziele passen heute gut zusammen.",
+    "defaultAdvice": "{{insight}} Frag mich nach Mahlzeiten, Training, Kalorien oder Fortschritt, und ich passe es an dein Profil an.",
+    "mealStart": "Starte mit einer proteinreichen Mahlzeit: Joghurt mit Obst, Eier mit Toast oder Hähnchen/Tofu mit Reis und Gemüse.",
+    "mealProtein": "Priorisiere Protein. Dir fehlen etwa {{grams}} g: Hähnchen, Thunfisch, Eier, Tofu, Bohnen oder Joghurt.",
+    "mealLightDinner": "Halte das Abendessen leicht: mageres Protein, Salat oder Gemüse und Wasser. Vermeide kaloriendichte Snacks.",
+    "mealMuscleFuel": "Du hast noch Platz für Muskelaufbau. Reis oder Kartoffeln mit magerem Protein und gesunden Fetten passen gut.",
+    "mealBalanced": "Dir bleiben etwa {{calories}} Kalorien. Wähle einen ausgewogenen Teller mit Protein, Gemüse und passenden Kohlenhydraten.",
+    "workoutAlreadyTrained": "Du hast heute schon trainiert. Unterstütze die Erholung mit Wasser, Protein und leichter Bewegung.",
+    "workoutBuildMuscle": "Wähle Krafttraining: 4-6 Grundübungen, je 3 Sätze, kontrollierte Wiederholungen und 60-90 s Pause.",
+    "workoutEndurance": "Wähle Cardio oder Intervalle. Wenn du müde bist, hält ein 20-minütiger flotter Spaziergang die Gewohnheit.",
+    "workoutFatLossSteps": "Ein flotter Spaziergang hilft heute. Dir fehlen {{steps}} Schritte; danach bei Energie ein kurzer Zirkel.",
+    "workoutFatLossGoalMet": "Schrittziel erreicht. Ein kurzer Ganzkörperzirkel kann helfen, aber Erholung zählt auch.",
+    "workoutMaintenance": "Für Erhalt wähle etwas Wiederholbares: 20-30 Minuten Kraft, Cardio oder Mobilität.",
+    "progressReview": "Heute bist du bei {{stepPercent}}% deines Schrittziels und {{proteinPercent}}% deines Proteinziels. {{insight}}",
+    "calorieAbove": "Du liegst über deinem Kalorienziel. Halte die nächste Mahlzeit leichter mit Protein und Gemüse, ohne Strafe.",
+    "calorieUnder": "Du liegst deutlich unter deinem Kalorienziel. Ergänze eine ausgewogene Mahlzeit für Energie und Erholung.",
+    "calorieRemaining": "Dir bleiben heute etwa {{calories}} Kalorien. Halte die nächste Mahlzeit ausgewogen und zielgerecht."
   }
 }

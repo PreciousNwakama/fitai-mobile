@@ -1,5 +1,6 @@
 import axios from "axios";
 
+import i18n from "../i18n";
 import { supabase } from "../lib/supabase";
 import { FoodImageService } from "./FoodImageService";
 
@@ -273,7 +274,10 @@ export async function searchOpenFoodFacts(barcode: string) {
     servingWeightG: parseServingWeight(product.serving_size || product.quantity),
     imageUrl: product.image_front_url,
     ingredients: [],
-    nutritionBenefits: "Nutrition data from Open Food Facts.",
+    nutritionBenefits: i18n.t("fuel.openFoodFactsBenefits", {
+      source: i18n.t("fuel.openFoodFacts"),
+      defaultValue: "Nutrition data from {{source}}."
+    }),
     source: "openfoodfacts"
   } satisfies FoodSearchResult;
 }

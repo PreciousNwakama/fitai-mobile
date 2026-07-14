@@ -522,7 +522,7 @@ export function FuelScreen() {
       </Card>
 
       <Card style={styles.barcodeCard}>
-        <SectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts", { defaultValue: "Open Food Facts" })} />
+        <SectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts")} />
         <View style={styles.barcodeRow}>
           <View style={styles.barcodeInput}>
             <Barcode color={theme.colors.secondary} size={19} />

@@ -279,7 +279,26 @@
     "startSteady": "稳定开始",
     "deficitRange": "本地化文本",
     "surplusRange": "本地化文本",
-    "balancedRange": "本地化文本"
+    "balancedRange": "本地化文本",
+    "quotes": {
+      "badWorkout": "“唯一糟糕的训练，就是没有开始的那一次。”",
+      "consistency": "“坚持是一切进步的关键。”",
+      "limit": "“你唯一的限制，就是你自己。再努力一点。”",
+      "fuel": "“滋养身体，也滋养内心。”",
+      "smallSteps": "“每天小步前进，终会带来巨大改变。”",
+      "progress": "“进步就是进步，无论多小。”",
+      "futureSelf": "“未来的你会感谢今天努力的自己。”",
+      "stopDone": "“不要因为累就停下，要完成后再停下。”"
+    },
+    "insights": {
+      "proteinRemaining": "你今天还需要 {{grams}} 克蛋白质。可以加一份瘦肉餐或希腊酸奶。",
+      "stepsRemaining": "还差 {{steps}} 步。20 分钟快走可以让今天重新回到节奏。",
+      "surplus": "你今天处于热量盈余。晚餐清淡一些，或加一次轻松散步。",
+      "activeDeficit": "今天有活动记录且热量赤字不错。优先补充蛋白质和水分帮助恢复。",
+      "movementStrong": "今天的活动表现很好。如果还有精力，可以加一次短力量训练。",
+      "underFueled": "到目前为止摄入偏少。安排一餐含蛋白质、碳水和健康脂肪的均衡餐。",
+      "onTrack": "做得很好。你今天正在正轨上。保持饮食稳定，并用有计划的活动结束今天。"
+    }
   },
   "fuel": {
     "title": "饮食",
@@ -352,7 +371,8 @@
     "carbsShort": "C",
     "fatShort": "F",
     "oneServing": "1 份",
-    "openFoodFacts": "Open Food Facts"
+    "openFoodFacts": "开放食品数据",
+    "openFoodFactsBenefits": "??{{source}}??????"
   },
   "move": {
     "title": "运动",
@@ -463,7 +483,21 @@
     "signOut": "退出登录",
     "signOutConfirm": "确定要退出登录吗？",
     "version": "版本 {{version}}",
-    "poweredBy": "由高级生物识别 AI 驱动"
+    "poweredBy": "由高级生物识别 AI 驱动",
+    "noEmail": "未连接邮箱",
+    "profileSkipped": "已跳过资料",
+    "setYourGoal": "设置你的目标",
+    "loading": "正在加载资料...",
+    "syncNote": "资料同步提示",
+    "completion": "资料字段已完成 {{completed}}/{{total}}",
+    "bodyReportSubtitle": "BMI、BMR、TDEE 和健康估算",
+    "calendarSubtitle": "每周记录和可选日历同步",
+    "gymSubtitle": "搜索附近健身房并打开路线",
+    "communitySubtitle": "包含食谱和动力的健康社区",
+    "connectedAppsSubtitle": "健康同步、语言、提醒和单位",
+    "favorites": "收藏",
+    "kg": "kg",
+    "cm": "cm"
   },
   "settings": {
     "title": "设置",
@@ -660,7 +694,18 @@
     "inProgress": "进行中",
     "complete": "完成！",
     "howToDo": "如何完成",
-    "completeSet": "完成一组"
+    "completeSet": "完成一组",
+    "instructionPrepare": "先调整姿势，并在第一下动作前收紧核心。",
+    "instructionComplete": "完成 {{reps}} 次受控重复，然后休息 {{rest}} 秒。",
+    "instructionSafety": "如果出现尖锐疼痛请停止，必要时选择更轻松的动作。",
+    "notFound": "未找到动作",
+    "returnToMove": "返回 Move 并选择另一个训练。",
+    "paused": "已暂停",
+    "ready": "准备好",
+    "setInProgress": "第 {{set}} 组进行中",
+    "resting": "休息中...",
+    "resume": "继续",
+    "skipRest": "跳过休息"
   },
   "gymFinder": {
     "title": "健身房查找",
@@ -720,7 +765,8 @@
     "startQuestionSubtitle": "可以询问今天如何调整蛋白质、哪种训练适合目标，或训练后如何恢复。",
     "thinking": "FitAI 正在思考...",
     "askPlaceholder": "询问 FitAI...",
-    "send": "发送"
+    "send": "发送",
+    "you": "你"
   },
   "exerciseLibrary": {
     "title": "练习库",
@@ -807,7 +853,7 @@
     "saveFailed": "无法保存扫描食物。",
     "barcodeScanner": "条形码扫描器",
     "title": "扫描包装食品。",
-    "subtitle": "扫描条形码，确认 Open Food Facts 营养信息，然后保存到今日 Fuel 记录。",
+    "subtitle": "?????????????????????? Fuel ???",
     "cameraNeeded": "需要相机权限",
     "cameraDescription": "允许相机权限以扫描食品条形码。",
     "webCameraNote": "浏览器相机访问请使用 HTTPS 或 localhost。",
@@ -819,11 +865,13 @@
     "waiting": "等待中",
     "barcodeType": "条形码类型：{{type}}",
     "ready": "准备就绪",
-    "checkingOff": "正在检查 Open Food Facts...",
+    "checkingOff": "??????????...",
     "saveToFuel": "保存到 Fuel",
     "signInToSave": "登录以保存",
     "scanAgain": "重新扫描",
-    "noBarcode": "尚未捕获条形码。"
+    "noBarcode": "尚未捕获条形码。",
+    "productFound": "??{{source}}??? {{name}}?",
+    "noNutritionData": "??????????????"
   },
   "nutritionAnalysis": {
     "loadFailed": "无法加载营养数据。",
@@ -843,5 +891,30 @@
     "servingNotSet": "未设置份量",
     "noFoodLogs": "今天还没有饮食记录。在 Fuel 中添加食物或扫描条形码。",
     "foods": "食物"
+  },
+  "coach": {
+    "noMeals": "你今天还没有记录餐食。可以先扫描条形码或搜索食物。",
+    "proteinRemaining": "你今天还需要 {{grams}} 克蛋白质。可以选择鸡蛋、鸡肉、豆腐或希腊酸奶。",
+    "carbsOver": "你的碳水目标已超出。晚餐可以选择低碳水、瘦蛋白和蔬菜。",
+    "stepsRemaining": "还需要 {{steps}} 步才能达标。15 分钟散步会有帮助。",
+    "caloriesOver": "你已超过热量目标。晚餐选择更清淡，并优先补水。",
+    "caloriesUnder": "你低于热量目标。确保摄入足够，为今天提供能量。",
+    "onTrack": "做得很好。今天的饮食、活动和目标匹配得很好。",
+    "defaultAdvice": "{{insight}} 可以问我餐食、训练、热量或进度，我会根据你的资料给建议。",
+    "mealStart": "从简单高蛋白餐开始：希腊酸奶配水果、鸡蛋配吐司，或鸡肉/豆腐配米饭和蔬菜。",
+    "mealProtein": "接下来优先补蛋白。你还差约 {{grams}} 克，可以选鸡肉、金枪鱼、鸡蛋、豆腐、豆类或希腊酸奶。",
+    "mealLightDinner": "晚餐保持清淡：瘦蛋白、大份沙拉或蔬菜和水。今晚避免高热量零食。",
+    "mealMuscleFuel": "你还有空间支持增肌。可以选择米饭或土豆配瘦蛋白，再加健康脂肪。",
+    "mealBalanced": "你今天大约还剩 {{calories}} 千卡。选择含蛋白质、彩色蔬菜和适量碳水的均衡餐。",
+    "workoutAlreadyTrained": "你今天已经训练过了。用补水、蛋白质和轻量活动支持恢复。",
+    "workoutBuildMuscle": "今天选择力量训练：4-6 个复合动作，每个 3 组，控制节奏，休息 60-90 秒。",
+    "workoutEndurance": "选择稳定有氧或间歇训练。如果累了，20 分钟快走也能守住习惯。",
+    "workoutFatLossSteps": "今天快走很有用。你还需要 {{steps}} 步，然后如果有精力再加一个短循环训练。",
+    "workoutFatLossGoalMet": "你已达到步数目标。短全身循环会有帮助，但恢复也同样重要。",
+    "workoutMaintenance": "维持期选择可持续的训练：20-30 分钟力量、有氧或灵活性。",
+    "progressReview": "今天你完成了步数目标的 {{stepPercent}}%，蛋白质目标的 {{proteinPercent}}%。{{insight}}",
+    "calorieAbove": "你高于热量目标。下一餐更清淡，重点放在蛋白质和蔬菜，不要把它变成惩罚。",
+    "calorieUnder": "你明显低于热量目标。补充一餐均衡餐，避免影响能量和恢复。",
+    "calorieRemaining": "你今天大约还剩 {{calories}} 千卡。下一餐保持均衡并符合你的目标。"
   }
 }

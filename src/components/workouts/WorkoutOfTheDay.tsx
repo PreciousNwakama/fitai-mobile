@@ -6,8 +6,9 @@ import { useTranslation } from "react-i18next";
 
 import { Card, PrimaryButton } from "..";
 import { HapticService } from "../../services/HapticService";
-import { getGoalLabel, type WorkoutDetails } from "../../services/WorkoutService";
+import type { WorkoutDetails } from "../../services/WorkoutService";
 import { useFitAITheme } from "../../theme/ThemeProvider";
+import { localizeDifficulty, localizeWorkoutGoal, localizeWorkoutName } from "../../utils/workoutLocalization";
 import { WorkoutMediaPreview } from "./WorkoutMediaPreview";
 
 type WorkoutOfTheDayProps = {
@@ -18,8 +19,9 @@ type WorkoutOfTheDayProps = {
 };
 
 export function WorkoutOfTheDay({ workout, scrollY, onView, onStart }: WorkoutOfTheDayProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useFitAITheme();
+  const workoutName = localizeWorkoutName(i18n.language, workout.id, workout.name);
   const parallaxStyle = useAnimatedStyle(() => ({
     transform: [
       { perspective: 900 },
@@ -39,13 +41,13 @@ export function WorkoutOfTheDay({ workout, scrollY, onView, onStart }: WorkoutOf
           }}
           style={styles.pressArea}
         >
-          <WorkoutMediaPreview title={workout.name} label={t("move.workoutOfDay")} />
+          <WorkoutMediaPreview title={workoutName} label={t("move.workoutOfDay")} />
           <View style={styles.copy}>
-            <Text style={[styles.goal, { color: theme.colors.primary }]}>{getGoalLabel(workout.goal)}</Text>
-            <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workout.name}</Text>
+            <Text style={[styles.goal, { color: theme.colors.primary }]}>{localizeWorkoutGoal(i18n.language, workout.goal)}</Text>
+            <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workoutName}</Text>
             <View style={styles.stats}>
               <Stat icon={<Clock3 color={theme.colors.secondary} size={16} />} label={`${workout.duration} ${t("move.min")}`} />
-              <Stat icon={<Flame color="#f97316" size={16} />} label={workout.difficulty} />
+              <Stat icon={<Flame color="#f97316" size={16} />} label={localizeDifficulty(i18n.language, workout.difficulty)} />
               <Stat icon={<Dumbbell color={theme.colors.tertiary} size={16} />} label={t("workouts.exerciseCountShort", { count: workout.exercises.length, defaultValue: "{{count}} exercises" })} />
             </View>
           </View>

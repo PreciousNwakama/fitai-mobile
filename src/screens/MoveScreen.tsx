@@ -33,6 +33,14 @@ import {
   type WorkoutGoal,
   type WorkoutLog
 } from "../services/WorkoutService";
+import {
+  localizeDifficulty,
+  localizeEquipment,
+  localizeExerciseName,
+  localizeMuscle,
+  localizeWorkoutGoal,
+  localizeWorkoutName
+} from "../utils/workoutLocalization";
 
 type MoveFilter = WorkoutGoal | "all" | "yoga";
 
@@ -55,7 +63,7 @@ const workoutImages = [
 const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuDR0U1J8EK9Il5Rqg7I7aJ3gczSxHeQGuolNxcF-nFCJrsdsKfLMkrJ3-OGlBt-jSHOyzJ6zXou2G6n9gUpligeiVF2TXUVcr_oRD8JGQm0w_d7j9V2pU7muDCPU4sLU5Utad9VBZa-vhFgpc_M15zihdVBhhbFqpTCdgTD6LR9hyzj7uL-Ik6jY_oZd2lUD5SuvIoRRmeImJdGvbJJih4ZHOHlcwQ9ze91Jg-lgj0_BnMbfcT9nYT0p5Rt6ER2qHlUGU6tth_IqVQ";
 
 export function MoveScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
@@ -87,16 +95,20 @@ export function MoveScreen() {
 
         const searchable = [
           workout.name,
+          localizeWorkoutName(i18n.language, workout.id, workout.name),
           workout.goal,
+          localizeWorkoutGoal(i18n.language, workout.goal),
           workout.difficulty,
-          ...workout.exercises.map((entry) => entry.exercise.name),
+          localizeDifficulty(i18n.language, workout.difficulty),
+          ...workout.exercises.flatMap((entry) => [entry.exercise.name, localizeExerciseName(i18n.language, entry.exercise.id, entry.exercise.name)]),
           ...workout.exercises.flatMap((entry) => entry.exercise.muscle_group),
-          ...workout.exercises.map((entry) => entry.exercise.equipment)
+          ...workout.exercises.flatMap((entry) => entry.exercise.muscle_group.map((muscle) => localizeMuscle(i18n.language, muscle))),
+          ...workout.exercises.flatMap((entry) => [entry.exercise.equipment, localizeEquipment(i18n.language, entry.exercise.equipment)])
         ].join(" ").toLowerCase();
 
         return searchable.includes(query);
       });
-  }, [activeFilter, searchQuery]);
+  }, [activeFilter, i18n.language, searchQuery]);
 
   const refreshHistory = useCallback(async () => {
     if (!user || !isConfigured) {
@@ -199,7 +211,7 @@ export function MoveScreen() {
           {filters.map((filter) => (
             <FilterPill
               key={filter.id}
-              label={t(filter.labelKey, { defaultValue: filter.id === "yoga" ? "Yoga" : filter.labelKey })}
+              label={filter.id === "yoga" ? t(filter.labelKey) : localizeWorkoutGoal(i18n.language, filter.id)}
               selected={activeFilter === filter.id}
               onPress={() => {
                 HapticService.selection();
@@ -310,6 +322,9 @@ function FeaturedWorkoutCard({
     moves: string;
   };
 }) {
+  const { i18n, t } = useTranslation();
+  const workoutName = localizeWorkoutName(i18n.language, workout.id, workout.name);
+
   return (
     <View style={styles.featuredContainer}>
       <View style={styles.featuredGlow} />
@@ -323,10 +338,10 @@ function FeaturedWorkoutCard({
             </View>
           </View>
           <View style={styles.featuredContent}>
-            <Text style={styles.featuredTitle}>{workout.name}</Text>
+            <Text style={styles.featuredTitle}>{workoutName}</Text>
             <View style={styles.featuredMeta}>
-              <MetaPill icon={<Clock3 color="#cbc3d7" size={14} />} label={`${workout.duration} min`} />
-              <MetaPill icon={<Dumbbell color="#cbc3d7" size={14} />} label={formatText(workout.difficulty)} />
+              <MetaPill icon={<Clock3 color="#cbc3d7" size={14} />} label={`${workout.duration} ${t("move.min")}`} />
+              <MetaPill icon={<Dumbbell color="#cbc3d7" size={14} />} label={localizeDifficulty(i18n.language, workout.difficulty)} />
               <MetaPill icon={<Play color="#cbc3d7" size={14} />} label={`${workout.exercises.length} ${labels.moves}`} />
             </View>
             <Pressable accessibilityRole="button" onPress={onStart} style={({ pressed }) => [styles.featuredButton, pressed && styles.pressed]}>
@@ -358,8 +373,10 @@ function WorkoutRow({
   onView: () => void;
   onStart: () => void;
 }) {
+  const { i18n, t } = useTranslation();
   const muscles = Array.from(new Set(workout.exercises.flatMap((entry) => entry.exercise.muscle_group))).slice(0, 2);
   const equipment = Array.from(new Set(workout.exercises.map((entry) => entry.exercise.equipment))).slice(0, 1);
+  const workoutName = localizeWorkoutName(i18n.language, workout.id, workout.name);
 
   return (
     <BlurView intensity={20} tint="dark" style={styles.workoutCard}>
@@ -376,17 +393,19 @@ function WorkoutRow({
 
         <View style={styles.workoutInfo}>
           <View style={styles.rowTop}>
-            <Text style={[styles.workoutBadgeText, { color: getLevelColor(workout.difficulty) }]}>{workout.difficulty.toUpperCase()}</Text>
+            <Text style={[styles.workoutBadgeText, { color: getLevelColor(workout.difficulty) }]}>{localizeDifficulty(i18n.language, workout.difficulty).toUpperCase()}</Text>
             <Pressable accessibilityRole="button" onPress={onToggleFavorite} style={styles.favoriteButton}>
               <Star color={favorite ? "#cebdff" : "rgba(255,255,255,0.55)"} fill={favorite ? "#cebdff" : "transparent"} size={17} />
             </Pressable>
           </View>
-          <Text numberOfLines={1} style={styles.workoutTitle}>{workout.name}</Text>
-          <Text style={styles.workoutMeta}>{workout.duration} min • {formatText(workout.goal)}</Text>
+          <Text numberOfLines={1} style={styles.workoutTitle}>{workoutName}</Text>
+          <Text style={styles.workoutMeta}>{workout.duration} {t("move.min")} · {localizeWorkoutGoal(i18n.language, workout.goal)}</Text>
           <View style={styles.badgeRow}>
             {[...muscles, ...equipment].map((badge) => (
               <View key={badge} style={styles.smallBadge}>
-                <Text numberOfLines={1} style={styles.smallBadgeText}>{formatText(badge)}</Text>
+                <Text numberOfLines={1} style={styles.smallBadgeText}>
+                  {equipment.includes(badge) ? localizeEquipment(i18n.language, badge) : localizeMuscle(i18n.language, badge)}
+                </Text>
               </View>
             ))}
           </View>
@@ -436,10 +455,6 @@ function getLevelColor(level: string) {
     default:
       return "#cbc3d7";
   }
-}
-
-function formatText(value: string) {
-  return value.replace(/_/g, " ");
 }
 
 const styles = StyleSheet.create({

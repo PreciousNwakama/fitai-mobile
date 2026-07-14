@@ -1,5 +1,6 @@
 import type { TodayData } from "./TodayService";
 import type { UserProfile } from "../data/profile";
+import i18n from "../i18n";
 
 export type CoachUserData = {
   profile: UserProfile;
@@ -14,30 +15,30 @@ export function generateInsight(userData: CoachUserData) {
   const calorieGoal = profile.dailyCalorieGoal ?? today.caloriesConsumed + Math.max(today.netEnergy, 0);
 
   if (today.foodLogs.length === 0) {
-    return "You haven't logged any meals yet today. Start by scanning a barcode or searching for food.";
+    return i18n.t("coach.noMeals", { defaultValue: "You haven't logged any meals yet today. Start by scanning a barcode or searching for food." });
   }
 
   if (proteinRemaining > 0) {
-    return `You need ${proteinRemaining}g more protein today. Try adding eggs, chicken, tofu, or Greek yogurt.`;
+    return i18n.t("coach.proteinRemaining", { grams: proteinRemaining, defaultValue: "You need {{grams}}g more protein today. Try adding eggs, chicken, tofu, or Greek yogurt." });
   }
 
   if (carbsOver > 0) {
-    return "You're over your carb goal. Consider a lower-carb dinner with lean protein and vegetables.";
+    return i18n.t("coach.carbsOver", { defaultValue: "You're over your carb goal. Consider a lower-carb dinner with lean protein and vegetables." });
   }
 
   if (stepsRemaining > 0) {
-    return `You need ${stepsRemaining.toLocaleString()} more steps to hit your goal. A 15-minute walk could help.`;
+    return i18n.t("coach.stepsRemaining", { steps: stepsRemaining.toLocaleString(), defaultValue: "You need {{steps}} more steps to hit your goal. A 15-minute walk could help." });
   }
 
   if (today.caloriesConsumed > calorieGoal) {
-    return "You're over your calorie goal. Consider lighter options for dinner and prioritize water.";
+    return i18n.t("coach.caloriesOver", { defaultValue: "You're over your calorie goal. Consider lighter options for dinner and prioritize water." });
   }
 
   if (today.caloriesConsumed < calorieGoal * 0.75) {
-    return "You're under your calorie goal. Make sure you're eating enough to fuel your day.";
+    return i18n.t("coach.caloriesUnder", { defaultValue: "You're under your calorie goal. Make sure you're eating enough to fuel your day." });
   }
 
-  return "Great job. Your food, movement, and goal targets are lining up well today.";
+  return i18n.t("coach.onTrack", { defaultValue: "Great job. Your food, movement, and goal targets are lining up well today." });
 }
 
 export function getAdvice(userData: CoachUserData, query: string) {
@@ -59,7 +60,10 @@ export function getAdvice(userData: CoachUserData, query: string) {
     return buildCalorieAdvice(userData);
   }
 
-  return `${generateInsight(userData)} Ask me about a meal, workout, calories, or your progress and I will tailor it to your profile.`;
+  return i18n.t("coach.defaultAdvice", {
+    insight: generateInsight(userData),
+    defaultValue: "{{insight}} Ask me about a meal, workout, calories, or your progress and I will tailor it to your profile."
+  });
 }
 
 export function handleMealSuggestion(userData: CoachUserData) {
@@ -70,22 +74,22 @@ export function handleMealSuggestion(userData: CoachUserData) {
   const goal = profile.fitnessGoal;
 
   if (today.foodLogs.length === 0) {
-    return "Start with a simple high-protein meal: Greek yogurt with fruit, eggs with toast, or chicken/tofu with rice and vegetables.";
+    return i18n.t("coach.mealStart", { defaultValue: "Start with a simple high-protein meal: Greek yogurt with fruit, eggs with toast, or chicken/tofu with rice and vegetables." });
   }
 
   if (proteinRemaining > 25) {
-    return `Prioritize protein next. You have about ${proteinRemaining}g left, so try chicken, tuna, eggs, tofu, beans, or Greek yogurt.`;
+    return i18n.t("coach.mealProtein", { grams: proteinRemaining, defaultValue: "Prioritize protein next. You have about {{grams}}g left, so try chicken, tuna, eggs, tofu, beans, or Greek yogurt." });
   }
 
   if (caloriesRemaining < 350 && goal === "lose_fat") {
-    return "Keep dinner light: lean protein, a big salad or vegetables, and water. Avoid calorie-dense snacks tonight.";
+    return i18n.t("coach.mealLightDinner", { defaultValue: "Keep dinner light: lean protein, a big salad or vegetables, and water. Avoid calorie-dense snacks tonight." });
   }
 
   if (caloriesRemaining > 650 && goal === "build_muscle") {
-    return "You still have room to fuel muscle growth. Try rice or potatoes with lean protein plus a healthy fat like avocado or olive oil.";
+    return i18n.t("coach.mealMuscleFuel", { defaultValue: "You still have room to fuel muscle growth. Try rice or potatoes with lean protein plus a healthy fat like avocado or olive oil." });
   }
 
-  return `You have about ${caloriesRemaining} calories left. Choose a balanced plate with protein, colorful vegetables, and a carb portion that fits your goal.`;
+  return i18n.t("coach.mealBalanced", { calories: caloriesRemaining, defaultValue: "You have about {{calories}} calories left. Choose a balanced plate with protein, colorful vegetables, and a carb portion that fits your goal." });
 }
 
 export function handleWorkoutAdvice(userData: CoachUserData) {
@@ -93,24 +97,24 @@ export function handleWorkoutAdvice(userData: CoachUserData) {
   const stepsRemaining = Math.max(0, today.stepGoal - today.steps);
 
   if (today.workouts.length > 0) {
-    return "You already trained today. Keep recovery strong with hydration, protein, and light movement if you feel stiff.";
+    return i18n.t("coach.workoutAlreadyTrained", { defaultValue: "You already trained today. Keep recovery strong with hydration, protein, and light movement if you feel stiff." });
   }
 
   if (profile.fitnessGoal === "build_muscle") {
-    return "Pick a strength session today: 4-6 compound exercises, 3 sets each, controlled reps, and 60-90 seconds of rest.";
+    return i18n.t("coach.workoutBuildMuscle", { defaultValue: "Pick a strength session today: 4-6 compound exercises, 3 sets each, controlled reps, and 60-90 seconds of rest." });
   }
 
   if (profile.fitnessGoal === "improve_endurance") {
-    return "Choose a steady cardio session or intervals. If you are tired, a brisk 20-minute walk still protects the habit.";
+    return i18n.t("coach.workoutEndurance", { defaultValue: "Choose a steady cardio session or intervals. If you are tired, a brisk 20-minute walk still protects the habit." });
   }
 
   if (profile.fitnessGoal === "lose_fat") {
     return stepsRemaining > 0
-      ? `A brisk walk is useful today. You need ${stepsRemaining.toLocaleString()} more steps, then add a short circuit if energy feels good.`
-      : "You hit your step goal. A short full-body circuit can help, but recovery is also a win.";
+      ? i18n.t("coach.workoutFatLossSteps", { steps: stepsRemaining.toLocaleString(), defaultValue: "A brisk walk is useful today. You need {{steps}} more steps, then add a short circuit if energy feels good." })
+      : i18n.t("coach.workoutFatLossGoalMet", { defaultValue: "You hit your step goal. A short full-body circuit can help, but recovery is also a win." });
   }
 
-  return "For maintenance, choose the workout you can repeat consistently: 20-30 minutes of strength, cardio, or mobility.";
+  return i18n.t("coach.workoutMaintenance", { defaultValue: "For maintenance, choose the workout you can repeat consistently: 20-30 minutes of strength, cardio, or mobility." });
 }
 
 function buildProgressReview(userData: CoachUserData) {
@@ -118,7 +122,12 @@ function buildProgressReview(userData: CoachUserData) {
   const stepPercent = Math.round((today.steps / Math.max(today.stepGoal, 1)) * 100);
   const proteinPercent = Math.round((today.macros.protein.current / Math.max(today.macros.protein.goal, 1)) * 100);
 
-  return `Today you are at ${stepPercent}% of your step goal and ${proteinPercent}% of your protein target. ${generateInsight(userData)}`;
+  return i18n.t("coach.progressReview", {
+    stepPercent,
+    proteinPercent,
+    insight: generateInsight(userData),
+    defaultValue: "Today you are at {{stepPercent}}% of your step goal and {{proteinPercent}}% of your protein target. {{insight}}"
+  });
 }
 
 function buildCalorieAdvice(userData: CoachUserData) {
@@ -127,14 +136,14 @@ function buildCalorieAdvice(userData: CoachUserData) {
   const remaining = calorieGoal - today.caloriesConsumed;
 
   if (remaining < -100) {
-    return "You are above your calorie target. Keep the next meal lighter, focus on protein and vegetables, and avoid making it a punishment.";
+    return i18n.t("coach.calorieAbove", { defaultValue: "You are above your calorie target. Keep the next meal lighter, focus on protein and vegetables, and avoid making it a punishment." });
   }
 
   if (remaining > 600) {
-    return "You are well under your calorie target. Add a balanced meal so your energy and recovery do not suffer.";
+    return i18n.t("coach.calorieUnder", { defaultValue: "You are well under your calorie target. Add a balanced meal so your energy and recovery do not suffer." });
   }
 
-  return `You have about ${Math.max(0, remaining)} calories left today. Keep the next meal balanced and aligned with your goal.`;
+  return i18n.t("coach.calorieRemaining", { calories: Math.max(0, remaining), defaultValue: "You have about {{calories}} calories left today. Keep the next meal balanced and aligned with your goal." });
 }
 
 function hasAny(value: string, terms: string[]) {

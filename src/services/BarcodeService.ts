@@ -3,6 +3,7 @@ import type { PermissionStatus } from "expo-camera";
 import { Platform } from "react-native";
 
 import { lookupFoodByBarcode, type ScannedFoodProduct } from "../data/openFoodFacts";
+import i18n from "../i18n";
 
 export type BarcodePermissionResult = {
   granted: boolean;
@@ -82,8 +83,8 @@ export async function handleScanResult(barcode: string): Promise<BarcodeLookupRe
     barcode: cleanedBarcode,
     product,
     message: product
-      ? `${product.name} found in Open Food Facts.`
-      : "No nutrition data was found for this barcode yet."
+      ? i18n.t("foodScanner.productFound", { name: product.name, source: i18n.t("fuel.openFoodFacts"), defaultValue: "{{name}} found in {{source}}." })
+      : i18n.t("foodScanner.noNutritionData", { defaultValue: "No nutrition data was found for this barcode yet." })
   };
 }
 

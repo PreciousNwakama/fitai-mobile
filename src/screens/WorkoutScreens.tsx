@@ -12,7 +12,6 @@ import { RestTimer, SetTracker, WorkoutMediaPreview } from "../components/workou
 import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import {
-  getGoalLabel,
   getIntensityFromDifficulty,
   getWorkoutDetails,
   logWorkout,
@@ -22,9 +21,19 @@ import {
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
 import { useFitAITheme } from "../theme/ThemeProvider";
+import {
+  localizeDifficulty,
+  localizeEquipment,
+  localizeExerciseInstructions,
+  localizeExerciseName,
+  localizeIntensity,
+  localizeMuscle,
+  localizeWorkoutGoal,
+  localizeWorkoutName
+} from "../utils/workoutLocalization";
 
 export function WorkoutDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "WorkoutDetail">>();
   const { theme } = useFitAITheme();
@@ -36,19 +45,21 @@ export function WorkoutDetailScreen() {
 
   const muscles = Array.from(new Set(workout.exercises.flatMap((entry) => entry.exercise.muscle_group))).slice(0, 6);
   const equipment = Array.from(new Set(workout.exercises.map((entry) => entry.exercise.equipment))).slice(0, 4);
+  const workoutName = localizeWorkoutName(i18n.language, workout.id, workout.name);
+  const workoutDifficulty = localizeDifficulty(i18n.language, workout.difficulty);
 
   return (
     <AppScreen contentStyle={styles.screen}>
       <Header title={t("workouts.detailTitle", { defaultValue: "Workout Detail" })} />
 
       <Card style={styles.heroCard}>
-        <WorkoutMediaPreview title={workout.name} label={t("workouts.guidedPreview", { defaultValue: "Guided workout preview" })} />
+        <WorkoutMediaPreview title={workoutName} label={t("workouts.guidedPreview", { defaultValue: "Guided workout preview" })} />
         <View style={styles.heroCopy}>
-          <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{getGoalLabel(workout.goal)}</Text>
-          <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workout.name}</Text>
+          <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{localizeWorkoutGoal(i18n.language, workout.goal)}</Text>
+          <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workoutName}</Text>
           <Text style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>
             {t("workouts.summary", {
-              difficulty: workout.difficulty,
+              difficulty: workoutDifficulty,
               duration: workout.duration,
               exercises: workout.exercises.length,
               sets: totalSets(workout),
@@ -60,8 +71,11 @@ export function WorkoutDetailScreen() {
           <View style={[styles.progressFill, { width: "0%", backgroundColor: theme.colors.primary }]} />
         </View>
         <View style={styles.badgeRow}>
-          {[...muscles, ...equipment].map((badge) => (
-            <Badge key={badge} label={badge} />
+          {muscles.map((badge) => (
+            <Badge key={badge} label={localizeMuscle(i18n.language, badge)} />
+          ))}
+          {equipment.map((badge) => (
+            <Badge key={badge} label={localizeEquipment(i18n.language, badge)} />
           ))}
         </View>
         <PrimaryButton onPress={() => navigation.navigate("ActiveWorkout", { routineId: workout.id })}>
@@ -74,7 +88,7 @@ export function WorkoutDetailScreen() {
 
       <View style={styles.statGrid}>
         <StatCard icon={<Clock3 color={theme.colors.secondary} size={21} />} label={t("move.duration", { defaultValue: "Duration" })} value={`${workout.duration} ${t("move.min")}`} />
-        <StatCard icon={<Flame color="#f97316" size={21} />} label={t("workouts.intensity", { defaultValue: "Intensity" })} value={getIntensityFromDifficulty(workout.difficulty)} />
+        <StatCard icon={<Flame color="#f97316" size={21} />} label={t("workouts.intensity", { defaultValue: "Intensity" })} value={localizeIntensity(i18n.language, getIntensityFromDifficulty(workout.difficulty))} />
       </View>
 
       <View style={styles.section}>
@@ -93,7 +107,7 @@ export function WorkoutDetailScreen() {
 }
 
 export function ActiveWorkoutScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ActiveWorkout">>();
   const { user } = useAuth();
@@ -134,6 +148,7 @@ export function ActiveWorkoutScreen() {
   const finishedAllSets = workout ? completedSets.every((sets, index) => sets >= workout.exercises[index].sets) : false;
   const progress = workout ? completedSets.reduce((total, sets) => total + sets, 0) / totalSets(workout) : 0;
   const elapsedMinutes = Math.max(1, Math.round((Date.now() - startedAt.current) / 60000));
+  const workoutName = workout ? localizeWorkoutName(i18n.language, workout.id, workout.name) : "";
 
   const sparkleStyle = useAnimatedStyle(() => ({
     opacity: completionPulse.value,
@@ -236,7 +251,7 @@ export function ActiveWorkoutScreen() {
             <Trophy color={theme.colors.onPrimary} size={34} />
           </View>
           <Text style={[styles.completionTitle, { color: theme.colors.onSurface }]}>{t("workouts.greatJob", { defaultValue: "Great Job!" })}</Text>
-          <Text style={[styles.completionSubtitle, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.workoutComplete", { name: workout.name, defaultValue: "{{name}} is complete." })}</Text>
+          <Text style={[styles.completionSubtitle, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.workoutComplete", { name: workoutName, defaultValue: "{{name}} is complete." })}</Text>
           {saveMessage ? <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>{saveMessage}</Text> : null}
           <View style={styles.statGrid}>
             <StatCard label={t("workouts.minutes", { defaultValue: "Minutes" })} value={`${elapsedMinutes}`} />
@@ -257,7 +272,7 @@ export function ActiveWorkoutScreen() {
       <Card style={styles.progressCard}>
         <View style={styles.progressHeader}>
           <View>
-            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{workout.name}</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{workoutName}</Text>
             <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>{t("workouts.exerciseCount", { current: exerciseIndex + 1, total: workout.exercises.length, defaultValue: "Exercise {{current}} of {{total}}" })}</Text>
           </View>
           <Text style={[styles.progressCount, { color: theme.colors.primary }]}>{Math.round(progress * 100)}%</Text>
@@ -272,20 +287,20 @@ export function ActiveWorkoutScreen() {
           accessibilityRole="button"
           onPress={() => navigation.navigate("ExerciseDetail", { routineId: workout.id, exerciseId: currentEntry.exercise.id, exerciseIndex })}
         >
-          <WorkoutMediaPreview title={currentEntry.exercise.name} label={t("workouts.tapForForm", { defaultValue: "Tap for form details" })} />
+          <WorkoutMediaPreview title={localizeExerciseName(i18n.language, currentEntry.exercise.id, currentEntry.exercise.name)} label={t("workouts.tapForForm", { defaultValue: "Tap for form details" })} />
         </Pressable>
         <Animated.View pointerEvents="none" style={[styles.sparkle, sparkleStyle]}>
           <Sparkles color={theme.colors.primary} size={38} />
         </Animated.View>
         <View style={styles.heroCopy}>
-          <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{currentEntry.exercise.equipment}</Text>
-          <Text style={[styles.title, { color: theme.colors.onSurface }]}>{currentEntry.exercise.name}</Text>
-          <Text style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>{currentEntry.exercise.instructions}</Text>
+          <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{localizeEquipment(i18n.language, currentEntry.exercise.equipment)}</Text>
+          <Text style={[styles.title, { color: theme.colors.onSurface }]}>{localizeExerciseName(i18n.language, currentEntry.exercise.id, currentEntry.exercise.name)}</Text>
+          <Text style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>{localizeExerciseInstructions(i18n.language, currentEntry.exercise.id, currentEntry.exercise.instructions)}</Text>
         </View>
 
         <View style={styles.badgeRow}>
           {currentEntry.exercise.muscle_group.map((muscle) => (
-            <Badge key={muscle} label={muscle} />
+            <Badge key={muscle} label={localizeMuscle(i18n.language, muscle)} />
           ))}
         </View>
 
@@ -309,7 +324,7 @@ export function ActiveWorkoutScreen() {
         {nextEntry ? (
           <Card style={styles.nextCard}>
             <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{t("workouts.nextUp", { defaultValue: "Next up" })}</Text>
-            <Text style={[styles.nextTitle, { color: theme.colors.onSurface }]}>{nextEntry.exercise.name}</Text>
+            <Text style={[styles.nextTitle, { color: theme.colors.onSurface }]}>{localizeExerciseName(i18n.language, nextEntry.exercise.id, nextEntry.exercise.name)}</Text>
             <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>
               {t("workouts.nextPrescription", { sets: nextEntry.sets, reps: nextEntry.reps, rest: nextEntry.rest_seconds, defaultValue: "{{sets}} x {{reps}} - rest {{rest}}s" })}
             </Text>
@@ -399,22 +414,22 @@ function Header({ title }: { title: string }) {
 }
 
 function ExercisePlanCard({ entry, index, onPress }: { entry: WorkoutExerciseDetail; index: number; onPress: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useFitAITheme();
+  const exerciseName = localizeExerciseName(i18n.language, entry.exercise.id, entry.exercise.name);
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [pressed && styles.pressed]}>
       <Card style={styles.planCard}>
-        <WorkoutMediaPreview title={entry.exercise.name} label={t("workouts.moveNumber", { number: index + 1, defaultValue: "Move {{number}}" })} compact />
+        <WorkoutMediaPreview title={exerciseName} label={t("workouts.moveNumber", { number: index + 1, defaultValue: "Move {{number}}" })} compact />
         <View style={styles.planCopy}>
-          <Text style={[styles.planTitle, { color: theme.colors.onSurface }]}>{entry.exercise.name}</Text>
+          <Text style={[styles.planTitle, { color: theme.colors.onSurface }]}>{exerciseName}</Text>
           <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>
             {t("workouts.exercisePrescription", { sets: entry.sets, reps: entry.reps, rest: entry.rest_seconds, defaultValue: "{{sets}} sets x {{reps}} reps - {{rest}}s rest" })}
           </Text>
           <View style={styles.badgeRow}>
-            {[...entry.exercise.muscle_group.slice(0, 3), entry.exercise.equipment].map((badge) => (
-              <Badge key={badge} label={badge} />
-            ))}
+            {entry.exercise.muscle_group.slice(0, 3).map((badge) => <Badge key={badge} label={localizeMuscle(i18n.language, badge)} />)}
+            <Badge label={localizeEquipment(i18n.language, entry.exercise.equipment)} />
           </View>
         </View>
       </Card>
@@ -439,7 +454,7 @@ function Badge({ label }: { label: string }) {
 
   return (
     <View style={[styles.badge, { backgroundColor: theme.colors.surfaceContainerLow, borderColor: theme.colors.outlineVariant }]}>
-      <Text style={[styles.badgeText, { color: theme.colors.onSurfaceVariant }]}>{label.replace(/_/g, " ")}</Text>
+      <Text style={[styles.badgeText, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
     </View>
   );
 }

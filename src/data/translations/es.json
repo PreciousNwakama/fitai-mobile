@@ -279,7 +279,26 @@
     "startSteady": "Arranque estable",
     "deficitRange": "Rango de déficit. Útil para los días de pérdida de grasa si la proteína se mantiene alta.",
     "surplusRange": "Rango excedente. Útil para ganar músculo, pero manténgalo intencional.",
-    "balancedRange": "Rango equilibrado. Estás cerca de igualar el día."
+    "balancedRange": "Rango equilibrado. Estás cerca de igualar el día.",
+    "quotes": {
+      "badWorkout": "\"El único mal entrenamiento es el que no se hizo.\"",
+      "consistency": "\"La constancia es la clave de todo progreso.\"",
+      "limit": "\"Tu único límite eres tú. Empuja más fuerte.\"",
+      "fuel": "\"Nutre tu cuerpo, alimenta tu alma.\"",
+      "smallSteps": "\"Pequeños pasos cada día llevan a grandes resultados.\"",
+      "progress": "\"El progreso es progreso, por pequeño que sea.\"",
+      "futureSelf": "\"Tu yo del futuro agradecerá el esfuerzo de hoy.\"",
+      "stopDone": "\"No pares cuando estés cansado. Para cuando termines.\""
+    },
+    "insights": {
+      "proteinRemaining": "Necesitas {{grams}} g más de proteína hoy. Añade una comida magra o yogur griego.",
+      "stepsRemaining": "Te faltan {{steps}} pasos. Una caminata de 20 minutos puede encarrilar el día.",
+      "surplus": "Hoy estás en superávit calórico. Haz una cena más ligera o añade una caminata suave.",
+      "activeDeficit": "Buen déficit con actividad registrada. Prioriza proteína e hidratación para recuperarte.",
+      "movementStrong": "Tu movimiento va fuerte hoy. Añade una sesión corta de fuerza si tienes energía.",
+      "underFueled": "Has comido poco hasta ahora. Planifica una comida equilibrada con proteína, carbohidratos y grasas saludables.",
+      "onTrack": "Muy bien. Vas por buen camino hoy. Mantén comidas constantes y termina con movimiento intencional."
+    }
   },
   "fuel": {
     "title": "Nutrición",
@@ -352,7 +371,8 @@
     "carbsShort": "C",
     "fatShort": "F",
     "oneServing": "1 porción",
-    "openFoodFacts": "Open Food Facts"
+    "openFoodFacts": "Datos abiertos de alimentos",
+    "openFoodFactsBenefits": "Datos nutricionales de {{source}}."
   },
   "move": {
     "title": "Moverse",
@@ -463,7 +483,21 @@
     "signOut": "Cerrar sesión",
     "signOutConfirm": "¿Seguro que quieres cerrar sesión?",
     "version": "Versión {{version}}",
-    "poweredBy": "Impulsado por IA biométrica avanzada"
+    "poweredBy": "Impulsado por IA biométrica avanzada",
+    "noEmail": "Sin correo conectado",
+    "profileSkipped": "PERFIL OMITIDO",
+    "setYourGoal": "DEFINE TU META",
+    "loading": "Cargando perfil...",
+    "syncNote": "Nota de sincronización del perfil",
+    "completion": "{{completed}}/{{total}} campos del perfil completos",
+    "bodyReportSubtitle": "IMC, BMR, TDEE y estimación de bienestar",
+    "calendarSubtitle": "Registros semanales y sincronización opcional con calendario",
+    "gymSubtitle": "Busca gimnasios cercanos y abre indicaciones",
+    "communitySubtitle": "Comunidad de bienestar con recetas y motivación",
+    "connectedAppsSubtitle": "Sincronización de salud, idioma, recordatorios y unidades",
+    "favorites": "Favoritos",
+    "kg": "kg",
+    "cm": "cm"
   },
   "settings": {
     "title": "Configuración",
@@ -660,7 +694,18 @@
     "inProgress": "En curso",
     "complete": "¡Completado!",
     "howToDo": "Cómo hacerlo",
-    "completeSet": "Completar serie"
+    "completeSet": "Completar serie",
+    "instructionPrepare": "Colócate bien y activa el core antes de la primera repetición.",
+    "instructionComplete": "Completa {{reps}} repeticiones controladas y descansa {{rest}} segundos.",
+    "instructionSafety": "Detente si sientes dolor agudo y elige un movimiento más ligero si lo necesitas.",
+    "notFound": "Ejercicio no encontrado",
+    "returnToMove": "Vuelve a Move y elige otro entrenamiento.",
+    "paused": "Pausado",
+    "ready": "Listo",
+    "setInProgress": "Serie {{set}} en progreso",
+    "resting": "Descansando...",
+    "resume": "Reanudar",
+    "skipRest": "Saltar descanso"
   },
   "gymFinder": {
     "title": "Buscador de gimnasios",
@@ -720,7 +765,8 @@
     "startQuestionSubtitle": "Intenta preguntar cómo ajustar las proteínas hoy, qué entrenamiento se ajusta a tu objetivo o cómo recuperarte después del entrenamiento.",
     "thinking": "FitAI está pensando...",
     "askPlaceholder": "Pregunte a FitAI...",
-    "send": "Enviar"
+    "send": "Enviar",
+    "you": "Tú"
   },
   "exerciseLibrary": {
     "title": "Biblioteca de ejercicios",
@@ -807,7 +853,7 @@
     "saveFailed": "No se ha podido guardar la comida escaneada.",
     "barcodeScanner": "Escáner de código de barras",
     "title": "Escanear los alimentos envasados.",
-    "subtitle": "Escanee un código de barras, confirme la nutrición de Open Food Facts y guárdelo en el registro de combustible de hoy.",
+    "subtitle": "Escanea un c?digo de barras, confirma la nutrici?n con datos abiertos de alimentos y gu?rdala en el registro Fuel de hoy.",
     "cameraNeeded": "Se necesita acceso a la cámara",
     "cameraDescription": "Permita el acceso a la cámara para escanear códigos de barras de alimentos.",
     "webCameraNote": "Utiliza HTTPS o localhost para acceder a la cámara del navegador.",
@@ -819,11 +865,13 @@
     "waiting": "Esperando",
     "barcodeType": "Tipo de código de barras: {{type}}",
     "ready": "Listo",
-    "checkingOff": "Comprobando Open Food Facts...",
+    "checkingOff": "Comprobando datos abiertos de alimentos...",
     "saveToFuel": "Guardar en combustible",
     "signInToSave": "Inicia sesión para guardar",
     "scanAgain": "Escanear de nuevo",
-    "noBarcode": "Aún no se ha capturado ningún código de barras."
+    "noBarcode": "Aún no se ha capturado ningún código de barras.",
+    "productFound": "{{name}} encontrado en {{source}}.",
+    "noNutritionData": "A?n no se encontraron datos nutricionales para este c?digo de barras."
   },
   "nutritionAnalysis": {
     "loadFailed": "No se han podido cargar los datos nutricionales.",
@@ -843,5 +891,30 @@
     "servingNotSet": "Servicio no establecido",
     "noFoodLogs": "Todavía no hay registros de alimentos. Añade comida a Combustible o escanea un código de barras.",
     "foods": "Alimentos"
+  },
+  "coach": {
+    "noMeals": "Hoy aún no registraste comidas. Empieza escaneando un código de barras o buscando comida.",
+    "proteinRemaining": "Necesitas {{grams}} g más de proteína hoy. Prueba huevos, pollo, tofu o yogur griego.",
+    "carbsOver": "Superaste tu meta de carbohidratos. Considera una cena baja en carbohidratos con proteína magra y verduras.",
+    "stepsRemaining": "Necesitas {{steps}} pasos más para alcanzar tu meta. Una caminata de 15 minutos puede ayudar.",
+    "caloriesOver": "Superaste tu meta calórica. Elige una cena más ligera y prioriza agua.",
+    "caloriesUnder": "Estás por debajo de tu meta calórica. Asegúrate de comer suficiente para tener energía.",
+    "onTrack": "Muy bien. Tu comida, movimiento y metas están alineados hoy.",
+    "defaultAdvice": "{{insight}} Pregúntame por comidas, entrenamientos, calorías o progreso y lo adaptaré a tu perfil.",
+    "mealStart": "Empieza con una comida alta en proteína: yogur griego con fruta, huevos con tostada o pollo/tofu con arroz y verduras.",
+    "mealProtein": "Prioriza proteína. Te faltan unos {{grams}} g; prueba pollo, atún, huevos, tofu, frijoles o yogur griego.",
+    "mealLightDinner": "Mantén la cena ligera: proteína magra, ensalada grande o verduras y agua. Evita snacks calóricos.",
+    "mealMuscleFuel": "Aún puedes alimentar el crecimiento muscular. Prueba arroz o patatas con proteína magra y grasa saludable.",
+    "mealBalanced": "Te quedan unas {{calories}} calorías. Elige un plato equilibrado con proteína, verduras y carbohidratos adecuados.",
+    "workoutAlreadyTrained": "Ya entrenaste hoy. Refuerza la recuperación con hidratación, proteína y movimiento suave.",
+    "workoutBuildMuscle": "Elige fuerza: 4-6 ejercicios compuestos, 3 series, repeticiones controladas y 60-90 s de descanso.",
+    "workoutEndurance": "Elige cardio constante o intervalos. Si estás cansado, una caminata rápida de 20 minutos mantiene el hábito.",
+    "workoutFatLossSteps": "Una caminata rápida ayuda hoy. Necesitas {{steps}} pasos más; luego añade un circuito corto si tienes energía.",
+    "workoutFatLossGoalMet": "Cumpliste tu meta de pasos. Un circuito corto puede ayudar, pero recuperarte también cuenta.",
+    "workoutMaintenance": "Para mantenerte, elige algo repetible: 20-30 minutos de fuerza, cardio o movilidad.",
+    "progressReview": "Hoy estás al {{stepPercent}}% de pasos y al {{proteinPercent}}% de proteína. {{insight}}",
+    "calorieAbove": "Estás sobre tu meta calórica. Haz la próxima comida más ligera con proteína y verduras, sin castigarte.",
+    "calorieUnder": "Estás muy por debajo de tu meta calórica. Añade una comida equilibrada para cuidar energía y recuperación.",
+    "calorieRemaining": "Te quedan unas {{calories}} calorías hoy. Mantén la próxima comida equilibrada y alineada con tu objetivo."
   }
 }

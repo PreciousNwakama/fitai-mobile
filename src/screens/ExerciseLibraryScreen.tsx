@@ -12,6 +12,7 @@ import type { RootStackParamList } from "../navigation";
 import { exercises, workoutRoutines, type Exercise, type WorkoutDifficulty } from "../services/WorkoutService";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
+import { localizeDifficulty, localizeEquipment, localizeExerciseName, localizeMuscle } from "../utils/workoutLocalization";
 
 type MuscleFilter = "All Muscles" | "Chest" | "Back" | "Legs" | "Shoulders" | "Core" | "Cardio";
 type DifficultyFilter = "Beginner" | "Intermediate" | "Expert";
@@ -37,7 +38,7 @@ const exerciseImages = [
 const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuC74KrsL5EWxUKwWmAPOIGTItEOjZbkHXC4xNzoODxRPZ22_Es7BZBviR71OuWBonOgcp2g8KZmMAY_yETYT4NNbTp2HkFS-V7OWs0aSc3IUNB27CQvtscFraegQP9KFrGJMjiWNk_IlxX7IFIdJR4mYc15Xm0C_B4XC-kSK7cg0esONjS9dqFC5acODIG_O1BJfmp9om1b2X-8U_1N_a0IRIdwq_Abs-O2_3sPrcJ8APTBDlQ_HXInLJWUW85ZtzNLQ3cskZuw3iw";
 
 export function ExerciseLibraryScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -52,16 +53,19 @@ export function ExerciseLibraryScreen() {
     return libraryItems.filter((exercise) => {
       const matchesSearch = !query || [
         exercise.name,
+        localizeExerciseName(i18n.language, exercise.id, exercise.name),
         exercise.primaryMuscle,
+        localizeLibraryMuscle(i18n.language, exercise.primaryMuscle),
         exercise.equipment,
-        ...exercise.muscle_group
+        localizeEquipment(i18n.language, exercise.equipment),
+        ...exercise.muscle_group.flatMap((muscle) => [muscle, localizeMuscle(i18n.language, muscle)])
       ].join(" ").toLowerCase().includes(query);
       const matchesMuscle = selectedMuscle === "All Muscles" || exercise.primaryMuscle === selectedMuscle;
       const matchesDifficulty = exercise.difficulty === selectedDifficulty;
 
       return matchesSearch && matchesMuscle && matchesDifficulty;
     });
-  }, [libraryItems, searchQuery, selectedDifficulty, selectedMuscle]);
+  }, [i18n.language, libraryItems, searchQuery, selectedDifficulty, selectedMuscle]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -216,9 +220,10 @@ function ExerciseCard({
   onPress: () => void;
   onToggleFavorite: () => void;
 }) {
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
   const difficultyColor = getDifficultyColor(item.difficulty);
+  const exerciseName = localizeExerciseName(i18n.language, item.id, item.name);
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.exerciseCard, pressed && styles.cardPressed]}>
@@ -234,10 +239,10 @@ function ExerciseCard({
         </Pressable>
       </View>
       <View style={styles.exerciseInfo}>
-        <Text numberOfLines={1} style={styles.exerciseMuscle}>{t(getMuscleTranslationKey(item.primaryMuscle))} - {formatText(item.equipment)}</Text>
-        <Text numberOfLines={2} style={styles.exerciseName}>{item.name}</Text>
+        <Text numberOfLines={1} style={styles.exerciseMuscle}>{localizeLibraryMuscle(i18n.language, item.primaryMuscle)} · {localizeEquipment(i18n.language, item.equipment)}</Text>
+        <Text numberOfLines={2} style={styles.exerciseName}>{exerciseName}</Text>
         <View style={styles.exerciseBadge}>
-          <Text style={[styles.exerciseBadgeText, { color: difficultyColor }]}>{t(getDifficultyTranslationKey(item.difficulty)).toUpperCase()}</Text>
+          <Text style={[styles.exerciseBadgeText, { color: difficultyColor }]}>{localizeLibraryDifficulty(i18n.language, item.difficulty).toUpperCase()}</Text>
         </View>
       </View>
     </Pressable>
@@ -297,10 +302,6 @@ function getDifficultyColor(difficulty: DifficultyFilter) {
   }
 }
 
-function formatText(value: string) {
-  return value.replace(/_/g, " ");
-}
-
 function getMuscleTranslationKey(value: MuscleFilter) {
   switch (value) {
     case "All Muscles":
@@ -320,6 +321,14 @@ function getMuscleTranslationKey(value: MuscleFilter) {
   }
 }
 
+function localizeLibraryMuscle(language: string, value: MuscleFilter) {
+  if (value === "All Muscles") {
+    return "All Muscles";
+  }
+
+  return localizeMuscle(language, value.toLowerCase());
+}
+
 function getDifficultyTranslationKey(value: DifficultyFilter) {
   switch (value) {
     case "Beginner":
@@ -329,6 +338,14 @@ function getDifficultyTranslationKey(value: DifficultyFilter) {
     case "Expert":
       return "exerciseLibrary.expert";
   }
+}
+
+function localizeLibraryDifficulty(language: string, value: DifficultyFilter) {
+  if (value === "Expert") {
+    return localizeDifficulty(language, "advanced");
+  }
+
+  return localizeDifficulty(language, value.toLowerCase());
 }
 
 const styles = StyleSheet.create({

@@ -8,9 +8,10 @@ import { useTranslation } from "react-i18next";
 import { Card, PrimaryButton, SecondaryButton } from "..";
 import { HapticService } from "../../services/HapticService";
 import { SoundService } from "../../services/SoundService";
-import { getGoalLabel, type WorkoutDetails } from "../../services/WorkoutService";
+import type { WorkoutDetails } from "../../services/WorkoutService";
 import { useFitAITheme } from "../../theme/ThemeProvider";
 import { animationSprings } from "../../utils/animations";
+import { localizeDifficulty, localizeEquipment, localizeExerciseName, localizeMuscle, localizeWorkoutGoal, localizeWorkoutName } from "../../utils/workoutLocalization";
 import { WorkoutMediaPreview } from "./WorkoutMediaPreview";
 
 type WorkoutCardProps = {
@@ -32,13 +33,14 @@ export function WorkoutCard({
   onView,
   onStart
 }: WorkoutCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useFitAITheme();
   const entrance = useSharedValue(0);
   const pressed = useSharedValue(0);
   const primaryExercise = workout.exercises[0]?.exercise;
   const muscles = Array.from(new Set(workout.exercises.flatMap((entry) => entry.exercise.muscle_group))).slice(0, 3);
   const equipment = Array.from(new Set(workout.exercises.map((entry) => entry.exercise.equipment))).slice(0, 2);
+  const workoutName = localizeWorkoutName(i18n.language, workout.id, workout.name);
 
   useEffect(() => {
     entrance.value = withDelay(index * 70, withTiming(1, { duration: 280 }));
@@ -71,7 +73,7 @@ export function WorkoutCard({
           style={styles.pressArea}
         >
           <View style={styles.mediaWrap}>
-            <WorkoutMediaPreview title={workout.name} label={primaryExercise?.name ?? t("workouts.preview", { defaultValue: "Workout preview" })} compact />
+            <WorkoutMediaPreview title={workoutName} label={primaryExercise ? localizeExerciseName(i18n.language, primaryExercise.id, primaryExercise.name) : t("workouts.preview", { defaultValue: "Workout preview" })} compact />
             {completedToday ? (
               <View style={[styles.completedBadge, { backgroundColor: theme.colors.primary }]}>
                 <Text style={[styles.completedText, { color: "#ffffff" }]}>{t("workouts.doneToday", { defaultValue: "Done today" })}</Text>
@@ -93,17 +95,19 @@ export function WorkoutCard({
           </View>
 
           <View style={styles.copy}>
-            <Text style={[styles.goal, { color: theme.colors.primary }]}>{getGoalLabel(workout.goal)}</Text>
-            <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workout.name}</Text>
+            <Text style={[styles.goal, { color: theme.colors.primary }]}>{localizeWorkoutGoal(i18n.language, workout.goal)}</Text>
+            <Text style={[styles.title, { color: theme.colors.onSurface }]}>{workoutName}</Text>
             <View style={styles.metaRow}>
               <Meta icon={<Clock3 color={theme.colors.secondary} size={15} />} text={`${workout.duration} ${t("move.min")}`} />
-              <Meta icon={<Flame color="#f97316" size={15} />} text={workout.difficulty} />
+              <Meta icon={<Flame color="#f97316" size={15} />} text={localizeDifficulty(i18n.language, workout.difficulty)} />
               <Meta icon={<Dumbbell color={theme.colors.tertiary} size={15} />} text={t("workouts.moveCount", { count: workout.exercises.length, defaultValue: "{{count}} moves" })} />
             </View>
             <View style={styles.badgeRow}>
               {[...muscles, ...equipment].slice(0, 5).map((badge) => (
                 <View key={badge} style={[styles.badge, { backgroundColor: theme.colors.surfaceContainerLow, borderColor: theme.colors.outlineVariant }]}>
-                  <Text style={[styles.badgeText, { color: theme.colors.onSurfaceVariant }]}>{formatBadge(badge)}</Text>
+                  <Text style={[styles.badgeText, { color: theme.colors.onSurfaceVariant }]}>
+                    {equipment.includes(badge) ? localizeEquipment(i18n.language, badge) : localizeMuscle(i18n.language, badge)}
+                  </Text>
                 </View>
               ))}
             </View>
@@ -138,10 +142,6 @@ function Meta({ icon, text }: { icon: ReactNode; text: string }) {
       <Text style={[styles.metaText, { color: theme.colors.onSurfaceVariant }]}>{text}</Text>
     </View>
   );
-}
-
-function formatBadge(value: string) {
-  return value.replace(/_/g, " ");
 }
 
 const styles = StyleSheet.create({

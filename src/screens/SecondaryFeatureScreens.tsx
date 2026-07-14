@@ -320,13 +320,14 @@ export function AICoachChatScreen() {
 }
 
 function ChatBubble({ message }: { message: ChatMessage }) {
+  const { t } = useTranslation();
   const isUser = message.role === "user";
 
   return (
     <View style={[styles.chatBubbleRow, isUser && styles.chatBubbleRowUser]}>
       <View style={[styles.chatBubble, isUser ? styles.userBubble : styles.assistantBubble]}>
         <Text style={[styles.chatBubbleLabel, isUser && styles.userBubbleLabel]}>
-          {isUser ? "You" : "FitAI"}
+          {isUser ? t("chat.you", { defaultValue: "You" }) : "FitAI"}
         </Text>
         <Text style={[styles.chatBubbleText, isUser && styles.userBubbleText]}>{message.content}</Text>
       </View>
@@ -1827,7 +1828,7 @@ export function FoodScannerScreen() {
           <View style={styles.chatHeroCopy}>
             <Text style={[styles.eyebrow, { color: theme.colors.tertiary }]}>{t("foodScanner.barcodeScanner", { defaultValue: "Barcode Scanner" })}</Text>
             <Text style={styles.chatTitle}>{t("foodScanner.title", { defaultValue: "Scan packaged foods." })}</Text>
-            <Text style={styles.chatSubtitle}>{t("foodScanner.subtitle", { defaultValue: "Scan a barcode, confirm nutrition from Open Food Facts, then save it to today's Fuel log." })}</Text>
+            <Text style={styles.chatSubtitle}>{t("foodScanner.subtitle")}</Text>
           </View>
         </View>
       </Card>
@@ -1876,14 +1877,14 @@ export function FoodScannerScreen() {
             {lookupLoading ? (
               <View style={styles.lookupLoading}>
                 <ActivityIndicator color={theme.colors.tertiary} />
-                <Text style={styles.chatMetaText}>{t("foodScanner.checkingOff", { defaultValue: "Checking Open Food Facts..." })}</Text>
+                <Text style={styles.chatMetaText}>{t("foodScanner.checkingOff")}</Text>
               </View>
             ) : null}
             {product ? (
               <View style={styles.productPanel}>
                 <Text style={styles.productName}>{product.name}</Text>
                 <Text style={styles.productMeta}>
-                  {[product.brand, product.servingLabel, "Open Food Facts"].filter(Boolean).join(" · ")}
+                  {[product.brand, product.servingLabel, t("fuel.openFoodFacts")].filter(Boolean).join(" · ")}
                 </Text>
                 <View style={styles.productMacroGrid}>
                   <NutritionPill label={t("fuel.calories")} value={`${Math.round(product.calories)}`} />
