@@ -1,7 +1,8 @@
-import { NavigationContainer, type LinkingOptions } from "@react-navigation/native";
+import { NavigationContainer, useNavigationContainerRef, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { CalendarDays, ChartNoAxesCombined, Dumbbell, Utensils } from "lucide-react-native";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
@@ -30,6 +31,7 @@ import type { AuthStackParamList, MainTabParamList, RootStackParamList } from ".
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import { AICoachAssistant } from "../components/AICoachAssistant";
+import { addNavigationBreadcrumb, registerNavigationContainer } from "../services/CrashReportingService";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -133,6 +135,8 @@ function MainTabNavigator() {
 export function AppNavigator() {
   const { recoveringPassword, session, loading: authLoading } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const routeNameRef = useRef<string | undefined>(undefined);
   const isLoading = authLoading || (Boolean(session) && profileLoading);
   const needsOnboarding = Boolean(session && !profile.onboardingCompleted);
   const needsAuthFlow = !session || recoveringPassword || needsOnboarding;
@@ -142,7 +146,25 @@ export function AppNavigator() {
   }
 
   return (
-    <NavigationContainer linking={linking}>
+    <NavigationContainer
+      ref={navigationRef}
+      linking={linking}
+      onReady={() => {
+        registerNavigationContainer(navigationRef);
+        const currentRouteName = navigationRef.getCurrentRoute()?.name;
+        routeNameRef.current = currentRouteName;
+        addNavigationBreadcrumb(currentRouteName);
+      }}
+      onStateChange={() => {
+        const previousRouteName = routeNameRef.current;
+        const currentRouteName = navigationRef.getCurrentRoute()?.name;
+
+        if (currentRouteName && currentRouteName !== previousRouteName) {
+          addNavigationBreadcrumb(currentRouteName, previousRouteName);
+          routeNameRef.current = currentRouteName;
+        }
+      }}
+    >
       <RootStack.Navigator
         key={session ? recoveringPassword ? "recovery" : needsOnboarding ? "onboarding" : "authenticated" : "guest"}
         initialRouteName={needsAuthFlow ? "Auth" : "Main"}

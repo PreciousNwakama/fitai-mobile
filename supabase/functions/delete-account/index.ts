@@ -12,6 +12,7 @@ const userOwnedTables = [
   "community_comments",
   "community_posts",
   "user_subscriptions",
+  "app_event_logs",
   "chat_history",
   "calendar_events",
   "body_reports",

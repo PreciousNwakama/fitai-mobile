@@ -2,6 +2,8 @@ import { Platform, Share } from "react-native";
 
 import type { ActivityLevelId, Gender, UserProfile } from "../data/profile";
 import { supabase } from "../lib/supabase";
+import { captureApiError } from "./CrashReportingService";
+import { trackAppEvent } from "./EventTrackingService";
 
 declare const require: (moduleName: string) => unknown;
 
@@ -151,8 +153,20 @@ export async function saveBodyReport(userId: string, report: BodyReportResult) {
     .single<BodyReportRow>();
 
   if (error) {
+    captureApiError(error, {
+      service: "BodyReportService",
+      operation: "saveBodyReport",
+      table: "body_reports"
+    });
     throw error;
   }
+
+  void trackAppEvent(userId, "generate_report", {
+    bmi: Number(report.bmi.toFixed(1)),
+    bmiCategory: report.bmiCategory,
+    tdee: Math.round(report.tdee),
+    activityLevel: report.activityLevel
+  });
 
   return mapBodyReportRow(data);
 }

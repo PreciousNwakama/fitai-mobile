@@ -8,7 +8,10 @@ import { AuthProvider } from "./src/data/auth";
 import { ProfileProvider } from "./src/data/profile";
 import { configureLocalNotificationPresentation } from "./src/data/reminders";
 import { AppNavigator } from "./src/navigation";
+import { initializeCrashReporting, wrapWithCrashReporting } from "./src/services/CrashReportingService";
 import { FitAIThemeProvider, useFitAITheme } from "./src/theme/ThemeProvider";
+
+initializeCrashReporting();
 
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({
@@ -16,7 +19,7 @@ SplashScreen.setOptions({
   fade: true
 });
 
-export default function App() {
+function App() {
   useEffect(() => {
     configureLocalNotificationPresentation();
     void SplashScreen.hideAsync();
@@ -30,6 +33,8 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+export default wrapWithCrashReporting(App);
 
 function AppContent() {
   const { isDark } = useFitAITheme();

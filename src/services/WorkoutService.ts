@@ -1,6 +1,8 @@
 import exercisesData from "../data/exercises.json";
 import routinesData from "../data/workouts.json";
 import { supabase } from "../lib/supabase";
+import { captureApiError } from "./CrashReportingService";
+import { trackAppEvent } from "./EventTrackingService";
 
 export type WorkoutGoal = "lose_fat" | "build_muscle" | "improve_endurance";
 export type WorkoutDifficulty = "beginner" | "intermediate" | "advanced";
@@ -137,6 +139,11 @@ export async function logWorkout(userId: string, data: Omit<WorkoutLogInput, "us
     .single<WorkoutLogRow>();
 
   if (error) {
+    captureApiError(error, {
+      service: "WorkoutService",
+      operation: "logWorkout",
+      table: "workout_logs"
+    });
     throw error;
   }
 
@@ -152,9 +159,22 @@ export async function logWorkout(userId: string, data: Omit<WorkoutLogInput, "us
     );
 
     if (exerciseError) {
+      captureApiError(exerciseError, {
+        service: "WorkoutService",
+        operation: "logWorkoutExercises",
+        table: "workout_exercise_logs"
+      });
       throw exerciseError;
     }
   }
+
+  void trackAppEvent(userId, "complete_workout", {
+    routineName: data.routineName,
+    durationMinutes: data.durationMinutes,
+    exercisesCompleted: data.exercisesCompleted,
+    totalExercises: data.totalExercises,
+    intensity: data.intensity
+  });
 
   return mapWorkoutLogRow(workoutLog);
 }

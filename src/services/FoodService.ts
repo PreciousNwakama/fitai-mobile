@@ -2,6 +2,8 @@ import axios from "axios";
 
 import i18n from "../i18n";
 import { supabase } from "../lib/supabase";
+import { captureApiError } from "./CrashReportingService";
+import { trackAppEvent } from "./EventTrackingService";
 import { FoodImageService } from "./FoodImageService";
 
 export type MealType = "Breakfast" | "Lunch" | "Dinner" | "Snack";
@@ -418,6 +420,11 @@ export async function createFoodLog(input: FoodLogInput) {
   const { data, error } = await supabase.from("food_logs").insert(payload).select("*, foods(image_url, ingredients, nutrition_benefits)").single<FoodLogRow>();
 
   if (error) {
+    captureApiError(error, {
+      service: "FoodService",
+      operation: "createFoodLog",
+      table: "food_logs"
+    });
     throw error;
   }
 
@@ -426,6 +433,13 @@ export async function createFoodLog(input: FoodLogInput) {
     input.isFavorite && data.food_id ? addToFavorites(input.userId, data.food_id, input.foodName) : Promise.resolve(),
     updateDailySummary(input.userId)
   ]);
+
+  void trackAppEvent(input.userId, "log_food", {
+    mealType: input.mealType,
+    calories: payload.calories,
+    proteinG: payload.protein_g,
+    source: input.foodId ? "cached_food" : "manual_or_external"
+  });
 
   return mapFoodLogRow(data);
 }

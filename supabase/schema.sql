@@ -459,6 +459,22 @@ create table if not exists public.user_subscriptions (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.app_event_logs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  event_name text not null check (
+    event_name in (
+      'sign_up',
+      'log_food',
+      'complete_workout',
+      'ai_chat',
+      'generate_report'
+    )
+  ),
+  properties jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
 do $$
 declare
   target_table text;
@@ -481,6 +497,7 @@ begin
       'community_comments',
       'community_likes',
       'user_subscriptions',
+      'app_event_logs',
       'daily_steps'
     ]
     loop
@@ -519,6 +536,7 @@ alter table public.community_posts enable row level security;
 alter table public.community_comments enable row level security;
 alter table public.community_likes enable row level security;
 alter table public.user_subscriptions enable row level security;
+alter table public.app_event_logs enable row level security;
 
 revoke execute on function public.rls_auto_enable() from anon;
 revoke execute on function public.rls_auto_enable() from authenticated;
@@ -557,6 +575,7 @@ create index if not exists community_comments_user_id_created_at_idx on public.c
 create index if not exists idx_community_likes_post_id on public.community_likes(post_id);
 create index if not exists community_likes_user_id_created_at_idx on public.community_likes(user_id, created_at desc);
 create index if not exists user_subscriptions_user_id_idx on public.user_subscriptions(user_id);
+create index if not exists app_event_logs_user_id_created_at_idx on public.app_event_logs(user_id, created_at desc);
 
 create policy "Users can read own profile" on public.profiles
   for select using ((select auth.uid()) = id);
@@ -615,6 +634,11 @@ create policy "Users can insert their own chat history" on public.chat_history
   for insert with check ((select auth.uid()) = user_id);
 create policy "Users can delete their own chat history" on public.chat_history
   for delete using ((select auth.uid()) = user_id);
+
+create policy "Users can insert own app events" on public.app_event_logs
+  for insert with check ((select auth.uid()) = user_id);
+create policy "Users can read own app events" on public.app_event_logs
+  for select using ((select auth.uid()) = user_id);
 
 do $$
 begin

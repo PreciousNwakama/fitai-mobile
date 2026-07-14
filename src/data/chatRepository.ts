@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { captureApiError } from "../services/CrashReportingService";
 
 export type ChatRole = "user" | "assistant";
 
@@ -42,6 +43,11 @@ export async function loadChatHistory(userId: string, limit = 24) {
     .returns<ChatMessageRow[]>();
 
   if (error) {
+    captureApiError(error, {
+      service: "ChatRepository",
+      operation: "loadChatHistory",
+      table: "chat_history"
+    });
     throw error;
   }
 
@@ -66,6 +72,11 @@ export async function createChatMessage(input: ChatMessageInput) {
     .single<ChatMessageRow>();
 
   if (error) {
+    captureApiError(error, {
+      service: "ChatRepository",
+      operation: "createChatMessage",
+      table: "chat_history"
+    });
     throw error;
   }
 

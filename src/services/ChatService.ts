@@ -1,5 +1,7 @@
 import { createChatMessage, loadChatHistory, type ChatMessage, type ChatRole } from "../data/chatRepository";
 import type { UserProfile } from "../data/profile";
+import { captureApiError } from "./CrashReportingService";
+import { trackAppEvent } from "./EventTrackingService";
 import { getAdvice, type CoachUserData } from "./RuleBasedCoach";
 import { loadTodayData, type TodayData } from "./TodayService";
 
@@ -45,18 +47,34 @@ export async function sendMessage(userId: string, message: string, userData: Cha
     throw new Error("Please enter a message.");
   }
 
-  const context = await buildCoachUserData(userId, userData);
-  const contextSnapshot = createContextSnapshot(context);
-  const userMessage = await saveMessage(userId, "user", cleanedMessage, contextSnapshot);
-  const response = getAdvice(context, cleanedMessage);
-  const assistantMessage = await saveMessage(userId, "assistant", response, contextSnapshot);
+  try {
+    const context = await buildCoachUserData(userId, userData);
+    const contextSnapshot = createContextSnapshot(context);
+    const userMessage = await saveMessage(userId, "user", cleanedMessage, contextSnapshot);
+    const response = getAdvice(context, cleanedMessage);
+    const assistantMessage = await saveMessage(userId, "assistant", response, contextSnapshot);
 
-  return {
-    response,
-    userMessage,
-    assistantMessage,
-    contextSnapshot
-  };
+    void trackAppEvent(userId, "ai_chat", {
+      messageLength: cleanedMessage.length,
+      responseLength: response.length,
+      mealsLogged: context.today.foodLogs.length,
+      workoutsLogged: context.today.workouts.length
+    });
+
+    return {
+      response,
+      userMessage,
+      assistantMessage,
+      contextSnapshot
+    };
+  } catch (error) {
+    captureApiError(error, {
+      service: "ChatService",
+      operation: "sendMessage",
+      table: "chat_history"
+    });
+    throw error;
+  }
 }
 
 export async function getChatHistory(userId: string) {

@@ -6,6 +6,8 @@ import { Platform } from "react-native";
 
 import { getAuthRedirectUrl } from "../lib/authRedirect";
 import { getSupabaseConfigMessage, isSupabaseConfigured, supabase } from "../lib/supabase";
+import { captureApiError, setCrashReportingUser } from "../services/CrashReportingService";
+import { trackAppEvent } from "../services/EventTrackingService";
 
 type AuthContextValue = {
   session: Session | null;
@@ -87,6 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    setCrashReportingUser(session?.user ?? null);
+  }, [session]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
@@ -103,6 +109,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
+          captureApiError(error, {
+            service: "AuthProvider",
+            operation: "signIn"
+          });
           throw error;
         }
 
@@ -123,6 +133,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         if (error) {
+          captureApiError(error, {
+            service: "AuthProvider",
+            operation: "signInWithProvider",
+            extra: { provider }
+          });
           throw error;
         }
 
@@ -140,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(getSupabaseConfigMessage());
         }
 
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -151,8 +166,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         });
         if (error) {
+          captureApiError(error, {
+            service: "AuthProvider",
+            operation: "signUp"
+          });
           throw error;
         }
+
+        void trackAppEvent(data.user?.id, "sign_up", {
+          method: "email"
+        });
       },
       resetPassword: async (email) => {
         if (!supabase) {
@@ -163,6 +186,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           redirectTo: getAuthRedirectUrl("auth/reset-password")
         });
         if (error) {
+          captureApiError(error, {
+            service: "AuthProvider",
+            operation: "resetPassword"
+          });
           throw error;
         }
       },
@@ -173,6 +200,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const { error } = await supabase.auth.updateUser({ password });
         if (error) {
+          captureApiError(error, {
+            service: "AuthProvider",
+            operation: "updatePassword"
+          });
           throw error;
         }
 
@@ -191,6 +222,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         });
         if (error) {
+          captureApiError(error, {
+            service: "AuthProvider",
+            operation: "resendVerification"
+          });
           throw error;
         }
       },
@@ -205,6 +240,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const { error } = await supabase.auth.signOut();
         if (error) {
+          captureApiError(error, {
+            service: "AuthProvider",
+            operation: "signOut"
+          });
           throw error;
         }
       },
@@ -218,11 +257,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           method: "POST"
         });
         if (error) {
+          captureApiError(error, {
+            service: "AuthProvider",
+            operation: "deleteAccount",
+            endpoint: "delete-account"
+          });
           throw error;
         }
 
         const { error: signOutError } = await supabase.auth.signOut();
         if (signOutError) {
+          captureApiError(signOutError, {
+            service: "AuthProvider",
+            operation: "signOutAfterDelete"
+          });
           throw signOutError;
         }
 
