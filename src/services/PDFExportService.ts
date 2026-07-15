@@ -5,28 +5,57 @@ import { Platform } from "react-native";
 import type { UserProfile } from "../data/profile";
 import type { BodyReportResult, ExtendedRiskLevel } from "./BodyReportService";
 
-export async function exportBodyReportPDF(report: BodyReportResult, profile?: UserProfile) {
+export type PDFExportProgressStage = "preparing" | "generating" | "sharing" | "complete";
+export type PDFExportProgressCallback = (stage: PDFExportProgressStage, message: string) => void;
+
+const progressMessages: Record<PDFExportProgressStage, string> = {
+  preparing: "Preparing report...",
+  generating: "Generating PDF...",
+  sharing: "Opening share dialog...",
+  complete: "Body report PDF generated."
+};
+
+export async function exportBodyReportPDF(report: BodyReportResult, profile?: UserProfile, onProgress?: PDFExportProgressCallback) {
+  reportProgress(onProgress, "preparing");
+  await yieldToUi();
+
   const html = generateBodyReportHTML(report, profile);
   const fileName = `fitai-body-report-${new Date().toISOString().slice(0, 10)}`;
 
   if (Platform.OS === "web") {
-    await exportBodyReportForWeb(report, profile, fileName);
+    await exportBodyReportForWeb(report, profile, fileName, onProgress);
+    reportProgress(onProgress, "complete");
     return `${fileName}.pdf`;
   }
 
-  const { uri } = await Print.printToFileAsync({
-    html,
-    base64: false
-  });
+  reportProgress(onProgress, "generating");
+  await yieldToUi();
+
+  const { uri } = await withTimeout(
+    Print.printToFileAsync({
+      html,
+      base64: false
+    }),
+    60000,
+    "PDF generation timed out. Please try again."
+  );
 
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(uri, {
-      UTI: "application/pdf",
-      mimeType: "application/pdf",
-      dialogTitle: "Share Body Report"
-    });
+    reportProgress(onProgress, "sharing");
+    await yieldToUi();
+
+    await withTimeout(
+      Sharing.shareAsync(uri, {
+        UTI: "application/pdf",
+        mimeType: "application/pdf",
+        dialogTitle: "Share Body Report"
+      }),
+      60000,
+      "Share dialog timed out. Please try again."
+    );
   }
 
+  reportProgress(onProgress, "complete");
   return uri;
 }
 
@@ -369,12 +398,17 @@ function escapeHtml(value: string) {
     .replace(/'/g, "&#039;");
 }
 
-async function exportBodyReportForWeb(report: BodyReportResult, profile: UserProfile | undefined, fileName: string) {
+async function exportBodyReportForWeb(report: BodyReportResult, profile: UserProfile | undefined, fileName: string, onProgress?: PDFExportProgressCallback) {
   const { jsPDF } = await import("jspdf");
+  reportProgress(onProgress, "generating");
+  await yieldToUi();
+
   const html = generateBodyReportHTML(report, profile);
   const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
 
   if (typeof document === "undefined") {
+    reportProgress(onProgress, "sharing");
+    await yieldToUi();
     pdf.text("FitAI Body Report", 40, 40);
     pdf.save(`${fileName}.pdf`);
     return;
@@ -389,17 +423,58 @@ async function exportBodyReportForWeb(report: BodyReportResult, profile: UserPro
   container.style.top = "0";
   document.body.appendChild(container);
 
-  await new Promise<void>((resolve) => {
-    pdf.html(container, {
-      callback: (doc) => {
-        doc.save(`${fileName}.pdf`);
-        document.body.removeChild(container);
-        resolve();
-      },
-      width: 515,
-      windowWidth: 1000,
-      margin: [24, 24, 24, 24],
-      autoPaging: "text"
-    });
+  try {
+    await withTimeout(
+      new Promise<void>((resolve) => {
+        setTimeout(() => {
+          pdf.html(container, {
+            callback: (doc) => {
+              reportProgress(onProgress, "sharing");
+              setTimeout(() => {
+                doc.save(`${fileName}.pdf`);
+                resolve();
+              }, 80);
+            },
+            width: 515,
+            windowWidth: 1000,
+            margin: [24, 24, 24, 24],
+            autoPaging: "text"
+          });
+        }, 80);
+      }),
+      60000,
+      "PDF generation timed out. Please try again."
+    );
+  } finally {
+    if (container.parentNode) {
+      container.parentNode.removeChild(container);
+    }
+  }
+}
+
+function reportProgress(onProgress: PDFExportProgressCallback | undefined, stage: PDFExportProgressStage) {
+  onProgress?.(stage, progressMessages[stage]);
+}
+
+function yieldToUi(timeoutMs = 80) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, timeoutMs);
   });
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(message)), timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timeout) {
+      clearTimeout(timeout);
+    }
+  }
 }

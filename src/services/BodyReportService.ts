@@ -6,6 +6,7 @@ import { supabase } from "../lib/supabase";
 import { captureApiError } from "./CrashReportingService";
 import { trackAppEvent } from "./EventTrackingService";
 import { exportBodyReportPDF } from "./PDFExportService";
+import type { PDFExportProgressCallback } from "./PDFExportService";
 
 declare const require: (moduleName: string) => unknown;
 
@@ -304,8 +305,8 @@ export async function getBodyReportHistory(userId: string, limit = 6) {
   return data.map(mapBodyReportRow);
 }
 
-export async function exportBodyReportPdf(report: BodyReportResult, profile?: UserProfile) {
-  await exportBodyReportPDF(report, profile);
+export async function exportBodyReportPdf(report: BodyReportResult, profile?: UserProfile, onProgress?: PDFExportProgressCallback) {
+  await exportBodyReportPDF(report, profile, onProgress);
   return "Body report PDF generated.";
 }
 

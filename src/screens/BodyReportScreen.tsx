@@ -61,10 +61,12 @@ export function BodyReportScreen() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState<string | undefined>();
   const [notice, setNotice] = useState<string | undefined>();
 
   const canGenerate = Boolean(form.heightCm && form.weightKg && form.age && form.gender && form.activityLevel && form.waistCm);
   const bmiProgress = useMemo(() => report ? Math.min(Math.max((report.bmi - 10) / 30, 0), 1) : 0, [report]);
+  const statusMessage = exportProgress ?? notice;
 
   const loadHistory = useCallback(async () => {
     if (!user) {
@@ -120,16 +122,27 @@ export function BodyReportScreen() {
     }
 
     setExporting(true);
+    setExportProgress(t("bodyReport.preparingReport", { defaultValue: "Preparing report..." }));
     setNotice(undefined);
 
     try {
-      const exportMessage = await exportBodyReportPdf(report, profile);
+      const exportMessage = await exportBodyReportPdf(report, profile, (stage, message) => {
+        const progressKey = stage === "preparing"
+          ? "bodyReport.preparingReport"
+          : stage === "generating"
+            ? "bodyReport.generatingPdf"
+            : stage === "sharing"
+              ? "bodyReport.openingShareDialog"
+              : "bodyReport.pdfGenerated";
+        setExportProgress(t(progressKey, { defaultValue: message }));
+      });
       setNotice(exportMessage);
       keepBodyReportFocused();
     } catch (error) {
       setNotice(getErrorMessage(error, t("bodyReport.exportFailed", { defaultValue: "Could not export body report." })));
       keepBodyReportFocused();
     } finally {
+      setExportProgress(undefined);
       setExporting(false);
     }
   }
@@ -190,10 +203,10 @@ export function BodyReportScreen() {
           <Text style={styles.subtitle}>{t("bodyReport.subtitle")}</Text>
         </View>
 
-        {notice ? (
+        {statusMessage ? (
           <BlurView intensity={18} tint="dark" style={styles.noticeCard}>
-            <Sparkles color="#cebdff" size={18} />
-            <Text style={styles.noticeText}>{notice}</Text>
+            {exporting ? <ActivityIndicator color="#cebdff" size="small" /> : <Sparkles color="#cebdff" size={18} />}
+            <Text style={styles.noticeText}>{statusMessage}</Text>
           </BlurView>
         ) : null}
 
@@ -289,7 +302,7 @@ export function BodyReportScreen() {
                 <View style={styles.reportColumn}>
                   <PersonalInfoReportCard report={report} profile={profile} t={t} />
                   <NutritionTargetsReportCard report={report} language={i18n.language} t={t} />
-                  <RecommendationsReportCard report={report} exporting={exporting} onExport={handleExport} t={t} />
+                  <RecommendationsReportCard report={report} exporting={exporting} exportProgress={exportProgress} onExport={handleExport} t={t} />
                 </View>
 
                 <View style={styles.reportColumn}>
@@ -437,8 +450,8 @@ export function BodyReportScreen() {
                 </View>
               ))}
               <Pressable accessibilityRole="button" disabled={exporting} onPress={handleExport} style={({ pressed }) => [styles.shareButton, exporting && styles.disabled, pressed && styles.pressed]}>
-                <Share2 color="#cbc3d7" size={17} />
-                <Text style={styles.shareText}>{exporting ? t("progress.preparing", { defaultValue: "Preparing..." }) : t("bodyReport.shareReport")}</Text>
+                {exporting ? <ActivityIndicator color="#cbc3d7" size="small" /> : <Share2 color="#cbc3d7" size={17} />}
+                <Text style={styles.shareText}>{exporting ? exportProgress ?? t("progress.preparing", { defaultValue: "Preparing..." }) : t("bodyReport.shareReport")}</Text>
               </Pressable>
             </BlurView>
 
@@ -554,7 +567,7 @@ function NutritionTargetsReportCard({ report, language, t }: { report: BodyRepor
   );
 }
 
-function RecommendationsReportCard({ report, exporting, onExport, t }: { report: BodyReportResult; exporting: boolean; onExport: () => void; t: TranslationFn }) {
+function RecommendationsReportCard({ report, exporting, exportProgress, onExport, t }: { report: BodyReportResult; exporting: boolean; exportProgress?: string; onExport: () => void; t: TranslationFn }) {
   const colors = ["#cebdff", "#47d6ff", "#34d399", "#fbbf24", "#f87171"];
 
   return (
@@ -569,8 +582,8 @@ function RecommendationsReportCard({ report, exporting, onExport, t }: { report:
         </View>
       ))}
       <Pressable accessibilityRole="button" disabled={exporting} onPress={onExport} style={({ pressed }) => [styles.reportShareButton, exporting && styles.disabled, pressed && styles.pressed]}>
-        <Share2 color="#e7e0ee" size={17} />
-        <Text style={styles.reportShareText}>{exporting ? t("progress.preparing", { defaultValue: "Preparing..." }) : t("bodyReport.shareReport")}</Text>
+        {exporting ? <ActivityIndicator color="#e7e0ee" size="small" /> : <Share2 color="#e7e0ee" size={17} />}
+        <Text style={styles.reportShareText}>{exporting ? exportProgress ?? t("progress.preparing", { defaultValue: "Preparing..." }) : t("bodyReport.shareReport")}</Text>
       </Pressable>
     </ReportCardSection>
   );
