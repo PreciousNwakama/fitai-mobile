@@ -14,7 +14,9 @@ export type BodyReportInput = {
   gender: Gender;
   activityLevel: ActivityLevelId;
   waistCm?: number;
+  hipCm?: number;
   bodyFatPercent?: number;
+  workoutDaysPerWeek?: number;
 };
 
 export type BmiCategory = "Underweight" | "Normal" | "Overweight" | "Obese";
@@ -27,7 +29,34 @@ export type BodyReportResult = BodyReportInput & {
   tdee: number;
   idealWeightMinKg: number;
   idealWeightMaxKg: number;
+  estimatedBodyFatPercent: number;
+  bodyFatWasEstimated: boolean;
+  muscleMassPercent: number;
+  waistToHipRatio?: number;
+  cardiovascularRisk: RiskLevel;
+  metabolicRisk: RiskLevel;
+  healthScore: number;
+  proteinTargetG: number;
+  carbsTargetG: number;
+  fatTargetG: number;
+  macroDistribution: {
+    protein: number;
+    carbs: number;
+    fat: number;
+  };
+  exercisePrescription: ExercisePrescriptionItem[];
+  weeklyWeightLossProjectionKg: number;
+  monthlyWeightLossProjectionKg: number;
   recommendations: string[];
+};
+
+export type RiskLevel = "Low" | "Medium" | "High";
+
+export type ExercisePrescriptionItem = {
+  title: string;
+  frequency: string;
+  caloriesBurned: number;
+  note: string;
 };
 
 export type SavedBodyReport = BodyReportResult & {
@@ -45,7 +74,9 @@ type BodyReportRow = {
   gender: Gender;
   activity_level?: ActivityLevelId | null;
   waist_cm?: number | string | null;
+  hip_cm?: number | string | null;
   body_fat_percent?: number | string | null;
+  workout_days_per_week?: number | string | null;
   bmi: number | string;
   bmi_category?: BmiCategory | null;
   bmr: number | string;
@@ -110,6 +141,18 @@ export function generateBodyReport(input: BodyReportInput): BodyReportResult {
   const heightM = input.heightCm / 100;
   const idealWeightMinKg = round(18.5 * heightM * heightM);
   const idealWeightMaxKg = round(24.9 * heightM * heightM);
+  const estimatedBodyFatPercent = round(input.bodyFatPercent ?? estimateBodyFatPercent(bmi, input.age, input.gender));
+  const bodyFatWasEstimated = !input.bodyFatPercent;
+  const muscleMassPercent = round(Math.max(20, Math.min(75, 100 - estimatedBodyFatPercent - 16)));
+  const waistToHipRatio = input.hipCm ? round(input.waistCm ? input.waistCm / input.hipCm : 0) : undefined;
+  const cardiovascularRisk = calculateCardiovascularRisk(input, bmiCategory, waistToHipRatio);
+  const metabolicRisk = calculateMetabolicRisk(input, bmiCategory, estimatedBodyFatPercent);
+  const healthScore = calculateHealthScore(bmiCategory, cardiovascularRisk, metabolicRisk, input);
+  const nutritionTargets = calculateNutritionTargets(input.weightKg, tdee);
+  const exercisePrescription = buildExercisePrescription(input, tdee);
+  const deficit = Math.max(0, tdee - nutritionTargets.calories);
+  const weeklyWeightLossProjectionKg = round((deficit * 7) / 7700);
+  const monthlyWeightLossProjectionKg = round(weeklyWeightLossProjectionKg * 4.345);
 
   return {
     ...input,
@@ -120,7 +163,21 @@ export function generateBodyReport(input: BodyReportInput): BodyReportResult {
     tdee,
     idealWeightMinKg,
     idealWeightMaxKg,
-    recommendations: buildRecommendations(input, bmiCategory, tdee)
+    estimatedBodyFatPercent,
+    bodyFatWasEstimated,
+    muscleMassPercent,
+    waistToHipRatio,
+    cardiovascularRisk,
+    metabolicRisk,
+    healthScore,
+    proteinTargetG: nutritionTargets.protein,
+    carbsTargetG: nutritionTargets.carbs,
+    fatTargetG: nutritionTargets.fat,
+    macroDistribution: nutritionTargets.distribution,
+    exercisePrescription,
+    weeklyWeightLossProjectionKg,
+    monthlyWeightLossProjectionKg,
+    recommendations: buildRecommendations(input, bmiCategory, tdee, cardiovascularRisk, metabolicRisk)
   };
 }
 
@@ -129,28 +186,43 @@ export async function saveBodyReport(userId: string, report: BodyReportResult) {
     return null;
   }
 
-  const { data, error } = await supabase
+  const payload = {
+    user_id: userId,
+    height_cm: report.heightCm,
+    weight_kg: report.weightKg,
+    age: report.age,
+    gender: report.gender,
+    activity_level: report.activityLevel,
+    waist_cm: report.waistCm ?? null,
+    hip_cm: report.hipCm ?? null,
+    body_fat_percent: report.bodyFatPercent ?? null,
+    workout_days_per_week: report.workoutDaysPerWeek ?? null,
+    bmi: report.bmi,
+    bmi_category: report.bmiCategory,
+    health_category: report.bmiCategory,
+    bmr: report.bmr,
+    tdee: report.tdee,
+    ideal_weight_min_kg: report.idealWeightMinKg,
+    ideal_weight_max_kg: report.idealWeightMaxKg,
+    recommendations: report.recommendations
+  };
+
+  let response = await supabase
     .from("body_reports")
-    .insert({
-      user_id: userId,
-      height_cm: report.heightCm,
-      weight_kg: report.weightKg,
-      age: report.age,
-      gender: report.gender,
-      activity_level: report.activityLevel,
-      waist_cm: report.waistCm ?? null,
-      body_fat_percent: report.bodyFatPercent ?? null,
-      bmi: report.bmi,
-      bmi_category: report.bmiCategory,
-      health_category: report.bmiCategory,
-      bmr: report.bmr,
-      tdee: report.tdee,
-      ideal_weight_min_kg: report.idealWeightMinKg,
-      ideal_weight_max_kg: report.idealWeightMaxKg,
-      recommendations: report.recommendations
-    })
+    .insert(payload)
     .select("*")
     .single<BodyReportRow>();
+
+  if (response.error && isMissingOptionalColumnError(response.error)) {
+    const { hip_cm: _hipCm, workout_days_per_week: _workoutDaysPerWeek, ...legacyPayload } = payload;
+    response = await supabase
+      .from("body_reports")
+      .insert(legacyPayload)
+      .select("*")
+      .single<BodyReportRow>();
+  }
+
+  const { data, error } = response;
 
   if (error) {
     captureApiError(error, {
@@ -231,7 +303,9 @@ function mapBodyReportRow(row: BodyReportRow): SavedBodyReport {
     gender: row.gender,
     activityLevel: row.activity_level ?? "sedentary",
     waistCm: row.waist_cm ? Number(row.waist_cm) : undefined,
-    bodyFatPercent: row.body_fat_percent ? Number(row.body_fat_percent) : undefined
+    hipCm: row.hip_cm ? Number(row.hip_cm) : undefined,
+    bodyFatPercent: row.body_fat_percent ? Number(row.body_fat_percent) : undefined,
+    workoutDaysPerWeek: row.workout_days_per_week ? Number(row.workout_days_per_week) : undefined
   });
 
   return {
@@ -247,6 +321,11 @@ function mapBodyReportRow(row: BodyReportRow): SavedBodyReport {
     userId: row.user_id,
     createdAt: row.created_at
   };
+}
+
+function isMissingOptionalColumnError(error: { message?: string; details?: string | null; code?: string }) {
+  const text = `${error.code ?? ""} ${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+  return text.includes("hip_cm") || text.includes("workout_days_per_week");
 }
 
 function getBmiCategory(bmi: number): BmiCategory {
@@ -275,7 +354,128 @@ function getBmiColor(category: BmiCategory) {
   return "#ff6b6b";
 }
 
-function buildRecommendations(input: BodyReportInput, bmiCategory: BmiCategory, tdee: number) {
+function estimateBodyFatPercent(bmi: number, age: number, gender: Gender) {
+  const sexAdjustment = gender === "male" ? 16.2 : gender === "female" ? 5.4 : 10.8;
+  return Math.max(8, Math.min(55, 1.2 * bmi + 0.23 * age - sexAdjustment));
+}
+
+function calculateCardiovascularRisk(input: BodyReportInput, bmiCategory: BmiCategory, waistToHipRatio?: number): RiskLevel {
+  const waistRisk = input.gender === "male" ? (input.waistCm ?? 0) >= 102 : (input.waistCm ?? 0) >= 88;
+  const ratioRisk = waistToHipRatio ? (input.gender === "male" ? waistToHipRatio >= 0.9 : waistToHipRatio >= 0.85) : false;
+
+  if (bmiCategory === "Obese" || waistRisk || ratioRisk) {
+    return "High";
+  }
+  if (bmiCategory === "Overweight" || (input.waistCm ?? 0) > 0) {
+    return "Medium";
+  }
+  return "Low";
+}
+
+function calculateMetabolicRisk(input: BodyReportInput, bmiCategory: BmiCategory, bodyFatPercent: number): RiskLevel {
+  const bodyFatRisk = input.gender === "male" ? bodyFatPercent >= 25 : bodyFatPercent >= 32;
+
+  if (bmiCategory === "Obese" || bodyFatRisk) {
+    return "High";
+  }
+  if (bmiCategory === "Overweight" || bodyFatPercent >= 22) {
+    return "Medium";
+  }
+  return "Low";
+}
+
+function calculateHealthScore(bmiCategory: BmiCategory, cardiovascularRisk: RiskLevel, metabolicRisk: RiskLevel, input: BodyReportInput) {
+  let score = 92;
+
+  if (bmiCategory === "Underweight" || bmiCategory === "Overweight") {
+    score -= 10;
+  }
+  if (bmiCategory === "Obese") {
+    score -= 22;
+  }
+  score -= riskPenalty(cardiovascularRisk);
+  score -= riskPenalty(metabolicRisk);
+
+  if (!input.bodyFatPercent) {
+    score -= 4;
+  }
+  if (!input.hipCm) {
+    score -= 3;
+  }
+
+  return Math.max(35, Math.min(100, Math.round(score)));
+}
+
+function riskPenalty(risk: RiskLevel) {
+  if (risk === "High") {
+    return 14;
+  }
+  if (risk === "Medium") {
+    return 7;
+  }
+  return 0;
+}
+
+function calculateNutritionTargets(weightKg: number, tdee: number) {
+  const calories = Math.round(Math.max(1400, tdee - 350));
+  const protein = Math.round(weightKg * 1.8);
+  const fat = Math.round(weightKg * 0.8);
+  const carbs = Math.round(Math.max(80, (calories - protein * 4 - fat * 9) / 4));
+  const macroCalories = protein * 4 + carbs * 4 + fat * 9;
+
+  return {
+    calories,
+    protein,
+    carbs,
+    fat,
+    distribution: {
+      protein: Math.round((protein * 4 / macroCalories) * 100),
+      carbs: Math.round((carbs * 4 / macroCalories) * 100),
+      fat: Math.round((fat * 9 / macroCalories) * 100)
+    }
+  };
+}
+
+function buildExercisePrescription(input: BodyReportInput, tdee: number): ExercisePrescriptionItem[] {
+  const workoutDays = input.workoutDaysPerWeek ?? workoutDaysFromActivity(input.activityLevel);
+  const dailyMovement = Math.round(tdee * 0.08);
+
+  return [
+    {
+      title: "Strength training",
+      frequency: `${Math.max(2, Math.min(workoutDays, 5))} days/week`,
+      caloriesBurned: Math.round(input.weightKg * 4.8),
+      note: "Prioritize full-body compound movements and progressive overload."
+    },
+    {
+      title: "Zone 2 cardio",
+      frequency: "2-3 days/week",
+      caloriesBurned: Math.round(input.weightKg * 3.5),
+      note: "Keep the effort conversational to build endurance without excess fatigue."
+    },
+    {
+      title: "Daily movement",
+      frequency: "Most days",
+      caloriesBurned: dailyMovement,
+      note: "Short walks after meals can improve consistency and energy balance."
+    }
+  ];
+}
+
+function workoutDaysFromActivity(activityLevel: ActivityLevelId) {
+  if (activityLevel === "sedentary") {
+    return 2;
+  }
+  if (activityLevel === "lightly_active") {
+    return 3;
+  }
+  if (activityLevel === "moderately_active") {
+    return 4;
+  }
+  return 5;
+}
+
+function buildRecommendations(input: BodyReportInput, bmiCategory: BmiCategory, tdee: number, cardiovascularRisk: RiskLevel, metabolicRisk: RiskLevel) {
   const recommendations: string[] = [];
 
   if (bmiCategory === "Normal") {
@@ -296,6 +496,10 @@ function buildRecommendations(input: BodyReportInput, bmiCategory: BmiCategory, 
     recommendations.push("Track waist circumference monthly alongside weight to see body composition changes more clearly.");
   } else {
     recommendations.push("Consider adding waist circumference next time for a better picture of body composition trends.");
+  }
+
+  if (cardiovascularRisk !== "Low" || metabolicRisk !== "Low") {
+    recommendations.push("Use this as a planning signal, not a diagnosis. If risk markers stay elevated, consider discussing them with a qualified clinician.");
   }
 
   return recommendations;
@@ -327,6 +531,11 @@ async function exportBodyReportForWeb(report: BodyReportResult, profile: UserPro
   drawPdfMetric(pdf, margin + 340, y, "TDEE", `${report.tdee}`, "kcal/day");
   y += 106;
 
+  drawPdfMetric(pdf, margin, y, "Health Score", `${report.healthScore}/100`, "overall");
+  drawPdfMetric(pdf, margin + 170, y, "Cardio Risk", report.cardiovascularRisk, "screening");
+  drawPdfMetric(pdf, margin + 340, y, "Metabolic Risk", report.metabolicRisk, "screening");
+  y += 106;
+
   pdf.setTextColor(18, 28, 42);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(15);
@@ -335,6 +544,37 @@ async function exportBodyReportForWeb(report: BodyReportResult, profile: UserPro
   pdf.setFontSize(12);
   pdf.text(`${report.idealWeightMinKg} kg - ${report.idealWeightMaxKg} kg based on BMI 18.5-24.9`, margin, y + 22);
   y += 64;
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(15);
+  pdf.text("Body Composition", margin, y);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(11);
+  pdf.text(`Body fat: ${report.bodyFatPercent ? `${report.bodyFatPercent}%` : `Not provided (estimated ${report.estimatedBodyFatPercent}%)`}`, margin, y + 22);
+  pdf.text(`Muscle mass estimate: ${report.muscleMassPercent}%`, margin, y + 38);
+  pdf.text(`Waist-to-hip ratio: ${report.waistToHipRatio ?? "Not provided"}`, margin, y + 54);
+  y += 90;
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(15);
+  pdf.text("Nutrition Targets", margin, y);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(11);
+  pdf.text(`Protein ${report.proteinTargetG}g · Carbs ${report.carbsTargetG}g · Fat ${report.fatTargetG}g`, margin, y + 22);
+  y += 58;
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(15);
+  pdf.text("Exercise Prescription", margin, y);
+  y += 22;
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(10);
+  report.exercisePrescription.forEach((item) => {
+    const lines = pdf.splitTextToSize(`- ${item.title}: ${item.frequency}, ~${item.caloriesBurned} kcal/session. ${item.note}`, 500);
+    pdf.text(lines, margin, y);
+    y += lines.length * 12 + 8;
+  });
+  y += 10;
 
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(15);
@@ -391,6 +631,8 @@ function buildBodyReportHtml(report: BodyReportResult, profile?: UserProfile) {
           .card { border: 1px solid #bacac5; border-radius: 12px; padding: 14px; }
           .label { color: #3c4a46; font-size: 12px; text-transform: uppercase; }
           .value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+          .section { margin-top: 24px; }
+          .muted { color: #61736e; }
           li { margin-bottom: 8px; }
         </style>
       </head>
@@ -402,9 +644,24 @@ function buildBodyReportHtml(report: BodyReportResult, profile?: UserProfile) {
           <div class="card"><div class="label">BMR</div><div class="value">${report.bmr}</div><p>kcal/day</p></div>
           <div class="card"><div class="label">TDEE</div><div class="value">${report.tdee}</div><p>kcal/day</p></div>
         </div>
-        <h2>Ideal Weight Range</h2>
+        <div class="section grid">
+          <div class="card"><div class="label">Health Score</div><div class="value">${report.healthScore}</div><p>/100</p></div>
+          <div class="card"><div class="label">Cardio Risk</div><div class="value">${report.cardiovascularRisk}</div><p>screening</p></div>
+          <div class="card"><div class="label">Metabolic Risk</div><div class="value">${report.metabolicRisk}</div><p>screening</p></div>
+        </div>
+        <h2 class="section">Body Composition</h2>
+        <p>Body fat: ${report.bodyFatPercent ? `${report.bodyFatPercent}%` : `Not provided — estimated ${report.estimatedBodyFatPercent}%`}</p>
+        <p>Muscle mass estimate: ${report.muscleMassPercent}%</p>
+        <p>Waist-to-hip ratio: ${report.waistToHipRatio ?? "Not provided"}</p>
+        <h2 class="section">Nutrition Analysis</h2>
+        <p>Protein target: ${report.proteinTargetG}g · Carbs target: ${report.carbsTargetG}g · Fat target: ${report.fatTargetG}g</p>
+        <p class="muted">Macro split: ${report.macroDistribution.protein}% protein, ${report.macroDistribution.carbs}% carbs, ${report.macroDistribution.fat}% fat.</p>
+        <h2 class="section">Exercise Prescription</h2>
+        <ul>${report.exercisePrescription.map((item) => `<li><strong>${item.title}</strong>: ${item.frequency}, ~${item.caloriesBurned} kcal/session. ${item.note}</li>`).join("")}</ul>
+        <p>Projection: ${report.weeklyWeightLossProjectionKg} kg/week or ${report.monthlyWeightLossProjectionKg} kg/month at the suggested calorie target.</p>
+        <h2 class="section">Ideal Weight Range</h2>
         <p>${report.idealWeightMinKg} kg - ${report.idealWeightMaxKg} kg based on BMI 18.5-24.9.</p>
-        <h2>Recommendations</h2>
+        <h2 class="section">Recommendations</h2>
         <ul>${report.recommendations.map((item) => `<li>${item}</li>`).join("")}</ul>
       </body>
     </html>

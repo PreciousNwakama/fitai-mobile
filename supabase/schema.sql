@@ -287,7 +287,9 @@ create table if not exists public.body_reports (
   gender text,
   activity_level text,
   waist_cm numeric,
+  hip_cm numeric,
   body_fat_percent numeric,
+  workout_days_per_week numeric,
   bmi numeric,
   bmi_category text,
   bmr numeric,
@@ -300,6 +302,8 @@ create table if not exists public.body_reports (
 
 alter table public.body_reports add column if not exists activity_level text;
 alter table public.body_reports add column if not exists body_fat_percent numeric;
+alter table public.body_reports add column if not exists hip_cm numeric;
+alter table public.body_reports add column if not exists workout_days_per_week numeric;
 alter table public.body_reports add column if not exists bmi_category text;
 alter table public.body_reports add column if not exists health_category text;
 alter table public.body_reports add column if not exists ideal_weight_min_kg numeric;

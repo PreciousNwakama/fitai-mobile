@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, ChevronLeft, Download, Flame, HeartPulse, Ruler, Scale, Share2, Sparkles, Target, UserRound, Zap } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -32,7 +32,9 @@ type BodyReportForm = {
   gender: Gender;
   activityLevel: ActivityLevelId;
   waistCm: string;
+  hipCm: string;
   bodyFatPercent: string;
+  workoutDaysPerWeek: string;
 };
 
 const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuB7GaVgk387EmW1ILd5SBQfGSer83Un1fIO_Z_gDMgojszuF12PpMVLKwHEOh1gZbQj9szLjjFBLZKSPLRsyc80IEb4xykgwoNacanSb1WucuyRhc2b_hzZh_9hq7BJ2EgSOfdWchHMVSVRFnVzbaWbPxpBZS3yTR4sgYMfKugvRxC28a9cKKnfgbQW93mJkbgDDBmx8643XvA7CNqHQl639W7fuM59sIdeTK8ALtu74KYGXukPo3_dt28zMejdZFIVve7opJsRLBY";
@@ -48,6 +50,7 @@ export function BodyReportScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
+  const scrollRef = useRef<ScrollView>(null);
   const [form, setForm] = useState<BodyReportForm>(() => createInitialForm(profile));
   const [report, setReport] = useState<BodyReportResult>();
   const [history, setHistory] = useState<SavedBodyReport[]>([]);
@@ -56,7 +59,7 @@ export function BodyReportScreen() {
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState<string | undefined>();
 
-  const canGenerate = Boolean(form.heightCm && form.weightKg && form.age && form.gender && form.activityLevel);
+  const canGenerate = Boolean(form.heightCm && form.weightKg && form.age && form.gender && form.activityLevel && form.waistCm);
   const bmiProgress = useMemo(() => report ? Math.min(Math.max((report.bmi - 10) / 30, 0), 1) : 0, [report]);
 
   const loadHistory = useCallback(async () => {
@@ -136,6 +139,10 @@ export function BodyReportScreen() {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
+  function scrollToInputs() {
+    scrollRef.current?.scrollTo({ y: 164, animated: true });
+  }
+
   function selectHistoryItem(item: SavedBodyReport) {
     HapticService.selection();
     setReport(item);
@@ -146,14 +153,16 @@ export function BodyReportScreen() {
       gender: item.gender,
       activityLevel: item.activityLevel,
       waistCm: item.waistCm ? `${item.waistCm}` : "",
-      bodyFatPercent: item.bodyFatPercent ? `${item.bodyFatPercent}` : ""
+      hipCm: item.hipCm ? `${item.hipCm}` : "",
+      bodyFatPercent: item.bodyFatPercent ? `${item.bodyFatPercent}` : "",
+      workoutDaysPerWeek: item.workoutDaysPerWeek ? `${item.workoutDaysPerWeek}` : ""
     });
     setNotice(t("bodyReport.loadedSaved", { defaultValue: "Loaded saved body report." }));
   }
 
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
@@ -182,15 +191,19 @@ export function BodyReportScreen() {
         ) : null}
 
         <BlurView intensity={20} tint="dark" style={styles.inputCard}>
+          <View style={styles.inputSectionHeader}>
+            <Text style={styles.sectionSubtitle}>{t("bodyReport.requiredInfo", { defaultValue: "Required Info" })}</Text>
+            <Text style={styles.requiredHint}>{t("bodyReport.requiredHint", { defaultValue: "* required" })}</Text>
+          </View>
           <View style={styles.inputRow}>
-            <ReportInput label={t("bodyReport.height")} value={form.heightCm} placeholder="180" onChangeText={(value) => updateField("heightCm", value)} />
-            <ReportInput label={t("bodyReport.weight")} value={form.weightKg} placeholder="82.5" onChangeText={(value) => updateField("weightKg", value)} />
+            <ReportInput label={t("bodyReport.height")} required value={form.heightCm} placeholder="180" onChangeText={(value) => updateField("heightCm", value)} />
+            <ReportInput label={t("bodyReport.weight")} required value={form.weightKg} placeholder="82.5" onChangeText={(value) => updateField("weightKg", value)} />
           </View>
 
           <View style={styles.inputRow}>
-            <ReportInput label={t("bodyReport.age")} value={form.age} placeholder="28" onChangeText={(value) => updateField("age", value)} />
+            <ReportInput label={t("bodyReport.age")} required value={form.age} placeholder="28" onChangeText={(value) => updateField("age", value)} />
             <View style={styles.inputHalf}>
-              <Text style={styles.inputLabel}>{t("bodyReport.gender")}</Text>
+              <Text style={styles.inputLabel}>{t("bodyReport.gender")} *</Text>
               <View style={styles.genderContainer}>
                 {genderOptions.map((option) => (
                   <Pressable
@@ -210,12 +223,17 @@ export function BodyReportScreen() {
           </View>
 
           <View style={styles.inputRow}>
-            <ReportInput label={t("bodyReport.waist")} value={form.waistCm} placeholder="84" onChangeText={(value) => updateField("waistCm", value)} />
-            <ReportInput label={t("bodyReport.bodyFat")} value={form.bodyFatPercent} placeholder="18" onChangeText={(value) => updateField("bodyFatPercent", value)} />
+            <ReportInput label={t("bodyReport.waist")} required value={form.waistCm} placeholder="84" onChangeText={(value) => updateField("waistCm", value)} />
+            <ReportInput label={t("bodyReport.bodyFat")} optional value={form.bodyFatPercent} placeholder="18" onChangeText={(value) => updateField("bodyFatPercent", value)} />
+          </View>
+
+          <View style={styles.inputRow}>
+            <ReportInput label={t("bodyReport.hip", { defaultValue: "HIP (CM)" })} optional value={form.hipCm} placeholder="96" onChangeText={(value) => updateField("hipCm", value)} />
+            <ReportInput label={t("bodyReport.workoutDays", { defaultValue: "WORKOUT DAYS/WEEK" })} optional value={form.workoutDaysPerWeek} placeholder="4" onChangeText={(value) => updateField("workoutDaysPerWeek", value)} />
           </View>
 
           <View style={styles.optionSection}>
-            <Text style={styles.inputLabel}>{t("onboarding.activityTitle")}</Text>
+            <Text style={styles.inputLabel}>{t("onboarding.activityTitle")} *</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activityOptions}>
               {bodyReportActivityOptions.map((option) => (
                 <Pressable
@@ -231,6 +249,11 @@ export function BodyReportScreen() {
             </ScrollView>
           </View>
 
+          <View style={styles.motivationalNote}>
+            <Text style={styles.motivationalIcon}>💡</Text>
+            <Text style={styles.motivationalText}>{t("bodyReport.optionalNudge", { defaultValue: "Adding optional fields gives you a more complete report, but you can always come back later." })}</Text>
+          </View>
+
           <Pressable accessibilityRole="button" disabled={!canGenerate || saving} onPress={handleGenerate} style={[styles.generateButton, (!canGenerate || saving) && styles.disabled]}>
             <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.generateGradient}>
               {saving ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.generateText}>{t("bodyReport.generateReport")}</Text>}
@@ -241,6 +264,21 @@ export function BodyReportScreen() {
         {report ? (
           <View style={styles.resultsContainer}>
             <Text style={styles.sectionLabel}>{t("bodyReport.latestAnalysis")}</Text>
+
+            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+              <View style={styles.reportSectionHeader}>
+                <Text style={styles.reportSectionTitle}>{t("bodyReport.personalInformation", { defaultValue: "Personal Information" })}</Text>
+                <Text style={styles.reportDate}>{formatLocalizedDate(new Date(), i18n.language, { month: "short", day: "numeric", year: "numeric" })}</Text>
+              </View>
+              <View style={styles.infoGrid}>
+                <InfoTile label={t("profile.name", { defaultValue: "Name" })} value={profile.fullName ?? t("common.notProvided", { defaultValue: "Not provided" })} />
+                <InfoTile label={t("bodyReport.gender")} value={t(`bodyReport.${report.gender === "male" ? "male" : report.gender === "female" ? "female" : "preferNot"}`)} />
+                <InfoTile label={t("bodyReport.age")} value={`${report.age}`} />
+                <InfoTile label={t("bodyReport.height")} value={`${report.heightCm} cm`} />
+                <InfoTile label={t("bodyReport.weight")} value={`${report.weightKg} kg`} />
+                <InfoTile label={t("profile.goal", { defaultValue: "Goal" })} value={profile.goal ?? profile.fitnessGoal ?? t("common.notProvided", { defaultValue: "Not provided" })} />
+              </View>
+            </BlurView>
 
             <BlurView intensity={20} tint="dark" style={styles.bmiCard}>
               <View style={styles.bmiContent}>
@@ -280,6 +318,56 @@ export function BodyReportScreen() {
               <MetricGlassCard icon={<Scale color="#cebdff" size={17} />} label={t("bodyReport.weight")} value={`${report.weightKg}`} unit="kg" />
             </View>
 
+            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+              <Text style={styles.reportSectionTitle}>{t("bodyReport.bodyComposition", { defaultValue: "Body Composition Analysis" })}</Text>
+              <View style={styles.compositionGrid}>
+                <InfoTile label={t("bodyReport.bodyFat")} value={report.bodyFatPercent ? `${report.bodyFatPercent}%` : t("bodyReport.notProvided", { defaultValue: "Not provided" })} note={report.bodyFatWasEstimated ? t("bodyReport.estimatedBodyFat", { defaultValue: `Estimated: ${report.estimatedBodyFatPercent}%` }) : undefined} />
+                <InfoTile label={t("bodyReport.muscleMass", { defaultValue: "Muscle Mass %" })} value={`${report.muscleMassPercent}%`} note={t("bodyReport.estimated", { defaultValue: "Estimated" })} />
+                <InfoTile label={t("bodyReport.waistToHip", { defaultValue: "Waist-to-Hip Ratio" })} value={report.waistToHipRatio ? `${report.waistToHipRatio}` : t("bodyReport.notProvided", { defaultValue: "Not provided" })} />
+              </View>
+              {!report.bodyFatPercent ? <EmptyStateCard icon="📊" title={t("bodyReport.bodyFatMissing", { defaultValue: "Body Fat % Not Provided" })} message={t("bodyReport.bodyFatMissingMessage", { defaultValue: "Add your body fat percentage for a more accurate composition analysis." })} onPress={scrollToInputs} /> : null}
+              {!report.hipCm ? <EmptyStateCard icon="📐" title={t("bodyReport.hipMissing", { defaultValue: "Hip Measurement Not Provided" })} message={t("bodyReport.hipMissingMessage", { defaultValue: "Add your hip measurement to calculate your waist-to-hip ratio." })} onPress={scrollToInputs} /> : null}
+            </BlurView>
+
+            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+              <Text style={styles.reportSectionTitle}>{t("bodyReport.healthRisk", { defaultValue: "Health Risk Assessment" })}</Text>
+              <View style={styles.riskRow}>
+                <RiskBadge label={t("bodyReport.cardiovascularRisk", { defaultValue: "Cardiovascular Risk" })} value={report.cardiovascularRisk} />
+                <RiskBadge label={t("bodyReport.metabolicRisk", { defaultValue: "Metabolic Risk" })} value={report.metabolicRisk} />
+                <View style={styles.healthScoreCard}>
+                  <Text style={styles.healthScore}>{formatLocalizedNumber(report.healthScore, i18n.language)}</Text>
+                  <Text style={styles.healthScoreLabel}>{t("bodyReport.healthScore", { defaultValue: "Health Score" })}</Text>
+                </View>
+              </View>
+            </BlurView>
+
+            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+              <Text style={styles.reportSectionTitle}>{t("bodyReport.nutritionAnalysis", { defaultValue: "Nutrition Analysis" })}</Text>
+              <View style={styles.metricsRow}>
+                <MetricGlassCard icon={<Target color="#cebdff" size={17} />} label={t("bodyReport.proteinTarget", { defaultValue: "Protein Target" })} value={formatLocalizedNumber(report.proteinTargetG, i18n.language)} unit="g" />
+                <MetricGlassCard icon={<Zap color="#47d6ff" size={17} />} label={t("bodyReport.carbsTarget", { defaultValue: "Carbs Target" })} value={formatLocalizedNumber(report.carbsTargetG, i18n.language)} unit="g" valueColor="#47d6ff" />
+                <MetricGlassCard icon={<Flame color="#ffb3b0" size={17} />} label={t("bodyReport.fatTarget", { defaultValue: "Fat Target" })} value={formatLocalizedNumber(report.fatTargetG, i18n.language)} unit="g" valueColor="#ffb3b0" />
+              </View>
+              <MacroDistribution report={report} />
+            </BlurView>
+
+            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+              <Text style={styles.reportSectionTitle}>{t("bodyReport.exercisePrescription", { defaultValue: "Exercise Prescription" })}</Text>
+              {report.exercisePrescription.map((item) => (
+                <ExercisePlanRow key={item.title} item={item} />
+              ))}
+              <View style={styles.projectionCard}>
+                <Text style={styles.projectionTitle}>{t("bodyReport.weightLossProjection", { defaultValue: "Weight Loss Projection" })}</Text>
+                <Text style={styles.projectionText}>
+                  {t("bodyReport.weightLossProjectionText", {
+                    weekly: formatLocalizedNumber(report.weeklyWeightLossProjectionKg, i18n.language),
+                    monthly: formatLocalizedNumber(report.monthlyWeightLossProjectionKg, i18n.language),
+                    defaultValue: "{{weekly}} kg/week or {{monthly}} kg/month at the suggested calorie target."
+                  })}
+                </Text>
+              </View>
+            </BlurView>
+
             <BlurView intensity={20} tint="dark" style={styles.recommendationsCard}>
               <View style={styles.recommendationsHeader}>
                 <Text style={styles.recommendationsTitle}>{t("bodyReport.aiRecommendations")}</Text>
@@ -301,6 +389,16 @@ export function BodyReportScreen() {
                 <Text style={styles.shareText}>{exporting ? t("progress.preparing", { defaultValue: "Preparing..." }) : t("bodyReport.shareReport")}</Text>
               </Pressable>
             </BlurView>
+
+            {(!report.bodyFatPercent || !report.hipCm) ? (
+              <BlurView intensity={20} tint="dark" style={styles.completionCta}>
+                <Text style={styles.completionTitle}>{t("bodyReport.completeReportTitle", { defaultValue: "Want a more complete report?" })}</Text>
+                <Text style={styles.completionText}>{t("bodyReport.completeReportMessage", { defaultValue: "Add your body fat % and hip measurement for deeper insights." })}</Text>
+                <Pressable accessibilityRole="button" onPress={scrollToInputs} style={({ pressed }) => [styles.emptyStateButton, pressed && styles.pressed]}>
+                  <Text style={styles.emptyStateButtonText}>{t("bodyReport.addData", { defaultValue: "Add Data" })}</Text>
+                </Pressable>
+              </BlurView>
+            ) : null}
           </View>
         ) : null}
 
@@ -332,10 +430,15 @@ export function BodyReportScreen() {
   );
 }
 
-function ReportInput({ label, value, placeholder, onChangeText }: { label: string; value: string; placeholder: string; onChangeText: (value: string) => void }) {
+function ReportInput({ label, value, placeholder, onChangeText, optional, required }: { label: string; value: string; placeholder: string; onChangeText: (value: string) => void; optional?: boolean; required?: boolean }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.inputHalf}>
-      <Text style={styles.inputLabel}>{label}</Text>
+      <View style={styles.inputLabelRow}>
+        <Text style={styles.inputLabel}>{required ? `${label} *` : label}</Text>
+        {optional ? <Text style={styles.optionalLabel}>{t("bodyReport.optional", { defaultValue: "optional" })}</Text> : null}
+      </View>
       <View style={styles.inputWell}>
         <TextInput
           keyboardType="numeric"
@@ -346,6 +449,79 @@ function ReportInput({ label, value, placeholder, onChangeText }: { label: strin
           style={styles.input}
         />
       </View>
+    </View>
+  );
+}
+
+function InfoTile({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <View style={styles.infoTile}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value}</Text>
+      {note ? <Text style={styles.infoNote}>{note}</Text> : null}
+    </View>
+  );
+}
+
+function RiskBadge({ label, value }: { label: string; value: BodyReportResult["cardiovascularRisk"] }) {
+  const color = value === "Low" ? "#6ee7b7" : value === "Medium" ? "#ffb300" : "#ff6b6b";
+
+  return (
+    <View style={[styles.riskBadge, { borderColor: `${color}55`, backgroundColor: `${color}16` }]}>
+      <Text style={styles.riskLabel}>{label}</Text>
+      <Text style={[styles.riskValue, { color }]}>{value}</Text>
+    </View>
+  );
+}
+
+function MacroDistribution({ report }: { report: BodyReportResult }) {
+  return (
+    <View style={styles.macroDistribution}>
+      <MacroBar label="Protein" value={report.macroDistribution.protein} color="#cebdff" />
+      <MacroBar label="Carbs" value={report.macroDistribution.carbs} color="#47d6ff" />
+      <MacroBar label="Fat" value={report.macroDistribution.fat} color="#ffb3b0" />
+    </View>
+  );
+}
+
+function MacroBar({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <View style={styles.macroRow}>
+      <Text style={styles.macroLabel}>{label}</Text>
+      <View style={styles.macroTrack}>
+        <View style={[styles.macroFill, { width: `${Math.min(Math.max(value, 0), 100)}%`, backgroundColor: color }]} />
+      </View>
+      <Text style={styles.macroPercent}>{value}%</Text>
+    </View>
+  );
+}
+
+function ExercisePlanRow({ item }: { item: BodyReportResult["exercisePrescription"][number] }) {
+  return (
+    <View style={styles.exercisePlanRow}>
+      <View style={styles.exercisePlanIcon}>
+        <Flame color="#ffb3b0" size={18} />
+      </View>
+      <View style={styles.exercisePlanCopy}>
+        <Text style={styles.exercisePlanTitle}>{item.title}</Text>
+        <Text style={styles.exercisePlanMeta}>{item.frequency} • ~{item.caloriesBurned} kcal/session</Text>
+        <Text style={styles.exercisePlanNote}>{item.note}</Text>
+      </View>
+    </View>
+  );
+}
+
+function EmptyStateCard({ icon, title, message, onPress }: { icon: string; title: string; message: string; onPress: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.emptyStateContainer}>
+      <Text style={styles.emptyStateIcon}>{icon}</Text>
+      <Text style={styles.emptyStateTitle}>{title}</Text>
+      <Text style={styles.emptyStateMessage}>{message}</Text>
+      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.emptyStateButton, pressed && styles.pressed]}>
+        <Text style={styles.emptyStateButtonText}>{t("bodyReport.addNow", { defaultValue: "Add Now" })}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -398,7 +574,9 @@ function createInitialForm(profile: ReturnType<typeof useProfile>["profile"]): B
     gender: draft.gender ?? "other",
     activityLevel: draft.activityLevel ?? "sedentary",
     waistCm: "",
-    bodyFatPercent: ""
+    hipCm: "",
+    bodyFatPercent: "",
+    workoutDaysPerWeek: ""
   };
 }
 
@@ -409,8 +587,10 @@ function parseForm(form: BodyReportForm): BodyReportInput {
     age: Math.round(toPositiveNumber(form.age, "Age")),
     gender: form.gender,
     activityLevel: form.activityLevel,
-    waistCm: toOptionalNumber(form.waistCm),
-    bodyFatPercent: toOptionalNumber(form.bodyFatPercent)
+    waistCm: toPositiveNumber(form.waistCm, "Waist"),
+    hipCm: toOptionalNumber(form.hipCm),
+    bodyFatPercent: toOptionalNumber(form.bodyFatPercent),
+    workoutDaysPerWeek: toOptionalNumber(form.workoutDaysPerWeek)
   };
 
   if (input.heightCm < 80 || input.heightCm > 250) {
@@ -570,6 +750,25 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 16
   },
+  inputSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12
+  },
+  sectionSubtitle: {
+    color: "#e7e0ee",
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 18
+  },
+  requiredHint: {
+    color: "rgba(255,255,255,0.34)",
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
   inputRow: {
     flexDirection: "row",
     gap: 16
@@ -579,13 +778,27 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 5
   },
+  inputLabelRow: {
+    minHeight: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginLeft: 4
+  },
   inputLabel: {
     color: "#cbc3d7",
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,
     lineHeight: 16,
-    marginLeft: 4,
+    textTransform: "uppercase"
+  },
+  optionalLabel: {
+    color: "rgba(255,255,255,0.3)",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    lineHeight: 12,
     textTransform: "uppercase"
   },
   inputWell: {
@@ -667,6 +880,24 @@ const styles = StyleSheet.create({
   activityChipTextActive: {
     color: "#ffffff"
   },
+  motivationalNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: "rgba(108,60,225,0.08)"
+  },
+  motivationalIcon: {
+    fontSize: 16
+  },
+  motivationalText: {
+    flex: 1,
+    color: "rgba(255,255,255,0.52)",
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17
+  },
   generateButton: {
     height: 48,
     overflow: "hidden",
@@ -694,6 +925,74 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     lineHeight: 16,
     textTransform: "uppercase"
+  },
+  reportSectionCard: {
+    gap: 14,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    padding: 18
+  },
+  reportSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12
+  },
+  reportSectionTitle: {
+    flex: 1,
+    color: "#e7e0ee",
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 24
+  },
+  reportDate: {
+    color: "rgba(255,255,255,0.42)",
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 14,
+    textAlign: "right",
+    textTransform: "uppercase"
+  },
+  infoGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10
+  },
+  compositionGrid: {
+    gap: 10
+  },
+  infoTile: {
+    minWidth: "30%",
+    flexGrow: 1,
+    flexBasis: "30%",
+    gap: 3,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  infoLabel: {
+    color: "rgba(255,255,255,0.42)",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  infoValue: {
+    color: "#e7e0ee",
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 19
+  },
+  infoNote: {
+    color: "#cebdff",
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 14
   },
   bmiCard: {
     overflow: "hidden",
@@ -825,6 +1124,191 @@ const styles = StyleSheet.create({
     marginTop: 2,
     textTransform: "uppercase"
   },
+  riskRow: {
+    gap: 10
+  },
+  riskBadge: {
+    gap: 4,
+    padding: 14,
+    borderWidth: 1,
+    borderRadius: 12
+  },
+  riskLabel: {
+    color: "rgba(255,255,255,0.52)",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  riskValue: {
+    fontSize: 20,
+    fontWeight: "900",
+    lineHeight: 25
+  },
+  healthScoreCard: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.22)",
+    borderRadius: 14,
+    backgroundColor: "rgba(108,60,225,0.12)"
+  },
+  healthScore: {
+    color: "#cebdff",
+    fontSize: 34,
+    fontWeight: "900",
+    lineHeight: 40
+  },
+  healthScoreLabel: {
+    color: "rgba(255,255,255,0.48)",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  macroDistribution: {
+    gap: 10
+  },
+  macroRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  macroLabel: {
+    width: 62,
+    color: "#cbc3d7",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  macroTrack: {
+    flex: 1,
+    height: 7,
+    overflow: "hidden",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.07)"
+  },
+  macroFill: {
+    height: "100%",
+    borderRadius: 999
+  },
+  macroPercent: {
+    width: 38,
+    color: "rgba(255,255,255,0.48)",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 14,
+    textAlign: "right"
+  },
+  exercisePlanRow: {
+    flexDirection: "row",
+    gap: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  exercisePlanIcon: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: "rgba(255,179,176,0.12)"
+  },
+  exercisePlanCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  exercisePlanTitle: {
+    color: "#e7e0ee",
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 18
+  },
+  exercisePlanMeta: {
+    color: "#cebdff",
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 15,
+    marginTop: 2
+  },
+  exercisePlanNote: {
+    color: "#cbc3d7",
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17,
+    marginTop: 4
+  },
+  projectionCard: {
+    gap: 4,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(71,214,255,0.18)",
+    borderRadius: 12,
+    backgroundColor: "rgba(71,214,255,0.08)"
+  },
+  projectionTitle: {
+    color: "#47d6ff",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16,
+    textTransform: "uppercase"
+  },
+  projectionText: {
+    color: "#cbc3d7",
+    fontSize: 13,
+    fontWeight: "700",
+    lineHeight: 18
+  },
+  emptyStateContainer: {
+    alignItems: "center",
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    borderStyle: "dashed",
+    backgroundColor: "rgba(255,255,255,0.03)",
+    marginTop: 2
+  },
+  emptyStateIcon: {
+    fontSize: 28,
+    marginBottom: 6
+  },
+  emptyStateTitle: {
+    color: "rgba(255,255,255,0.58)",
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 18,
+    marginBottom: 4,
+    textAlign: "center"
+  },
+  emptyStateMessage: {
+    color: "rgba(255,255,255,0.36)",
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17,
+    marginBottom: 10,
+    textAlign: "center"
+  },
+  emptyStateButton: {
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.24)",
+    borderRadius: 8,
+    backgroundColor: "rgba(108,60,225,0.16)"
+  },
+  emptyStateButtonText: {
+    color: "#cebdff",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16,
+    textTransform: "uppercase"
+  },
   recommendationsCard: {
     overflow: "hidden",
     borderWidth: 1,
@@ -899,6 +1383,30 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
     lineHeight: 16,
     textTransform: "uppercase"
+  },
+  completionCta: {
+    alignItems: "center",
+    gap: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.18)",
+    borderRadius: 16,
+    backgroundColor: "rgba(108,60,225,0.08)",
+    padding: 18
+  },
+  completionTitle: {
+    color: "#e7e0ee",
+    fontSize: 17,
+    fontWeight: "900",
+    lineHeight: 22,
+    textAlign: "center"
+  },
+  completionText: {
+    color: "#cbc3d7",
+    fontSize: 13,
+    fontWeight: "700",
+    lineHeight: 18,
+    textAlign: "center"
   },
   historyContainer: {
     gap: 8,
