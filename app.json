@@ -26,6 +26,7 @@
         "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
         "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them.",
         "NSMicrophoneUsageDescription": "FitAI uses the microphone only when you choose voice input for coaching or logging.",
+        "NSPhotoLibraryUsageDescription": "FitAI uses photo access when you choose a meal image for food logging.",
         "NSSpeechRecognitionUsageDescription": "FitAI uses speech recognition to transcribe your voice questions when you choose voice input.",
         "NSUserTrackingUsageDescription": "FitAI does not track you across other apps or websites.",
         "ITSAppUsesNonExemptEncryption": false
@@ -78,6 +79,12 @@
       ],
       "react-native-localize",
       "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow FitAI to choose meal photos for food logging."
+        }
+      ],
       [
         "expo-splash-screen",
         {

@@ -11,9 +11,11 @@ import { AppScreen, Card, IconButton, PrimaryButton, SectionHeader, SecondaryBut
 import {
   FoodCard,
   FoodDetailModal as EnhancedFoodDetailModal,
+  FoodPhotoScanner,
   MealSection,
   type FuelDetailMode,
-  type FuelFoodForm
+  type FuelFoodForm,
+  type PhotoFoodLogInput
 } from "../components/fuel";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
@@ -101,6 +103,7 @@ export function FuelScreen() {
   const [form, setForm] = useState<FuelFoodForm>(defaultForm);
   const [detailMode, setDetailMode] = useState<FuelDetailMode>("create");
   const [modalVisible, setModalVisible] = useState(false);
+  const [photoScannerVisible, setPhotoScannerVisible] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [barcodeFocused, setBarcodeFocused] = useState(false);
 
@@ -331,6 +334,38 @@ export function FuelScreen() {
     }
   }
 
+  async function handlePhotoLog(foodData: PhotoFoodLogInput) {
+    if (!user || !isConfigured) {
+      throw new Error(t("fuel.signInRequired", { defaultValue: "Sign in to save food logs." }));
+    }
+
+    setSaving(true);
+    setError(undefined);
+
+    try {
+      await createFoodLog({
+        userId: user.id,
+        mealType: selectedMeal,
+        foodName: foodData.foodName,
+        brand: foodData.isEstimated ? t("fuel.photoEstimate", { defaultValue: "Photo estimate" }) : t("fuel.photoLog", { defaultValue: "Photo log" }),
+        servingLabel: foodData.servingSize,
+        servingQuantity: 1,
+        calories: foodData.calories,
+        proteinG: foodData.protein,
+        carbsG: foodData.carbs,
+        fatG: foodData.fat,
+        isFavorite: false
+      });
+      await refreshFuelData();
+      setPhotoScannerVisible(false);
+    } catch (photoLogError) {
+      setError(getErrorMessage(photoLogError, t("fuel.photoLogFailed", { defaultValue: "Could not log this food." })));
+      throw photoLogError;
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function confirmDeleteLog(log: FoodLog) {
     const remove = async () => {
       if (!user) {
@@ -512,6 +547,9 @@ export function FuelScreen() {
           />
           {searching ? <ActivityIndicator color={fuelColors.primaryGreen} /> : null}
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.photoLog", { defaultValue: "Photo log" })} onPress={() => setPhotoScannerVisible(true)} style={({ pressed }) => [styles.photoCircle, pressed && styles.pressed]}>
+          <Camera color={fuelColors.primaryGreen} size={21} />
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={() => rootNavigation.navigate("FoodScanner")} style={styles.scanCircle}>
           <Barcode color={fuelColors.primaryGreen} size={22} />
         </Pressable>
@@ -567,7 +605,7 @@ export function FuelScreen() {
           <IconButton icon={Search} label={t("fuel.lookupBarcode", { defaultValue: "Lookup barcode" })} color={fuelColors.primaryGreen} onPress={handleBarcodeLookup} />
         </View>
         <View style={styles.actionGrid}>
-          <ActionButton icon={Camera} label={t("actions.scanFood")} colors={["rgba(0,245,160,0.22)", "rgba(5,150,105,0.34)"]} onPress={() => rootNavigation.navigate("FoodScanner")} />
+          <ActionButton icon={Camera} label={t("fuel.photoLog", { defaultValue: "Photo Log" })} colors={["rgba(0,245,160,0.22)", "rgba(5,150,105,0.34)"]} onPress={() => setPhotoScannerVisible(true)} />
           <ActionButton icon={Plus} label={t("fuel.quickCalories", { defaultValue: "Quick Calories" })} variant="glass" onPress={openManualQuickAdd} />
         </View>
       </Card>
@@ -657,6 +695,12 @@ export function FuelScreen() {
         onClose={() => setModalVisible(false)}
         onChange={handleServingChange}
         onSave={handleSaveFood}
+      />
+
+      <FoodPhotoScanner
+        visible={photoScannerVisible}
+        onClose={() => setPhotoScannerVisible(false)}
+        onLogFood={handlePhotoLog}
       />
     </AppScreen>
   );
@@ -1311,6 +1355,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: fuelColors.greenBorder,
     backgroundColor: fuelColors.greenTint
+  },
+  photoCircle: {
+    width: 52,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(52,211,153,0.28)",
+    backgroundColor: "rgba(52,211,153,0.12)"
   },
   searchInput: {
     flex: 1,
