@@ -173,7 +173,7 @@ export function TodayScreen() {
               onPress={() => rootNavigation.navigate("Notifications")}
               style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
             >
-              <Bell color="#e7e0ee" size={20} />
+              <Bell color="#e7e0ee" size={14} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -181,7 +181,7 @@ export function TodayScreen() {
               onPress={() => rootNavigation.navigate("Settings")}
               style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
             >
-              <Settings color="#e7e0ee" size={20} />
+              <Settings color="#e7e0ee" size={14} />
             </Pressable>
           </View>
         </View>
@@ -509,8 +509,8 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   headerAction: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
