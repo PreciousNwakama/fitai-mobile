@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Building2, Dumbbell, Flame, House, Play, Search, Settings, Sparkles, Star, Video } from "lucide-react-native";
+import { Bell, Building2, Clock3, Dumbbell, Flame, House, Play, Search, Settings, Sparkles, Video } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -262,25 +262,27 @@ function ExerciseGridCard({ exercise, onPress }: { exercise: DatasetExercise; on
   const mediaUrl = exercise.gifUrl || exercise.imageUrl || fallbackImageUrl;
   const primaryMuscle = exercise.target || exercise.muscleGroup || exercise.bodyPart || "Full body";
   const equipment = exercise.equipment || "Bodyweight";
+  const difficultyColor = getDifficultyColor(exercise.difficulty);
+  const duration = getDurationMinutes(exercise);
+  const calories = getEstimatedCalories(exercise);
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.exerciseCardPressable, pressed && styles.cardPressed]}>
       <BlurView intensity={22} tint="dark" style={styles.exerciseCard}>
         <View style={styles.exerciseImageShell}>
           <Image source={{ uri: mediaUrl }} style={styles.exerciseImage} />
-          <LinearGradient colors={["rgba(10,10,26,0)", "rgba(10,10,26,0.5)"]} style={StyleSheet.absoluteFill} />
-          <View style={styles.levelBadge}>
-            <Text style={styles.levelBadgeText}>{formatLabel(exercise.difficulty)}</Text>
-          </View>
         </View>
         <View style={styles.exerciseInfo}>
           <Text numberOfLines={2} style={styles.exerciseName}>{exercise.name}</Text>
           <Text numberOfLines={1} style={styles.exerciseMeta}>{formatLabel(primaryMuscle)} - {formatLabel(equipment)}</Text>
           <View style={styles.exerciseFooter}>
-            <View style={styles.playHint}>
-              <Play color="#ffffff" size={11} fill="#ffffff" />
+            <View style={[styles.levelBadge, { borderColor: difficultyColor.border, backgroundColor: difficultyColor.background }]}>
+              <Text style={[styles.levelBadgeText, { color: difficultyColor.text }]}>{formatLabel(exercise.difficulty)}</Text>
             </View>
-            <Star color="#cebdff" size={15} />
+            <View style={styles.durationRow}>
+              <Clock3 color="rgba(255,255,255,0.42)" size={11} />
+              <Text style={styles.durationText}>{duration}m - {calories} cal</Text>
+            </View>
           </View>
         </View>
       </BlurView>
@@ -314,6 +316,35 @@ function getWorkoutExerciseCount(exercise: DatasetExercise) {
 function getDurationMinutes(exercise: DatasetExercise) {
   const base = exercise.difficulty === "advanced" ? 32 : exercise.difficulty === "intermediate" ? 24 : 16;
   return base + (exercise.name.length % 4) * 2;
+}
+
+function getEstimatedCalories(exercise: DatasetExercise) {
+  const base = exercise.difficulty === "advanced" ? 180 : exercise.difficulty === "intermediate" ? 135 : 90;
+  return base + (exercise.name.length % 5) * 10;
+}
+
+function getDifficultyColor(difficulty: DatasetDifficulty) {
+  if (difficulty === "advanced") {
+    return {
+      text: "#cebdff",
+      border: "rgba(108,60,225,0.45)",
+      background: "rgba(108,60,225,0.18)"
+    };
+  }
+
+  if (difficulty === "intermediate") {
+    return {
+      text: "#47d6ff",
+      border: "rgba(71,214,255,0.38)",
+      background: "rgba(71,214,255,0.12)"
+    };
+  }
+
+  return {
+    text: "#34d399",
+    border: "rgba(52,211,153,0.38)",
+    background: "rgba(52,211,153,0.12)"
+  };
 }
 
 function getDifficultyForWorkoutType(workoutType: DatasetWorkoutType): DatasetDifficulty {
@@ -547,56 +578,64 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   exerciseCard: {
-    height: 210,
+    height: 198,
     overflow: "hidden",
+    padding: 8,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.055)"
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    elevation: 4
   },
   exerciseImageShell: {
-    height: 126,
+    height: 112,
     overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.04)"
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
   },
   exerciseImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "cover"
+    resizeMode: "contain"
   },
   levelBadge: {
-    position: "absolute",
-    top: 9,
-    left: 9,
+    alignSelf: "flex-start",
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: "rgba(10,10,26,0.62)"
+    borderWidth: 1,
+    borderRadius: 999
   },
   levelBadgeText: {
-    color: "#cebdff",
     fontSize: 9,
     fontWeight: "900",
-    letterSpacing: 0.4,
+    letterSpacing: 0.45,
     lineHeight: 12,
     textTransform: "uppercase"
   },
   exerciseInfo: {
     flex: 1,
-    padding: 12
+    paddingHorizontal: 4,
+    paddingTop: 10,
+    paddingBottom: 2
   },
   exerciseName: {
     color: "#ffffff",
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "900",
-    lineHeight: 19
+    lineHeight: 18
   },
   exerciseMeta: {
     color: "rgba(255,255,255,0.58)",
     marginTop: 4,
-    fontSize: 12,
-    fontWeight: "700",
-    lineHeight: 16
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.45,
+    lineHeight: 14,
+    textTransform: "uppercase"
   },
   exerciseFooter: {
     marginTop: "auto",
@@ -604,13 +643,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between"
   },
-  playHint: {
-    width: 24,
-    height: 24,
+  durationRow: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 999,
-    backgroundColor: "#6c3ce1"
+    gap: 4,
+    minWidth: 0
+  },
+  durationText: {
+    color: "rgba(255,255,255,0.48)",
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 13
   },
   emptyState: {
     minHeight: 260,

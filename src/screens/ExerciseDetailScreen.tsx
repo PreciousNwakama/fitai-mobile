@@ -3,9 +3,9 @@ import type { RouteProp } from "@react-navigation/native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, SkipForward, Sparkles, Square, Star, Target } from "lucide-react-native";
+import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, Share2, SkipForward, Sparkles, Square, Star, Target } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
@@ -271,6 +271,17 @@ export function ExerciseDetailScreen() {
     }
   }
 
+  function shareRoutineExercise() {
+    if (!entry) {
+      return;
+    }
+
+    void Share.share({
+      title: exerciseName,
+      message: `${exerciseName}\n${workoutName}\n${entry.sets} sets - ${entry.reps} reps - ${entry.rest_seconds}s rest`
+    }).catch(() => undefined);
+  }
+
   function openEntry(index: number) {
     setExerciseIndex(index);
     setCompletedSets(0);
@@ -290,6 +301,7 @@ export function ExerciseDetailScreen() {
           starredActive={routineStarred}
           onToggleFavorite={toggleRoutineFavorite}
           onToggleStar={toggleRoutineStar}
+          onShare={shareRoutineExercise}
         />
 
         <View style={styles.progressContainer}>
@@ -587,6 +599,13 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
     onBack();
   }
 
+  function shareExercise() {
+    void Share.share({
+      title: exercise.name,
+      message: `${exercise.name}\n${formatDatasetLabel(exercise.difficulty)} - ${sets} sets - ${reps} reps - ${rest}s rest`
+    }).catch(() => undefined);
+  }
+
   return (
     <AppScreen scroll={false} contentStyle={styles.fullScreen}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.datasetScrollContent}>
@@ -597,6 +616,7 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
           starredActive={starred}
           onToggleFavorite={toggleFavorite}
           onToggleStar={toggleStar}
+          onShare={shareExercise}
         />
 
         <BlurView intensity={24} tint="dark" style={styles.datasetHeroCard}>
@@ -662,6 +682,20 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
           </>
         ) : null}
 
+        <BlurView intensity={20} tint="dark" style={styles.alsoWorksCard}>
+          <View style={styles.sectionHeader}>
+            <Target color="#47d6ff" size={17} />
+            <Text style={styles.sectionTitle}>{t("exerciseDetail.targetMuscles", { defaultValue: "Target Muscles" })}</Text>
+          </View>
+          <View style={styles.tagRow}>
+            {targetMuscles.map((muscle) => (
+              <View key={muscle} style={styles.tag}>
+                <Text style={styles.tagText}>{formatDatasetLabel(muscle)}</Text>
+              </View>
+            ))}
+          </View>
+        </BlurView>
+
         <BlurView intensity={20} tint="dark" style={styles.instructionsCard}>
           <View style={styles.sectionHeader}>
             <ClipboardList color="#cebdff" size={17} />
@@ -677,28 +711,16 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
           ))}
         </BlurView>
 
-        <BlurView intensity={20} tint="dark" style={styles.alsoWorksCard}>
-          <View style={styles.sectionHeader}>
-            <Target color="#47d6ff" size={17} />
-            <Text style={styles.sectionTitle}>{t("exerciseDetail.targetMuscles", { defaultValue: "Target Muscles" })}</Text>
-          </View>
-          <View style={styles.tagRow}>
-            {targetMuscles.map((muscle) => (
-              <View key={muscle} style={styles.tag}>
-                <Text style={styles.tagText}>{formatDatasetLabel(muscle)}</Text>
-              </View>
-            ))}
-          </View>
-        </BlurView>
-
-        <BlurView intensity={20} tint="dark" style={styles.statsCard}>
-          <View style={styles.statsRow}>
-            <Stat label={t("exerciseDetail.sets")} value={`${sets}`} />
-            <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered />
-            <Stat label={t("exerciseDetail.rest")} value={`${rest}s`} bordered />
-            <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} />
-          </View>
-        </BlurView>
+        {!workoutActive ? (
+          <BlurView intensity={20} tint="dark" style={styles.statsCard}>
+            <View style={styles.statsRow}>
+              <Stat label={t("exerciseDetail.sets")} value={`${sets}`} />
+              <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered />
+              <Stat label={t("exerciseDetail.rest")} value={`${rest}s`} bordered />
+              <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} />
+            </View>
+          </BlurView>
+        ) : null}
 
         {!workoutActive ? (
           <Pressable accessibilityRole="button" onPress={startWorkout} style={({ pressed }) => [styles.datasetStartButton, pressed && styles.pressed]}>
@@ -719,7 +741,8 @@ function Header({
   favoriteActive,
   starredActive,
   onToggleFavorite,
-  onToggleStar
+  onToggleStar,
+  onShare
 }: {
   title: string;
   onBack: () => void;
@@ -727,6 +750,7 @@ function Header({
   starredActive?: boolean;
   onToggleFavorite?: () => void;
   onToggleStar?: () => void;
+  onShare?: () => void;
 }) {
   return (
     <View style={styles.header}>
@@ -741,6 +765,11 @@ function Header({
         <Pressable accessibilityRole="button" onPress={onToggleStar ?? (() => HapticService.selection())} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
           <Star color={starredActive ? "#fbbf24" : "#cbc3d7"} fill={starredActive ? "#fbbf24" : "transparent"} size={20} />
         </Pressable>
+        {onShare ? (
+          <Pressable accessibilityRole="button" onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+            <Share2 color="#cbc3d7" size={19} />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -919,14 +948,17 @@ const styles = StyleSheet.create({
   },
   headerRight: {
     flexDirection: "row",
-    gap: 10
+    gap: 6
   },
   headerButton: {
     width: 36,
     height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.045)"
   },
   progressContainer: {
     marginBottom: 16
@@ -978,20 +1010,22 @@ const styles = StyleSheet.create({
   datasetHeroCard: {
     overflow: "hidden",
     marginBottom: 16,
+    padding: 10,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 28,
+    borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   datasetHeroImageContainer: {
-    height: 260,
+    height: 250,
     overflow: "hidden",
+    borderRadius: 12,
     backgroundColor: "rgba(255,255,255,0.04)"
   },
   datasetHeroImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "cover"
+    resizeMode: "contain"
   },
   datasetHeroCaption: {
     position: "absolute",
@@ -1063,9 +1097,9 @@ const styles = StyleSheet.create({
   },
   exerciseName: {
     color: "#e7e0ee",
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "900",
-    lineHeight: 34
+    lineHeight: 28
   },
   exerciseDescription: {
     color: "#cbc3d7",
@@ -1075,7 +1109,7 @@ const styles = StyleSheet.create({
   statsCard: {
     overflow: "hidden",
     marginBottom: 16,
-    padding: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 16,
@@ -1111,7 +1145,7 @@ const styles = StyleSheet.create({
   },
   timerGrid: {
     flexDirection: "row",
-    gap: 16,
+    gap: 12,
     marginBottom: 16
   },
   timerCard: {
@@ -1119,10 +1153,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     overflow: "hidden",
-    padding: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 28,
+    borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   timerLabel: {
@@ -1139,10 +1173,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
     overflow: "hidden",
-    padding: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 28,
+    borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   setTrackerLabel: {
@@ -1153,7 +1187,7 @@ const styles = StyleSheet.create({
     textAlign: "center"
   },
   alsoWorksCard: {
-    gap: 13,
+    gap: 12,
     overflow: "hidden",
     marginBottom: 16,
     padding: 16,
@@ -1163,13 +1197,13 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   instructionsCard: {
-    gap: 13,
+    gap: 12,
     overflow: "hidden",
     marginBottom: 16,
     padding: 16,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 24,
+    borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   sectionHeader: {
@@ -1191,8 +1225,8 @@ const styles = StyleSheet.create({
     gap: 8
   },
   tag: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.06)",
     borderRadius: 12,
@@ -1305,11 +1339,11 @@ const styles = StyleSheet.create({
     lineHeight: 26
   },
   datasetStartButton: {
-    height: 62,
+    height: 56,
     overflow: "hidden",
     marginTop: 2,
     marginBottom: 18,
-    borderRadius: 18,
+    borderRadius: 16,
     shadowColor: "#6c3ce1",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.34,
