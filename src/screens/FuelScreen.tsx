@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Barcode, Bell, Bookmark, Camera, Droplets, Heart, Pencil, Plus, Search, Settings, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -549,13 +549,7 @@ export function FuelScreen() {
       </Card>
 
       <Card style={styles.barcodeCard}>
-        <View style={styles.barcodeHeader}>
-          <Text style={styles.barcodeTitle}>{t("fuel.barcode", { defaultValue: "Barcode" })}</Text>
-          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://world.openfoodfacts.org")} style={({ pressed }) => [styles.foodFactsLink, pressed && styles.pressed]}>
-            <Text style={styles.foodFactsText}>{t("fuel.openFoodFacts")}</Text>
-            <Text style={styles.foodFactsArrow}>→</Text>
-          </Pressable>
-        </View>
+        <SectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts")} />
         <View style={styles.barcodeRow}>
           <View style={[styles.barcodeInput, barcodeFocused && styles.searchBoxFocused]}>
             <Barcode color={fuelColors.primaryGreen} size={19} />
@@ -573,7 +567,7 @@ export function FuelScreen() {
           <IconButton icon={Search} label={t("fuel.lookupBarcode", { defaultValue: "Lookup barcode" })} color={fuelColors.primaryGreen} onPress={handleBarcodeLookup} />
         </View>
         <View style={styles.actionGrid}>
-          <ActionButton icon={Camera} label={t("actions.scanFood")} colors={[fuelColors.veryLightGreen, fuelColors.darkGreen]} onPress={() => rootNavigation.navigate("FoodScanner")} />
+          <ActionButton icon={Camera} label={t("actions.scanFood")} colors={["rgba(0,245,160,0.22)", "rgba(5,150,105,0.34)"]} onPress={() => rootNavigation.navigate("FoodScanner")} />
           <ActionButton icon={Plus} label={t("fuel.quickCalories", { defaultValue: "Quick Calories" })} variant="glass" onPress={openManualQuickAdd} />
         </View>
       </Card>
@@ -753,7 +747,7 @@ function ActionButton({
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, isGlass && styles.actionButtonGlass, pressed && styles.pressed]}>
       {isGlass ? (
         <>
-          <Icon color={fuelColors.veryLightGreen} size={21} />
+          <Icon color="rgba(255,255,255,0.42)" size={21} />
           <Text style={[styles.actionButtonText, styles.actionButtonTextMuted]}>{label}</Text>
         </>
       ) : (
@@ -1394,37 +1388,6 @@ const styles = StyleSheet.create({
     borderColor: fuelColors.greenBorder,
     backgroundColor: "rgba(0,245,160,0.08)"
   },
-  barcodeHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.spacing.md
-  },
-  barcodeTitle: {
-    color: theme.colors.onSurface,
-    fontSize: theme.typography.headlineMd.fontSize,
-    fontWeight: theme.typography.headlineMd.fontWeight,
-    lineHeight: theme.typography.headlineMd.lineHeight
-  },
-  foodFactsLink: {
-    flexShrink: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 4,
-    paddingVertical: 8
-  },
-  foodFactsText: {
-    color: fuelColors.veryLightGreen,
-    fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.labelMd.lineHeight
-  },
-  foodFactsArrow: {
-    color: fuelColors.veryLightGreen,
-    fontSize: 16,
-    fontWeight: "900"
-  },
   barcodeRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1459,9 +1422,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
-    borderWidth: 1.5,
-    borderColor: fuelColors.veryLightGreen,
-    backgroundColor: "rgba(110,231,183,0.05)"
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   actionButtonGradient: {
     minHeight: 58,
@@ -1479,8 +1442,8 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   actionButtonTextMuted: {
-    color: fuelColors.veryLightGreen,
-    fontWeight: "800"
+    color: "rgba(255,255,255,0.6)",
+    fontWeight: "700"
   },
   section: {
     gap: theme.spacing.md
