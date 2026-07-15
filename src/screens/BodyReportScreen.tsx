@@ -3,8 +3,9 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, ChevronLeft, Download, Flame, HeartPulse, Ruler, Scale, Share2, Sparkles, Target, UserRound, Zap } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
@@ -36,6 +37,9 @@ type BodyReportForm = {
   bodyFatPercent: string;
   workoutDaysPerWeek: string;
 };
+
+type TranslationFn = ReturnType<typeof useTranslation>["t"];
+type BodyReportProfile = ReturnType<typeof useProfile>["profile"];
 
 const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuB7GaVgk387EmW1ILd5SBQfGSer83Un1fIO_Z_gDMgojszuF12PpMVLKwHEOh1gZbQj9szLjjFBLZKSPLRsyc80IEb4xykgwoNacanSb1WucuyRhc2b_hzZh_9hq7BJ2EgSOfdWchHMVSVRFnVzbaWbPxpBZS3yTR4sgYMfKugvRxC28a9cKKnfgbQW93mJkbgDDBmx8643XvA7CNqHQl639W7fuM59sIdeTK8ALtu74KYGXukPo3_dt28zMejdZFIVve7opJsRLBY";
 
@@ -265,6 +269,51 @@ export function BodyReportScreen() {
           <View style={styles.resultsContainer}>
             <Text style={styles.sectionLabel}>{t("bodyReport.latestAnalysis")}</Text>
 
+            <View style={styles.professionalReport}>
+              <LinearGradient colors={["#6c3ce1", "#2d6a4f"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.professionalReportHeader}>
+                <View style={styles.reportLogo}>
+                  <Text style={styles.reportLogoText}>FitAI</Text>
+                </View>
+                <View style={styles.reportHeaderCopy}>
+                  <Text style={styles.reportHeaderTitle}>{t("bodyReport.professionalTitle", { defaultValue: "FitAI Body Report" })}</Text>
+                  <Text style={styles.reportHeaderMeta}>
+                    {t("bodyReport.generated", { defaultValue: "Generated" })}: {formatLocalizedDate(new Date(), i18n.language, { month: "short", day: "numeric", year: "numeric" })}
+                  </Text>
+                </View>
+              </LinearGradient>
+
+              <View style={styles.reportTwoColumnRow}>
+                <View style={styles.reportColumn}>
+                  <PersonalInfoReportCard report={report} profile={profile} t={t} />
+                  <NutritionTargetsReportCard report={report} language={i18n.language} t={t} />
+                  <RecommendationsReportCard report={report} exporting={exporting} onExport={handleExport} t={t} />
+                </View>
+
+                <View style={styles.reportColumn}>
+                  <HealthyWeightRangeReportCard report={report} bmiProgress={bmiProgress} language={i18n.language} t={t} />
+                  <BodyCompositionReportCard report={report} onAddData={scrollToInputs} t={t} />
+                  <HealthRiskReportCard report={report} language={i18n.language} t={t} />
+                  <ExercisePrescriptionReportCard report={report} language={i18n.language} t={t} />
+                </View>
+              </View>
+
+              {(!report.bodyFatPercent || !report.hipCm) ? (
+                <LinearGradient colors={["rgba(108,60,225,0.22)", "rgba(52,211,153,0.13)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.reportCompletionCta}>
+                  <Text style={styles.completionTitle}>{t("bodyReport.completeReportTitle", { defaultValue: "Want a more complete report?" })}</Text>
+                  <Text style={styles.completionText}>{t("bodyReport.completeReportMessage", { defaultValue: "Add your body fat % and hip measurement for deeper insights." })}</Text>
+                  <Pressable accessibilityRole="button" onPress={scrollToInputs} style={({ pressed }) => [styles.emptyStateButton, pressed && styles.pressed]}>
+                    <Text style={styles.emptyStateButtonText}>{t("bodyReport.addData", { defaultValue: "Add Data" })}</Text>
+                  </Pressable>
+                </LinearGradient>
+              ) : null}
+
+              <View style={styles.professionalReportFooter}>
+                <Text style={styles.reportFooterBrand}>FitAI · {t("bodyReport.footerCompanion", { defaultValue: "Your All-in-One Health Companion" })} · www.fitai.app · @fitai</Text>
+                <Text style={styles.reportFooterDisclaimer}>{t("bodyReport.footerDisclaimer", { defaultValue: "This report is for informational purposes only. Consult a healthcare professional for medical advice." })}</Text>
+              </View>
+            </View>
+
+            <View style={styles.legacyReportHidden}>
             <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
               <View style={styles.reportSectionHeader}>
                 <Text style={styles.reportSectionTitle}>{t("bodyReport.personalInformation", { defaultValue: "Personal Information" })}</Text>
@@ -399,6 +448,7 @@ export function BodyReportScreen() {
                 </Pressable>
               </BlurView>
             ) : null}
+            </View>
           </View>
         ) : null}
 
@@ -448,6 +498,240 @@ function ReportInput({ label, value, placeholder, onChangeText, optional, requir
           placeholderTextColor="rgba(255,255,255,0.3)"
           style={styles.input}
         />
+      </View>
+    </View>
+  );
+}
+
+function ReportCardSection({ title, icon, colors, children }: { title: string; icon: string; colors: [string, string]; children: ReactNode }) {
+  return (
+    <View style={styles.reportCard}>
+      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.reportCardHeader}>
+        <Text style={styles.reportCardIcon}>{icon}</Text>
+        <Text style={styles.reportCardTitle}>{title}</Text>
+      </LinearGradient>
+      <BlurView intensity={20} tint="dark" style={styles.reportCardBody}>
+        {children}
+      </BlurView>
+    </View>
+  );
+}
+
+function PersonalInfoReportCard({ report, profile, t }: { report: BodyReportResult; profile: BodyReportProfile; t: TranslationFn }) {
+  const goal = profile.goal ?? profile.fitnessGoal ?? t("common.notProvided", { defaultValue: "Not provided" });
+  const activity = t(`activityLevels.${report.activityLevel}`, { defaultValue: report.activityLevel.replace(/_/g, " ") });
+
+  return (
+    <ReportCardSection title={t("bodyReport.personalInformation", { defaultValue: "Personal Information" }).toUpperCase()} icon="ID" colors={["#6c3ce1", "#4a00e0"]}>
+      <ReportField icon="N" label={t("profile.name", { defaultValue: "Name" })} value={profile.fullName ?? t("common.notProvided", { defaultValue: "Not provided" })} />
+      <ReportField icon="G" label={t("bodyReport.gender")} value={t(`bodyReport.${report.gender === "male" ? "male" : report.gender === "female" ? "female" : "preferNot"}`)} />
+      <ReportField icon="A" label={t("bodyReport.age")} value={`${report.age}`} />
+      <ReportField icon="H" label={t("bodyReport.height")} value={`${report.heightCm} cm`} />
+      <ReportField icon="W" label={t("bodyReport.weight")} value={`${report.weightKg} kg`} />
+      <ReportField icon="B" label={t("bodyReport.bmi")} value={`${report.bmi} · ${report.bmiCategory}`} valueColor={report.bmiColor} />
+      <ReportField icon="T" label={t("profile.goal", { defaultValue: "Goal" })} value={goal} />
+      <ReportField icon="M" label={t("profile.activity", { defaultValue: "Activity" })} value={activity} />
+    </ReportCardSection>
+  );
+}
+
+function NutritionTargetsReportCard({ report, language, t }: { report: BodyReportResult; language: string; t: TranslationFn }) {
+  return (
+    <ReportCardSection title={t("bodyReport.nutritionTargets", { defaultValue: "Nutrition Targets" }).toUpperCase()} icon="KC" colors={["#34d399", "#0f766e"]}>
+      <View style={styles.reportMetricGrid}>
+        <ReportMetricCard icon={<Flame color="#34d399" size={17} />} label={t("bodyReport.calories", { defaultValue: "Calories" })} value={formatLocalizedNumber(report.tdee, language)} unit={t("bodyReport.kcalDay")} valueColor="#34d399" />
+        <ReportMetricCard icon={<Zap color="#fbbf24" size={17} />} label={t("bodyReport.bmr")} value={formatLocalizedNumber(report.bmr, language)} unit={t("bodyReport.kcalDay")} valueColor="#fbbf24" />
+      </View>
+      <View style={styles.reportMacroStack}>
+        <ReportMacroBar label={t("bodyReport.carbsTarget", { defaultValue: "Carbs" })} grams={report.carbsTargetG} percent={report.macroDistribution.carbs} color="#fbbf24" language={language} />
+        <ReportMacroBar label={t("bodyReport.proteinTarget", { defaultValue: "Protein" })} grams={report.proteinTargetG} percent={report.macroDistribution.protein} color="#cebdff" language={language} />
+        <ReportMacroBar label={t("bodyReport.fatTarget", { defaultValue: "Fat" })} grams={report.fatTargetG} percent={report.macroDistribution.fat} color="#f87171" language={language} />
+      </View>
+    </ReportCardSection>
+  );
+}
+
+function RecommendationsReportCard({ report, exporting, onExport, t }: { report: BodyReportResult; exporting: boolean; onExport: () => void; t: TranslationFn }) {
+  const colors = ["#cebdff", "#47d6ff", "#34d399", "#fbbf24", "#f87171"];
+
+  return (
+    <ReportCardSection title={t("bodyReport.aiRecommendations").toUpperCase()} icon="AI" colors={["#6c3ce1", "#cebdff"]}>
+      {report.recommendations.slice(0, 5).map((recommendation, index) => (
+        <View key={`${recommendation}-${index}`} style={styles.reportRecommendationItem}>
+          <View style={[styles.reportRecommendationAccent, { backgroundColor: colors[index % colors.length] }]} />
+          <View style={styles.reportRecommendationCopy}>
+            <Text style={styles.reportRecommendationTitle}>{getRecommendationTitle(index)}</Text>
+            <Text style={styles.reportRecommendationText}>{recommendation}</Text>
+          </View>
+        </View>
+      ))}
+      <Pressable accessibilityRole="button" disabled={exporting} onPress={onExport} style={({ pressed }) => [styles.reportShareButton, exporting && styles.disabled, pressed && styles.pressed]}>
+        <Share2 color="#e7e0ee" size={17} />
+        <Text style={styles.reportShareText}>{exporting ? t("progress.preparing", { defaultValue: "Preparing..." }) : t("bodyReport.shareReport")}</Text>
+      </Pressable>
+    </ReportCardSection>
+  );
+}
+
+function HealthyWeightRangeReportCard({ report, bmiProgress, language, t }: { report: BodyReportResult; bmiProgress: number; language: string; t: TranslationFn }) {
+  const markerLeft = `${Math.min(Math.max(bmiProgress * 100, 3), 97)}%` as DimensionValue;
+
+  return (
+    <ReportCardSection title={t("bodyReport.healthyWeightRange", { defaultValue: "Healthy Weight Range" }).toUpperCase()} icon="KG" colors={["#47d6ff", "#2563eb"]}>
+      <View style={styles.rangeHero}>
+        <Text style={styles.rangeValue}>{formatLocalizedNumber(report.idealWeightMinKg, language)} - {formatLocalizedNumber(report.idealWeightMaxKg, language)} kg</Text>
+        <View style={[styles.reportBmiBadge, { borderColor: `${report.bmiColor}66`, backgroundColor: `${report.bmiColor}22` }]}>
+          <Text style={[styles.reportBmiBadgeText, { color: report.bmiColor }]}>{report.bmiCategory}</Text>
+        </View>
+      </View>
+      <View style={styles.reportBmiScale}>
+        <View style={styles.reportBmiScaleTrack}>
+          <View style={[styles.reportBmiSegment, { backgroundColor: "#47d6ff" }]} />
+          <View style={[styles.reportBmiSegment, { backgroundColor: "#34d399" }]} />
+          <View style={[styles.reportBmiSegment, { backgroundColor: "#fbbf24" }]} />
+          <View style={[styles.reportBmiSegment, { backgroundColor: "#f87171" }]} />
+          <View style={[styles.reportBmiMarker, { left: markerLeft, borderColor: report.bmiColor }]}>
+            <Text style={styles.reportBmiMarkerText}>{report.bmi}</Text>
+          </View>
+        </View>
+        <View style={styles.reportBmiLabels}>
+          <Text style={styles.reportBmiLabel}>{t("bodyReport.underweight")}</Text>
+          <Text style={styles.reportBmiLabel}>{t("bodyReport.normal")}</Text>
+          <Text style={styles.reportBmiLabel}>{t("bodyReport.overweight")}</Text>
+          <Text style={styles.reportBmiLabel}>{t("bodyReport.obese")}</Text>
+        </View>
+      </View>
+    </ReportCardSection>
+  );
+}
+
+function BodyCompositionReportCard({ report, onAddData, t }: { report: BodyReportResult; onAddData: () => void; t: TranslationFn }) {
+  const displayedBodyFat = report.bodyFatPercent ?? report.estimatedBodyFatPercent;
+
+  return (
+    <ReportCardSection title={t("bodyReport.bodyComposition", { defaultValue: "Body Composition" }).toUpperCase()} icon="BF" colors={["#fbbf24", "#d97706"]}>
+      <CompositionMetric label={t("bodyReport.bodyFat")} value={`${displayedBodyFat}%`} progress={Math.min(displayedBodyFat, 60) / 60} color="#fbbf24" note={report.bodyFatPercent ? undefined : t("bodyReport.estimatedBodyFat", { defaultValue: "Estimated until body fat is added" })} />
+      <CompositionMetric label={t("bodyReport.muscleMass", { defaultValue: "Muscle Mass" })} value={`${report.muscleMassPercent}%`} progress={Math.min(report.muscleMassPercent, 75) / 75} color="#34d399" note={t("bodyReport.estimated", { defaultValue: "Estimated" })} />
+      <CompositionMetric label={t("bodyReport.waistToHip", { defaultValue: "Waist-to-Hip Ratio" })} value={report.waistToHipRatio ? `${report.waistToHipRatio}` : t("bodyReport.notProvided", { defaultValue: "Not provided" })} progress={Math.min(report.waistToHipRatio ?? 0, 1.2) / 1.2} color="#47d6ff" />
+      {!report.bodyFatPercent ? <EmptyStateCard icon="%" title={t("bodyReport.bodyFatMissing", { defaultValue: "Body Fat % Not Provided" })} message={t("bodyReport.bodyFatMissingMessage", { defaultValue: "Add your body fat percentage for a more accurate composition analysis." })} onPress={onAddData} /> : null}
+      {!report.hipCm ? <EmptyStateCard icon="CM" title={t("bodyReport.hipMissing", { defaultValue: "Hip Measurement Not Provided" })} message={t("bodyReport.hipMissingMessage", { defaultValue: "Add your hip measurement to calculate your waist-to-hip ratio." })} onPress={onAddData} /> : null}
+    </ReportCardSection>
+  );
+}
+
+function HealthRiskReportCard({ report, language, t }: { report: BodyReportResult; language: string; t: TranslationFn }) {
+  const scoreColor = report.healthScore >= 75 ? "#34d399" : report.healthScore >= 50 ? "#fbbf24" : "#f87171";
+
+  return (
+    <ReportCardSection title={t("bodyReport.healthRisk", { defaultValue: "Health Risk Assessment" }).toUpperCase()} icon="HR" colors={["#f87171", "#991b1b"]}>
+      <ReportRiskRow label={t("bodyReport.cardiovascularRisk", { defaultValue: "Cardiovascular Risk" })} value={report.cardiovascularRisk} />
+      <ReportRiskRow label={t("bodyReport.metabolicRisk", { defaultValue: "Metabolic Risk" })} value={report.metabolicRisk} />
+      <View style={styles.reportHealthScoreCard}>
+        <View style={styles.reportHealthScoreHeader}>
+          <Text style={[styles.reportHealthScoreValue, { color: scoreColor }]}>{formatLocalizedNumber(report.healthScore, language)}/100</Text>
+          <Text style={styles.reportHealthScoreLabel}>{t("bodyReport.healthScore", { defaultValue: "Health Score" })}</Text>
+        </View>
+        <View style={styles.reportHealthScoreTrack}>
+          <View style={[styles.reportHealthScoreFill, { width: `${Math.min(Math.max(report.healthScore, 0), 100)}%`, backgroundColor: scoreColor }]} />
+        </View>
+      </View>
+    </ReportCardSection>
+  );
+}
+
+function ExercisePrescriptionReportCard({ report, language, t }: { report: BodyReportResult; language: string; t: TranslationFn }) {
+  return (
+    <ReportCardSection title={t("bodyReport.exercisePrescription", { defaultValue: "Exercise Prescription" }).toUpperCase()} icon="EX" colors={["#2d6a4f", "#1b4332"]}>
+      {report.exercisePrescription.map((item) => (
+        <View key={item.title} style={styles.reportExerciseRow}>
+          <View style={styles.reportExerciseIcon}>
+            <Flame color="#fbbf24" size={16} />
+          </View>
+          <View style={styles.reportExerciseCopy}>
+            <Text style={styles.reportExerciseTitle}>{item.title}</Text>
+            <Text style={styles.reportExerciseMeta}>{item.frequency} · ~{formatLocalizedNumber(item.caloriesBurned, language)} kcal/session</Text>
+            <Text style={styles.reportExerciseNote}>{item.note}</Text>
+          </View>
+        </View>
+      ))}
+      <View style={styles.projectionCard}>
+        <Text style={styles.projectionTitle}>{t("bodyReport.weightLossProjection", { defaultValue: "Weight Loss Projection" })}</Text>
+        <Text style={styles.projectionText}>
+          {t("bodyReport.weightLossProjectionText", {
+            weekly: formatLocalizedNumber(report.weeklyWeightLossProjectionKg, language),
+            monthly: formatLocalizedNumber(report.monthlyWeightLossProjectionKg, language),
+            defaultValue: "{{weekly}} kg/week or {{monthly}} kg/month at the suggested calorie target."
+          })}
+        </Text>
+      </View>
+    </ReportCardSection>
+  );
+}
+
+function ReportField({ icon, label, value, valueColor = "#e7e0ee" }: { icon: string; label: string; value: string; valueColor?: string }) {
+  return (
+    <View style={styles.reportField}>
+      <View style={styles.reportFieldIcon}>
+        <Text style={styles.reportFieldIconText}>{icon}</Text>
+      </View>
+      <View style={styles.reportFieldCopy}>
+        <Text style={styles.reportFieldLabel}>{label}</Text>
+        <Text style={[styles.reportFieldValue, { color: valueColor }]} numberOfLines={2}>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
+function ReportMetricCard({ icon, label, value, unit, valueColor }: { icon: ReactNode; label: string; value: string; unit: string; valueColor: string }) {
+  return (
+    <View style={styles.reportMetricCard}>
+      <View style={styles.reportMetricHeader}>
+        {icon}
+        <Text style={styles.reportMetricLabel}>{label}</Text>
+      </View>
+      <Text style={[styles.reportMetricValue, { color: valueColor }]}>{value}</Text>
+      <Text style={styles.reportMetricUnit}>{unit}</Text>
+    </View>
+  );
+}
+
+function ReportMacroBar({ label, grams, percent, color, language }: { label: string; grams: number; percent: number; color: string; language: string }) {
+  return (
+    <View style={styles.reportMacroRow}>
+      <View style={styles.reportMacroHeader}>
+        <Text style={styles.reportMacroLabel}>{label}</Text>
+        <Text style={styles.reportMacroValue}>{formatLocalizedNumber(grams, language)}g ({percent}%)</Text>
+      </View>
+      <View style={styles.reportMacroTrack}>
+        <View style={[styles.reportMacroFill, { width: `${Math.min(Math.max(percent, 0), 100)}%`, backgroundColor: color }]} />
+      </View>
+    </View>
+  );
+}
+
+function CompositionMetric({ label, value, progress, color, note }: { label: string; value: string; progress: number; color: string; note?: string }) {
+  return (
+    <View style={styles.compositionMetric}>
+      <View style={styles.compositionMetricHeader}>
+        <Text style={styles.compositionMetricLabel}>{label}</Text>
+        <Text style={[styles.compositionMetricValue, { color }]}>{value}</Text>
+      </View>
+      <View style={styles.compositionMetricTrack}>
+        <View style={[styles.compositionMetricFill, { width: `${Math.min(Math.max(progress, 0), 1) * 100}%`, backgroundColor: color }]} />
+      </View>
+      {note ? <Text style={styles.compositionMetricNote}>{note}</Text> : null}
+    </View>
+  );
+}
+
+function ReportRiskRow({ label, value }: { label: string; value: BodyReportResult["cardiovascularRisk"] }) {
+  const color = getRiskColor(value);
+
+  return (
+    <View style={styles.reportRiskRow}>
+      <Text style={styles.reportRiskLabel}>{label}</Text>
+      <View style={[styles.reportRiskBadge, { backgroundColor: `${color}24`, borderColor: `${color}66` }]}>
+        <Text style={[styles.reportRiskBadgeText, { color }]}>{value}</Text>
       </View>
     </View>
   );
@@ -635,6 +919,16 @@ function getRecommendationTitle(index: number) {
     return "Body Composition";
   }
   return "Trend Tracking";
+}
+
+function getRiskColor(value: BodyReportResult["cardiovascularRisk"]) {
+  if (value === "Low") {
+    return "#34d399";
+  }
+  if (value === "Medium") {
+    return "#fbbf24";
+  }
+  return "#f87171";
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -917,6 +1211,526 @@ const styles = StyleSheet.create({
   resultsContainer: {
     gap: 16,
     marginTop: 8
+  },
+  professionalReport: {
+    gap: 16,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    padding: 14
+  },
+  professionalReportHeader: {
+    minHeight: 92,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    borderRadius: 18,
+    padding: 18
+  },
+  reportLogo: {
+    width: 62,
+    height: 62,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.26)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.16)"
+  },
+  reportLogoText: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 20
+  },
+  reportHeaderCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  reportHeaderTitle: {
+    color: "#ffffff",
+    fontSize: 24,
+    fontWeight: "900",
+    lineHeight: 30
+  },
+  reportHeaderMeta: {
+    color: "rgba(255,255,255,0.72)",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+    lineHeight: 16,
+    marginTop: 4,
+    textTransform: "uppercase"
+  },
+  reportTwoColumnRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14
+  },
+  reportColumn: {
+    flex: 1,
+    minWidth: 0,
+    gap: 14
+  },
+  reportCard: {
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.04)"
+  },
+  reportCardHeader: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 10
+  },
+  reportCardIcon: {
+    color: "#ffffff",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13,
+    opacity: 0.86
+  },
+  reportCardTitle: {
+    flex: 1,
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.6,
+    lineHeight: 16
+  },
+  reportCardBody: {
+    gap: 10,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.045)",
+    padding: 14
+  },
+  reportField: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 46,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  reportFieldIcon: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+    backgroundColor: "rgba(206,189,255,0.14)"
+  },
+  reportFieldIconText: {
+    color: "#cebdff",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 12
+  },
+  reportFieldCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  reportFieldLabel: {
+    color: "rgba(255,255,255,0.44)",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 0.45,
+    lineHeight: 12,
+    textTransform: "uppercase"
+  },
+  reportFieldValue: {
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17,
+    marginTop: 2
+  },
+  reportMetricGrid: {
+    flexDirection: "row",
+    gap: 10
+  },
+  reportMetricCard: {
+    flex: 1,
+    minWidth: 0,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.09)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.04)"
+  },
+  reportMetricHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 5
+  },
+  reportMetricLabel: {
+    flex: 1,
+    color: "#cbc3d7",
+    fontSize: 9,
+    fontWeight: "900",
+    lineHeight: 12,
+    textTransform: "uppercase"
+  },
+  reportMetricValue: {
+    fontSize: 22,
+    fontWeight: "900",
+    lineHeight: 28
+  },
+  reportMetricUnit: {
+    color: "rgba(255,255,255,0.4)",
+    fontSize: 9,
+    fontWeight: "800",
+    lineHeight: 12,
+    marginTop: 1,
+    textTransform: "uppercase"
+  },
+  reportMacroStack: {
+    gap: 10
+  },
+  reportMacroRow: {
+    gap: 5
+  },
+  reportMacroHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 10
+  },
+  reportMacroLabel: {
+    color: "#e7e0ee",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15,
+    textTransform: "uppercase"
+  },
+  reportMacroValue: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 15,
+    textAlign: "right"
+  },
+  reportMacroTrack: {
+    height: 8,
+    overflow: "hidden",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  reportMacroFill: {
+    height: "100%",
+    borderRadius: 999
+  },
+  reportRecommendationItem: {
+    flexDirection: "row",
+    gap: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  reportRecommendationAccent: {
+    width: 4,
+    borderRadius: 999
+  },
+  reportRecommendationCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  reportRecommendationTitle: {
+    color: "#e7e0ee",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
+  },
+  reportRecommendationText: {
+    color: "#cbc3d7",
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17,
+    marginTop: 3
+  },
+  reportShareButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.22)",
+    borderRadius: 12,
+    backgroundColor: "rgba(108,60,225,0.22)",
+    marginTop: 2
+  },
+  reportShareText: {
+    color: "#e7e0ee",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.3,
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  rangeHero: {
+    gap: 8
+  },
+  rangeValue: {
+    color: "#e7e0ee",
+    fontSize: 24,
+    fontWeight: "900",
+    lineHeight: 31
+  },
+  reportBmiBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderRadius: 999
+  },
+  reportBmiBadgeText: {
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.4,
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  reportBmiScale: {
+    gap: 8,
+    marginTop: 6
+  },
+  reportBmiScaleTrack: {
+    height: 12,
+    flexDirection: "row",
+    position: "relative",
+    overflow: "visible",
+    borderRadius: 999
+  },
+  reportBmiSegment: {
+    flex: 1
+  },
+  reportBmiMarker: {
+    position: "absolute",
+    top: -10,
+    width: 42,
+    height: 31,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: -21,
+    borderWidth: 2,
+    borderRadius: 999,
+    backgroundColor: "#0a0a1a"
+  },
+  reportBmiMarkerText: {
+    color: "#ffffff",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 12
+  },
+  reportBmiLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 4
+  },
+  reportBmiLabel: {
+    flex: 1,
+    color: "rgba(255,255,255,0.4)",
+    fontSize: 8,
+    fontWeight: "800",
+    lineHeight: 10,
+    textAlign: "center",
+    textTransform: "uppercase"
+  },
+  compositionMetric: {
+    gap: 5,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  compositionMetricHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 10
+  },
+  compositionMetricLabel: {
+    flex: 1,
+    color: "#cbc3d7",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15,
+    textTransform: "uppercase"
+  },
+  compositionMetricValue: {
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  compositionMetricTrack: {
+    height: 7,
+    overflow: "hidden",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  compositionMetricFill: {
+    height: "100%",
+    borderRadius: 999
+  },
+  compositionMetricNote: {
+    color: "rgba(255,255,255,0.38)",
+    fontSize: 10,
+    fontWeight: "700",
+    lineHeight: 13
+  },
+  reportRiskRow: {
+    minHeight: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  reportRiskLabel: {
+    flex: 1,
+    color: "#cbc3d7",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15,
+    textTransform: "uppercase"
+  },
+  reportRiskBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderRadius: 999
+  },
+  reportRiskBadgeText: {
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  reportHealthScoreCard: {
+    gap: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  reportHealthScoreHeader: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 8
+  },
+  reportHealthScoreValue: {
+    fontSize: 24,
+    fontWeight: "900",
+    lineHeight: 30
+  },
+  reportHealthScoreLabel: {
+    flex: 1,
+    color: "rgba(255,255,255,0.48)",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13,
+    textAlign: "right",
+    textTransform: "uppercase"
+  },
+  reportHealthScoreTrack: {
+    height: 8,
+    overflow: "hidden",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  reportHealthScoreFill: {
+    height: "100%",
+    borderRadius: 999
+  },
+  reportExerciseRow: {
+    flexDirection: "row",
+    gap: 10,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.035)"
+  },
+  reportExerciseIcon: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: "rgba(251,191,36,0.13)"
+  },
+  reportExerciseCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  reportExerciseTitle: {
+    color: "#e7e0ee",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  reportExerciseMeta: {
+    color: "#cebdff",
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 14,
+    marginTop: 2
+  },
+  reportExerciseNote: {
+    color: "#cbc3d7",
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 16,
+    marginTop: 4
+  },
+  reportCompletionCta: {
+    alignItems: "center",
+    gap: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.2)",
+    borderRadius: 16,
+    padding: 18
+  },
+  professionalReportFooter: {
+    gap: 6,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.1)",
+    paddingTop: 14,
+    paddingHorizontal: 4,
+    paddingBottom: 2
+  },
+  reportFooterBrand: {
+    color: "#e7e0ee",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.2,
+    lineHeight: 15,
+    textAlign: "center"
+  },
+  reportFooterDisclaimer: {
+    color: "rgba(255,255,255,0.42)",
+    fontSize: 10,
+    fontWeight: "600",
+    lineHeight: 14,
+    textAlign: "center"
+  },
+  legacyReportHidden: {
+    display: "none"
   },
   sectionLabel: {
     color: "#cbc3d7",
