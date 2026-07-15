@@ -29,13 +29,18 @@ console.log("[FitAI] MoveScreen module loaded");
 
 const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80";
 
-const workoutTypes: Array<{ id: DatasetWorkoutType; labelKey: string; fallback: string; icon: typeof House }> = [
+type WorkoutTypeFilter = DatasetWorkoutType | "all";
+type DifficultyFilter = DatasetDifficulty | "all";
+
+const workoutTypes: Array<{ id: WorkoutTypeFilter; labelKey: string; fallback: string; icon: typeof House }> = [
+  { id: "all", labelKey: "move.all", fallback: "All", icon: Sparkles },
   { id: "home", labelKey: "move.home", fallback: "Home", icon: House },
   { id: "gym", labelKey: "move.gym", fallback: "Gym", icon: Dumbbell },
   { id: "studio", labelKey: "move.studio", fallback: "Studio", icon: Building2 }
 ];
 
-const difficulties: Array<{ id: DatasetDifficulty; labelKey: string; fallback: string }> = [
+const difficulties: Array<{ id: DifficultyFilter; labelKey: string; fallback: string }> = [
+  { id: "all", labelKey: "move.all", fallback: "All" },
   { id: "beginner", labelKey: "move.beginner", fallback: "Beginner" },
   { id: "intermediate", labelKey: "move.intermediate", fallback: "Intermediate" },
   { id: "advanced", labelKey: "move.advanced", fallback: "Advanced" }
@@ -45,8 +50,8 @@ export function MoveScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedWorkoutType, setSelectedWorkoutType] = useState<DatasetWorkoutType>("home");
-  const selectedDifficulty = getDifficultyForWorkoutType(selectedWorkoutType);
+  const [selectedWorkoutType, setSelectedWorkoutType] = useState<WorkoutTypeFilter>("all");
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyFilter>("all");
   const [workoutOfTheDay, setWorkoutOfTheDay] = useState<DatasetExercise | undefined>();
   const [exercises, setExercises] = useState<DatasetExercise[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,7 +61,7 @@ export function MoveScreen() {
   const filteredSubtitle = useMemo(() => {
     const type = workoutTypes.find((item) => item.id === selectedWorkoutType);
     const difficulty = difficulties.find((item) => item.id === selectedDifficulty);
-    return `${t(type?.labelKey ?? "move.home", { defaultValue: type?.fallback ?? "Home" })} - ${t(difficulty?.labelKey ?? "move.beginner", { defaultValue: difficulty?.fallback ?? "Beginner" })}`;
+    return `${t(type?.labelKey ?? "move.all", { defaultValue: type?.fallback ?? "All" })} - ${t(difficulty?.labelKey ?? "move.all", { defaultValue: difficulty?.fallback ?? "All" })}`;
   }, [selectedDifficulty, selectedWorkoutType, t]);
 
   const loadExercises = useCallback(async (isRefresh = false) => {
@@ -165,6 +170,7 @@ export function MoveScreen() {
                   onPress={() => {
                     HapticService.selection();
                     setSelectedWorkoutType(item.id);
+                    setSelectedDifficulty(item.id === "all" ? "all" : getDifficultyForWorkoutType(item.id));
                   }}
                 />
               ))}
@@ -178,7 +184,8 @@ export function MoveScreen() {
                   selected={selectedDifficulty === item.id}
                   onPress={() => {
                     HapticService.selection();
-                    setSelectedWorkoutType(getWorkoutTypeForDifficulty(item.id));
+                    setSelectedDifficulty(item.id);
+                    setSelectedWorkoutType(item.id === "all" ? "all" : getWorkoutTypeForDifficulty(item.id));
                   }}
                 />
               ))}
@@ -533,15 +540,14 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(108,60,225,0.18)"
   },
   gridRow: {
-    gap: 12
+    justifyContent: "space-between"
   },
   exerciseCardPressable: {
-    flex: 1,
+    width: "48.4%",
     marginBottom: 12
   },
   exerciseCard: {
     height: 210,
-    flex: 1,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
