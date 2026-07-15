@@ -247,7 +247,7 @@ export function TodayScreen() {
             onPress={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
           />
           <DashboardAction
-            colors={["#9C7CF4", "#6C3CE1"]}
+            colors={["#2D6A4F", "#1B4332"]}
             icon={Dumbbell}
             title={t("today.startWorkout")}
             subtitle={t("today.startWorkoutSub")}
