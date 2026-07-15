@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AIChatDrawer } from "./chat";
 import { FloatingAIChatButton } from "./design-system";
+import { VoiceSettingsModal } from "./VoiceSettingsModal";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import { clearChatHistory, getChatHistory, sendMessage, type ChatMessage } from "../services/ChatService";
+import { voiceService, type VoiceSettings } from "../services/VoiceService";
 import { theme } from "../theme";
 import { formatLocalizedNumber } from "../utils/localeFormat";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
@@ -27,6 +29,11 @@ export function AICoachAssistant() {
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | undefined>();
+  const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(voiceService.getSettings());
+  const [voiceSettingsVisible, setVoiceSettingsVisible] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState("");
 
   const createWelcomeMessage = useCallback(
     (): ChatMessage => ({
@@ -78,6 +85,16 @@ export function AICoachAssistant() {
     }
   }, [drawerMounted, loadMessages]);
 
+  useEffect(() => {
+    voiceService.setLanguage(i18n.language);
+    void voiceService.loadSettings().then(setVoiceSettings);
+
+    return () => {
+      void voiceService.destroyListening();
+      voiceService.stopSpeaking();
+    };
+  }, [i18n.language]);
+
   function openDrawer() {
     setDrawerMounted(true);
     requestAnimationFrame(() => setDrawerOpen(true));
@@ -120,6 +137,7 @@ export function AICoachAssistant() {
     }
 
     setDraft("");
+    setVoiceTranscript("");
     setSending(true);
     setNotice(undefined);
 
@@ -138,6 +156,19 @@ export function AICoachAssistant() {
       if (result.assistantMessage) {
         setMessages((current) => [...current, result.assistantMessage as ChatMessage]);
       }
+
+      const currentVoiceSettings = voiceService.getSettings();
+      if (currentVoiceSettings.enabled && currentVoiceSettings.autoPlay) {
+        await voiceService.speak(result.response, {
+          onStart: () => setSpeaking(true),
+          onDone: () => setSpeaking(false),
+          onStopped: () => setSpeaking(false),
+          onError: (message) => {
+            setSpeaking(false);
+            setNotice(message);
+          }
+        });
+      }
     } catch (error) {
       setNotice(getErrorMessage(error, t("chat.respondFailed")));
     } finally {
@@ -145,8 +176,60 @@ export function AICoachAssistant() {
     }
   }
 
-  function handleMicPress() {
-    setNotice(t("chat.micNotice"));
+  async function handleMicPress() {
+    if (!voiceSettings.enabled) {
+      setNotice(t("voice.disabledNotice", { defaultValue: "Voice chat is turned off. Open voice settings to enable it." }));
+      setVoiceSettingsVisible(true);
+      return;
+    }
+
+    if (listening) {
+      await voiceService.stopListening();
+      setListening(false);
+      return;
+    }
+
+    setNotice(undefined);
+    setVoiceTranscript("");
+
+    try {
+      await voiceService.startListening({
+        onStart: () => setListening(true),
+        onPartialResult: setVoiceTranscript,
+        onResult: (text) => {
+          setVoiceTranscript(text);
+          setDraft(text);
+          setListening(false);
+          if (text.trim()) {
+            void handleSend(text);
+          }
+        },
+        onError: (message) => {
+          setListening(false);
+          setNotice(message);
+        },
+        onEnd: () => setListening(false)
+      });
+    } catch (error) {
+      setListening(false);
+      setNotice(getErrorMessage(error, t("chat.micNotice")));
+    }
+  }
+
+  async function handleVoiceSettingsChange(patch: Partial<VoiceSettings>) {
+    const nextSettings = await voiceService.updateSettings(patch);
+    setVoiceSettings(nextSettings);
+    if (!nextSettings.enabled) {
+      await voiceService.stopListening();
+      voiceService.stopSpeaking();
+      setListening(false);
+      setSpeaking(false);
+    }
+  }
+
+  function handleStopSpeaking() {
+    voiceService.stopSpeaking();
+    setSpeaking(false);
   }
 
   async function handleClearChat() {
@@ -198,11 +281,27 @@ export function AICoachAssistant() {
         contextChips={contextChips}
         quickSuggestions={quickSuggestions}
         canSend={canSend}
+        isListening={listening}
+        isSpeaking={speaking}
+        voiceEnabled={voiceSettings.enabled}
+        voiceTranscript={voiceTranscript}
         onDraftChange={setDraft}
         onSend={handleSend}
         onMicPress={handleMicPress}
+        onVoiceSettingsPress={() => setVoiceSettingsVisible(true)}
+        onStopSpeaking={handleStopSpeaking}
         onClearChat={handleClearChat}
         onClose={closeDrawer}
+      />
+
+      <VoiceSettingsModal
+        visible={voiceSettingsVisible}
+        settings={voiceSettings}
+        languageLabel={i18n.language.toUpperCase()}
+        onChange={(patch) => {
+          void handleVoiceSettingsChange(patch);
+        }}
+        onClose={() => setVoiceSettingsVisible(false)}
       />
     </>
   );

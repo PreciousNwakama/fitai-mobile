@@ -15,7 +15,7 @@ import {
   TextInput,
   View
 } from "react-native";
-import { History, Maximize2, Mic, Minimize2, MoreHorizontal, Send, Sparkles, Trash2, UserRound, X } from "lucide-react-native";
+import { History, Maximize2, Mic, Minimize2, MoreHorizontal, Send, Sparkles, Trash2, UserRound, Volume2, VolumeX, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Animated, {
   interpolate,
@@ -51,9 +51,15 @@ type AIChatDrawerProps = {
   contextChips?: ContextChip[];
   quickSuggestions: string[];
   canSend: boolean;
+  isListening?: boolean;
+  isSpeaking?: boolean;
+  voiceEnabled?: boolean;
+  voiceTranscript?: string;
   onDraftChange: (value: string) => void;
   onSend: (message?: string) => void;
   onMicPress: () => void;
+  onVoiceSettingsPress?: () => void;
+  onStopSpeaking?: () => void;
   onClearChat: () => void;
   onClose: () => void;
 };
@@ -73,9 +79,15 @@ export function AIChatDrawer({
   contextChips = [],
   quickSuggestions,
   canSend,
+  isListening = false,
+  isSpeaking = false,
+  voiceEnabled = true,
+  voiceTranscript,
   onDraftChange,
   onSend,
   onMicPress,
+  onVoiceSettingsPress,
+  onStopSpeaking,
   onClearChat,
   onClose
 }: AIChatDrawerProps) {
@@ -212,6 +224,17 @@ export function AIChatDrawer({
               <View style={styles.headerActions}>
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel={t("voice.settings", { defaultValue: "Voice settings" })}
+                  onPress={() => {
+                    HapticService.selection();
+                    onVoiceSettingsPress?.();
+                  }}
+                  style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+                >
+                  <Volume2 color={voiceEnabled ? "#e7e0ee" : "rgba(255,255,255,0.38)"} size={19} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
                   accessibilityLabel={isExpanded ? t("chat.collapseCoach", { defaultValue: "Collapse FitAI Coach" }) : t("chat.expandCoach", { defaultValue: "Expand FitAI Coach" })}
                   onPress={handleToggleExpanded}
                   style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
@@ -264,6 +287,29 @@ export function AIChatDrawer({
             </View>
           ) : null}
 
+          {isListening || isSpeaking || voiceTranscript ? (
+            <View style={styles.voiceStatus}>
+              <View style={styles.voiceStatusLeft}>
+                {isSpeaking ? <Volume2 color="#9ff5df" size={17} /> : <Mic color="#9ff5df" size={17} />}
+                <View style={styles.voiceStatusCopy}>
+                  <Text style={styles.voiceStatusTitle}>
+                    {isSpeaking
+                      ? t("voice.speaking", { defaultValue: "Reading response aloud" })
+                      : isListening
+                        ? t("voice.listening", { defaultValue: "Listening..." })
+                        : t("voice.transcriptReady", { defaultValue: "Voice captured" })}
+                  </Text>
+                  {voiceTranscript ? <Text numberOfLines={2} style={styles.voiceTranscript}>{voiceTranscript}</Text> : null}
+                </View>
+              </View>
+              {isSpeaking ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={t("voice.stopSpeaking", { defaultValue: "Stop speaking" })} onPress={onStopSpeaking} style={({ pressed }) => [styles.voiceStopButton, pressed && styles.pressed]}>
+                  <VolumeX color="#ffffff" size={15} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
           <ScrollView ref={scrollRef} style={styles.messagesArea} contentContainerStyle={styles.messagesContainer} showsVerticalScrollIndicator={false}>
             {loading ? (
               <View style={styles.loadingRow}>
@@ -292,6 +338,8 @@ export function AIChatDrawer({
             value={draft}
             canSend={canSend}
             sending={sending}
+            isListening={isListening}
+            voiceEnabled={voiceEnabled}
             onChangeText={onDraftChange}
             onSend={() => onSend()}
             onMicPress={onMicPress}
@@ -425,6 +473,8 @@ function ChatComposer({
   value,
   canSend,
   sending,
+  isListening,
+  voiceEnabled,
   onChangeText,
   onSend,
   onMicPress
@@ -432,17 +482,18 @@ function ChatComposer({
   value: string;
   canSend: boolean;
   sending: boolean;
+  isListening: boolean;
+  voiceEnabled: boolean;
   onChangeText: (value: string) => void;
   onSend: () => void;
   onMicPress: () => void;
 }) {
   const { t } = useTranslation();
-  const [micActive, setMicActive] = useState(false);
   const wave = useSharedValue(0);
 
   useEffect(() => {
-    wave.value = micActive ? withRepeat(withTiming(1, { duration: 900 }), -1, false) : withTiming(0, { duration: 180 });
-  }, [micActive, wave]);
+    wave.value = isListening ? withRepeat(withTiming(1, { duration: 900 }), -1, false) : withTiming(0, { duration: 180 });
+  }, [isListening, wave]);
 
   const waveStyle = useAnimatedStyle(() => ({
     opacity: interpolate(wave.value, [0, 1], [0, 0.35]),
@@ -454,17 +505,15 @@ function ChatComposer({
       <BlurView intensity={18} tint="dark" style={styles.inputRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("chat.voiceInput", { defaultValue: "Voice input" })}
-          onPressIn={() => setMicActive(true)}
-          onPressOut={() => setMicActive(false)}
+          accessibilityLabel={isListening ? t("voice.stopListening", { defaultValue: "Stop listening" }) : t("chat.voiceInput", { defaultValue: "Voice input" })}
           onPress={() => {
             HapticService.impactLight();
             onMicPress();
           }}
-          style={({ pressed }) => [styles.micButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.micButton, isListening && styles.micButtonActive, !voiceEnabled && styles.disabled, pressed && styles.pressed]}
         >
           <Animated.View style={[styles.micWave, waveStyle]} />
-          <Mic color="#cbc3d7" size={20} />
+          <Mic color={isListening ? "#ffffff" : "#cbc3d7"} size={20} />
         </Pressable>
         <TextInput
           multiline
@@ -692,6 +741,55 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     lineHeight: 18
   },
+  voiceStatus: {
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginHorizontal: 24,
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "rgba(13,148,136,0.28)",
+    borderRadius: 16,
+    backgroundColor: "rgba(13,148,136,0.12)"
+  },
+  voiceStatusLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  voiceStatusCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  voiceStatusTitle: {
+    color: "#9ff5df",
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.6,
+    lineHeight: 16,
+    textTransform: "uppercase"
+  },
+  voiceTranscript: {
+    color: "#e7e0ee",
+    marginTop: 2,
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18
+  },
+  voiceStopButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 17,
+    backgroundColor: "#0d9488"
+  },
   messagesArea: {
     flex: 1
   },
@@ -876,6 +974,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     borderRadius: 20
+  },
+  micButtonActive: {
+    backgroundColor: "#0d9488"
   },
   micWave: {
     position: "absolute",

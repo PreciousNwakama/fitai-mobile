@@ -26,6 +26,7 @@
         "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
         "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them.",
         "NSMicrophoneUsageDescription": "FitAI uses the microphone only when you choose voice input for coaching or logging.",
+        "NSSpeechRecognitionUsageDescription": "FitAI uses speech recognition to transcribe your voice questions when you choose voice input.",
         "NSUserTrackingUsageDescription": "FitAI does not track you across other apps or websites.",
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -57,6 +58,13 @@
         "expo-camera",
         {
           "cameraPermission": "Allow FitAI to scan food barcodes."
+        }
+      ],
+      [
+        "@react-native-voice/voice",
+        {
+          "microphonePermission": "Allow FitAI to use your microphone for voice coaching.",
+          "speechRecognitionPermission": "Allow FitAI to transcribe your voice questions for coaching."
         }
       ],
       "expo-secure-store",

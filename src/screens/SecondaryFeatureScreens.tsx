@@ -42,6 +42,7 @@ import {
   Sun,
   Trash2,
   UsersRound,
+  Volume2,
   type LucideIcon
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -49,6 +50,7 @@ import { ActivityIndicator, Alert, Image as RNImage, Linking, Modal, Platform, P
 import { useTranslation } from "react-i18next";
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
+import { VoiceSettingsModal } from "../components/VoiceSettingsModal";
 import { buildActivityCalendar, buildActivityTimeline, getCurrentWeekBounds } from "../data/activityCalendar";
 import { buildBodyReport } from "../data/bodyReport";
 import { clearSyncedCalendarEvents, getCalendarSyncStatus, syncActivityToDeviceCalendar, type CalendarSyncStatus } from "../data/calendarSync";
@@ -69,6 +71,7 @@ import { changeAppLanguage, languageOptions as i18nLanguageOptions } from "../i1
 import { supabase } from "../lib/supabase";
 import { clearChatHistory, getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
 import { handleScanResult } from "../services/BarcodeService";
+import { voiceService, type VoiceSettings } from "../services/VoiceService";
 import { theme } from "../theme";
 import { useFitAITheme } from "../theme/ThemeProvider";
 import { getFruitEmoji } from "../utils/avatar";
@@ -1304,7 +1307,7 @@ function formatCommunityCount(value: number) {
 
 export function SettingsLanguageScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const auth = useAuth();
   const { user } = auth;
   const { profile } = useProfile();
@@ -1319,6 +1322,8 @@ export function SettingsLanguageScreen() {
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const [settingsStatus, setSettingsStatus] = useState<string | undefined>();
+  const [voiceSettingsVisible, setVoiceSettingsVisible] = useState(false);
+  const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(voiceService.getSettings());
 
   useEffect(() => {
     let active = true;
@@ -1334,6 +1339,7 @@ export function SettingsLanguageScreen() {
           setPreferences(storedPreferences);
           setReminderStatus(localReminderStatus);
           setHealthSyncStatus(localHealthSyncStatus);
+          setVoiceSettings(await voiceService.loadSettings());
         }
       } finally {
         if (active) {
@@ -1471,6 +1477,12 @@ export function SettingsLanguageScreen() {
     }
   }
 
+  async function handleVoiceSettingsChange(patch: Partial<VoiceSettings>) {
+    const nextSettings = await voiceService.updateSettings(patch);
+    setVoiceSettings(nextSettings);
+    setSettingsStatus(t("voice.saved", { defaultValue: "Voice preferences saved on this device." }));
+  }
+
   return (
     <AppScreen scroll={false} contentStyle={styles.settingsContainer}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.settingsScrollContent}>
@@ -1545,6 +1557,18 @@ export function SettingsLanguageScreen() {
           <SettingsMenuItem icon={ShieldAlert} label={t("settings.cancelScheduledReminders")} disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders} />
         </SettingsSection>
 
+        <SettingsSection title={t("voice.section", { defaultValue: "Voice" })}>
+          <SettingsMenuItem
+            icon={Volume2}
+            label={t("voice.settings", { defaultValue: "Voice settings" })}
+            subtitle={t("voice.settingsSubtitle", {
+              defaultValue: "Voice input, AI read-aloud, voice type, speed, and auto-play."
+            })}
+            onPress={() => setVoiceSettingsVisible(true)}
+            rightText={voiceSettings.enabled ? t("common.on", { defaultValue: "On" }) : t("common.off", { defaultValue: "Off" })}
+          />
+        </SettingsSection>
+
         <SettingsSection title={t("settings.sections.healthData")}>
           <SettingsToggleItem icon={HeartPulse} label={t("settings.healthConnect")} subtitle={healthSyncStatus?.message ?? t("settings.healthConnectSubtitle")} value={preferences.healthKitEnabled || preferences.healthConnectEnabled} onValueChange={(value) => setPreference(Platform.OS === "ios" ? "healthKitEnabled" : "healthConnectEnabled", value)} />
           <SettingsMenuItem icon={HeartPulse} label={t("settings.stepTracking")} subtitle={`${healthSyncStatus?.source ?? "Manual"} ${t("settings.healthSync")}`} onPress={handleSyncPreviewHealth} rightText={syncingHealth ? t("common.syncing") : t("common.sync")} />
@@ -1600,6 +1624,16 @@ export function SettingsLanguageScreen() {
         loading={accountLoading}
         onCancel={() => setDeleteModalVisible(false)}
         onConfirm={handleDeleteAccount}
+      />
+
+      <VoiceSettingsModal
+        visible={voiceSettingsVisible}
+        settings={voiceSettings}
+        languageLabel={i18n.language.toUpperCase()}
+        onChange={(patch) => {
+          void handleVoiceSettingsChange(patch);
+        }}
+        onClose={() => setVoiceSettingsVisible(false)}
       />
     </AppScreen>
   );
