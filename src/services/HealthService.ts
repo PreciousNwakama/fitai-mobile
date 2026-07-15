@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { supabase } from "../lib/supabase";
 
 declare const require: (moduleName: string) => unknown;
+const nativeRequire = typeof require === "function" ? require : undefined;
 
 export type StepSource = "healthkit" | "healthconnect" | "manual";
 
@@ -457,15 +458,15 @@ function getAppleHealthKit(): any | undefined {
   }
 
   try {
-    const module = require("expo-healthkit") as { default?: unknown } | undefined;
+    const module = loadOptionalNativeModule("expo-healthkit") as { default?: unknown } | undefined;
     return module?.default ?? module;
   } catch {
     try {
-      const module = require("@kingstinct/react-native-healthkit") as { default?: unknown } | undefined;
+      const module = loadOptionalNativeModule("@kingstinct/react-native-healthkit") as { default?: unknown } | undefined;
       return module?.default ?? module;
     } catch {
       try {
-        const module = require("react-native-health") as { default?: unknown } | undefined;
+        const module = loadOptionalNativeModule("react-native-health") as { default?: unknown } | undefined;
         return module?.default ?? module;
       } catch {
         return undefined;
@@ -480,13 +481,25 @@ function getHealthConnectModule(): any | undefined {
   }
 
   try {
-    return require("expo-health-connect");
+    return loadOptionalNativeModule("expo-health-connect");
   } catch {
     try {
-      return require("react-native-health-connect");
+      return loadOptionalNativeModule("react-native-health-connect");
     } catch {
       return undefined;
     }
+  }
+}
+
+function loadOptionalNativeModule(moduleName: string) {
+  if (Platform.OS === "web" || !nativeRequire) {
+    return undefined;
+  }
+
+  try {
+    return nativeRequire(moduleName);
+  } catch {
+    return undefined;
   }
 }
 
