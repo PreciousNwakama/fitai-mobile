@@ -44,6 +44,8 @@ import {
   localizeWorkoutName
 } from "../utils/workoutLocalization";
 
+console.log("[FitAI] MoveScreen module loaded");
+
 type MoveFilter = WorkoutGoal | "all" | "yoga";
 
 const filters: Array<{ id: MoveFilter; labelKey: string }> = [

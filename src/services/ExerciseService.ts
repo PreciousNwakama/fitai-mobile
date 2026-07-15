@@ -127,7 +127,8 @@ export class ExerciseService {
 
     const search = filters.search?.trim();
     if (search) {
-      query = query.or(`name.ilike.%${escapeSupabaseSearch(search)}%,target.ilike.%${escapeSupabaseSearch(search)}%,equipment.ilike.%${escapeSupabaseSearch(search)}%`);
+      const escapedSearch = escapeSupabaseSearch(search);
+      query = query.or(`name.ilike.%${escapedSearch}%,target.ilike.%${escapedSearch}%,equipment.ilike.%${escapedSearch}%`);
     }
 
     const { data, error } = await query
@@ -198,15 +199,15 @@ function mapExerciseRow(row: ExerciseRow): DatasetExercise {
 }
 
 function getLocalFallbackExercises(limit = 80): DatasetExercise[] {
-  return localExercises.slice(0, limit).map((exercise, index) => ({
+  return (Array.isArray(localExercises) ? localExercises : []).slice(0, limit).map((exercise, index) => ({
     id: exercise.id,
     name: exercise.name,
     category: getLocalCategory(exercise.muscle_group),
     bodyPart: getLocalCategory(exercise.muscle_group),
     equipment: exercise.equipment,
-    target: exercise.muscle_group[0] ?? "full body",
-    muscleGroup: exercise.muscle_group[0] ?? "full body",
-    secondaryMuscles: exercise.muscle_group,
+    target: getMuscles(exercise.muscle_group)[0] ?? "full body",
+    muscleGroup: getMuscles(exercise.muscle_group)[0] ?? "full body",
+    secondaryMuscles: getMuscles(exercise.muscle_group),
     instructions: { en: exercise.instructions },
     instructionSteps: { en: [exercise.instructions] },
     gifUrl: normalizeMediaUrl(exercise.gif_url),
@@ -239,7 +240,7 @@ function filterLocalFallbackExercises(filters: ExerciseFilters, limit: number) {
         exercise.target,
         exercise.muscleGroup,
         ...exercise.secondaryMuscles
-      ].join(" ").toLowerCase().includes(query);
+      ].filter(Boolean).join(" ").toLowerCase().includes(query);
     })
     .slice(0, limit);
 }
@@ -257,7 +258,7 @@ function normalizeMediaUrl(value?: string | null) {
 }
 
 function getLocalCategory(muscles: string[]) {
-  const muscle = muscles[0]?.toLowerCase() ?? "full body";
+  const muscle = getMuscles(muscles)[0]?.toLowerCase() ?? "full body";
   if (["quads", "glutes", "hamstrings", "calves", "legs"].some((item) => muscle.includes(item))) return "upper legs";
   if (["chest", "triceps"].some((item) => muscle.includes(item))) return "chest";
   if (["back", "biceps"].some((item) => muscle.includes(item))) return "back";
@@ -273,12 +274,16 @@ function getLocalDifficulty(index: number): DatasetDifficulty {
 }
 
 function getLocalWorkoutType(equipment: string): DatasetWorkoutType {
-  const normalized = equipment.toLowerCase();
+  const normalized = String(equipment ?? "").toLowerCase();
   if (normalized.includes("bodyweight") || normalized.includes("body weight") || normalized === "none") return "home";
   if (normalized.includes("band") || normalized.includes("ball") || normalized.includes("mat")) return "studio";
   return "gym";
 }
 
 function escapeSupabaseSearch(value: string) {
-  return value.replace(/[%_,]/g, "\\$&");
+  return value.replace(/[%,]/g, " ").trim();
+}
+
+function getMuscles(muscles: string[] | undefined | null) {
+  return Array.isArray(muscles) ? muscles.filter(Boolean) : [];
 }

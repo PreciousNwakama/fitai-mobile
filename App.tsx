@@ -9,6 +9,7 @@ import { AuthProvider } from "./src/data/auth";
 import { ProfileProvider } from "./src/data/profile";
 import { configureLocalNotificationPresentation } from "./src/data/reminders";
 import { AppNavigator } from "./src/navigation";
+import { ErrorBoundary } from "./src/components/ErrorBoundary";
 import { initializeCrashReporting, wrapWithCrashReporting } from "./src/services/CrashReportingService";
 import { FitAIThemeProvider, useFitAITheme } from "./src/theme/ThemeProvider";
 
@@ -45,11 +46,13 @@ function AppContent() {
   return (
     <>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <AuthProvider>
-        <ProfileProvider>
-          <AppNavigator />
-        </ProfileProvider>
-      </AuthProvider>
+      <ErrorBoundary>
+        <AuthProvider>
+          <ProfileProvider>
+            <AppNavigator />
+          </ProfileProvider>
+        </AuthProvider>
+      </ErrorBoundary>
     </>
   );
 }
