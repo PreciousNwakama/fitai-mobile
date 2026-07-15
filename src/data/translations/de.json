@@ -440,7 +440,15 @@
     "details": "Details",
     "noWorkouts": "Keine Workouts gefunden",
     "tryAdjusting": "Versuchen Sie, Ihre Filter oder Suchbegriffe anzupassen",
-    "moves": "bewegt sich"
+    "moves": "bewegt sich",
+    "home": "Zuhause",
+    "gym": "Fitnessstudio",
+    "studio": "Studio",
+    "exerciseDataset": "Uebungsdatenbank",
+    "exerciseDatasetCount": "{{count}} GIF-Uebungen",
+    "exerciseLoadFailed": "Die Uebungsdatenbank konnte nicht geladen werden.",
+    "noExercisesFound": "Keine Uebungen passen zu diesen Filtern.",
+    "exerciseCount": "{{count}} Uebungen"
   },
   "progress": {
     "title": "Fortschritt",

@@ -440,7 +440,15 @@
     "details": "Détails",
     "noWorkouts": "Aucune séance d'entraînement trouvée",
     "tryAdjusting": "Essayez d'ajuster vos filtres ou votre terme de recherche",
-    "moves": "se déplace"
+    "moves": "se déplace",
+    "home": "Maison",
+    "gym": "Salle",
+    "studio": "Studio",
+    "exerciseDataset": "Base d'exercices",
+    "exerciseDatasetCount": "{{count}} exercices avec GIF",
+    "exerciseLoadFailed": "Impossible de charger la base d'exercices.",
+    "noExercisesFound": "Aucun exercice ne correspond a ces filtres.",
+    "exerciseCount": "{{count}} exercices"
   },
   "progress": {
     "title": "Progrès",

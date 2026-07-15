@@ -440,7 +440,15 @@
     "details": "详情",
     "noWorkouts": "未找到训练",
     "tryAdjusting": "请调整筛选或搜索词",
-    "moves": "动作"
+    "moves": "动作",
+    "home": "??",
+    "gym": "???",
+    "studio": "???",
+    "exerciseDataset": "?????",
+    "exerciseDatasetCount": "{{count}} ? GIF ??",
+    "exerciseLoadFailed": "??????????",
+    "noExercisesFound": "??????????????",
+    "exerciseCount": "{{count}} ???"
   },
   "progress": {
     "title": "进展",

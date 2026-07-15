@@ -440,7 +440,15 @@
     "details": "Details",
     "noWorkouts": "No workouts found",
     "tryAdjusting": "Try adjusting your filters or search term",
-    "moves": "moves"
+    "moves": "moves",
+    "home": "Home",
+    "gym": "Gym",
+    "studio": "Studio",
+    "exerciseDataset": "Exercise Dataset",
+    "exerciseDatasetCount": "{{count}} GIF exercises",
+    "exerciseLoadFailed": "Could not load exercise dataset.",
+    "noExercisesFound": "No exercises match these filters.",
+    "exerciseCount": "{{count}} exercises"
   },
   "progress": {
     "title": "Progress",

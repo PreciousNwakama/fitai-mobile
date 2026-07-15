@@ -3,8 +3,9 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, Camera, Check, Clock3, Dumbbell, Play, Search, Settings, Star } from "lucide-react-native";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   Pressable,
   RefreshControl,
@@ -20,6 +21,7 @@ import { AppScreen } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
+import { exerciseService, groupExercisesByCategory, type DatasetDifficulty, type DatasetExercise, type DatasetWorkoutType } from "../services/ExerciseService";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
 import {
@@ -52,6 +54,14 @@ const filters: Array<{ id: MoveFilter; labelKey: string }> = [
   { id: "yoga", labelKey: "move.yoga" }
 ];
 
+const datasetWorkoutTypes: Array<{ id: DatasetWorkoutType; labelKey: string }> = [
+  { id: "home", labelKey: "move.home" },
+  { id: "gym", labelKey: "move.gym" },
+  { id: "studio", labelKey: "move.studio" }
+];
+
+const datasetDifficulties: DatasetDifficulty[] = ["beginner", "intermediate", "advanced"];
+
 const workoutImages = [
   "https://lh3.googleusercontent.com/aida-public/AB6AXuATOYlxrTYQ_8zwUefVuRs3lLxE8jaObEOcOvtDtxGJ4FZYagKOi71SaI01a63bI-drUZfQxeYyWA-ofWIhmnP0Zw3exQn-2tv3pcReJneNui9RyZju9kAB1nywH2lf8ET3FFS0FsUsRmyxNIYdXIsJL4oiGBPP6IYvIZNFlzrEaTU_rqNwyUhQ_YQwAA9033Pm5aW2jgx-wJfG6EnbpB5Sdx9kURDkT2uNnIrP4naKjEjydWK_Et0_QUHyeijeFaDYwbibQX-l_4s",
   "https://lh3.googleusercontent.com/aida-public/AB6AXuAujc2IAdRcZ4gVlEfj1la9OFdTXfSNeZ5-dbq8vQn7rYKkgk_k7tC6hdviWBSiTmLD2achtsFM91qZEqA0DMljsGLXG7C_mbks8zojoQvNHWbvqS__4uz6tH8TXnIZ4Zuh63D-1TfHtEovqEuRrreygryjkftnF68PSGA9Efs7lBGsAd0eFA-ECgt_ZENDa6p7kAM1BfXCrwHFy2xkvx889OSf5W0XN6xviKbAtFnlqBN7cBR2KSO8mSFNaNJupL3tSVvOnjTBPo8",
@@ -73,11 +83,17 @@ export function MoveScreen() {
   const [favorites, setFavorites] = useState<Set<string>>(() => new Set());
   const [history, setHistory] = useState<WorkoutLog[]>([]);
   const [todayLogs, setTodayLogs] = useState<WorkoutLog[]>([]);
+  const [exerciseLoading, setExerciseLoading] = useState(true);
+  const [datasetExercises, setDatasetExercises] = useState<DatasetExercise[]>([]);
+  const [selectedWorkoutType, setSelectedWorkoutType] = useState<DatasetWorkoutType>("home");
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DatasetDifficulty>("beginner");
   const [error, setError] = useState<string | undefined>();
+  const [exerciseError, setExerciseError] = useState<string | undefined>();
 
   const recommendedRoutine = useMemo(() => getRecommendedWorkout(profile.fitnessGoal ?? profile.goal), [profile.fitnessGoal, profile.goal]);
   const featuredWorkout = useMemo(() => getWorkoutDetails(recommendedRoutine.id) ?? getWorkoutDetails(workoutRoutines[0].id), [recommendedRoutine.id]);
   const completedToday = useMemo(() => new Set(todayLogs.map((log) => log.routineName.toLowerCase())), [todayLogs]);
+  const exerciseGroups = useMemo(() => groupExercisesByCategory(datasetExercises), [datasetExercises]);
 
   const workouts = useMemo(() => {
     const baseRoutines = activeFilter === "yoga"
@@ -110,6 +126,25 @@ export function MoveScreen() {
       });
   }, [activeFilter, i18n.language, searchQuery]);
 
+  const refreshDatasetExercises = useCallback(async () => {
+    try {
+      setExerciseLoading(true);
+      setExerciseError(undefined);
+      const nextExercises = await exerciseService.getExercisesWithFilters({
+        workoutType: selectedWorkoutType,
+        difficulty: selectedDifficulty,
+        search: searchQuery,
+        limit: 72
+      });
+      setDatasetExercises(nextExercises);
+    } catch (datasetError) {
+      setExerciseError(datasetError instanceof Error ? datasetError.message : t("move.exerciseLoadFailed", { defaultValue: "Could not load exercise dataset." }));
+      setDatasetExercises([]);
+    } finally {
+      setExerciseLoading(false);
+    }
+  }, [searchQuery, selectedDifficulty, selectedWorkoutType, t]);
+
   const refreshHistory = useCallback(async () => {
     if (!user || !isConfigured) {
       setHistory([]);
@@ -136,11 +171,15 @@ export function MoveScreen() {
     }, [refreshHistory])
   );
 
+  useEffect(() => {
+    void refreshDatasetExercises();
+  }, [refreshDatasetExercises]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await refreshHistory();
+    await Promise.all([refreshHistory(), refreshDatasetExercises()]);
     setRefreshing(false);
-  }, [refreshHistory]);
+  }, [refreshDatasetExercises, refreshHistory]);
 
   function openRoutine(workout: WorkoutDetails) {
     HapticService.impactLight();
@@ -231,6 +270,65 @@ export function MoveScreen() {
           ))}
         </ScrollView>
 
+        <BlurView intensity={18} tint="dark" style={styles.datasetPanel}>
+          <View style={styles.datasetHeader}>
+            <View>
+              <Text style={styles.datasetOverline}>{t("move.exerciseDataset", { defaultValue: "Exercise Dataset" })}</Text>
+              <Text style={styles.datasetTitle}>{t("move.exerciseDatasetCount", { count: 1324, defaultValue: "1,324 GIF exercises" })}</Text>
+            </View>
+            {exerciseLoading ? <ActivityIndicator color="#cebdff" /> : null}
+          </View>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.datasetFilterRow}>
+            {datasetWorkoutTypes.map((type) => (
+              <DatasetFilterPill
+                key={type.id}
+                label={t(type.labelKey, { defaultValue: capitalize(type.id) })}
+                selected={selectedWorkoutType === type.id}
+                onPress={() => {
+                  HapticService.selection();
+                  setSelectedWorkoutType(type.id);
+                }}
+              />
+            ))}
+          </ScrollView>
+
+          <View style={styles.difficultyRow}>
+            {datasetDifficulties.map((difficulty) => (
+              <DatasetFilterPill
+                key={difficulty}
+                label={localizeDifficulty(i18n.language, difficulty)}
+                selected={selectedDifficulty === difficulty}
+                compact
+                onPress={() => {
+                  HapticService.selection();
+                  setSelectedDifficulty(difficulty);
+                }}
+              />
+            ))}
+          </View>
+
+          {exerciseError ? <Text style={styles.datasetNotice}>{exerciseError}</Text> : null}
+
+          {!exerciseLoading && !datasetExercises.length ? (
+            <Text style={styles.datasetNotice}>{t("move.noExercisesFound", { defaultValue: "No exercises match these filters." })}</Text>
+          ) : null}
+
+          {Object.entries(exerciseGroups).slice(0, 4).map(([category, exercisesInCategory]) => (
+            <View key={category} style={styles.datasetGroup}>
+              <View style={styles.datasetGroupHeader}>
+                <Text style={styles.datasetGroupTitle}>{formatDatasetCategory(i18n.language, category)}</Text>
+                <Text style={styles.datasetGroupCount}>{t("move.exerciseCount", { count: exercisesInCategory.length, defaultValue: `${exercisesInCategory.length} exercises` })}</Text>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.datasetCardRow}>
+                {exercisesInCategory.slice(0, 10).map((exercise) => (
+                  <DatasetExerciseCard key={exercise.id} exercise={exercise} language={i18n.language} />
+                ))}
+              </ScrollView>
+            </View>
+          ))}
+        </BlurView>
+
         {featuredWorkout ? (
           <FeaturedWorkoutCard
             workout={featuredWorkout}
@@ -306,6 +404,58 @@ function FilterPill({ label, selected, onPress }: { label: string; selected: boo
     >
       <Text style={[styles.filterPillText, selected && styles.filterPillTextActive]}>{label}</Text>
     </Pressable>
+  );
+}
+
+function DatasetFilterPill({
+  label,
+  selected,
+  compact,
+  onPress
+}: {
+  label: string;
+  selected: boolean;
+  compact?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.datasetFilterPill, compact && styles.datasetFilterPillCompact, selected && styles.datasetFilterPillActive, pressed && styles.pressed]}
+    >
+      <Text style={[styles.datasetFilterPillText, selected && styles.datasetFilterPillTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function DatasetExerciseCard({ exercise, language }: { exercise: DatasetExercise; language: string }) {
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const title = localizeExerciseName(language, exercise.id, exercise.name);
+  const equipment = exercise.equipment ? localizeEquipment(language, exercise.equipment) : "Body weight";
+  const target = exercise.target ? localizeMuscle(language, exercise.target) : exercise.muscleGroup ? localizeMuscle(language, exercise.muscleGroup) : "";
+  const mediaUrl = exercise.gifUrl || exercise.imageUrl;
+
+  return (
+    <View style={styles.datasetExerciseCard}>
+      <View style={styles.datasetExerciseMedia}>
+        {mediaUrl && !mediaFailed ? (
+          <Image source={{ uri: mediaUrl }} onError={() => setMediaFailed(true)} style={styles.datasetExerciseImage} />
+        ) : (
+          <LinearGradient colors={["rgba(108,60,225,0.62)", "rgba(71,214,255,0.24)"]} style={StyleSheet.absoluteFill} />
+        )}
+        <LinearGradient colors={["rgba(10,10,26,0.02)", "rgba(10,10,26,0.76)"]} style={StyleSheet.absoluteFill} />
+        <View style={styles.datasetDifficultyBadge}>
+          <Text style={styles.datasetDifficultyText}>{localizeDifficulty(language, exercise.difficulty).toUpperCase()}</Text>
+        </View>
+      </View>
+      <View style={styles.datasetExerciseInfo}>
+        <Text numberOfLines={2} style={styles.datasetExerciseName}>{title}</Text>
+        <Text numberOfLines={1} style={styles.datasetExerciseMeta}>{equipment}</Text>
+        {target ? <Text numberOfLines={1} style={styles.datasetExerciseTarget}>{target}</Text> : null}
+      </View>
+    </View>
   );
 }
 
@@ -461,6 +611,14 @@ function getLevelColor(level: string) {
   }
 }
 
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatDatasetCategory(language: string, category: string) {
+  return localizeMuscle(language, category).replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 0
@@ -581,6 +739,168 @@ const styles = StyleSheet.create({
   },
   filterPillTextActive: {
     color: "#ffffff"
+  },
+  datasetPanel: {
+    overflow: "hidden",
+    marginHorizontal: 20,
+    marginBottom: 24,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.055)"
+  },
+  datasetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 14
+  },
+  datasetOverline: {
+    color: "#cebdff",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.7,
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  datasetTitle: {
+    color: "#e7e0ee",
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 24
+  },
+  datasetFilterRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingBottom: 10
+  },
+  difficultyRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 12
+  },
+  datasetFilterPill: {
+    minHeight: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 15,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.055)"
+  },
+  datasetFilterPillCompact: {
+    flex: 1,
+    paddingHorizontal: 8
+  },
+  datasetFilterPillActive: {
+    borderColor: "#6c3ce1",
+    backgroundColor: "rgba(108,60,225,0.84)"
+  },
+  datasetFilterPillText: {
+    color: "#cbc3d7",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.35,
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  datasetFilterPillTextActive: {
+    color: "#ffffff"
+  },
+  datasetNotice: {
+    color: "rgba(203,195,215,0.72)",
+    fontSize: 13,
+    fontWeight: "700",
+    lineHeight: 18,
+    paddingVertical: 10
+  },
+  datasetGroup: {
+    gap: 10,
+    marginTop: 12
+  },
+  datasetGroupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12
+  },
+  datasetGroupTitle: {
+    color: "#e7e0ee",
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 22,
+    textTransform: "capitalize"
+  },
+  datasetGroupCount: {
+    color: "rgba(203,195,215,0.58)",
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 14
+  },
+  datasetCardRow: {
+    gap: 12,
+    paddingRight: 4
+  },
+  datasetExerciseCard: {
+    width: 152,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 16,
+    backgroundColor: "rgba(10,10,26,0.42)"
+  },
+  datasetExerciseMedia: {
+    height: 128,
+    overflow: "hidden",
+    position: "relative",
+    backgroundColor: "rgba(255,255,255,0.04)"
+  },
+  datasetExerciseImage: {
+    width: "100%",
+    height: "100%"
+  },
+  datasetDifficultyBadge: {
+    position: "absolute",
+    right: 8,
+    bottom: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(10,10,26,0.72)"
+  },
+  datasetDifficultyText: {
+    color: "#cebdff",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 0.4,
+    lineHeight: 11
+  },
+  datasetExerciseInfo: {
+    gap: 4,
+    padding: 12
+  },
+  datasetExerciseName: {
+    minHeight: 40,
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 20
+  },
+  datasetExerciseMeta: {
+    color: "rgba(203,195,215,0.74)",
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 16
+  },
+  datasetExerciseTarget: {
+    color: "rgba(71,214,255,0.82)",
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 14
   },
   featuredContainer: {
     position: "relative",

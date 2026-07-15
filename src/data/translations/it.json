@@ -440,7 +440,15 @@
     "details": "Dettagli",
     "noWorkouts": "Nessun allenamento trovato",
     "tryAdjusting": "Prova a modificare filtri o ricerca",
-    "moves": "movimenti"
+    "moves": "movimenti",
+    "home": "Casa",
+    "gym": "Palestra",
+    "studio": "Studio",
+    "exerciseDataset": "Archivio esercizi",
+    "exerciseDatasetCount": "{{count}} esercizi con GIF",
+    "exerciseLoadFailed": "Impossibile caricare l'archivio esercizi.",
+    "noExercisesFound": "Nessun esercizio corrisponde a questi filtri.",
+    "exerciseCount": "{{count}} esercizi"
   },
   "progress": {
     "title": "Progressi",

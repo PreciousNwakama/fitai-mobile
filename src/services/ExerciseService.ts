@@ -1,0 +1,284 @@
+import { supabase } from "../lib/supabase";
+import { exercises as localExercises } from "./WorkoutService";
+
+const DATASET_MEDIA_BASE_URL = "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/";
+
+export type DatasetWorkoutType = "home" | "gym" | "studio";
+export type DatasetDifficulty = "beginner" | "intermediate" | "advanced";
+
+export type DatasetExercise = {
+  id: string;
+  name: string;
+  category?: string | null;
+  bodyPart?: string | null;
+  equipment?: string | null;
+  target?: string | null;
+  muscleGroup?: string | null;
+  secondaryMuscles: string[];
+  instructions: Record<string, string>;
+  instructionSteps: Record<string, string[]>;
+  gifUrl?: string | null;
+  imageUrl?: string | null;
+  mediaId?: string | null;
+  attribution?: string | null;
+  difficulty: DatasetDifficulty;
+  workoutType: DatasetWorkoutType;
+};
+
+type ExerciseRow = {
+  id: string;
+  name: string;
+  category: string | null;
+  body_part: string | null;
+  equipment: string | null;
+  target: string | null;
+  muscle_group: string | null;
+  secondary_muscles: string[] | null;
+  instructions: Record<string, string> | null;
+  instruction_steps: Record<string, string[]> | null;
+  gif_url: string | null;
+  image: string | null;
+  media_id: string | null;
+  attribution: string | null;
+  difficulty: DatasetDifficulty | null;
+  workout_type: DatasetWorkoutType | null;
+};
+
+export type ExerciseFilters = {
+  workoutType?: DatasetWorkoutType | "all";
+  difficulty?: DatasetDifficulty | "all";
+  category?: string;
+  bodyPart?: string;
+  equipment?: string;
+  search?: string;
+  limit?: number;
+};
+
+export class ExerciseService {
+  async getAllExercises(limit = 1324) {
+    if (!supabase) {
+      return getLocalFallbackExercises(limit);
+    }
+
+    const { data, error } = await supabase
+      .from("exercises")
+      .select("*")
+      .order("name", { ascending: true })
+      .limit(limit)
+      .returns<ExerciseRow[]>();
+
+    if (error || !data?.length) {
+      return getLocalFallbackExercises(limit);
+    }
+
+    return data.map(mapExerciseRow);
+  }
+
+  async getExercisesByCategory(category: string) {
+    return this.getExercisesWithFilters({ category });
+  }
+
+  async getExercisesByEquipment(equipment: string) {
+    return this.getExercisesWithFilters({ equipment });
+  }
+
+  async getExercisesByWorkoutType(workoutType: DatasetWorkoutType) {
+    return this.getExercisesWithFilters({ workoutType });
+  }
+
+  async getExercisesByDifficulty(difficulty: DatasetDifficulty) {
+    return this.getExercisesWithFilters({ difficulty });
+  }
+
+  async getExercisesByBodyPart(bodyPart: string) {
+    return this.getExercisesWithFilters({ bodyPart });
+  }
+
+  async getExercisesWithFilters(filters: ExerciseFilters = {}) {
+    const limit = filters.limit ?? 80;
+
+    if (!supabase) {
+      return filterLocalFallbackExercises(filters, limit);
+    }
+
+    let query = supabase
+      .from("exercises")
+      .select("*");
+
+    if (filters.workoutType && filters.workoutType !== "all") {
+      query = query.eq("workout_type", filters.workoutType);
+    }
+
+    if (filters.difficulty && filters.difficulty !== "all") {
+      query = query.eq("difficulty", filters.difficulty);
+    }
+
+    if (filters.category) {
+      query = query.eq("category", filters.category);
+    }
+
+    if (filters.bodyPart) {
+      query = query.eq("body_part", filters.bodyPart);
+    }
+
+    if (filters.equipment) {
+      query = query.eq("equipment", filters.equipment);
+    }
+
+    const search = filters.search?.trim();
+    if (search) {
+      query = query.or(`name.ilike.%${escapeSupabaseSearch(search)}%,target.ilike.%${escapeSupabaseSearch(search)}%,equipment.ilike.%${escapeSupabaseSearch(search)}%`);
+    }
+
+    const { data, error } = await query
+      .order("name", { ascending: true })
+      .limit(limit)
+      .returns<ExerciseRow[]>();
+
+    if (error || !data?.length) {
+      return filterLocalFallbackExercises(filters, limit);
+    }
+
+    return data.map(mapExerciseRow);
+  }
+
+  async getExerciseById(id: string) {
+    if (!supabase) {
+      return getLocalFallbackExercises().find((exercise) => exercise.id === id);
+    }
+
+    const { data, error } = await supabase
+      .from("exercises")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle<ExerciseRow>();
+
+    if (error || !data) {
+      return getLocalFallbackExercises().find((exercise) => exercise.id === id);
+    }
+
+    return mapExerciseRow(data);
+  }
+
+  async getWorkoutRoutines(workoutType: DatasetWorkoutType, difficulty: DatasetDifficulty) {
+    const exercises = await this.getExercisesWithFilters({ workoutType, difficulty, limit: 120 });
+    return groupExercisesByCategory(exercises);
+  }
+}
+
+export const exerciseService = new ExerciseService();
+
+export function groupExercisesByCategory(exercises: DatasetExercise[]) {
+  return exercises.reduce<Record<string, DatasetExercise[]>>((groups, exercise) => {
+    const category = exercise.category || exercise.bodyPart || "other";
+    groups[category] = groups[category] ? [...groups[category], exercise] : [exercise];
+    return groups;
+  }, {});
+}
+
+function mapExerciseRow(row: ExerciseRow): DatasetExercise {
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    bodyPart: row.body_part,
+    equipment: row.equipment,
+    target: row.target,
+    muscleGroup: row.muscle_group,
+    secondaryMuscles: row.secondary_muscles ?? [],
+    instructions: row.instructions ?? {},
+    instructionSteps: row.instruction_steps ?? {},
+    gifUrl: normalizeMediaUrl(row.gif_url),
+    imageUrl: normalizeMediaUrl(row.image),
+    mediaId: row.media_id,
+    attribution: row.attribution,
+    difficulty: row.difficulty ?? "beginner",
+    workoutType: row.workout_type ?? "home"
+  };
+}
+
+function getLocalFallbackExercises(limit = 80): DatasetExercise[] {
+  return localExercises.slice(0, limit).map((exercise, index) => ({
+    id: exercise.id,
+    name: exercise.name,
+    category: getLocalCategory(exercise.muscle_group),
+    bodyPart: getLocalCategory(exercise.muscle_group),
+    equipment: exercise.equipment,
+    target: exercise.muscle_group[0] ?? "full body",
+    muscleGroup: exercise.muscle_group[0] ?? "full body",
+    secondaryMuscles: exercise.muscle_group,
+    instructions: { en: exercise.instructions },
+    instructionSteps: { en: [exercise.instructions] },
+    gifUrl: normalizeMediaUrl(exercise.gif_url),
+    imageUrl: normalizeMediaUrl(exercise.gif_url),
+    mediaId: `local-${index}`,
+    attribution: "FitAI local workout library",
+    difficulty: getLocalDifficulty(index),
+    workoutType: getLocalWorkoutType(exercise.equipment)
+  }));
+}
+
+function filterLocalFallbackExercises(filters: ExerciseFilters, limit: number) {
+  const query = filters.search?.trim().toLowerCase();
+  return getLocalFallbackExercises(120)
+    .filter((exercise) => !filters.workoutType || filters.workoutType === "all" || exercise.workoutType === filters.workoutType)
+    .filter((exercise) => !filters.difficulty || filters.difficulty === "all" || exercise.difficulty === filters.difficulty)
+    .filter((exercise) => !filters.category || exercise.category === filters.category)
+    .filter((exercise) => !filters.bodyPart || exercise.bodyPart === filters.bodyPart)
+    .filter((exercise) => !filters.equipment || exercise.equipment === filters.equipment)
+    .filter((exercise) => {
+      if (!query) {
+        return true;
+      }
+
+      return [
+        exercise.name,
+        exercise.category,
+        exercise.bodyPart,
+        exercise.equipment,
+        exercise.target,
+        exercise.muscleGroup,
+        ...exercise.secondaryMuscles
+      ].join(" ").toLowerCase().includes(query);
+    })
+    .slice(0, limit);
+}
+
+function normalizeMediaUrl(value?: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  if (/^https?:\/\//i.test(value)) {
+    return value;
+  }
+
+  return `${DATASET_MEDIA_BASE_URL}${value.replace(/^\/+/, "")}`;
+}
+
+function getLocalCategory(muscles: string[]) {
+  const muscle = muscles[0]?.toLowerCase() ?? "full body";
+  if (["quads", "glutes", "hamstrings", "calves", "legs"].some((item) => muscle.includes(item))) return "upper legs";
+  if (["chest", "triceps"].some((item) => muscle.includes(item))) return "chest";
+  if (["back", "biceps"].some((item) => muscle.includes(item))) return "back";
+  if (muscle.includes("shoulder")) return "shoulders";
+  if (muscle.includes("cardio")) return "cardio";
+  return "waist";
+}
+
+function getLocalDifficulty(index: number): DatasetDifficulty {
+  if (index % 5 === 0) return "advanced";
+  if (index % 2 === 0) return "intermediate";
+  return "beginner";
+}
+
+function getLocalWorkoutType(equipment: string): DatasetWorkoutType {
+  const normalized = equipment.toLowerCase();
+  if (normalized.includes("bodyweight") || normalized.includes("body weight") || normalized === "none") return "home";
+  if (normalized.includes("band") || normalized.includes("ball") || normalized.includes("mat")) return "studio";
+  return "gym";
+}
+
+function escapeSupabaseSearch(value: string) {
+  return value.replace(/[%_,]/g, "\\$&");
+}
