@@ -2,10 +2,10 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronLeft, Download, Flame, HeartPulse, Ruler, Scale, Share2, Sparkles, Target, UserRound, Zap } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronLeft, Download, Flame, HeartPulse, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
@@ -19,6 +19,7 @@ import {
   generateBodyReport,
   getBodyReportHistory,
   saveBodyReport,
+  type BodyReportHistoryDateRange,
   type BodyReportInput,
   type BodyReportResult,
   type SavedBodyReport
@@ -63,11 +64,15 @@ export function BodyReportScreen() {
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<string | undefined>();
   const [notice, setNotice] = useState<string | undefined>();
+  const [historyFilter, setHistoryFilter] = useState({ from: "", to: "" });
+  const [filterDraft, setFilterDraft] = useState({ from: "", to: "" });
+  const [filterVisible, setFilterVisible] = useState(false);
 
   const canGenerate = Boolean(form.heightCm && form.weightKg && form.age && form.gender && form.activityLevel && form.waistCm);
   const bmiProgress = useMemo(() => report ? Math.min(Math.max((report.bmi - 10) / 30, 0), 1) : 0, [report]);
   const statusMessage = exportProgress ?? notice;
   const exportOverlayMessage = exportProgress ?? t("bodyReport.generatingPdf", { defaultValue: "Generating PDF..." });
+  const hasHistoryFilter = Boolean(historyFilter.from || historyFilter.to);
 
   const loadHistory = useCallback(async () => {
     if (!user) {
@@ -77,13 +82,13 @@ export function BodyReportScreen() {
 
     setLoadingHistory(true);
     try {
-      setHistory(await getBodyReportHistory(user.id));
+      setHistory(await getBodyReportHistory(user.id, 7, createHistoryDateRange(historyFilter)));
     } catch (error) {
       setNotice(getErrorMessage(error, t("bodyReport.historyLoadFailed", { defaultValue: "Could not load report history." })));
     } finally {
       setLoadingHistory(false);
     }
-  }, [user]);
+  }, [historyFilter, t, user]);
 
   useEffect(() => {
     void loadHistory();
@@ -104,7 +109,7 @@ export function BodyReportScreen() {
         setSaving(true);
         const saved = await saveBodyReport(user.id, nextReport);
         if (saved) {
-          setHistory((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 6));
+          await loadHistory();
         }
         setNotice(t("bodyReport.reportUpdated"));
       } else {
@@ -179,11 +184,39 @@ export function BodyReportScreen() {
       workoutDaysPerWeek: item.workoutDaysPerWeek ? `${item.workoutDaysPerWeek}` : ""
     });
     setNotice(t("bodyReport.loadedSaved", { defaultValue: "Loaded saved body report." }));
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ y: 430, animated: true });
+    });
+  }
+
+  function openFilterModal() {
+    setFilterDraft(historyFilter);
+    setFilterVisible(true);
+  }
+
+  function applyHistoryFilter() {
+    setHistoryFilter({
+      from: filterDraft.from.trim(),
+      to: filterDraft.to.trim()
+    });
+    setFilterVisible(false);
+  }
+
+  function resetHistoryFilter() {
+    const emptyFilter = { from: "", to: "" };
+    setFilterDraft(emptyFilter);
+    setHistoryFilter(emptyFilter);
+    setFilterVisible(false);
   }
 
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
-      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl refreshing={loadingHistory} onRefresh={() => void loadHistory()} tintColor="#cebdff" />}
+      >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
@@ -471,9 +504,37 @@ export function BodyReportScreen() {
 
         <View style={styles.historyContainer}>
           <View style={styles.historyHeader}>
-            <Text style={styles.sectionLabel}>{t("bodyReport.history")}</Text>
-            <Text style={styles.historyViewAll}>{t("common.viewAll")}</Text>
+            <View>
+              <Text style={styles.sectionLabel}>{t("bodyReport.history")}</Text>
+              <Text style={styles.historyCount}>
+                {t("bodyReport.historyCount", {
+                  count: history.length,
+                  defaultValue: "{{count}} of 7 recent reports"
+                })}
+              </Text>
+            </View>
+            <View style={styles.historyHeaderActions}>
+              {hasHistoryFilter ? (
+                <Pressable accessibilityRole="button" onPress={resetHistoryFilter} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
+                  <X color="#cebdff" size={16} />
+                </Pressable>
+              ) : null}
+              <Pressable accessibilityRole="button" onPress={openFilterModal} style={({ pressed }) => [styles.historyFilterButton, pressed && styles.pressed]}>
+                <CalendarDays color="#cebdff" size={16} />
+                <Text style={styles.historyFilterText}>{hasHistoryFilter ? t("bodyReport.filtered", { defaultValue: "Filtered" }) : t("bodyReport.filter", { defaultValue: "Filter" })}</Text>
+              </Pressable>
+            </View>
           </View>
+
+          {hasHistoryFilter ? (
+            <Text style={styles.historyFilterSummary}>
+              {t("bodyReport.filterSummary", {
+                from: historyFilter.from || t("common.any", { defaultValue: "Any" }),
+                to: historyFilter.to || t("common.any", { defaultValue: "Any" }),
+                defaultValue: "From {{from}} to {{to}}"
+              })}
+            </Text>
+          ) : null}
 
           {loadingHistory ? (
             <BlurView intensity={20} tint="dark" style={styles.historyItem}>
@@ -493,6 +554,61 @@ export function BodyReportScreen() {
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
+
+      <Modal visible={filterVisible} transparent animationType="slide" onRequestClose={() => setFilterVisible(false)}>
+        <View style={styles.modalScrim}>
+          <BlurView intensity={30} tint="dark" style={styles.filterModal}>
+            <View style={styles.modalHandle} />
+            <View style={styles.filterModalHeader}>
+              <Text style={styles.filterModalTitle}>{t("bodyReport.filterReports", { defaultValue: "Filter Reports" })}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setFilterVisible(false)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
+                <X color="#e7e0ee" size={18} />
+              </Pressable>
+            </View>
+
+            <View style={styles.filterFields}>
+              <View style={styles.filterField}>
+                <Text style={styles.inputLabel}>{t("bodyReport.fromDate", { defaultValue: "From Date" })}</Text>
+                <View style={styles.inputWell}>
+                  <TextInput
+                    value={filterDraft.from}
+                    onChangeText={(value) => setFilterDraft((current) => ({ ...current, from: value }))}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor="rgba(255,255,255,0.3)"
+                    style={styles.input}
+                    autoCapitalize="none"
+                  />
+                </View>
+              </View>
+
+              <View style={styles.filterField}>
+                <Text style={styles.inputLabel}>{t("bodyReport.toDate", { defaultValue: "To Date" })}</Text>
+                <View style={styles.inputWell}>
+                  <TextInput
+                    value={filterDraft.to}
+                    onChangeText={(value) => setFilterDraft((current) => ({ ...current, to: value }))}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor="rgba(255,255,255,0.3)"
+                    style={styles.input}
+                    autoCapitalize="none"
+                  />
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.filterActions}>
+              <Pressable accessibilityRole="button" onPress={resetHistoryFilter} style={({ pressed }) => [styles.filterSecondaryButton, pressed && styles.pressed]}>
+                <Text style={styles.filterSecondaryText}>{t("common.reset", { defaultValue: "Reset" })}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={applyHistoryFilter} style={({ pressed }) => [styles.filterPrimaryButton, pressed && styles.pressed]}>
+                <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.filterPrimaryGradient}>
+                  <Text style={styles.filterPrimaryText}>{t("bodyReport.applyFilter", { defaultValue: "Apply Filter" })}</Text>
+                </LinearGradient>
+              </Pressable>
+            </View>
+          </BlurView>
+        </View>
+      </Modal>
 
       {exporting ? (
         <View pointerEvents="none" style={styles.exportOverlay}>
@@ -866,7 +982,14 @@ function HistoryRow({ item, previous, onPress }: { item: SavedBodyReport; previo
           <Download color="#cebdff" size={18} />
           <View>
             <Text style={styles.historyDate}>{formatHistoryDate(item.createdAt, i18n.language)}</Text>
-            <Text style={styles.historyDetails}>{t("bodyReport.historyDetails", { weight: formatLocalizedNumber(item.weightKg, i18n.language), bodyFat: item.bodyFatPercent ? formatLocalizedNumber(item.bodyFatPercent, i18n.language) : "--" })}</Text>
+            <Text style={styles.historyDetails}>
+              {t("bodyReport.historyMetrics", {
+                bmi: formatLocalizedNumber(item.bmi, i18n.language),
+                score: formatLocalizedNumber(item.healthScore, i18n.language),
+                weight: formatLocalizedNumber(item.weightKg, i18n.language),
+                defaultValue: "BMI {{bmi}} • Score {{score}}/100 • {{weight}} kg"
+              })}
+            </Text>
           </View>
         </View>
         <View style={styles.historyChange}>
@@ -941,6 +1064,36 @@ function formatHistoryDate(value: string, language: string) {
     day: "numeric",
     year: "numeric"
   });
+}
+
+function createHistoryDateRange(filter: { from: string; to: string }): BodyReportHistoryDateRange {
+  const range: BodyReportHistoryDateRange = {};
+  const from = parseDateInput(filter.from, "start");
+  const to = parseDateInput(filter.to, "end");
+
+  if (from) {
+    range.from = from;
+  }
+
+  if (to) {
+    range.to = to;
+  }
+
+  return range;
+}
+
+function parseDateInput(value: string, boundary: "start" | "end") {
+  const cleaned = value.trim();
+  if (!cleaned) {
+    return undefined;
+  }
+
+  const date = new Date(`${cleaned}T${boundary === "start" ? "00:00:00.000" : "23:59:59.999"}`);
+  if (Number.isNaN(date.getTime())) {
+    return undefined;
+  }
+
+  return date.toISOString();
 }
 
 function getRecommendationTitle(index: number) {
@@ -2294,7 +2447,56 @@ const styles = StyleSheet.create({
   historyHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between"
+    justifyContent: "space-between",
+    gap: 12
+  },
+  historyHeaderActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  historyCount: {
+    color: "rgba(255,255,255,0.4)",
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 14,
+    marginTop: 2,
+    textTransform: "uppercase"
+  },
+  historyIconButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.2)",
+    borderRadius: 999,
+    backgroundColor: "rgba(108,60,225,0.12)"
+  },
+  historyFilterButton: {
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.2)",
+    borderRadius: 999,
+    backgroundColor: "rgba(108,60,225,0.12)"
+  },
+  historyFilterText: {
+    color: "#cebdff",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  historyFilterSummary: {
+    color: "rgba(255,255,255,0.45)",
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 16,
+    marginTop: -2
   },
   historyViewAll: {
     color: "#cebdff",
@@ -2355,6 +2557,88 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "800",
     lineHeight: 13
+  },
+  modalScrim: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.48)"
+  },
+  filterModal: {
+    gap: 18,
+    overflow: "hidden",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(33,30,40,0.92)",
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 28
+  },
+  modalHandle: {
+    alignSelf: "center",
+    width: 48,
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.18)"
+  },
+  filterModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 14
+  },
+  filterModalTitle: {
+    flex: 1,
+    color: "#e7e0ee",
+    fontSize: 20,
+    fontWeight: "900",
+    lineHeight: 26
+  },
+  filterFields: {
+    gap: 14
+  },
+  filterField: {
+    gap: 7
+  },
+  filterActions: {
+    flexDirection: "row",
+    gap: 12
+  },
+  filterSecondaryButton: {
+    minHeight: 48,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  filterSecondaryText: {
+    color: "#cbc3d7",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17,
+    textTransform: "uppercase"
+  },
+  filterPrimaryButton: {
+    minHeight: 48,
+    flex: 1,
+    overflow: "hidden",
+    borderRadius: 12
+  },
+  filterPrimaryGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  filterPrimaryText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17,
+    textTransform: "uppercase"
   },
   bottomSpacer: {
     height: 40

@@ -15,6 +15,7 @@ const userOwnedTables = [
   "app_event_logs",
   "chat_history",
   "calendar_events",
+  "body_reports_history",
   "body_reports",
   "daily_summaries",
   "water_logs",

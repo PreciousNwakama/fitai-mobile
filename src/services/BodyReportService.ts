@@ -115,6 +115,18 @@ type BodyReportRow = {
   created_at: string;
 };
 
+type BodyReportHistoryRow = {
+  id: string;
+  user_id: string;
+  report_data: BodyReportResult;
+  created_at: string;
+};
+
+export type BodyReportHistoryDateRange = {
+  from?: string;
+  to?: string;
+};
+
 const activityMultipliers: Record<ActivityLevelId, number> = {
   sedentary: 1.2,
   lightly_active: 1.375,
@@ -228,6 +240,40 @@ export async function saveBodyReport(userId: string, report: BodyReportResult) {
     return null;
   }
 
+  const historyResponse = await supabase
+    .from("body_reports_history")
+    .insert({
+      user_id: userId,
+      report_data: report,
+      created_at: new Date().toISOString()
+    })
+    .select("*")
+    .single<BodyReportHistoryRow>();
+
+  if (!historyResponse.error && historyResponse.data) {
+    void trackBodyReportGenerated(userId, report);
+    return mapBodyReportHistoryRow(historyResponse.data);
+  }
+
+  if (!isMissingBodyReportHistoryTableError(historyResponse.error)) {
+    captureApiError(historyResponse.error, {
+      service: "BodyReportService",
+      operation: "saveBodyReport",
+      table: "body_reports_history"
+    });
+    throw historyResponse.error;
+  }
+
+  const savedLegacyReport = await saveLegacyBodyReport(userId, report);
+  void trackBodyReportGenerated(userId, report);
+  return savedLegacyReport;
+}
+
+async function saveLegacyBodyReport(userId: string, report: BodyReportResult) {
+  if (!supabase) {
+    return null;
+  }
+
   const payload = {
     user_id: userId,
     height_cm: report.heightCm,
@@ -275,34 +321,63 @@ export async function saveBodyReport(userId: string, report: BodyReportResult) {
     throw error;
   }
 
-  void trackAppEvent(userId, "generate_report", {
-    bmi: Number(report.bmi.toFixed(1)),
-    bmiCategory: report.bmiCategory,
-    tdee: Math.round(report.tdee),
-    activityLevel: report.activityLevel
-  });
-
   return mapBodyReportRow(data);
 }
 
-export async function getBodyReportHistory(userId: string, limit = 6) {
+export async function getBodyReportHistory(userId: string, limit = 7, range: BodyReportHistoryDateRange = {}) {
   if (!supabase) {
     return [];
   }
 
-  const { data, error } = await supabase
+  let historyQuery = supabase
+    .from("body_reports_history")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (range.from) {
+    historyQuery = historyQuery.gte("created_at", range.from);
+  }
+
+  if (range.to) {
+    historyQuery = historyQuery.lte("created_at", range.to);
+  }
+
+  const historyResponse = await historyQuery.limit(limit).returns<BodyReportHistoryRow[]>();
+
+  if (!historyResponse.error) {
+    return historyResponse.data.map(mapBodyReportHistoryRow);
+  }
+
+  if (!isMissingBodyReportHistoryTableError(historyResponse.error)) {
+    throw historyResponse.error;
+  }
+
+  let legacyQuery = supabase
     .from("body_reports")
     .select("*")
     .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(limit)
-    .returns<BodyReportRow[]>();
+    .order("created_at", { ascending: false });
+
+  if (range.from) {
+    legacyQuery = legacyQuery.gte("created_at", range.from);
+  }
+
+  if (range.to) {
+    legacyQuery = legacyQuery.lte("created_at", range.to);
+  }
+
+  const { data, error } = await legacyQuery.limit(limit).returns<BodyReportRow[]>();
 
   if (error) {
     throw error;
   }
 
   return data.map(mapBodyReportRow);
+}
+
+export async function getBodyReportsByDateRange(userId: string, from?: string, to?: string, limit = 7) {
+  return getBodyReportHistory(userId, limit, { from, to });
 }
 
 export async function exportBodyReportPdf(report: BodyReportResult, profile?: UserProfile, onProgress?: PDFExportProgressCallback) {
@@ -338,9 +413,36 @@ function mapBodyReportRow(row: BodyReportRow): SavedBodyReport {
   };
 }
 
+function mapBodyReportHistoryRow(row: BodyReportHistoryRow): SavedBodyReport {
+  return {
+    ...row.report_data,
+    id: row.id,
+    userId: row.user_id,
+    createdAt: row.created_at
+  };
+}
+
+function trackBodyReportGenerated(userId: string, report: BodyReportResult) {
+  return trackAppEvent(userId, "generate_report", {
+    bmi: Number(report.bmi.toFixed(1)),
+    bmiCategory: report.bmiCategory,
+    tdee: Math.round(report.tdee),
+    activityLevel: report.activityLevel
+  });
+}
+
 function isMissingOptionalColumnError(error: { message?: string; details?: string | null; code?: string }) {
   const text = `${error.code ?? ""} ${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
   return text.includes("hip_cm") || text.includes("workout_days_per_week");
+}
+
+function isMissingBodyReportHistoryTableError(error: { message?: string; details?: string | null; code?: string } | null) {
+  if (!error) {
+    return false;
+  }
+
+  const text = `${error.code ?? ""} ${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+  return text.includes("42p01") || text.includes("body_reports_history") || text.includes("schema cache");
 }
 
 function getBmiCategory(bmi: number): BmiCategory {
