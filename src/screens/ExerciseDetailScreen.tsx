@@ -5,11 +5,12 @@ import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, SkipForward, Sparkles, Square, Star, Target } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
+import { useAuth } from "../data/auth";
 import { RestTimer, SetTracker } from "../components/workouts";
 import type { RootStackParamList } from "../navigation";
 import { exerciseService, type DatasetExercise } from "../services/ExerciseService";
@@ -30,6 +31,7 @@ const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfe
 
 export function ExerciseDetailScreen() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ExerciseDetail">>();
   const workout = useMemo(
@@ -44,6 +46,8 @@ export function ExerciseDetailScreen() {
   const [paused, setPaused] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
+  const [routineFavorited, setRoutineFavorited] = useState(false);
+  const [routineStarred, setRoutineStarred] = useState(false);
   const [datasetExercise, setDatasetExercise] = useState<DatasetExercise | undefined>();
   const [datasetLoading, setDatasetLoading] = useState(shouldLoadDatasetExercise);
   const [datasetError, setDatasetError] = useState<string | undefined>();
@@ -94,6 +98,28 @@ export function ExerciseDetailScreen() {
       HapticService.selection();
     }
   }, [completedSets, isComplete, restRemaining]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadRoutineMarks() {
+      if (!user || !entry?.exercise.id) {
+        return;
+      }
+
+      const marks = await exerciseService.getExerciseMarks(user.id, entry.exercise.id);
+      if (active) {
+        setRoutineFavorited(marks.favorited);
+        setRoutineStarred(marks.starred);
+      }
+    }
+
+    void loadRoutineMarks();
+
+    return () => {
+      active = false;
+    };
+  }, [entry?.exercise.id, user]);
 
   useEffect(() => {
     let active = true;
@@ -205,6 +231,40 @@ export function ExerciseDetailScreen() {
     navigation.navigate("WorkoutDetail", { routineId: workout?.id ?? route.params.routineId ?? workoutRoutines[0].id });
   }
 
+  async function toggleRoutineFavorite() {
+    HapticService.selection();
+    const exerciseId = entry?.exercise.id;
+    if (!user || !exerciseId) {
+      setRoutineFavorited((current) => !current);
+      return;
+    }
+
+    try {
+      const marks = await exerciseService.toggleFavorite(user.id, exerciseId);
+      setRoutineFavorited(marks.favorited);
+      setRoutineStarred(marks.starred);
+    } catch {
+      setRoutineFavorited((current) => !current);
+    }
+  }
+
+  async function toggleRoutineStar() {
+    HapticService.selection();
+    const exerciseId = entry?.exercise.id;
+    if (!user || !exerciseId) {
+      setRoutineStarred((current) => !current);
+      return;
+    }
+
+    try {
+      const marks = await exerciseService.toggleStar(user.id, exerciseId);
+      setRoutineFavorited(marks.favorited);
+      setRoutineStarred(marks.starred);
+    } catch {
+      setRoutineStarred((current) => !current);
+    }
+  }
+
   function openEntry(index: number) {
     setExerciseIndex(index);
     setCompletedSets(0);
@@ -217,7 +277,14 @@ export function ExerciseDetailScreen() {
   return (
     <AppScreen scroll={false} contentStyle={styles.fullScreen}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <Header title={workoutName} onBack={finish} />
+        <Header
+          title={workoutName}
+          onBack={finish}
+          favoriteActive={routineFavorited}
+          starredActive={routineStarred}
+          onToggleFavorite={toggleRoutineFavorite}
+          onToggleStar={toggleRoutineStar}
+        />
 
         <View style={styles.progressContainer}>
           <View style={styles.progressHeader}>
@@ -339,23 +406,168 @@ export function ExerciseDetailScreen() {
 
 function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise; onBack: () => void }) {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const [imageFailed, setImageFailed] = useState(false);
+  const [favorited, setFavorited] = useState(false);
+  const [starred, setStarred] = useState(false);
+  const [workoutActive, setWorkoutActive] = useState(false);
+  const [completedSets, setCompletedSets] = useState(0);
+  const [restRemaining, setRestRemaining] = useState(0);
+  const [paused, setPaused] = useState(false);
   const mediaUrl = exercise.gifUrl || exercise.imageUrl || fallbackImageUrl;
   const instructions = buildDatasetInstructions(exercise, i18n.language);
   const targetMuscles = buildTargetMuscles(exercise);
   const sets = exercise.difficulty === "advanced" ? 4 : 3;
   const reps = exercise.difficulty === "beginner" ? 12 : 15;
   const rest = exercise.difficulty === "advanced" ? 75 : 60;
+  const workoutComplete = completedSets >= sets;
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadMarks() {
+      if (!user) {
+        return;
+      }
+
+      const marks = await exerciseService.getExerciseMarks(user.id, exercise.id);
+      if (active) {
+        setFavorited(marks.favorited);
+        setStarred(marks.starred);
+      }
+    }
+
+    void loadMarks();
+
+    return () => {
+      active = false;
+    };
+  }, [exercise.id, user]);
+
+  useEffect(() => {
+    if (!workoutActive || paused || restRemaining <= 0) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setRestRemaining((current) => Math.max(current - 1, 0));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [paused, restRemaining, workoutActive]);
+
+  useEffect(() => {
+    if (workoutActive && restRemaining === 0 && completedSets > 0 && !workoutComplete) {
+      HapticService.selection();
+    }
+  }, [completedSets, restRemaining, workoutActive, workoutComplete]);
+
+  async function toggleFavorite() {
+    HapticService.selection();
+    if (!user) {
+      setFavorited((current) => !current);
+      return;
+    }
+
+    const marks = await exerciseService.toggleFavorite(user.id, exercise.id);
+    setFavorited(marks.favorited);
+    setStarred(marks.starred);
+  }
+
+  async function toggleStar() {
+    HapticService.selection();
+    if (!user) {
+      setStarred((current) => !current);
+      return;
+    }
+
+    const marks = await exerciseService.toggleStar(user.id, exercise.id);
+    setFavorited(marks.favorited);
+    setStarred(marks.starred);
+  }
 
   function startWorkout() {
+    HapticService.impactMedium();
+    SoundService.play("open");
+    setWorkoutActive(true);
+    setCompletedSets(0);
+    setRestRemaining(0);
+    setPaused(false);
+  }
+
+  function completeSet() {
+    if (!workoutActive || restRemaining > 0 || workoutComplete) {
+      return;
+    }
+
+    const nextCompleted = Math.min(completedSets + 1, sets);
+    setCompletedSets(nextCompleted);
     HapticService.success();
     SoundService.play("success");
+
+    if (nextCompleted >= sets) {
+      setRestRemaining(0);
+      Alert.alert(
+        t("exerciseDetail.workoutCompleteTitle", { defaultValue: "Workout Complete" }),
+        t("exerciseDetail.workoutCompleteMessage", { defaultValue: "Great job. You completed all sets." })
+      );
+      return;
+    }
+
+    setRestRemaining(rest);
+  }
+
+  function skip() {
+    HapticService.warning();
+    SoundService.play("tap");
+    if (restRemaining > 0) {
+      setRestRemaining(0);
+      return;
+    }
+
+    setCompletedSets((current) => Math.min(current + 1, sets));
+  }
+
+  function togglePause() {
+    HapticService.selection();
+    setPaused((current) => !current);
+  }
+
+  function finishWorkout() {
+    if (!workoutActive) {
+      onBack();
+      return;
+    }
+
+    Alert.alert(
+      t("exerciseDetail.finish", { defaultValue: "Finish" }),
+      t("exerciseDetail.finishConfirm", { defaultValue: "Are you sure you want to finish this workout?" }),
+      [
+        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+        {
+          text: t("exerciseDetail.finish", { defaultValue: "Finish" }),
+          style: "destructive",
+          onPress: () => {
+            setWorkoutActive(false);
+            setRestRemaining(0);
+            setPaused(false);
+          }
+        }
+      ]
+    );
   }
 
   return (
     <AppScreen scroll={false} contentStyle={styles.fullScreen}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.datasetScrollContent}>
-        <Header title={exercise.name} onBack={onBack} />
+        <Header
+          title={exercise.name}
+          onBack={workoutActive ? finishWorkout : onBack}
+          favoriteActive={favorited}
+          starredActive={starred}
+          onToggleFavorite={toggleFavorite}
+          onToggleStar={toggleStar}
+        />
 
         <BlurView intensity={24} tint="dark" style={styles.datasetHeroCard}>
           <View style={styles.datasetHeroImageContainer}>
@@ -371,6 +583,54 @@ function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise
             </View>
           </View>
         </BlurView>
+
+        {workoutActive ? (
+          <>
+            <View style={styles.progressContainer}>
+              <View style={styles.progressHeader}>
+                <Text style={styles.progressLabel}>{t("exerciseDetail.progress")}</Text>
+                <Text style={styles.progressValue}>{t("exerciseDetail.exercisesCompleted", { completed: completedSets, total: sets, defaultValue: `${completedSets}/${sets} sets completed` })}</Text>
+              </View>
+              <View style={styles.progressBarTrack}>
+                <View style={[styles.progressBarFillStatic, { width: `${Math.min((completedSets / sets) * 100, 100)}%` }]} />
+              </View>
+            </View>
+
+            <View style={styles.timerGrid}>
+              <BlurView intensity={20} tint="dark" style={styles.timerCard}>
+                <RestTimer remaining={restRemaining || rest} total={rest} size={104} />
+                <Text style={styles.timerLabel}>{restRemaining > 0 ? paused ? t("exerciseDetail.paused", { defaultValue: "Paused" }) : t("exerciseDetail.restTimer") : t("exerciseDetail.ready", { defaultValue: "Ready" })}</Text>
+              </BlurView>
+
+              <BlurView intensity={20} tint="dark" style={styles.setTrackerCard}>
+                <SetTracker total={sets} completed={completedSets} />
+                <Text style={styles.setTrackerLabel}>{workoutComplete ? t("exerciseDetail.complete") : t("exerciseDetail.setInProgress", { set: Math.min(completedSets + 1, sets), defaultValue: `Set ${Math.min(completedSets + 1, sets)} in progress` })}</Text>
+              </BlurView>
+            </View>
+
+            <BlurView intensity={20} tint="dark" style={styles.statsCard}>
+              <View style={styles.statsRow}>
+                <Stat label={t("exerciseDetail.sets")} value={`${sets}`} />
+                <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered />
+                <Stat label={t("exerciseDetail.rest")} value={`${restRemaining || rest}s`} bordered />
+                <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} />
+              </View>
+            </BlurView>
+
+            <Pressable accessibilityRole="button" disabled={restRemaining > 0 || workoutComplete} onPress={completeSet} style={({ pressed }) => [styles.datasetStartButton, (restRemaining > 0 || workoutComplete) && styles.disabledButton, pressed && styles.pressed]}>
+              <LinearGradient colors={workoutComplete ? ["#34d399", "#059669"] : ["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.datasetStartGradient}>
+                <Check color="#ffffff" size={19} strokeWidth={3} />
+                <Text style={styles.datasetStartText}>{workoutComplete ? t("exerciseDetail.complete") : restRemaining > 0 ? t("exerciseDetail.resting", { defaultValue: "Resting..." }) : t("exerciseDetail.completeSet")}</Text>
+              </LinearGradient>
+            </Pressable>
+
+            <View style={styles.footerActionsInline}>
+              <FooterAction icon={paused ? Play : Pause} label={paused ? t("exerciseDetail.resume", { defaultValue: "Resume" }) : t("exerciseDetail.pause")} onPress={togglePause} />
+              <FooterAction icon={SkipForward} label={restRemaining > 0 ? t("exerciseDetail.skipRest", { defaultValue: "Skip Rest" }) : t("exerciseDetail.skip")} onPress={skip} disabled={workoutComplete} />
+              <FooterAction icon={Square} label={t("exerciseDetail.finish")} onPress={finishWorkout} />
+            </View>
+          </>
+        ) : null}
 
         <BlurView intensity={20} tint="dark" style={styles.instructionsCard}>
           <View style={styles.sectionHeader}>
@@ -410,18 +670,34 @@ function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise
           </View>
         </BlurView>
 
-        <Pressable accessibilityRole="button" onPress={startWorkout} style={({ pressed }) => [styles.datasetStartButton, pressed && styles.pressed]}>
-          <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.datasetStartGradient}>
-            <Play color="#ffffff" size={19} fill="#ffffff" />
-            <Text style={styles.datasetStartText}>{t("exerciseDetail.startWorkout", { defaultValue: "Start Workout" })}</Text>
-          </LinearGradient>
-        </Pressable>
+        {!workoutActive ? (
+          <Pressable accessibilityRole="button" onPress={startWorkout} style={({ pressed }) => [styles.datasetStartButton, pressed && styles.pressed]}>
+            <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.datasetStartGradient}>
+              <Play color="#ffffff" size={19} fill="#ffffff" />
+              <Text style={styles.datasetStartText}>{t("exerciseDetail.startWorkout", { defaultValue: "Start Workout" })}</Text>
+            </LinearGradient>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </AppScreen>
   );
 }
 
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
+function Header({
+  title,
+  onBack,
+  favoriteActive,
+  starredActive,
+  onToggleFavorite,
+  onToggleStar
+}: {
+  title: string;
+  onBack: () => void;
+  favoriteActive?: boolean;
+  starredActive?: boolean;
+  onToggleFavorite?: () => void;
+  onToggleStar?: () => void;
+}) {
   return (
     <View style={styles.header}>
       <Pressable accessibilityRole="button" onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
@@ -429,11 +705,11 @@ function Header({ title, onBack }: { title: string; onBack: () => void }) {
       </Pressable>
       <Text numberOfLines={1} style={styles.headerTitle}>{title}</Text>
       <View style={styles.headerRight}>
-        <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-          <Heart color="#cbc3d7" size={20} />
+        <Pressable accessibilityRole="button" onPress={onToggleFavorite ?? (() => HapticService.selection())} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+          <Heart color={favoriteActive ? "#ff6b6b" : "#cbc3d7"} fill={favoriteActive ? "#ff6b6b" : "transparent"} size={20} />
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-          <Star color="#cbc3d7" size={20} />
+        <Pressable accessibilityRole="button" onPress={onToggleStar ?? (() => HapticService.selection())} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+          <Star color={starredActive ? "#fbbf24" : "#cbc3d7"} fill={starredActive ? "#fbbf24" : "transparent"} size={20} />
         </Pressable>
       </View>
     </View>
@@ -652,6 +928,11 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)"
   },
   progressBarFill: {
+    height: "100%",
+    borderRadius: 999,
+    backgroundColor: "#cebdff"
+  },
+  progressBarFillStatic: {
     height: "100%",
     borderRadius: 999,
     backgroundColor: "#cebdff"
@@ -1024,6 +1305,11 @@ const styles = StyleSheet.create({
   footerActions: {
     flexDirection: "row",
     gap: 8
+  },
+  footerActionsInline: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 16
   },
   footerAction: {
     flex: 1,

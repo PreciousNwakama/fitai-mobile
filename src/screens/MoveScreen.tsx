@@ -46,7 +46,7 @@ export function MoveScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorkoutType, setSelectedWorkoutType] = useState<DatasetWorkoutType>("home");
-  const [selectedDifficulty, setSelectedDifficulty] = useState<DatasetDifficulty>("beginner");
+  const selectedDifficulty = getDifficultyForWorkoutType(selectedWorkoutType);
   const [workoutOfTheDay, setWorkoutOfTheDay] = useState<DatasetExercise | undefined>();
   const [exercises, setExercises] = useState<DatasetExercise[]>([]);
   const [loading, setLoading] = useState(true);
@@ -178,7 +178,7 @@ export function MoveScreen() {
                   selected={selectedDifficulty === item.id}
                   onPress={() => {
                     HapticService.selection();
-                    setSelectedDifficulty(item.id);
+                    setSelectedWorkoutType(getWorkoutTypeForDifficulty(item.id));
                   }}
                 />
               ))}
@@ -307,6 +307,18 @@ function getWorkoutExerciseCount(exercise: DatasetExercise) {
 function getDurationMinutes(exercise: DatasetExercise) {
   const base = exercise.difficulty === "advanced" ? 32 : exercise.difficulty === "intermediate" ? 24 : 16;
   return base + (exercise.name.length % 4) * 2;
+}
+
+function getDifficultyForWorkoutType(workoutType: DatasetWorkoutType): DatasetDifficulty {
+  if (workoutType === "gym") return "intermediate";
+  if (workoutType === "studio") return "advanced";
+  return "beginner";
+}
+
+function getWorkoutTypeForDifficulty(difficulty: DatasetDifficulty): DatasetWorkoutType {
+  if (difficulty === "intermediate") return "gym";
+  if (difficulty === "advanced") return "studio";
+  return "home";
 }
 
 function formatLabel(value?: string | null) {

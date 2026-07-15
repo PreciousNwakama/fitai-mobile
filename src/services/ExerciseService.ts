@@ -55,6 +55,11 @@ export type ExerciseFilters = {
   limit?: number;
 };
 
+export type ExerciseMarkState = {
+  favorited: boolean;
+  starred: boolean;
+};
+
 export class ExerciseService {
   async getAllExercises(limit = 1324) {
     if (!supabase) {
@@ -94,7 +99,10 @@ export class ExerciseService {
   }
 
   async getExercisesByWorkoutType(workoutType: DatasetWorkoutType) {
-    return this.getExercisesWithFilters({ workoutType });
+    return this.getExercisesWithFilters({
+      workoutType,
+      difficulty: getDifficultyForWorkoutType(workoutType)
+    });
   }
 
   async getExercisesByDifficulty(difficulty: DatasetDifficulty) {
@@ -118,10 +126,6 @@ export class ExerciseService {
 
     if (filters.workoutType && filters.workoutType !== "all") {
       query = query.eq("workout_type", filters.workoutType);
-    }
-
-    if (filters.difficulty && filters.difficulty !== "all") {
-      query = query.eq("difficulty", filters.difficulty);
     }
 
     if (filters.category) {
@@ -151,7 +155,15 @@ export class ExerciseService {
       return filterLocalFallbackExercises(filters, limit);
     }
 
-    return data.map(mapExerciseRow);
+    const mapped = data.map(mapExerciseRow).filter((exercise) => {
+      if (!filters.difficulty || filters.difficulty === "all") {
+        return true;
+      }
+
+      return exercise.difficulty === filters.difficulty;
+    });
+
+    return mapped.length ? mapped : filterLocalFallbackExercises(filters, limit);
   }
 
   async getExerciseById(id: string) {
@@ -198,6 +210,96 @@ export class ExerciseService {
     const exercises = await this.getExercisesWithFilters({ workoutType, difficulty, limit: 120 });
     return groupExercisesByCategory(exercises);
   }
+
+  async getExerciseMarks(userId: string, exerciseId: string): Promise<ExerciseMarkState> {
+    if (!supabase) {
+      return { favorited: false, starred: false };
+    }
+
+    const { data, error } = await supabase
+      .from("user_favorites")
+      .select("is_favorite,is_starred")
+      .eq("user_id", userId)
+      .eq("exercise_id", exerciseId)
+      .maybeSingle<{ is_favorite: boolean | null; is_starred: boolean | null }>();
+
+    if (error || !data) {
+      return { favorited: false, starred: false };
+    }
+
+    return {
+      favorited: Boolean(data.is_favorite),
+      starred: Boolean(data.is_starred)
+    };
+  }
+
+  async toggleFavorite(userId: string, exerciseId: string): Promise<ExerciseMarkState> {
+    return this.toggleExerciseMark(userId, exerciseId, "is_favorite");
+  }
+
+  async toggleStar(userId: string, exerciseId: string): Promise<ExerciseMarkState> {
+    return this.toggleExerciseMark(userId, exerciseId, "is_starred");
+  }
+
+  async getFavorites(userId: string) {
+    if (!supabase) {
+      return [];
+    }
+
+    const { data, error } = await supabase
+      .from("user_favorites")
+      .select("exercise_id")
+      .eq("user_id", userId)
+      .eq("is_favorite", true);
+
+    if (error || !data) {
+      return [];
+    }
+
+    return data.map((item) => item.exercise_id);
+  }
+
+  private async toggleExerciseMark(userId: string, exerciseId: string, field: "is_favorite" | "is_starred"): Promise<ExerciseMarkState> {
+    if (!supabase) {
+      return { favorited: field === "is_favorite", starred: field === "is_starred" };
+    }
+
+    const current = await this.getExerciseMarks(userId, exerciseId);
+    const next: ExerciseMarkState = {
+      favorited: field === "is_favorite" ? !current.favorited : current.favorited,
+      starred: field === "is_starred" ? !current.starred : current.starred
+    };
+
+    if (!next.favorited && !next.starred) {
+      const { error } = await supabase
+        .from("user_favorites")
+        .delete()
+        .eq("user_id", userId)
+        .eq("exercise_id", exerciseId);
+
+      if (error) {
+        throw error;
+      }
+
+      return next;
+    }
+
+    const { error } = await supabase
+      .from("user_favorites")
+      .upsert({
+        user_id: userId,
+        exercise_id: exerciseId,
+        is_favorite: next.favorited,
+        is_starred: next.starred,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id,exercise_id" });
+
+    if (error) {
+      throw error;
+    }
+
+    return next;
+  }
 }
 
 export const exerciseService = new ExerciseService();
@@ -226,7 +328,7 @@ function mapExerciseRow(row: ExerciseRow): DatasetExercise {
     imageUrl: normalizeMediaUrl(row.image),
     mediaId: row.media_id,
     attribution: row.attribution,
-    difficulty: row.difficulty ?? classifyExerciseDifficulty({
+    difficulty: getDifficultyForWorkoutType(row.workout_type) ?? row.difficulty ?? classifyExerciseDifficulty({
       name: row.name,
       equipment: row.equipment,
       category: row.category,
@@ -254,7 +356,7 @@ function getLocalFallbackExercises(limit = 80): DatasetExercise[] {
     imageUrl: normalizeMediaUrl(exercise.gif_url),
     mediaId: `local-${index}`,
     attribution: "FitAI local workout library",
-    difficulty: classifyExerciseDifficulty({
+    difficulty: getDifficultyForWorkoutType(getLocalWorkoutType(exercise.equipment)) ?? classifyExerciseDifficulty({
       name: exercise.name,
       equipment: exercise.equipment,
       category: getLocalCategory(exercise.muscle_group),
@@ -325,6 +427,13 @@ function getLocalWorkoutType(equipment: string): DatasetWorkoutType {
   if (normalized.includes("bodyweight") || normalized.includes("body weight") || normalized === "none") return "home";
   if (normalized.includes("band") || normalized.includes("ball") || normalized.includes("mat")) return "studio";
   return "gym";
+}
+
+function getDifficultyForWorkoutType(workoutType?: DatasetWorkoutType | null): DatasetDifficulty | undefined {
+  if (workoutType === "home") return "beginner";
+  if (workoutType === "gym") return "intermediate";
+  if (workoutType === "studio") return "advanced";
+  return undefined;
 }
 
 function escapeSupabaseSearch(value: string) {
