@@ -546,8 +546,8 @@ export async function sendMessage(userId: string, message: string, userData: Cha
   return chatService.sendMessage(userId, message, userData);
 }
 
-export async function getChatHistory(userId: string) {
-  return loadChatHistory(userId);
+export async function getChatHistory(userId: string, limit?: number) {
+  return loadChatHistory(userId, limit);
 }
 
 export async function clearChatHistory(userId: string) {

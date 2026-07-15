@@ -251,6 +251,25 @@ export function AICoachAssistant() {
     }
   }
 
+  async function handleShowHistory() {
+    if (!user || !isConfigured) {
+      setMessages([createWelcomeMessage()]);
+      return;
+    }
+
+    setLoading(true);
+    setNotice(undefined);
+
+    try {
+      const history = await getChatHistory(user.id, 80);
+      setMessages(history.length ? history : [createWelcomeMessage()]);
+    } catch (error) {
+      setNotice(getErrorMessage(error, t("chat.loadingHistoryError", { defaultValue: "Could not load coach history." })));
+    } finally {
+      setLoading(false);
+    }
+  }
+
   if (!user) {
     return null;
   }
@@ -290,6 +309,7 @@ export function AICoachAssistant() {
         onMicPress={handleMicPress}
         onVoiceSettingsPress={() => setVoiceSettingsVisible(true)}
         onStopSpeaking={handleStopSpeaking}
+        onShowHistory={handleShowHistory}
         onClearChat={handleClearChat}
         onClose={closeDrawer}
       />

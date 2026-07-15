@@ -2,7 +2,6 @@ import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   ActivityIndicator,
-  Alert,
   Dimensions,
   KeyboardAvoidingView,
   Modal,
@@ -60,6 +59,7 @@ type AIChatDrawerProps = {
   onMicPress: () => void;
   onVoiceSettingsPress?: () => void;
   onStopSpeaking?: () => void;
+  onShowHistory: () => void;
   onClearChat: () => void;
   onClose: () => void;
 };
@@ -88,6 +88,7 @@ export function AIChatDrawer({
   onMicPress,
   onVoiceSettingsPress,
   onStopSpeaking,
+  onShowHistory,
   onClearChat,
   onClose
 }: AIChatDrawerProps) {
@@ -99,38 +100,33 @@ export function AIChatDrawer({
   const dragStartHeight = useRef(defaultDrawerHeightPercent);
   const [drawerHeightPercent, setDrawerHeightPercent] = useState(defaultDrawerHeightPercent);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const isExpanded = drawerHeightPercent >= 92;
 
   const handleToggleExpanded = () => {
     HapticService.selection();
     setMenuOpen(false);
+    setConfirmClearOpen(false);
     setDrawerHeightPercent(isExpanded ? defaultDrawerHeightPercent : fullDrawerHeightPercent);
   };
 
   const handleHistoryPress = () => {
     HapticService.selection();
     setMenuOpen(false);
-    Alert.alert(
-      t("chat.historyTitle", { defaultValue: "Chat History" }),
-      t("chat.historyComingSoon", { defaultValue: "Full chat history is saved and will be available in a dedicated history view soon." })
-    );
+    setConfirmClearOpen(false);
+    onShowHistory();
   };
 
   const handleClearPress = () => {
     HapticService.selection();
+    setConfirmClearOpen(true);
+  };
+
+  const handleConfirmClear = () => {
+    HapticService.impactLight();
     setMenuOpen(false);
-    Alert.alert(
-      t("chat.clearTitle", { defaultValue: "Clear Chat" }),
-      t("chat.clearConfirm", { defaultValue: "Clear this conversation? Your chat drawer will start fresh for today." }),
-      [
-        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
-        {
-          text: t("chat.clearAction", { defaultValue: "Clear" }),
-          style: "destructive",
-          onPress: onClearChat
-        }
-      ]
-    );
+    setConfirmClearOpen(false);
+    onClearChat();
   };
 
   const panResponder = useMemo(
@@ -141,6 +137,7 @@ export function AIChatDrawer({
         onPanResponderGrant: () => {
           dragStartHeight.current = drawerHeightPercent;
           setMenuOpen(false);
+          setConfirmClearOpen(false);
         },
         onPanResponderMove: (_, gesture) => {
           const heightDelta = (gesture.dy / screenHeight) * 100;
@@ -246,7 +243,13 @@ export function AIChatDrawer({
                   accessibilityLabel={t("chat.coachOptions", { defaultValue: "Coach options" })}
                   onPress={() => {
                     HapticService.selection();
-                    setMenuOpen((current) => !current);
+                    setMenuOpen((current) => {
+                      const next = !current;
+                      if (!next) {
+                        setConfirmClearOpen(false);
+                      }
+                      return next;
+                    });
                   }}
                   style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
                 >
@@ -259,15 +262,36 @@ export function AIChatDrawer({
             </View>
             {menuOpen ? (
               <View style={styles.menuPopover}>
-                <Pressable accessibilityRole="button" onPress={handleHistoryPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
-                  <History color="#cebdff" size={17} />
-                  <Text style={styles.menuItemText}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
-                </Pressable>
-                <View style={styles.menuDivider} />
-                <Pressable accessibilityRole="button" onPress={handleClearPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
-                  <Trash2 color="#ffb3b0" size={17} />
-                  <Text style={[styles.menuItemText, styles.menuItemDangerText]}>{t("chat.clearTitle", { defaultValue: "Clear Chat" })}</Text>
-                </Pressable>
+                {confirmClearOpen ? (
+                  <View style={styles.clearConfirm}>
+                    <Text style={styles.clearConfirmTitle}>{t("chat.clearTitle", { defaultValue: "Clear Chat" })}</Text>
+                    <Text style={styles.clearConfirmText}>{t("chat.clearConfirm", { defaultValue: "Clear this conversation? Your chat drawer will start fresh for today." })}</Text>
+                    <View style={styles.clearConfirmActions}>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setConfirmClearOpen(false)}
+                        style={({ pressed }) => [styles.clearCancelButton, pressed && styles.pressed]}
+                      >
+                        <Text style={styles.clearCancelText}>{t("common.cancel", { defaultValue: "Cancel" })}</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" onPress={handleConfirmClear} style={({ pressed }) => [styles.clearConfirmButton, pressed && styles.pressed]}>
+                        <Text style={styles.clearConfirmButtonText}>{t("chat.clearAction", { defaultValue: "Clear" })}</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <>
+                    <Pressable accessibilityRole="button" onPress={handleHistoryPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
+                      <History color="#cebdff" size={17} />
+                      <Text style={styles.menuItemText}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
+                    </Pressable>
+                    <View style={styles.menuDivider} />
+                    <Pressable accessibilityRole="button" onPress={handleClearPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
+                      <Trash2 color="#ffb3b0" size={17} />
+                      <Text style={[styles.menuItemText, styles.menuItemDangerText]}>{t("chat.clearTitle", { defaultValue: "Clear Chat" })}</Text>
+                    </Pressable>
+                  </>
+                )}
               </View>
             ) : null}
           </View>
@@ -695,6 +719,56 @@ const styles = StyleSheet.create({
   menuDivider: {
     height: 1,
     backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  clearConfirm: {
+    gap: 10,
+    padding: 14
+  },
+  clearConfirmTitle: {
+    color: "#e7e0ee",
+    fontSize: 15,
+    fontWeight: "900",
+    lineHeight: 20
+  },
+  clearConfirmText: {
+    color: "rgba(255,255,255,0.62)",
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17
+  },
+  clearConfirmActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+    paddingTop: 2
+  },
+  clearCancelButton: {
+    minHeight: 34,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  clearCancelText: {
+    color: "#cbc3d7",
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 16
+  },
+  clearConfirmButton: {
+    minHeight: 34,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,107,107,0.18)"
+  },
+  clearConfirmButtonText: {
+    color: "#ffb3b0",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
   },
   chipsContainer: {
     maxHeight: 48,
