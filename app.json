@@ -92,7 +92,8 @@
         }
       ],
       "@sentry/react-native",
-      "expo-sharing"
+      "expo-sharing",
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "eas": {

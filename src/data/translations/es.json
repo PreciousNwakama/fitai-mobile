@@ -22,6 +22,7 @@
     "error": "Se ha producido un error. Inténtalo de nuevo.",
     "noData": "No hay datos disponibles",
     "retry": "Reintentar",
+    "clear": "Borrar",
     "close": "Cerrar",
     "confirm": "Confirmar",
     "terms": "Términos de servicio",
@@ -743,7 +744,15 @@
     "moreProfileData": "Se necesitan más datos de perfil",
     "fitaiInterpretation": "Interpretación FitAI",
     "wellnessNote": "Nota de bienestar",
-    "historyDetails": "Peso: {{weight}}kg · GC: {{bodyFat}}%"
+    "historyDetails": "Peso: {{weight}}kg · GC: {{bodyFat}}%",
+    "filterSummary": "Mostrando informes de {{range}}",
+    "selectDates": "Seleccionar fechas",
+    "selectDatesMessage": "Selecciona al menos una fecha para filtrar.",
+    "invalidDate": "Fecha no válida",
+    "invalidDateMessage": "La fecha final debe ser posterior a la fecha inicial.",
+    "fromDateValue": "Desde {{date}}",
+    "untilDateValue": "Hasta {{date}}",
+    "allDates": "Todas las fechas"
   },
   "aiChat": {
     "title": "Coach FitAI",

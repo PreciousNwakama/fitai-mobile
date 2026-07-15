@@ -22,6 +22,7 @@
     "error": "Something went wrong. Please try again.",
     "noData": "No data available",
     "retry": "Retry",
+    "clear": "Clear",
     "close": "Close",
     "confirm": "Confirm",
     "terms": "Terms of Service",
@@ -750,7 +751,15 @@
     "moreProfileData": "More profile data needed",
     "fitaiInterpretation": "FitAI Interpretation",
     "wellnessNote": "Wellness note",
-    "historyDetails": "Weight: {{weight}}kg · BF: {{bodyFat}}%"
+    "historyDetails": "Weight: {{weight}}kg · BF: {{bodyFat}}%",
+    "filterSummary": "Showing reports from {{range}}",
+    "selectDates": "Select Dates",
+    "selectDatesMessage": "Please select at least one date to filter.",
+    "invalidDate": "Invalid Date",
+    "invalidDateMessage": "End date must be after start date.",
+    "fromDateValue": "From {{date}}",
+    "untilDateValue": "Until {{date}}",
+    "allDates": "All dates"
   },
   "aiChat": {
     "title": "FitAI Coach",

@@ -1,11 +1,12 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, CalendarDays, ChevronLeft, Download, Flame, HeartPulse, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
@@ -41,6 +42,10 @@ type BodyReportForm = {
 
 type TranslationFn = ReturnType<typeof useTranslation>["t"];
 type BodyReportProfile = ReturnType<typeof useProfile>["profile"];
+type HistoryDateFilter = {
+  from?: Date;
+  to?: Date;
+};
 
 const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuB7GaVgk387EmW1ILd5SBQfGSer83Un1fIO_Z_gDMgojszuF12PpMVLKwHEOh1gZbQj9szLjjFBLZKSPLRsyc80IEb4xykgwoNacanSb1WucuyRhc2b_hzZh_9hq7BJ2EgSOfdWchHMVSVRFnVzbaWbPxpBZS3yTR4sgYMfKugvRxC28a9cKKnfgbQW93mJkbgDDBmx8643XvA7CNqHQl639W7fuM59sIdeTK8ALtu74KYGXukPo3_dt28zMejdZFIVve7opJsRLBY";
 
@@ -64,15 +69,19 @@ export function BodyReportScreen() {
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<string | undefined>();
   const [notice, setNotice] = useState<string | undefined>();
-  const [historyFilter, setHistoryFilter] = useState({ from: "", to: "" });
-  const [filterDraft, setFilterDraft] = useState({ from: "", to: "" });
+  const [historyFilter, setHistoryFilter] = useState<HistoryDateFilter>({});
+  const [filterDraft, setFilterDraft] = useState<HistoryDateFilter>({});
   const [filterVisible, setFilterVisible] = useState(false);
+  const [showFromPicker, setShowFromPicker] = useState(false);
+  const [showToPicker, setShowToPicker] = useState(false);
 
   const canGenerate = Boolean(form.heightCm && form.weightKg && form.age && form.gender && form.activityLevel && form.waistCm);
   const bmiProgress = useMemo(() => report ? Math.min(Math.max((report.bmi - 10) / 30, 0), 1) : 0, [report]);
   const statusMessage = exportProgress ?? notice;
   const exportOverlayMessage = exportProgress ?? t("bodyReport.generatingPdf", { defaultValue: "Generating PDF..." });
   const hasHistoryFilter = Boolean(historyFilter.from || historyFilter.to);
+  const filterRangeLabel = formatDateRangeDisplay(historyFilter, i18n.language, t);
+  const filterDraftRangeLabel = formatDateRangeDisplay(filterDraft, i18n.language, t);
 
   const loadHistory = useCallback(async () => {
     if (!user) {
@@ -191,22 +200,79 @@ export function BodyReportScreen() {
 
   function openFilterModal() {
     setFilterDraft(historyFilter);
+    setShowFromPicker(false);
+    setShowToPicker(false);
     setFilterVisible(true);
   }
 
   function applyHistoryFilter() {
-    setHistoryFilter({
-      from: filterDraft.from.trim(),
-      to: filterDraft.to.trim()
-    });
+    if (!filterDraft.from && !filterDraft.to) {
+      Alert.alert(
+        t("bodyReport.selectDates", { defaultValue: "Select Dates" }),
+        t("bodyReport.selectDatesMessage", { defaultValue: "Please select at least one date to filter." })
+      );
+      return;
+    }
+
+    if (filterDraft.from && filterDraft.to && filterDraft.to < filterDraft.from) {
+      Alert.alert(
+        t("bodyReport.invalidDate", { defaultValue: "Invalid Date" }),
+        t("bodyReport.invalidDateMessage", { defaultValue: "End date must be after start date." })
+      );
+      return;
+    }
+
+    setHistoryFilter(filterDraft);
+    setShowFromPicker(false);
+    setShowToPicker(false);
     setFilterVisible(false);
   }
 
   function resetHistoryFilter() {
-    const emptyFilter = { from: "", to: "" };
-    setFilterDraft(emptyFilter);
-    setHistoryFilter(emptyFilter);
+    setFilterDraft({});
+    setHistoryFilter({});
+    setShowFromPicker(false);
+    setShowToPicker(false);
     setFilterVisible(false);
+  }
+
+  function handleFromDateChange(event: DateTimePickerEvent, selectedDate?: Date) {
+    if (Platform.OS !== "ios") {
+      setShowFromPicker(false);
+    }
+
+    if (event.type === "dismissed" || !selectedDate) {
+      return;
+    }
+
+    setFilterDraft((current) => {
+      const nextFrom = startOfLocalDay(selectedDate);
+      return {
+        from: nextFrom,
+        to: current.to && current.to < nextFrom ? nextFrom : current.to
+      };
+    });
+  }
+
+  function handleToDateChange(event: DateTimePickerEvent, selectedDate?: Date) {
+    if (Platform.OS !== "ios") {
+      setShowToPicker(false);
+    }
+
+    if (event.type === "dismissed" || !selectedDate) {
+      return;
+    }
+
+    const nextTo = startOfLocalDay(selectedDate);
+    if (filterDraft.from && nextTo < filterDraft.from) {
+      Alert.alert(
+        t("bodyReport.invalidDate", { defaultValue: "Invalid Date" }),
+        t("bodyReport.invalidDateMessage", { defaultValue: "End date must be after start date." })
+      );
+      return;
+    }
+
+    setFilterDraft((current) => ({ ...current, to: nextTo }));
   }
 
   return (
@@ -521,7 +587,7 @@ export function BodyReportScreen() {
               ) : null}
               <Pressable accessibilityRole="button" onPress={openFilterModal} style={({ pressed }) => [styles.historyFilterButton, pressed && styles.pressed]}>
                 <CalendarDays color="#cebdff" size={16} />
-                <Text style={styles.historyFilterText}>{hasHistoryFilter ? t("bodyReport.filtered", { defaultValue: "Filtered" }) : t("bodyReport.filter", { defaultValue: "Filter" })}</Text>
+                <Text style={styles.historyFilterText}>{hasHistoryFilter ? filterRangeLabel : t("bodyReport.filter", { defaultValue: "Filter" })}</Text>
               </Pressable>
             </View>
           </View>
@@ -529,9 +595,8 @@ export function BodyReportScreen() {
           {hasHistoryFilter ? (
             <Text style={styles.historyFilterSummary}>
               {t("bodyReport.filterSummary", {
-                from: historyFilter.from || t("common.any", { defaultValue: "Any" }),
-                to: historyFilter.to || t("common.any", { defaultValue: "Any" }),
-                defaultValue: "From {{from}} to {{to}}"
+                range: filterRangeLabel,
+                defaultValue: "Showing reports from {{range}}"
               })}
             </Text>
           ) : null}
@@ -569,32 +634,54 @@ export function BodyReportScreen() {
             <View style={styles.filterFields}>
               <View style={styles.filterField}>
                 <Text style={styles.inputLabel}>{t("bodyReport.fromDate", { defaultValue: "From Date" })}</Text>
-                <View style={styles.inputWell}>
-                  <TextInput
-                    value={filterDraft.from}
-                    onChangeText={(value) => setFilterDraft((current) => ({ ...current, from: value }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor="rgba(255,255,255,0.3)"
-                    style={styles.input}
-                    autoCapitalize="none"
-                  />
-                </View>
+                <DatePickerButton
+                  value={filterDraft.from}
+                  placeholder={t("bodyReport.fromDate", { defaultValue: "From Date" })}
+                  language={i18n.language}
+                  onPress={() => setShowFromPicker(true)}
+                  onClear={() => setFilterDraft((current) => ({ ...current, from: undefined }))}
+                />
               </View>
 
               <View style={styles.filterField}>
                 <Text style={styles.inputLabel}>{t("bodyReport.toDate", { defaultValue: "To Date" })}</Text>
-                <View style={styles.inputWell}>
-                  <TextInput
-                    value={filterDraft.to}
-                    onChangeText={(value) => setFilterDraft((current) => ({ ...current, to: value }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor="rgba(255,255,255,0.3)"
-                    style={styles.input}
-                    autoCapitalize="none"
-                  />
-                </View>
+                <DatePickerButton
+                  value={filterDraft.to}
+                  placeholder={t("bodyReport.toDate", { defaultValue: "To Date" })}
+                  language={i18n.language}
+                  onPress={() => setShowToPicker(true)}
+                  onClear={() => setFilterDraft((current) => ({ ...current, to: undefined }))}
+                />
               </View>
             </View>
+
+            {(filterDraft.from || filterDraft.to) ? (
+              <View style={styles.dateRangePreview}>
+                <CalendarDays color="#cebdff" size={15} />
+                <Text style={styles.dateRangeText}>{filterDraftRangeLabel}</Text>
+              </View>
+            ) : null}
+
+            {showFromPicker ? (
+              <DateTimePicker
+                value={filterDraft.from ?? new Date()}
+                mode="date"
+                display={Platform.OS === "ios" ? "spinner" : "default"}
+                maximumDate={new Date()}
+                onChange={handleFromDateChange}
+              />
+            ) : null}
+
+            {showToPicker ? (
+              <DateTimePicker
+                value={filterDraft.to ?? filterDraft.from ?? new Date()}
+                mode="date"
+                display={Platform.OS === "ios" ? "spinner" : "default"}
+                minimumDate={filterDraft.from}
+                maximumDate={new Date()}
+                onChange={handleToDateChange}
+              />
+            ) : null}
 
             <View style={styles.filterActions}>
               <Pressable accessibilityRole="button" onPress={resetHistoryFilter} style={({ pressed }) => [styles.filterSecondaryButton, pressed && styles.pressed]}>
@@ -619,6 +706,44 @@ export function BodyReportScreen() {
         </View>
       ) : null}
     </AppScreen>
+  );
+}
+
+function DatePickerButton({
+  value,
+  placeholder,
+  language,
+  onPress,
+  onClear
+}: {
+  value?: Date;
+  placeholder: string;
+  language: string;
+  onPress: () => void;
+  onClear: () => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.datePickerButton, pressed && styles.pressed]}>
+      <CalendarDays color="#cbc3d7" size={18} />
+      <Text style={[styles.datePickerText, value && styles.datePickerTextSelected]}>
+        {value ? formatDateDisplay(value, language) : placeholder}
+      </Text>
+      {value ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.clear", { defaultValue: "Clear" })}
+          onPress={(event) => {
+            event.stopPropagation();
+            onClear();
+          }}
+          style={({ pressed }) => [styles.dateClearButton, pressed && styles.pressed]}
+        >
+          <X color="rgba(255,255,255,0.45)" size={14} />
+        </Pressable>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -1066,34 +1191,71 @@ function formatHistoryDate(value: string, language: string) {
   });
 }
 
-function createHistoryDateRange(filter: { from: string; to: string }): BodyReportHistoryDateRange {
+function createHistoryDateRange(filter: HistoryDateFilter): BodyReportHistoryDateRange {
   const range: BodyReportHistoryDateRange = {};
-  const from = parseDateInput(filter.from, "start");
-  const to = parseDateInput(filter.to, "end");
 
-  if (from) {
-    range.from = from;
+  if (filter.from) {
+    range.from = startOfLocalDay(filter.from).toISOString();
   }
 
-  if (to) {
-    range.to = to;
+  if (filter.to) {
+    range.to = endOfLocalDay(filter.to).toISOString();
   }
 
   return range;
 }
 
-function parseDateInput(value: string, boundary: "start" | "end") {
-  const cleaned = value.trim();
-  if (!cleaned) {
-    return undefined;
+function formatDateDisplay(date: Date, language: string) {
+  return formatLocalizedDate(date, language, {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
+}
+
+function formatDateRangeDisplay(filter: HistoryDateFilter, language: string, t: TranslationFn) {
+  if (filter.from && filter.to) {
+    const sameYear = filter.from.getFullYear() === filter.to.getFullYear();
+    const from = formatLocalizedDate(filter.from, language, {
+      month: "short",
+      day: "numeric",
+      year: sameYear ? undefined : "numeric"
+    });
+    const to = formatLocalizedDate(filter.to, language, {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+    return `${from} - ${to}`;
   }
 
-  const date = new Date(`${cleaned}T${boundary === "start" ? "00:00:00.000" : "23:59:59.999"}`);
-  if (Number.isNaN(date.getTime())) {
-    return undefined;
+  if (filter.from) {
+    return t("bodyReport.fromDateValue", {
+      date: formatDateDisplay(filter.from, language),
+      defaultValue: "From {{date}}"
+    });
   }
 
-  return date.toISOString();
+  if (filter.to) {
+    return t("bodyReport.untilDateValue", {
+      date: formatDateDisplay(filter.to, language),
+      defaultValue: "Until {{date}}"
+    });
+  }
+
+  return t("bodyReport.allDates", { defaultValue: "All dates" });
+}
+
+function startOfLocalDay(value: Date) {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function endOfLocalDay(value: Date) {
+  const date = new Date(value);
+  date.setHours(23, 59, 59, 999);
+  return date;
 }
 
 function getRecommendationTitle(index: number) {
@@ -2600,6 +2762,56 @@ const styles = StyleSheet.create({
   },
   filterField: {
     gap: 7
+  },
+  datePickerButton: {
+    minHeight: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  datePickerText: {
+    flex: 1,
+    color: "rgba(255,255,255,0.36)",
+    fontSize: 15,
+    fontWeight: "700",
+    lineHeight: 20
+  },
+  datePickerTextSelected: {
+    color: "#e7e0ee"
+  },
+  dateClearButton: {
+    width: 30,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 15,
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  dateRangePreview: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "rgba(108,60,225,0.22)",
+    borderRadius: 12,
+    backgroundColor: "rgba(108,60,225,0.1)"
+  },
+  dateRangeText: {
+    color: "#cebdff",
+    fontSize: 13,
+    fontWeight: "800",
+    lineHeight: 18,
+    textAlign: "center"
   },
   filterActions: {
     flexDirection: "row",

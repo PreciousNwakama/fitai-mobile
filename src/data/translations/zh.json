@@ -22,6 +22,7 @@
     "error": "出了点问题。请重试。",
     "noData": "暂无数据",
     "retry": "重试",
+    "clear": "清除",
     "close": "关闭",
     "confirm": "确认",
     "terms": "服务条款",
@@ -750,7 +751,15 @@
     "moreProfileData": "需要更多资料数据",
     "fitaiInterpretation": "FitAI 解读",
     "wellnessNote": "健康提示",
-    "historyDetails": "体重：{{weight}}kg · 体脂：{{bodyFat}}%"
+    "historyDetails": "体重：{{weight}}kg · 体脂：{{bodyFat}}%",
+    "filterSummary": "正在显示 {{range}} 的报告",
+    "selectDates": "选择日期",
+    "selectDatesMessage": "请至少选择一个日期进行筛选。",
+    "invalidDate": "日期无效",
+    "invalidDateMessage": "结束日期必须晚于开始日期。",
+    "fromDateValue": "从 {{date}} 起",
+    "untilDateValue": "截至 {{date}}",
+    "allDates": "所有日期"
   },
   "aiChat": {
     "title": "FitAI 教练",

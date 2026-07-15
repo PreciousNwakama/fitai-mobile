@@ -22,6 +22,7 @@
     "error": "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut.",
     "noData": "Keine Daten verfügbar",
     "retry": "Erneut versuchen",
+    "clear": "Leeren",
     "close": "Schließen",
     "confirm": "Bestätigen",
     "terms": "Nutzungsbedingungen",
@@ -743,7 +744,15 @@
     "moreProfileData": "Weitere Profildaten erforderlich",
     "fitaiInterpretation": "FitAI Auslegung",
     "wellnessNote": "Wellness-Notiz",
-    "historyDetails": "Gewicht: {{weight}}kg · KFA: {{bodyFat}}%"
+    "historyDetails": "Gewicht: {{weight}}kg · KFA: {{bodyFat}}%",
+    "filterSummary": "Berichte aus {{range}} werden angezeigt",
+    "selectDates": "Daten auswählen",
+    "selectDatesMessage": "Bitte wähle mindestens ein Datum zum Filtern aus.",
+    "invalidDate": "Ungültiges Datum",
+    "invalidDateMessage": "Das Enddatum muss nach dem Startdatum liegen.",
+    "fromDateValue": "Ab {{date}}",
+    "untilDateValue": "Bis {{date}}",
+    "allDates": "Alle Daten"
   },
   "aiChat": {
     "title": "FitAI Coach",
