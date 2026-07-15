@@ -240,14 +240,14 @@ export function TodayScreen() {
 
         <View style={styles.actionStack}>
           <DashboardAction
-            colors={["#FF6B6B", "#901822"]}
+            colors={["#FF8A80", "#FF6B35"]}
             icon={Utensils}
             title={t("today.logFood")}
             subtitle={t("today.logFoodSub")}
             onPress={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
           />
           <DashboardAction
-            colors={[todayColors.blue, todayColors.deepBlue]}
+            colors={["#9C7CF4", "#6C3CE1"]}
             icon={Dumbbell}
             title={t("today.startWorkout")}
             subtitle={t("today.startWorkoutSub")}
