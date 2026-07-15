@@ -170,7 +170,13 @@ export function ExerciseDetailScreen() {
     }
 
     if (datasetExercise) {
-      return <DatasetExerciseDetail exercise={datasetExercise} onBack={() => navigation.navigate("Main", { screen: "Move" })} />;
+      return (
+        <DatasetExerciseDetail
+          exercise={datasetExercise}
+          onBack={() => navigation.navigate("Main", { screen: "Move" })}
+          onOpenExercise={(exerciseId) => navigation.replace("ExerciseDetail", { exerciseId })}
+        />
+      );
     }
 
     return (
@@ -404,7 +410,7 @@ export function ExerciseDetailScreen() {
   );
 }
 
-function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise; onBack: () => void }) {
+function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise: DatasetExercise; onBack: () => void; onOpenExercise: (exerciseId: string) => void }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [imageFailed, setImageFailed] = useState(false);
@@ -414,6 +420,7 @@ function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise
   const [completedSets, setCompletedSets] = useState(0);
   const [restRemaining, setRestRemaining] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [nextExercise, setNextExercise] = useState<DatasetExercise | undefined>();
   const mediaUrl = exercise.gifUrl || exercise.imageUrl || fallbackImageUrl;
   const instructions = buildDatasetInstructions(exercise, i18n.language);
   const targetMuscles = buildTargetMuscles(exercise);
@@ -461,6 +468,29 @@ function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise
       HapticService.selection();
     }
   }, [completedSets, restRemaining, workoutActive, workoutComplete]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadNextExercise() {
+      const related = await exerciseService.getExercisesWithFilters({
+        workoutType: exercise.workoutType,
+        difficulty: exercise.difficulty,
+        limit: 80
+      });
+      const currentIndex = related.findIndex((candidate) => candidate.id === exercise.id);
+      const next = related[currentIndex >= 0 ? (currentIndex + 1) % related.length : 0];
+      if (active) {
+        setNextExercise(next?.id === exercise.id ? undefined : next);
+      }
+    }
+
+    void loadNextExercise();
+
+    return () => {
+      active = false;
+    };
+  }, [exercise.difficulty, exercise.id, exercise.workoutType]);
 
   async function toggleFavorite() {
     HapticService.selection();
@@ -534,27 +564,27 @@ function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise
   }
 
   function finishWorkout() {
-    if (!workoutActive) {
-      onBack();
+    HapticService.impactLight();
+    setWorkoutActive(false);
+    setRestRemaining(0);
+    setPaused(false);
+    onBack();
+  }
+
+  function openNextWorkout() {
+    HapticService.impactLight();
+    SoundService.play("open");
+    setWorkoutActive(false);
+    setCompletedSets(0);
+    setRestRemaining(0);
+    setPaused(false);
+
+    if (nextExercise) {
+      onOpenExercise(nextExercise.id);
       return;
     }
 
-    Alert.alert(
-      t("exerciseDetail.finish", { defaultValue: "Finish" }),
-      t("exerciseDetail.finishConfirm", { defaultValue: "Are you sure you want to finish this workout?" }),
-      [
-        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
-        {
-          text: t("exerciseDetail.finish", { defaultValue: "Finish" }),
-          style: "destructive",
-          onPress: () => {
-            setWorkoutActive(false);
-            setRestRemaining(0);
-            setPaused(false);
-          }
-        }
-      ]
-    );
+    onBack();
   }
 
   return (
@@ -562,7 +592,7 @@ function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.datasetScrollContent}>
         <Header
           title={exercise.name}
-          onBack={workoutActive ? finishWorkout : onBack}
+          onBack={finishWorkout}
           favoriteActive={favorited}
           starredActive={starred}
           onToggleFavorite={toggleFavorite}
@@ -617,10 +647,10 @@ function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise
               </View>
             </BlurView>
 
-            <Pressable accessibilityRole="button" disabled={restRemaining > 0 || workoutComplete} onPress={completeSet} style={({ pressed }) => [styles.datasetStartButton, (restRemaining > 0 || workoutComplete) && styles.disabledButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" disabled={restRemaining > 0} onPress={workoutComplete ? openNextWorkout : completeSet} style={({ pressed }) => [styles.datasetStartButton, restRemaining > 0 && styles.disabledButton, pressed && styles.pressed]}>
               <LinearGradient colors={workoutComplete ? ["#34d399", "#059669"] : ["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.datasetStartGradient}>
-                <Check color="#ffffff" size={19} strokeWidth={3} />
-                <Text style={styles.datasetStartText}>{workoutComplete ? t("exerciseDetail.complete") : restRemaining > 0 ? t("exerciseDetail.resting", { defaultValue: "Resting..." }) : t("exerciseDetail.completeSet")}</Text>
+                {workoutComplete ? <SkipForward color="#ffffff" size={19} strokeWidth={3} /> : <Check color="#ffffff" size={19} strokeWidth={3} />}
+                <Text style={styles.datasetStartText}>{workoutComplete ? t("exerciseDetail.nextWorkout", { defaultValue: "Next Workout" }) : restRemaining > 0 ? t("exerciseDetail.resting", { defaultValue: "Resting..." }) : t("exerciseDetail.completeSet")}</Text>
               </LinearGradient>
             </Pressable>
 
@@ -954,7 +984,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   datasetHeroImageContainer: {
-    height: 330,
+    height: 260,
     overflow: "hidden",
     backgroundColor: "rgba(255,255,255,0.04)"
   },
@@ -971,16 +1001,16 @@ const styles = StyleSheet.create({
   },
   datasetHeroTitle: {
     color: "#ffffff",
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "900",
-    lineHeight: 34
+    lineHeight: 28
   },
   datasetHeroSubtitle: {
     color: "rgba(255,255,255,0.64)",
     marginTop: 4,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "800",
-    lineHeight: 20
+    lineHeight: 17
   },
   exerciseImageContainer: {
     position: "relative",
@@ -1074,9 +1104,9 @@ const styles = StyleSheet.create({
   },
   statValue: {
     color: "#cebdff",
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: "800",
-    lineHeight: 30,
+    lineHeight: 24,
     textTransform: "capitalize"
   },
   timerGrid: {
@@ -1170,9 +1200,9 @@ const styles = StyleSheet.create({
   },
   tagText: {
     color: "#e7e0ee",
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "800",
-    lineHeight: 18,
+    lineHeight: 16,
     textTransform: "capitalize"
   },
   instructionItem: {
@@ -1295,9 +1325,9 @@ const styles = StyleSheet.create({
   },
   datasetStartText: {
     color: "#ffffff",
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "900",
-    lineHeight: 24
+    lineHeight: 22
   },
   disabledButton: {
     opacity: 0.58
