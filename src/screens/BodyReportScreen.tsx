@@ -67,6 +67,7 @@ export function BodyReportScreen() {
   const canGenerate = Boolean(form.heightCm && form.weightKg && form.age && form.gender && form.activityLevel && form.waistCm);
   const bmiProgress = useMemo(() => report ? Math.min(Math.max((report.bmi - 10) / 30, 0), 1) : 0, [report]);
   const statusMessage = exportProgress ?? notice;
+  const exportOverlayMessage = exportProgress ?? t("bodyReport.generatingPdf", { defaultValue: "Generating PDF..." });
 
   const loadHistory = useCallback(async () => {
     if (!user) {
@@ -492,6 +493,15 @@ export function BodyReportScreen() {
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
+
+      {exporting ? (
+        <View pointerEvents="none" style={styles.exportOverlay}>
+          <BlurView intensity={28} tint="dark" style={styles.exportOverlayCard}>
+            <ActivityIndicator color="#ffffff" size="small" />
+            <Text style={styles.exportOverlayText}>{exportOverlayMessage}</Text>
+          </BlurView>
+        </View>
+      ) : null}
     </AppScreen>
   );
 }
@@ -966,6 +976,7 @@ function round(value: number) {
 
 const styles = StyleSheet.create({
   container: {
+    position: "relative",
     paddingHorizontal: 0
   },
   scrollContent: {
@@ -1058,6 +1069,35 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 18
+  },
+  exportOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 104,
+    alignItems: "center",
+    zIndex: 40
+  },
+  exportOverlayCard: {
+    minHeight: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.24)",
+    borderRadius: 999,
+    backgroundColor: "rgba(33,30,40,0.78)",
+    paddingHorizontal: 16,
+    paddingVertical: 10
+  },
+  exportOverlayText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.2,
+    lineHeight: 16,
+    textTransform: "uppercase"
   },
   inputCard: {
     gap: 16,
