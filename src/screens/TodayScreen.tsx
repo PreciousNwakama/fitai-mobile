@@ -240,7 +240,7 @@ export function TodayScreen() {
 
         <View style={styles.actionStack}>
           <DashboardAction
-            colors={["#FF8A80", "#FF6B35"]}
+            colors={["#0D9488", "#0F766E"]}
             icon={Utensils}
             title={t("today.logFood")}
             subtitle={t("today.logFoodSub")}
