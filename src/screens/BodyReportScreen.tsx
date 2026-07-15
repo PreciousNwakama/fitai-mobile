@@ -164,7 +164,7 @@ export function BodyReportScreen() {
             </View>
             <Text style={styles.headerTitle}>{t("appName")}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
             <Bell color="#cebdff" size={19} />
           </Pressable>
         </View>

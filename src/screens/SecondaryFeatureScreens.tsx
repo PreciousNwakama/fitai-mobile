@@ -286,14 +286,14 @@ export function AICoachChatScreen() {
         </Pressable>
         {showMenu ? (
           <View style={styles.chatMenuDropdown}>
-            <Pressable accessibilityRole="button" onPress={handleHistoryPress} style={({ pressed }) => [styles.chatMenuItem, pressed && styles.chatPressed]}>
-              <Bookmark color="#cebdff" size={17} />
-              <Text style={styles.chatMenuItemText}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
-            </Pressable>
-            <View style={styles.chatMenuDivider} />
             <Pressable accessibilityRole="button" onPress={handleClearPress} style={({ pressed }) => [styles.chatMenuItem, pressed && styles.chatPressed]}>
               <Trash2 color="#ffb3b0" size={17} />
               <Text style={[styles.chatMenuItemText, styles.chatMenuItemDangerText]}>{t("chat.clearTitle", { defaultValue: "Clear Chat" })}</Text>
+            </Pressable>
+            <View style={styles.chatMenuDivider} />
+            <Pressable accessibilityRole="button" onPress={handleHistoryPress} style={({ pressed }) => [styles.chatMenuItem, pressed && styles.chatPressed]}>
+              <Bookmark color="#cebdff" size={17} />
+              <Text style={styles.chatMenuItemText}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
             </Pressable>
           </View>
         ) : null}

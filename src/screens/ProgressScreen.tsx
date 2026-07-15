@@ -3,12 +3,13 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, CalendarRange, Dumbbell, FileDown, Flame, Footprints, Settings, TrendingUp } from "lucide-react-native";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { LineChart } from "react-native-chart-kit";
+import Animated, { Easing as ReanimatedEasing, useAnimatedProps, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 
-import { AppScreen, ProgressRing } from "../components";
+import { AppScreen } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
@@ -23,6 +24,9 @@ import { formatLocalizedNumber } from "../utils/localeFormat";
 
 const avatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuDL1Q7AC5rj-LNtl4Wo-hOek-NVHoUn6gZ6mvLO9chlLmDeVNeOekTbzmQNVY1QDdRnQPklPa0FjEa18f3ekFxOl7X9RFyildcOoEWCKW6cc0Q0Q8fGNDNfAEwE-MhKSVNccb17Ecxs0mgvqWtIQyFO3pe0-g6G6Y_1L26d4ImQ63NvKZ-tUHMbfqKgc8zScC2wGUDDElrn6ldS5rtM1twMvhK0JdmhVGwbfe9QFZJI2UrRKvRjF1ZBren23KOA0gq85VnTP8b0QYA";
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const ranges: Array<{ id: AnalyticsRange; labelKey: string }> = [
   { id: "week", labelKey: "progress.week" },
@@ -209,55 +213,26 @@ export function ProgressScreen() {
                   <Text style={styles.chartBadgeText}>{analytics.rangeLabel}</Text>
                 </View>
               </View>
-              <View style={styles.stepBars}>
-                {analytics.series.map((day, index) => (
-                  <View key={`${day.date}-${index}`} style={styles.stepBarWrapper}>
-                    <View style={styles.stepBarTrack}>
-                      <LinearGradient
-                        colors={["#cebdff", "#6c3ce1"]}
-                        style={[styles.stepBarFill, { height: `${Math.max(6, (day.steps / maxSteps) * 100)}%` }]}
-                      />
-                    </View>
-                    <Text style={styles.stepBarLabel}>{chartLabels[index] || " "}</Text>
-                  </View>
-                ))}
-              </View>
+              <AnimatedStepChart values={analytics.series.map((day) => day.steps)} labels={chartLabels} maxValue={maxSteps} />
             </BlurView>
 
             <View style={styles.chartsRow}>
               <BlurView intensity={20} tint="dark" style={styles.calorieChartCard}>
                 <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
-                <LineChart
-                  data={{
-                    labels: chartLabels,
-                    datasets: [
-                      {
-                        data: normalizeChartData(analytics.series.map((day) => day.caloriesConsumed)),
-                        color: (opacity = 1) => `rgba(255, 107, 107, ${opacity})`
-                      },
-                      {
-                        data: normalizeChartData(analytics.series.map((day) => day.caloriesBurned)),
-                        color: (opacity = 1) => `rgba(71, 214, 255, ${opacity})`
-                      }
-                    ],
-                    legend: [t("progress.consumed", { defaultValue: t("today.consumed") }), t("progress.burned", { defaultValue: t("today.burned") })]
-                  }}
+                <AnimatedCalorieChart
                   width={chartWidth}
-                  height={210}
-                  chartConfig={chartConfig}
-                  bezier
-                  withInnerLines={false}
-                  withOuterLines={false}
-                  style={styles.lineChart}
+                  consumed={normalizeChartData(analytics.series.map((day) => day.caloriesConsumed))}
+                  burned={normalizeChartData(analytics.series.map((day) => day.caloriesBurned))}
+                  labels={chartLabels}
                 />
               </BlurView>
 
               <BlurView intensity={20} tint="dark" style={styles.goalCard}>
                 <Text style={styles.chartTitle}>{t("progress.goalProgress", { defaultValue: "Goal Progress" })}</Text>
                 <View style={styles.goalRings}>
-                  <GoalRing label={t("progress.stepsGoal", { defaultValue: t("today.steps") })} value={analytics.progress.stepGoalPercent} color="#47d6ff" />
-                  <GoalRing label={t("progress.caloriesGoal", { defaultValue: t("today.calories") })} value={analytics.progress.calorieGoalPercent} color="#ff6b6b" />
-                  <GoalRing label={t("progress.workoutsGoal", { defaultValue: t("progress.workoutsCompleted") })} value={analytics.progress.workoutGoalPercent} color="#cebdff" />
+                  <GoalRing label={t("progress.stepsGoal", { defaultValue: t("today.steps") })} value={analytics.progress.stepGoalPercent} colors={["#00f5a0", "#47d6ff"]} gradientId="stepsGoalGradient" />
+                  <GoalRing label={t("progress.caloriesGoal", { defaultValue: t("today.calories") })} value={analytics.progress.calorieGoalPercent} colors={["#ff6b6b", "#ff8e53"]} gradientId="calorieGoalGradient" />
+                  <GoalRing label={t("progress.workoutsGoal", { defaultValue: t("progress.workoutsCompleted") })} value={analytics.progress.workoutGoalPercent} colors={["#6c3ce1", "#cebdff"]} gradientId="workoutGoalGradient" />
                 </View>
               </BlurView>
             </View>
@@ -330,15 +305,210 @@ function StatCard({
   );
 }
 
-function GoalRing({ label, value }: { label: string; value: number; color: string }) {
+function AnimatedStepChart({ values, labels, maxValue }: { values: number[]; labels: string[]; maxValue: number }) {
+  const progress = useSharedValue(0);
+  const chartValues = values.length ? values : [0, 0, 0, 0, 0, 0, 0];
+  const linePath = buildSmoothPath(chartValues, maxValue, 400, 118);
+  const flatPath = buildFlatPath(chartValues.length, 400, 118);
+  const areaPath = `${linePath} L400,136 L0,136 Z`;
+  const flatAreaPath = `${flatPath} L400,136 L0,136 Z`;
+
+  useEffect(() => {
+    progress.value = 0;
+    progress.value = withTiming(1, {
+      duration: 2200,
+      easing: ReanimatedEasing.inOut(ReanimatedEasing.ease)
+    });
+  }, [linePath, progress]);
+
+  const animatedLineProps = useAnimatedProps(() => ({
+    strokeDashoffset: 520 * (1 - progress.value)
+  }));
+
+  const animatedAreaProps = useAnimatedProps(() => ({
+    d: progress.value < 0.03 ? flatAreaPath : areaPath,
+    opacity: progress.value * 0.95
+  }));
+
+  return (
+    <View style={styles.animatedChart}>
+      <Svg height={150} width="100%" viewBox="0 0 400 150">
+        <Defs>
+          <SvgLinearGradient id="stepAreaGradient" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor="#cebdff" stopOpacity={0.38} />
+            <Stop offset="100%" stopColor="#6c3ce1" stopOpacity={0.02} />
+          </SvgLinearGradient>
+          <SvgLinearGradient id="stepStrokeGradient" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0%" stopColor="#00f5a0" />
+            <Stop offset="52%" stopColor="#47d6ff" />
+            <Stop offset="100%" stopColor="#cebdff" />
+          </SvgLinearGradient>
+        </Defs>
+        <AnimatedPath animatedProps={animatedAreaProps} fill="url(#stepAreaGradient)" />
+        <AnimatedPath animatedProps={animatedLineProps} d={linePath} fill="none" stroke="url(#stepStrokeGradient)" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={520} />
+      </Svg>
+      <View style={styles.animatedChartLabels}>
+        {labels.map((label, index) => (
+          <Text key={`${label}-${index}`} style={styles.stepBarLabel}>{label || " "}</Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function AnimatedCalorieChart({ width, consumed, burned, labels }: { width: number; consumed: number[]; burned: number[]; labels: string[] }) {
+  const { t } = useTranslation();
+  const consumedProgress = useSharedValue(0);
+  const burnedProgress = useSharedValue(0);
+  const allValues = [...consumed, ...burned];
+  const maxValue = Math.max(1, ...allValues);
+  const consumedPath = buildSmoothPath(consumed, maxValue, 400, 108);
+  const burnedPath = buildSmoothPath(burned, maxValue, 400, 108);
+
+  useEffect(() => {
+    consumedProgress.value = 0;
+    burnedProgress.value = 0;
+    burnedProgress.value = withTiming(1, {
+      duration: 2200,
+      easing: ReanimatedEasing.inOut(ReanimatedEasing.ease)
+    });
+    consumedProgress.value = withDelay(
+      420,
+      withTiming(1, {
+        duration: 2200,
+        easing: ReanimatedEasing.inOut(ReanimatedEasing.ease)
+      })
+    );
+  }, [burnedPath, consumedPath, burnedProgress, consumedProgress]);
+
+  const burnedProps = useAnimatedProps(() => ({
+    strokeDashoffset: 560 * (1 - burnedProgress.value)
+  }));
+  const consumedProps = useAnimatedProps(() => ({
+    strokeDashoffset: 560 * (1 - consumedProgress.value)
+  }));
+
+  return (
+    <View style={[styles.calorieSvgChart, { width }]}>
+      <Svg height={176} width="100%" viewBox="0 0 400 176">
+        <Defs>
+          <SvgLinearGradient id="consumedGradient" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0%" stopColor="#ff6b6b" />
+            <Stop offset="100%" stopColor="#ff8e53" />
+          </SvgLinearGradient>
+          <SvgLinearGradient id="burnedGradient" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0%" stopColor="#47d6ff" />
+            <Stop offset="100%" stopColor="#00f5a0" />
+          </SvgLinearGradient>
+        </Defs>
+        {[32, 64, 96, 128].map((y) => (
+          <Path key={y} d={`M0,${y} H400`} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
+        ))}
+        <AnimatedPath animatedProps={burnedProps} d={burnedPath} fill="none" stroke="url(#burnedGradient)" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={560} />
+        <AnimatedPath animatedProps={consumedProps} d={consumedPath} fill="none" stroke="url(#consumedGradient)" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={560} />
+      </Svg>
+      <View style={styles.calorieLegend}>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: "#ff8e53" }]} />
+          <Text style={styles.legendText}>{t("today.consumed", { defaultValue: "Consumed" })}</Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: "#47d6ff" }]} />
+          <Text style={styles.legendText}>{t("today.burned", { defaultValue: "Burned" })}</Text>
+        </View>
+      </View>
+      <View style={styles.animatedChartLabels}>
+        {labels.map((label, index) => (
+          <Text key={`${label}-${index}`} style={styles.stepBarLabel}>{label || " "}</Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function GoalRing({ label, value, colors, gradientId }: { label: string; value: number; colors: [string, string]; gradientId: string }) {
+  const progress = useSharedValue(0);
   const percent = Math.round(value * 100);
+  const size = 78;
+  const strokeWidth = 8;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  useEffect(() => {
+    progress.value = 0;
+    progress.value = withTiming(Math.min(Math.max(value, 0), 1), {
+      duration: 1700,
+      easing: ReanimatedEasing.inOut(ReanimatedEasing.ease)
+    });
+  }, [progress, value]);
+
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * (1 - progress.value)
+  }));
 
   return (
     <View style={styles.goalRingWrapper}>
-      <ProgressRing progress={value} value={`${percent}%`} label="" size={72} strokeWidth={7} />
+      <View style={[styles.goalRingGlow, { shadowColor: colors[1] }]}>
+        <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          <Defs>
+            <SvgLinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0%" stopColor={colors[0]} />
+              <Stop offset="100%" stopColor={colors[1]} />
+            </SvgLinearGradient>
+          </Defs>
+          <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={strokeWidth} />
+          <AnimatedCircle
+            animatedProps={animatedProps}
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={`url(#${gradientId})`}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            rotation="-90"
+            originX={size / 2}
+            originY={size / 2}
+          />
+        </Svg>
+        <View style={styles.goalRingCenter}>
+          <Text style={styles.goalRingPercent}>{percent}%</Text>
+        </View>
+      </View>
       <Text style={styles.goalRingLabel}>{label}</Text>
     </View>
   );
+}
+
+function buildFlatPath(length: number, width: number, height: number) {
+  const count = Math.max(length, 2);
+  const points = Array.from({ length: count }, (_, index) => {
+    const x = (index / (count - 1)) * width;
+    return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${height.toFixed(1)}`;
+  });
+
+  return points.join(" ");
+}
+
+function buildSmoothPath(values: number[], maxValue: number, width: number, height: number) {
+  const chartValues = values.length >= 2 ? values : [0, 0];
+  const points = chartValues.map((value, index) => {
+    const x = (index / (chartValues.length - 1)) * width;
+    const normalized = maxValue > 0 ? value / maxValue : 0;
+    const y = height - Math.min(Math.max(normalized, 0), 1) * (height - 14) + 8;
+    return { x, y };
+  });
+
+  return points.reduce((path, point, index) => {
+    if (index === 0) {
+      return `M${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+    }
+
+    const previous = points[index - 1];
+    const controlX = (previous.x + point.x) / 2;
+    return `${path} C${controlX.toFixed(1)},${previous.y.toFixed(1)} ${controlX.toFixed(1)},${point.y.toFixed(1)} ${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+  }, "");
 }
 
 function buildChartLabels(analytics?: AnalyticsDashboardData) {
@@ -371,21 +541,6 @@ function normalizeChartData(values: number[]) {
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
-
-const chartConfig = {
-  backgroundGradientFrom: "rgba(255,255,255,0)",
-  backgroundGradientTo: "rgba(255,255,255,0)",
-  backgroundGradientFromOpacity: 0,
-  backgroundGradientToOpacity: 0,
-  decimalPlaces: 0,
-  color: (opacity = 1) => `rgba(206, 189, 255, ${opacity})`,
-  labelColor: (opacity = 1) => `rgba(203, 195, 215, ${opacity})`,
-  propsForDots: {
-    r: "4",
-    strokeWidth: "2",
-    stroke: "#cebdff"
-  }
-};
 
 const styles = StyleSheet.create({
   container: {
@@ -609,6 +764,15 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     textTransform: "uppercase"
   },
+  animatedChart: {
+    gap: 6
+  },
+  animatedChartLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 4,
+    paddingHorizontal: 2
+  },
   stepBars: {
     height: 136,
     flexDirection: "row",
@@ -655,6 +819,35 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.12)",
     backgroundColor: "rgba(255,255,255,0.05)"
   },
+  calorieSvgChart: {
+    marginTop: 8,
+    alignSelf: "center",
+    overflow: "hidden"
+  },
+  calorieLegend: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginTop: -8,
+    marginBottom: 8
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6
+  },
+  legendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4
+  },
+  legendText: {
+    color: "rgba(255,255,255,0.54)",
+    fontSize: 10,
+    fontWeight: "900",
+    textTransform: "uppercase",
+    letterSpacing: 0.4
+  },
   lineChart: {
     marginTop: 8,
     marginLeft: -18,
@@ -678,6 +871,31 @@ const styles = StyleSheet.create({
   goalRingWrapper: {
     alignItems: "center",
     gap: 8
+  },
+  goalRingGlow: {
+    width: 78,
+    height: 78,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 39,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.42,
+    shadowRadius: 16,
+    elevation: 8
+  },
+  goalRingCenter: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  goalRingPercent: {
+    color: "#e7e0ee",
+    fontSize: 16,
+    fontWeight: "900"
   },
   goalRingLabel: {
     color: "rgba(255,255,255,0.46)",
