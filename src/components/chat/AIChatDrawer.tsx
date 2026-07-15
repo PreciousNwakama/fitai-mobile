@@ -14,7 +14,7 @@ import {
   TextInput,
   View
 } from "react-native";
-import { History, Maximize2, Mic, Minimize2, MoreHorizontal, Send, Sparkles, Trash2, UserRound, Volume2, VolumeX, X } from "lucide-react-native";
+import { ChevronRight, History, Maximize2, MessageCircle, Mic, Minimize2, MoreHorizontal, Send, Sparkles, Trash2, UserRound, Volume2, VolumeX, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Animated, {
   interpolate,
@@ -39,10 +39,22 @@ type ContextChip = {
   label: string;
 };
 
+export type ChatHistorySession = {
+  id: string;
+  title: string;
+  subtitle: string;
+  preview: string;
+  count: number;
+  messages: ChatMessage[];
+};
+
 type AIChatDrawerProps = {
   visible: boolean;
   open: boolean;
   messages: ChatMessage[];
+  historyVisible: boolean;
+  historyLoading: boolean;
+  historySessions: ChatHistorySession[];
   draft: string;
   loading: boolean;
   sending: boolean;
@@ -60,6 +72,8 @@ type AIChatDrawerProps = {
   onVoiceSettingsPress?: () => void;
   onStopSpeaking?: () => void;
   onShowHistory: () => void;
+  onCloseHistory: () => void;
+  onHistorySessionPress: (session: ChatHistorySession) => void;
   onClearChat: () => void;
   onClose: () => void;
 };
@@ -72,6 +86,9 @@ export function AIChatDrawer({
   visible,
   open,
   messages,
+  historyVisible,
+  historyLoading,
+  historySessions,
   draft,
   loading,
   sending,
@@ -89,6 +106,8 @@ export function AIChatDrawer({
   onVoiceSettingsPress,
   onStopSpeaking,
   onShowHistory,
+  onCloseHistory,
+  onHistorySessionPress,
   onClearChat,
   onClose
 }: AIChatDrawerProps) {
@@ -371,8 +390,90 @@ export function AIChatDrawer({
 
           <Text style={styles.disclaimer}>{t("chat.disclaimer")}</Text>
         </Animated.View>
+
+        {historyVisible ? (
+          <ChatHistoryPanel
+            loading={historyLoading}
+            sessions={historySessions}
+            onClose={onCloseHistory}
+            onSessionPress={onHistorySessionPress}
+          />
+        ) : null}
       </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+function ChatHistoryPanel({
+  loading,
+  sessions,
+  onClose,
+  onSessionPress
+}: {
+  loading: boolean;
+  sessions: ChatHistorySession[];
+  onClose: () => void;
+  onSessionPress: (session: ChatHistorySession) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.historyOverlay}>
+      <BlurView intensity={44} tint="dark" style={StyleSheet.absoluteFill} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={[StyleSheet.absoluteFill, styles.historyScrim]} />
+      <View style={styles.historySheet}>
+        <BlurView intensity={36} tint="dark" style={StyleSheet.absoluteFill} />
+        <View style={styles.historyHandle} />
+        <View style={styles.historyHeader}>
+          <View>
+            <Text style={styles.historyTitle}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
+            <Text style={styles.historySubtitle}>{t("chat.historySubtitle", { defaultValue: "Load a saved conversation by date." })}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.historyCloseButton, pressed && styles.pressed]}>
+            <X color="#e7e0ee" size={18} />
+          </Pressable>
+        </View>
+
+        {loading ? (
+          <View style={styles.historyState}>
+            <ActivityIndicator color="#cebdff" />
+            <Text style={styles.historyStateText}>{t("chat.loadingHistory", { defaultValue: "Loading coach history..." })}</Text>
+          </View>
+        ) : sessions.length ? (
+          <ScrollView showsVerticalScrollIndicator={false} style={styles.historyList} contentContainerStyle={styles.historyListContent}>
+            {sessions.map((session) => (
+              <Pressable
+                key={session.id}
+                accessibilityRole="button"
+                onPress={() => {
+                  HapticService.selection();
+                  onSessionPress(session);
+                }}
+                style={({ pressed }) => [styles.historySession, pressed && styles.pressed]}
+              >
+                <View style={styles.historySessionIcon}>
+                  <MessageCircle color="#cebdff" size={18} />
+                </View>
+                <View style={styles.historySessionCopy}>
+                  <Text style={styles.historySessionTitle}>{session.title}</Text>
+                  <Text numberOfLines={1} style={styles.historySessionPreview}>{session.preview}</Text>
+                  <Text style={styles.historySessionMeta}>
+                    {session.subtitle} · {t("chat.messageCount", { count: session.count, defaultValue: "{{count}} msgs" })}
+                  </Text>
+                </View>
+                <ChevronRight color="rgba(255,255,255,0.38)" size={18} />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={styles.historyState}>
+            <MessageCircle color="#cebdff" size={34} />
+            <Text style={styles.historyEmptyTitle}>{t("chat.historyEmptyTitle", { defaultValue: "No chat history yet" })}</Text>
+            <Text style={styles.historyStateText}>{t("chat.historyEmpty", { defaultValue: "Past conversations will appear here once you start chatting." })}</Text>
+          </View>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -769,6 +870,137 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "900",
     lineHeight: 16
+  },
+  historyOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 30,
+    justifyContent: "flex-end"
+  },
+  historyScrim: {
+    backgroundColor: "rgba(0,0,0,0.36)"
+  },
+  historySheet: {
+    maxHeight: "78%",
+    minHeight: 320,
+    overflow: "hidden",
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: 24,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(33,30,40,0.94)"
+  },
+  historyHandle: {
+    width: 48,
+    height: 4,
+    alignSelf: "center",
+    marginBottom: 16,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.22)"
+  },
+  historyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+    marginBottom: 16
+  },
+  historyTitle: {
+    color: "#e7e0ee",
+    fontSize: 22,
+    fontWeight: "900",
+    lineHeight: 28
+  },
+  historySubtitle: {
+    color: "rgba(255,255,255,0.52)",
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18
+  },
+  historyCloseButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  historyList: {
+    flex: 1
+  },
+  historyListContent: {
+    gap: 10,
+    paddingBottom: 10
+  },
+  historySession: {
+    minHeight: 84,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  historySessionIcon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 20,
+    backgroundColor: "rgba(108,60,225,0.16)"
+  },
+  historySessionCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  historySessionTitle: {
+    color: "#e7e0ee",
+    fontSize: 15,
+    fontWeight: "900",
+    lineHeight: 20
+  },
+  historySessionPreview: {
+    color: "rgba(255,255,255,0.62)",
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18,
+    marginTop: 2
+  },
+  historySessionMeta: {
+    color: "rgba(255,255,255,0.36)",
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 15,
+    marginTop: 4
+  },
+  historyState: {
+    flex: 1,
+    minHeight: 220,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: 24
+  },
+  historyStateText: {
+    color: "rgba(255,255,255,0.54)",
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 20,
+    textAlign: "center"
+  },
+  historyEmptyTitle: {
+    color: "#e7e0ee",
+    fontSize: 17,
+    fontWeight: "900",
+    lineHeight: 22
   },
   chipsContainer: {
     maxHeight: 48,

@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AIChatDrawer } from "./chat";
+import { AIChatDrawer, type ChatHistorySession } from "./chat";
 import { FloatingAIChatButton } from "./design-system";
 import { VoiceSettingsModal } from "./VoiceSettingsModal";
 import { useAuth } from "../data/auth";
@@ -34,6 +34,9 @@ export function AICoachAssistant() {
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [historyVisible, setHistoryVisible] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historySessions, setHistorySessions] = useState<ChatHistorySession[]>([]);
 
   const createWelcomeMessage = useCallback(
     (): ChatMessage => ({
@@ -101,6 +104,7 @@ export function AICoachAssistant() {
   }
 
   function closeDrawer() {
+    setHistoryVisible(false);
     setDrawerOpen(false);
     setTimeout(() => {
       setDrawerMounted(false);
@@ -238,6 +242,8 @@ export function AICoachAssistant() {
     }
 
     setLoading(true);
+    setHistoryVisible(false);
+    setHistorySessions([]);
     setNotice(undefined);
 
     try {
@@ -253,21 +259,29 @@ export function AICoachAssistant() {
 
   async function handleShowHistory() {
     if (!user || !isConfigured) {
-      setMessages([createWelcomeMessage()]);
+      setHistorySessions([]);
+      setHistoryVisible(true);
       return;
     }
 
-    setLoading(true);
+    setHistoryVisible(true);
+    setHistoryLoading(true);
     setNotice(undefined);
 
     try {
-      const history = await getChatHistory(user.id, 80);
-      setMessages(history.length ? history : [createWelcomeMessage()]);
+      const history = await getChatHistory(user.id, 240);
+      setHistorySessions(createHistorySessions(history, i18n.language));
     } catch (error) {
       setNotice(getErrorMessage(error, t("chat.loadingHistoryError", { defaultValue: "Could not load coach history." })));
     } finally {
-      setLoading(false);
+      setHistoryLoading(false);
     }
+  }
+
+  function handleHistorySessionPress(session: ChatHistorySession) {
+    setMessages(session.messages);
+    setHistoryVisible(false);
+    void AsyncStorage.setItem(getSessionStorageKey(session.messages[0]?.userId ?? user?.id ?? "local"), getTodayKey());
   }
 
   if (!user) {
@@ -293,6 +307,9 @@ export function AICoachAssistant() {
         visible={drawerMounted}
         open={drawerOpen}
         messages={messages}
+        historyVisible={historyVisible}
+        historyLoading={historyLoading}
+        historySessions={historySessions}
         draft={draft}
         loading={loading}
         sending={sending}
@@ -310,6 +327,8 @@ export function AICoachAssistant() {
         onVoiceSettingsPress={() => setVoiceSettingsVisible(true)}
         onStopSpeaking={handleStopSpeaking}
         onShowHistory={handleShowHistory}
+        onCloseHistory={() => setHistoryVisible(false)}
+        onHistorySessionPress={handleHistorySessionPress}
         onClearChat={handleClearChat}
         onClose={closeDrawer}
       />
@@ -341,6 +360,63 @@ function getTodayKey(value?: string) {
   const month = `${date.getMonth() + 1}`.padStart(2, "0");
   const day = `${date.getDate()}`.padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function createHistorySessions(history: ChatMessage[], language: string): ChatHistorySession[] {
+  const groups = new Map<string, ChatMessage[]>();
+
+  for (const message of history) {
+    const key = getTodayKey(message.createdAt);
+    const messages = groups.get(key) ?? [];
+    messages.push(message);
+    groups.set(key, messages);
+  }
+
+  return Array.from(groups.entries())
+    .map(([key, messages]) => {
+      const sortedMessages = [...messages].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+      const firstMessage = sortedMessages.find((message) => message.role === "user") ?? sortedMessages[0];
+      const lastMessage = sortedMessages[sortedMessages.length - 1];
+      const preview = firstMessage?.content?.trim() || "FitAI Coach conversation";
+      const lastDate = new Date(lastMessage?.createdAt ?? key);
+
+      return {
+        id: key,
+        title: formatHistoryDate(lastDate, language),
+        subtitle: formatHistoryTime(lastDate, language),
+        preview: preview.length > 72 ? `${preview.slice(0, 72)}...` : preview,
+        count: sortedMessages.length,
+        messages: sortedMessages
+      };
+    })
+    .sort((a, b) => {
+      const aTime = new Date(a.messages[a.messages.length - 1]?.createdAt ?? 0).getTime();
+      const bTime = new Date(b.messages[b.messages.length - 1]?.createdAt ?? 0).getTime();
+      return bTime - aTime;
+    });
+}
+
+function formatHistoryDate(date: Date, language: string) {
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleDateString(language, {
+    weekday: "short",
+    month: "short",
+    day: "numeric"
+  });
+}
+
+function formatHistoryTime(date: Date, language: string) {
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleTimeString(language, {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 }
 
 function getErrorMessage(error: unknown, fallback: string) {

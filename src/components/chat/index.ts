@@ -1,1 +1,1 @@
-export { AIChatDrawer } from "./AIChatDrawer";
+export { AIChatDrawer, type ChatHistorySession } from "./AIChatDrawer";
