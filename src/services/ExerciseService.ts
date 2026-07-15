@@ -3,6 +3,7 @@ import { exercises as localExercises } from "./WorkoutService";
 import { classifyExerciseDifficulty } from "../utils/difficultyClassifier";
 
 const DATASET_MEDIA_BASE_URL = "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/";
+const EXERCISEDB_CDN_MEDIA_BASE_URL = "https://static.exercisedb.dev/media/";
 
 export type DatasetWorkoutType = "home" | "gym" | "studio";
 export type DatasetDifficulty = "beginner" | "intermediate" | "advanced";
@@ -324,7 +325,7 @@ function mapExerciseRow(row: ExerciseRow): DatasetExercise {
     secondaryMuscles: row.secondary_muscles ?? [],
     instructions: row.instructions ?? {},
     instructionSteps: row.instruction_steps ?? {},
-    gifUrl: normalizeMediaUrl(row.gif_url),
+    gifUrl: normalizeExerciseGifUrl(row.gif_url, row.media_id),
     imageUrl: normalizeMediaUrl(row.image),
     mediaId: row.media_id,
     attribution: row.attribution,
@@ -404,6 +405,15 @@ function normalizeMediaUrl(value?: string | null) {
   }
 
   return `${DATASET_MEDIA_BASE_URL}${value.replace(/^\/+/, "")}`;
+}
+
+function normalizeExerciseGifUrl(value?: string | null, mediaId?: string | null) {
+  const cleanMediaId = mediaId?.trim();
+  if (cleanMediaId) {
+    return `${EXERCISEDB_CDN_MEDIA_BASE_URL}${cleanMediaId}.gif`;
+  }
+
+  return normalizeMediaUrl(value);
 }
 
 function getLocalCategory(muscles: string[]) {
