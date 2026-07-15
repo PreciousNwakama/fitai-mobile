@@ -2,13 +2,13 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 
-import { AnimatedProgressRing, GlassInput } from "../components";
+import { AnimatedProgressRing } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
@@ -277,10 +277,11 @@ export function TodayScreen() {
             </Text>
           </View>
           <View style={styles.manualRow}>
-            <View style={styles.manualInputWrap}>
-              <GlassInput
+            <View style={styles.manualInputShell}>
+              <TextInput
                 keyboardType="number-pad"
                 placeholder={t("today.stepsUnit", { defaultValue: "Steps" })}
+                placeholderTextColor="rgba(203,195,215,0.58)"
                 value={manualSteps}
                 onChangeText={(value) => setManualSteps(value.replace(/[^0-9]/g, ""))}
                 style={styles.manualInput}
@@ -741,22 +742,37 @@ const styles = StyleSheet.create({
   manualRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.md
+    gap: theme.spacing.sm
   },
-  manualInputWrap: {
+  manualInputShell: {
     flex: 1,
-    minWidth: 0
+    minWidth: 0,
+    maxWidth: 260,
+    height: 44,
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.2)",
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.055)"
   },
   manualInput: {
-    fontWeight: "800"
+    height: "100%",
+    paddingHorizontal: theme.spacing.md,
+    color: "#e7e0ee",
+    fontSize: theme.typography.bodyMd.fontSize,
+    fontWeight: "800",
+    lineHeight: theme.typography.bodyMd.lineHeight
   },
   saveManualButton: {
-    minWidth: 90,
-    minHeight: 52,
+    minWidth: 76,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: "#6c3ce1"
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.18)",
+    backgroundColor: "#4f2f9f"
   },
   saveManualText: {
     color: "#ffffff",
