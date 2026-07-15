@@ -3,15 +3,16 @@ import type { RouteProp } from "@react-navigation/native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, Settings, SkipForward, Sparkles, Square, Target } from "lucide-react-native";
+import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, SkipForward, Sparkles, Square, Star, Target } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
 import { RestTimer, SetTracker } from "../components/workouts";
 import type { RootStackParamList } from "../navigation";
+import { exerciseService, type DatasetExercise } from "../services/ExerciseService";
 import { getWorkoutDetails, workoutRoutines, type WorkoutDetails, type WorkoutExerciseDetail } from "../services/WorkoutService";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
@@ -35,6 +36,7 @@ export function ExerciseDetailScreen() {
     () => resolveWorkout(route.params.routineId, route.params.exerciseId),
     [route.params.exerciseId, route.params.routineId]
   );
+  const shouldLoadDatasetExercise = Boolean(route.params.exerciseId && !workout);
   const initialIndex = useMemo(() => getInitialExerciseIndex(workout, route.params.exerciseId, route.params.exerciseIndex), [route.params.exerciseId, route.params.exerciseIndex, workout]);
   const [exerciseIndex, setExerciseIndex] = useState(initialIndex);
   const [completedSets, setCompletedSets] = useState(0);
@@ -42,6 +44,9 @@ export function ExerciseDetailScreen() {
   const [paused, setPaused] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
+  const [datasetExercise, setDatasetExercise] = useState<DatasetExercise | undefined>();
+  const [datasetLoading, setDatasetLoading] = useState(shouldLoadDatasetExercise);
+  const [datasetError, setDatasetError] = useState<string | undefined>();
   const sparkle = useSharedValue(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -90,13 +95,64 @@ export function ExerciseDetailScreen() {
     }
   }, [completedSets, isComplete, restRemaining]);
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadDatasetExercise() {
+      if (!route.params.exerciseId || !shouldLoadDatasetExercise) {
+        setDatasetExercise(undefined);
+        setDatasetLoading(false);
+        return;
+      }
+
+      setDatasetLoading(true);
+      setDatasetError(undefined);
+      try {
+        const exercise = await exerciseService.getExerciseDetails(route.params.exerciseId);
+        if (active) {
+          setDatasetExercise(exercise);
+        }
+      } catch (error) {
+        if (active) {
+          setDatasetError(error instanceof Error ? error.message : t("exerciseDetail.notFound", { defaultValue: "Exercise not found" }));
+        }
+      } finally {
+        if (active) {
+          setDatasetLoading(false);
+        }
+      }
+    }
+
+    void loadDatasetExercise();
+
+    return () => {
+      active = false;
+    };
+  }, [route.params.exerciseId, shouldLoadDatasetExercise, t]);
+
   if (!workout || !entry) {
+    if (datasetLoading) {
+      return (
+        <AppScreen contentStyle={styles.screen}>
+          <Header title={t("exerciseDetail.title")} onBack={() => navigation.navigate("Main", { screen: "Move" })} />
+          <BlurView intensity={22} tint="dark" style={styles.statusCard}>
+            <ActivityIndicator color="#cebdff" />
+            <Text style={styles.statusTitle}>{t("move.loadingExercises", { defaultValue: "Loading exercises..." })}</Text>
+          </BlurView>
+        </AppScreen>
+      );
+    }
+
+    if (datasetExercise) {
+      return <DatasetExerciseDetail exercise={datasetExercise} onBack={() => navigation.navigate("Main", { screen: "Move" })} />;
+    }
+
     return (
       <AppScreen contentStyle={styles.screen}>
         <Header title={t("exerciseDetail.title")} onBack={() => navigation.navigate("Main", { screen: "Move" })} />
         <BlurView intensity={22} tint="dark" style={styles.statusCard}>
           <Text style={styles.statusTitle}>{t("exerciseDetail.notFound", { defaultValue: "Exercise not found" })}</Text>
-          <Text style={styles.bodyText}>{t("exerciseDetail.returnToMove", { defaultValue: "Return to Move and choose another workout." })}</Text>
+          <Text style={styles.bodyText}>{datasetError ?? t("exerciseDetail.returnToMove", { defaultValue: "Return to Move and choose another workout." })}</Text>
         </BlurView>
       </AppScreen>
     );
@@ -281,6 +337,90 @@ export function ExerciseDetailScreen() {
   );
 }
 
+function DatasetExerciseDetail({ exercise, onBack }: { exercise: DatasetExercise; onBack: () => void }) {
+  const { t, i18n } = useTranslation();
+  const [imageFailed, setImageFailed] = useState(false);
+  const mediaUrl = exercise.gifUrl || exercise.imageUrl || fallbackImageUrl;
+  const instructions = buildDatasetInstructions(exercise, i18n.language);
+  const targetMuscles = buildTargetMuscles(exercise);
+  const sets = exercise.difficulty === "advanced" ? 4 : 3;
+  const reps = exercise.difficulty === "beginner" ? 12 : 15;
+  const rest = exercise.difficulty === "advanced" ? 75 : 60;
+
+  function startWorkout() {
+    HapticService.success();
+    SoundService.play("success");
+  }
+
+  return (
+    <AppScreen scroll={false} contentStyle={styles.fullScreen}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.datasetScrollContent}>
+        <Header title={exercise.name} onBack={onBack} />
+
+        <BlurView intensity={24} tint="dark" style={styles.datasetHeroCard}>
+          <View style={styles.datasetHeroImageContainer}>
+            {imageFailed ? (
+              <LinearGradient colors={["rgba(108,60,225,0.7)", "rgba(10,10,26,0.35)", "rgba(71,214,255,0.36)"]} style={StyleSheet.absoluteFill} />
+            ) : (
+              <Image source={{ uri: mediaUrl }} onError={() => setImageFailed(true)} style={styles.datasetHeroImage} />
+            )}
+            <LinearGradient colors={["rgba(10,10,26,0.02)", "rgba(10,10,26,0.86)"]} style={StyleSheet.absoluteFill} />
+            <View style={styles.datasetHeroCaption}>
+              <Text style={styles.datasetHeroTitle}>{exercise.name}</Text>
+              <Text style={styles.datasetHeroSubtitle}>{t("exerciseDetail.properForm", { defaultValue: "Proper form demonstration" })}</Text>
+            </View>
+          </View>
+        </BlurView>
+
+        <BlurView intensity={20} tint="dark" style={styles.instructionsCard}>
+          <View style={styles.sectionHeader}>
+            <ClipboardList color="#cebdff" size={17} />
+            <Text style={styles.sectionTitle}>{t("exerciseDetail.instructions", { defaultValue: "Instructions" })}</Text>
+          </View>
+          {instructions.map((instruction, index) => (
+            <View key={`${instruction}-${index}`} style={styles.instructionItem}>
+              <View style={styles.instructionNumber}>
+                <Text style={styles.instructionNumberText}>{index + 1}</Text>
+              </View>
+              <Text style={styles.instructionText}>{instruction}</Text>
+            </View>
+          ))}
+        </BlurView>
+
+        <BlurView intensity={20} tint="dark" style={styles.alsoWorksCard}>
+          <View style={styles.sectionHeader}>
+            <Target color="#47d6ff" size={17} />
+            <Text style={styles.sectionTitle}>{t("exerciseDetail.targetMuscles", { defaultValue: "Target Muscles" })}</Text>
+          </View>
+          <View style={styles.tagRow}>
+            {targetMuscles.map((muscle) => (
+              <View key={muscle} style={styles.tag}>
+                <Text style={styles.tagText}>{formatDatasetLabel(muscle)}</Text>
+              </View>
+            ))}
+          </View>
+        </BlurView>
+
+        <BlurView intensity={20} tint="dark" style={styles.statsCard}>
+          <View style={styles.statsRow}>
+            <Stat label={t("exerciseDetail.sets")} value={`${sets}`} />
+            <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered />
+            <Stat label={t("exerciseDetail.rest")} value={`${rest}s`} bordered />
+            <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} />
+          </View>
+        </BlurView>
+
+        <Pressable accessibilityRole="button" onPress={startWorkout} style={({ pressed }) => [styles.datasetStartButton, pressed && styles.pressed]}>
+          <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.datasetStartGradient}>
+            <Play color="#ffffff" size={19} fill="#ffffff" />
+            <Text style={styles.datasetStartText}>{t("exerciseDetail.startWorkout", { defaultValue: "Start Workout" })}</Text>
+          </LinearGradient>
+        </Pressable>
+      </ScrollView>
+    </AppScreen>
+  );
+}
+
 function Header({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <View style={styles.header}>
@@ -293,7 +433,7 @@ function Header({ title, onBack }: { title: string; onBack: () => void }) {
           <Heart color="#cbc3d7" size={20} />
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-          <Settings color="#cbc3d7" size={20} />
+          <Star color="#cbc3d7" size={20} />
         </Pressable>
       </View>
     </View>
@@ -352,6 +492,8 @@ function resolveWorkout(routineId?: string, exerciseId?: string) {
     if (routine) {
       return getWorkoutDetails(routine.id);
     }
+
+    return undefined;
   }
 
   return getWorkoutDetails(workoutRoutines[0].id);
@@ -382,6 +524,52 @@ function buildInstructions(entry: WorkoutExerciseDetail, t: ReturnType<typeof us
   ];
 }
 
+function buildDatasetInstructions(exercise: DatasetExercise, language: string) {
+  const directSteps = exercise.instructionSteps[language] ?? exercise.instructionSteps.en;
+  if (Array.isArray(directSteps) && directSteps.length) {
+    return directSteps.filter(Boolean);
+  }
+
+  const text = exercise.instructions[language] ?? exercise.instructions.en;
+  if (text) {
+    const sentences = text
+      .split(/(?<=[.!?])\s+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (sentences.length) {
+      return sentences;
+    }
+  }
+
+  return [
+    "Set your position and brace your core before the first rep.",
+    `Perform the ${exercise.name} with controlled tempo and steady breathing.`,
+    "Stop if you feel sharp pain and choose a lighter movement if needed."
+  ];
+}
+
+function buildTargetMuscles(exercise: DatasetExercise) {
+  return [
+    exercise.target,
+    exercise.muscleGroup,
+    exercise.bodyPart,
+    ...exercise.secondaryMuscles
+  ].filter((value, index, list): value is string => Boolean(value) && list.indexOf(value) === index).slice(0, 6);
+}
+
+function formatDatasetLabel(value?: string | null) {
+  if (!value) {
+    return "";
+  }
+
+  return value
+    .replace(/[_-]/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
 const styles = StyleSheet.create({
   fullScreen: {
     paddingHorizontal: 0
@@ -392,6 +580,10 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 190
+  },
+  datasetScrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 34
   },
   header: {
     minHeight: 62,
@@ -471,6 +663,43 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 24,
     backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  datasetHeroCard: {
+    overflow: "hidden",
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  datasetHeroImageContainer: {
+    height: 330,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.04)"
+  },
+  datasetHeroImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover"
+  },
+  datasetHeroCaption: {
+    position: "absolute",
+    right: 18,
+    bottom: 18,
+    left: 18
+  },
+  datasetHeroTitle: {
+    color: "#ffffff",
+    fontSize: 28,
+    fontWeight: "900",
+    lineHeight: 34
+  },
+  datasetHeroSubtitle: {
+    color: "rgba(255,255,255,0.64)",
+    marginTop: 4,
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 20
   },
   exerciseImageContainer: {
     position: "relative",
@@ -763,6 +992,31 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "800",
     lineHeight: 26
+  },
+  datasetStartButton: {
+    height: 62,
+    overflow: "hidden",
+    marginTop: 2,
+    marginBottom: 18,
+    borderRadius: 18,
+    shadowColor: "#6c3ce1",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.34,
+    shadowRadius: 20,
+    elevation: 8
+  },
+  datasetStartGradient: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9
+  },
+  datasetStartText: {
+    color: "#ffffff",
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 24
   },
   disabledButton: {
     opacity: 0.58

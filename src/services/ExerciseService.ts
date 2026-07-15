@@ -1,5 +1,6 @@
 import { supabase } from "../lib/supabase";
 import { exercises as localExercises } from "./WorkoutService";
+import { classifyExerciseDifficulty } from "../utils/difficultyClassifier";
 
 const DATASET_MEDIA_BASE_URL = "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/";
 
@@ -74,8 +75,18 @@ export class ExerciseService {
     return data.map(mapExerciseRow);
   }
 
-  async getExercisesByCategory(category: string) {
-    return this.getExercisesWithFilters({ category });
+  async getExercisesByCategory(category: string): Promise<DatasetExercise[]>;
+  async getExercisesByCategory(workoutType: DatasetWorkoutType | "all", difficulty: DatasetDifficulty | "all", limit?: number): Promise<DatasetExercise[]>;
+  async getExercisesByCategory(categoryOrWorkoutType: string | DatasetWorkoutType | "all", difficulty?: DatasetDifficulty | "all", limit = 80) {
+    if (difficulty) {
+      return this.getExercisesWithFilters({
+        workoutType: categoryOrWorkoutType as DatasetWorkoutType | "all",
+        difficulty,
+        limit
+      });
+    }
+
+    return this.getExercisesWithFilters({ category: categoryOrWorkoutType });
   }
 
   async getExercisesByEquipment(equipment: string) {
@@ -161,6 +172,28 @@ export class ExerciseService {
     return mapExerciseRow(data);
   }
 
+  async getExerciseDetails(id: string) {
+    return this.getExerciseById(id);
+  }
+
+  async getWorkoutOfTheDay() {
+    const candidates = await this.getExercisesWithFilters({
+      workoutType: "home",
+      difficulty: "intermediate",
+      limit: 50
+    });
+    const fallback = candidates.length ? candidates : await this.getAllExercises(50);
+
+    if (!fallback.length) {
+      return undefined;
+    }
+
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((now.getTime() - start.getTime()) / 86400000);
+    return fallback[dayOfYear % fallback.length];
+  }
+
   async getWorkoutRoutines(workoutType: DatasetWorkoutType, difficulty: DatasetDifficulty) {
     const exercises = await this.getExercisesWithFilters({ workoutType, difficulty, limit: 120 });
     return groupExercisesByCategory(exercises);
@@ -193,7 +226,14 @@ function mapExerciseRow(row: ExerciseRow): DatasetExercise {
     imageUrl: normalizeMediaUrl(row.image),
     mediaId: row.media_id,
     attribution: row.attribution,
-    difficulty: row.difficulty ?? "beginner",
+    difficulty: row.difficulty ?? classifyExerciseDifficulty({
+      name: row.name,
+      equipment: row.equipment,
+      category: row.category,
+      bodyPart: row.body_part,
+      target: row.target,
+      muscleGroup: row.muscle_group
+    }),
     workoutType: row.workout_type ?? "home"
   };
 }
@@ -214,7 +254,14 @@ function getLocalFallbackExercises(limit = 80): DatasetExercise[] {
     imageUrl: normalizeMediaUrl(exercise.gif_url),
     mediaId: `local-${index}`,
     attribution: "FitAI local workout library",
-    difficulty: getLocalDifficulty(index),
+    difficulty: classifyExerciseDifficulty({
+      name: exercise.name,
+      equipment: exercise.equipment,
+      category: getLocalCategory(exercise.muscle_group),
+      bodyPart: getLocalCategory(exercise.muscle_group),
+      target: getMuscles(exercise.muscle_group)[0] ?? "full body",
+      muscleGroup: getMuscles(exercise.muscle_group)[0] ?? "full body"
+    }) ?? getLocalDifficulty(index),
     workoutType: getLocalWorkoutType(exercise.equipment)
   }));
 }
