@@ -100,10 +100,7 @@ export class ExerciseService {
   }
 
   async getExercisesByWorkoutType(workoutType: DatasetWorkoutType) {
-    return this.getExercisesWithFilters({
-      workoutType,
-      difficulty: getDifficultyForWorkoutType(workoutType)
-    });
+    return this.getExercisesWithFilters({ workoutType, limit: 1324 });
   }
 
   async getExercisesByDifficulty(difficulty: DatasetDifficulty) {

@@ -30,7 +30,6 @@ console.log("[FitAI] MoveScreen module loaded");
 const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80";
 
 type WorkoutTypeFilter = DatasetWorkoutType | "all";
-type DifficultyFilter = DatasetDifficulty | "all";
 
 const workoutTypes: Array<{ id: WorkoutTypeFilter; labelKey: string; fallback: string; icon: typeof House }> = [
   { id: "all", labelKey: "move.all", fallback: "All", icon: Sparkles },
@@ -39,19 +38,11 @@ const workoutTypes: Array<{ id: WorkoutTypeFilter; labelKey: string; fallback: s
   { id: "studio", labelKey: "move.studio", fallback: "Studio", icon: Building2 }
 ];
 
-const difficulties: Array<{ id: DifficultyFilter; labelKey: string; fallback: string }> = [
-  { id: "all", labelKey: "move.all", fallback: "All" },
-  { id: "beginner", labelKey: "move.beginner", fallback: "Beginner" },
-  { id: "intermediate", labelKey: "move.intermediate", fallback: "Intermediate" },
-  { id: "advanced", labelKey: "move.advanced", fallback: "Advanced" }
-];
-
 export function MoveScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorkoutType, setSelectedWorkoutType] = useState<WorkoutTypeFilter>("all");
-  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyFilter>("all");
   const [workoutOfTheDay, setWorkoutOfTheDay] = useState<DatasetExercise | undefined>();
   const [exercises, setExercises] = useState<DatasetExercise[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,9 +51,8 @@ export function MoveScreen() {
 
   const filteredSubtitle = useMemo(() => {
     const type = workoutTypes.find((item) => item.id === selectedWorkoutType);
-    const difficulty = difficulties.find((item) => item.id === selectedDifficulty);
-    return `${t(type?.labelKey ?? "move.all", { defaultValue: type?.fallback ?? "All" })} - ${t(difficulty?.labelKey ?? "move.all", { defaultValue: difficulty?.fallback ?? "All" })}`;
-  }, [selectedDifficulty, selectedWorkoutType, t]);
+    return t(type?.labelKey ?? "move.all", { defaultValue: type?.fallback ?? "All" });
+  }, [selectedWorkoutType, t]);
 
   const loadExercises = useCallback(async (isRefresh = false) => {
     setError(undefined);
@@ -77,9 +67,8 @@ export function MoveScreen() {
         exerciseService.getWorkoutOfTheDay(),
         exerciseService.getExercisesWithFilters({
           workoutType: selectedWorkoutType,
-          difficulty: selectedDifficulty,
           search: searchQuery,
-          limit: 80
+          limit: 1324
         })
       ]);
 
@@ -92,7 +81,7 @@ export function MoveScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [searchQuery, selectedDifficulty, selectedWorkoutType, t]);
+  }, [searchQuery, selectedWorkoutType, t]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -170,22 +159,6 @@ export function MoveScreen() {
                   onPress={() => {
                     HapticService.selection();
                     setSelectedWorkoutType(item.id);
-                    setSelectedDifficulty(item.id === "all" ? "all" : getDifficultyForWorkoutType(item.id));
-                  }}
-                />
-              ))}
-            </ScrollView>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-              {difficulties.map((item) => (
-                <FilterPill
-                  key={item.id}
-                  label={t(item.labelKey, { defaultValue: item.fallback })}
-                  selected={selectedDifficulty === item.id}
-                  onPress={() => {
-                    HapticService.selection();
-                    setSelectedDifficulty(item.id);
-                    setSelectedWorkoutType(item.id === "all" ? "all" : getWorkoutTypeForDifficulty(item.id));
                   }}
                 />
               ))}
@@ -193,7 +166,7 @@ export function MoveScreen() {
 
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{t("move.exerciseLibrary", { defaultValue: "Exercise Library" })}</Text>
-              <Text style={styles.sectionCount}>{exercises.length}</Text>
+              <Text style={styles.sectionCount}>{t("move.exerciseCount", { count: exercises.length, defaultValue: `${exercises.length} exercises` })}</Text>
             </View>
 
             {error ? (
@@ -215,7 +188,7 @@ export function MoveScreen() {
               <>
                 <Sparkles color="#cebdff" size={26} />
                 <Text style={styles.emptyTitle}>{t("move.noExercises", { defaultValue: "No exercises found" })}</Text>
-                <Text style={styles.emptyText}>{t("move.tryFilters", { defaultValue: "Try another search, location, or difficulty." })}</Text>
+                <Text style={styles.emptyText}>{t("move.tryFilters", { defaultValue: "Try another search or filter." })}</Text>
               </>
             )}
           </View>
@@ -345,18 +318,6 @@ function getDifficultyColor(difficulty: DatasetDifficulty) {
     border: "rgba(52,211,153,0.38)",
     background: "rgba(52,211,153,0.12)"
   };
-}
-
-function getDifficultyForWorkoutType(workoutType: DatasetWorkoutType): DatasetDifficulty {
-  if (workoutType === "gym") return "intermediate";
-  if (workoutType === "studio") return "advanced";
-  return "beginner";
-}
-
-function getWorkoutTypeForDifficulty(difficulty: DatasetDifficulty): DatasetWorkoutType {
-  if (difficulty === "intermediate") return "gym";
-  if (difficulty === "advanced") return "studio";
-  return "home";
 }
 
 function formatLabel(value?: string | null) {
