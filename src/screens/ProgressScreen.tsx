@@ -6,7 +6,7 @@ import { Bell, CalendarRange, Dumbbell, FileDown, Flame, Footprints, Settings, T
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { Easing as ReanimatedEasing, useAnimatedProps, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
-import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop, Text as SvgText } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
@@ -48,7 +48,7 @@ export function ProgressScreen() {
   const [notice, setNotice] = useState<string | undefined>();
 
   const chartWidth = Math.max(310, width - 72);
-  const chartLabels = useMemo(() => buildChartLabels(analytics), [analytics]);
+  const compactChartLabels = useMemo(() => buildCompactChartLabels(analytics, i18n.language), [analytics, i18n.language]);
   const maxSteps = useMemo(() => Math.max(1, ...(analytics?.series.map((day) => day.steps) ?? [1])), [analytics]);
   const dateRange = useMemo(() => buildDateRangeLabel(analytics), [analytics]);
 
@@ -207,23 +207,23 @@ export function ProgressScreen() {
               <View style={styles.chartHeader}>
                 <View>
                   <Text style={styles.chartTitle}>{t("progress.stepTrends", { defaultValue: t("progress.stepsTrend") })}</Text>
-                  <Text style={styles.chartRange}>{dateRange}</Text>
                 </View>
-                <View style={styles.chartBadge}>
-                  <Text style={styles.chartBadgeText}>{analytics.rangeLabel}</Text>
-                </View>
+                <Text style={styles.chartDateRange}>{dateRange}</Text>
               </View>
-              <AnimatedStepChart values={analytics.series.map((day) => day.steps)} labels={chartLabels} maxValue={maxSteps} />
+              <AnimatedStepChart values={analytics.series.map((day) => day.steps)} labels={compactChartLabels} maxValue={maxSteps} />
             </BlurView>
 
             <View style={styles.chartsRow}>
               <BlurView intensity={20} tint="dark" style={styles.calorieChartCard}>
-                <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
+                <View style={styles.chartHeader}>
+                  <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
+                  <Text style={styles.chartDateRange}>{dateRange}</Text>
+                </View>
                 <AnimatedCalorieChart
                   width={chartWidth}
                   consumed={normalizeChartData(analytics.series.map((day) => day.caloriesConsumed))}
                   burned={normalizeChartData(analytics.series.map((day) => day.caloriesBurned))}
-                  labels={chartLabels}
+                  labels={compactChartLabels}
                 />
               </BlurView>
 
@@ -308,10 +308,10 @@ function StatCard({
 function AnimatedStepChart({ values, labels, maxValue }: { values: number[]; labels: string[]; maxValue: number }) {
   const progress = useSharedValue(0);
   const chartValues = values.length ? values : [0, 0, 0, 0, 0, 0, 0];
-  const linePath = buildSmoothPath(chartValues, maxValue, 400, 118);
-  const flatPath = buildFlatPath(chartValues.length, 400, 118);
-  const areaPath = `${linePath} L400,136 L0,136 Z`;
-  const flatAreaPath = `${flatPath} L400,136 L0,136 Z`;
+  const linePath = buildSmoothPath(chartValues, maxValue, 400, 118, 18);
+  const flatPath = buildFlatPath(chartValues.length, 400, 122);
+  const areaPath = `${linePath} L400,132 L0,132 Z`;
+  const flatAreaPath = `${flatPath} L400,132 L0,132 Z`;
 
   useEffect(() => {
     progress.value = 0;
@@ -331,27 +331,35 @@ function AnimatedStepChart({ values, labels, maxValue }: { values: number[]; lab
   }));
 
   return (
-    <View style={styles.animatedChart}>
-      <Svg height={150} width="100%" viewBox="0 0 400 150">
+    <View style={styles.chartCanvas}>
+      <Svg height={168} width="100%" viewBox="0 0 400 168">
         <Defs>
           <SvgLinearGradient id="stepAreaGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#cebdff" stopOpacity={0.38} />
-            <Stop offset="100%" stopColor="#6c3ce1" stopOpacity={0.02} />
+            <Stop offset="0%" stopColor="#cebdff" stopOpacity={0.48} />
+            <Stop offset="58%" stopColor="#6c3ce1" stopOpacity={0.16} />
+            <Stop offset="100%" stopColor="#6c3ce1" stopOpacity={0} />
           </SvgLinearGradient>
           <SvgLinearGradient id="stepStrokeGradient" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0%" stopColor="#00f5a0" />
-            <Stop offset="52%" stopColor="#47d6ff" />
+            <Stop offset="0%" stopColor="#8f65ff" />
+            <Stop offset="50%" stopColor="#cebdff" />
             <Stop offset="100%" stopColor="#cebdff" />
           </SvgLinearGradient>
         </Defs>
-        <AnimatedPath animatedProps={animatedAreaProps} fill="url(#stepAreaGradient)" />
-        <AnimatedPath animatedProps={animatedLineProps} d={linePath} fill="none" stroke="url(#stepStrokeGradient)" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={520} />
-      </Svg>
-      <View style={styles.animatedChartLabels}>
-        {labels.map((label, index) => (
-          <Text key={`${label}-${index}`} style={styles.stepBarLabel}>{label || " "}</Text>
+        {[34, 66, 98, 130].map((y) => (
+          <Path key={y} d={`M0,${y} H400`} stroke="rgba(255,255,255,0.045)" strokeWidth={1} />
         ))}
-      </View>
+        <AnimatedPath animatedProps={animatedAreaProps} fill="url(#stepAreaGradient)" />
+        <AnimatedPath animatedProps={animatedLineProps} d={linePath} fill="none" stroke="url(#stepStrokeGradient)" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={520} />
+        {chartValues.map((value, index) => {
+          const point = buildPoint(value, index, chartValues.length, maxValue, 400, 118, 18);
+          return <Circle key={`step-dot-${index}`} cx={point.x} cy={point.y} r={3.2} fill="#cebdff" opacity={0.72} />;
+        })}
+        {labels.map((label, index) => (
+          <SvgText key={`${label}-${index}`} x={(index / Math.max(labels.length - 1, 1)) * 400} y={156} fill="rgba(255,255,255,0.36)" fontSize={10} fontWeight="700" textAnchor="middle">
+            {label || " "}
+          </SvgText>
+        ))}
+      </Svg>
     </View>
   );
 }
@@ -362,8 +370,8 @@ function AnimatedCalorieChart({ width, consumed, burned, labels }: { width: numb
   const burnedProgress = useSharedValue(0);
   const allValues = [...consumed, ...burned];
   const maxValue = Math.max(1, ...allValues);
-  const consumedPath = buildSmoothPath(consumed, maxValue, 400, 108);
-  const burnedPath = buildSmoothPath(burned, maxValue, 400, 108);
+  const consumedPath = buildSmoothPath(consumed, maxValue, 400, 104, 20);
+  const burnedPath = buildSmoothPath(burned, maxValue, 400, 104, 20);
 
   useEffect(() => {
     consumedProgress.value = 0;
@@ -390,37 +398,37 @@ function AnimatedCalorieChart({ width, consumed, burned, labels }: { width: numb
 
   return (
     <View style={[styles.calorieSvgChart, { width }]}>
-      <Svg height={176} width="100%" viewBox="0 0 400 176">
+      <Svg height={158} width="100%" viewBox="0 0 400 158">
         <Defs>
           <SvgLinearGradient id="consumedGradient" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0%" stopColor="#ff6b6b" />
-            <Stop offset="100%" stopColor="#ff8e53" />
-          </SvgLinearGradient>
-          <SvgLinearGradient id="burnedGradient" x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0%" stopColor="#47d6ff" />
             <Stop offset="100%" stopColor="#00f5a0" />
+          </SvgLinearGradient>
+          <SvgLinearGradient id="burnedGradient" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0%" stopColor="#ff6b6b" />
+            <Stop offset="100%" stopColor="#ff8e53" />
           </SvgLinearGradient>
         </Defs>
         {[32, 64, 96, 128].map((y) => (
           <Path key={y} d={`M0,${y} H400`} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
         ))}
-        <AnimatedPath animatedProps={burnedProps} d={burnedPath} fill="none" stroke="url(#burnedGradient)" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={560} />
-        <AnimatedPath animatedProps={consumedProps} d={consumedPath} fill="none" stroke="url(#consumedGradient)" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={560} />
+        <AnimatedPath animatedProps={consumedProps} d={consumedPath} fill="none" stroke="url(#consumedGradient)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={560} />
+        <AnimatedPath animatedProps={burnedProps} d={burnedPath} fill="none" stroke="url(#burnedGradient)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="7 7" />
+        {labels.map((label, index) => (
+          <SvgText key={`${label}-${index}`} x={(index / Math.max(labels.length - 1, 1)) * 400} y={148} fill="rgba(255,255,255,0.36)" fontSize={10} fontWeight="700" textAnchor="middle">
+            {label || " "}
+          </SvgText>
+        ))}
       </Svg>
       <View style={styles.calorieLegend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: "#ff8e53" }]} />
+          <View style={[styles.legendDot, { backgroundColor: "#47d6ff" }]} />
           <Text style={styles.legendText}>{t("today.consumed", { defaultValue: "Consumed" })}</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: "#47d6ff" }]} />
+          <View style={[styles.legendDot, { backgroundColor: "#ff6b6b" }]} />
           <Text style={styles.legendText}>{t("today.burned", { defaultValue: "Burned" })}</Text>
         </View>
-      </View>
-      <View style={styles.animatedChartLabels}>
-        {labels.map((label, index) => (
-          <Text key={`${label}-${index}`} style={styles.stepBarLabel}>{label || " "}</Text>
-        ))}
       </View>
     </View>
   );
@@ -491,14 +499,16 @@ function buildFlatPath(length: number, width: number, height: number) {
   return points.join(" ");
 }
 
-function buildSmoothPath(values: number[], maxValue: number, width: number, height: number) {
+function buildPoint(value: number, index: number, length: number, maxValue: number, width: number, height: number, topPadding = 8) {
+  const x = (index / Math.max(length - 1, 1)) * width;
+  const normalized = maxValue > 0 ? value / maxValue : 0;
+  const y = height - Math.min(Math.max(normalized, 0), 1) * (height - topPadding - 10) + topPadding;
+  return { x, y };
+}
+
+function buildSmoothPath(values: number[], maxValue: number, width: number, height: number, topPadding = 8) {
   const chartValues = values.length >= 2 ? values : [0, 0];
-  const points = chartValues.map((value, index) => {
-    const x = (index / (chartValues.length - 1)) * width;
-    const normalized = maxValue > 0 ? value / maxValue : 0;
-    const y = height - Math.min(Math.max(normalized, 0), 1) * (height - 14) + 8;
-    return { x, y };
-  });
+  const points = chartValues.map((value, index) => buildPoint(value, index, chartValues.length, maxValue, width, height, topPadding));
 
   return points.reduce((path, point, index) => {
     if (index === 0) {
@@ -511,13 +521,25 @@ function buildSmoothPath(values: number[], maxValue: number, width: number, heig
   }, "");
 }
 
-function buildChartLabels(analytics?: AnalyticsDashboardData) {
+function buildCompactChartLabels(analytics: AnalyticsDashboardData | undefined, language: string) {
   if (!analytics) {
     return [];
   }
 
-  const interval = analytics.days <= 7 ? 1 : analytics.days <= 30 ? 5 : 15;
-  return analytics.series.map((day, index) => (index % interval === 0 || index === analytics.series.length - 1 ? day.label.slice(0, 3) : ""));
+  if (analytics.days <= 7) {
+    return analytics.series.map((day) => {
+      const date = new Date(`${day.date}T00:00:00`);
+      return formatLocalizedWeekdayInitial(date, language);
+    });
+  }
+
+  const interval = analytics.days <= 30 ? 5 : 15;
+  return analytics.series.map((day, index) => (index % interval === 0 || index === analytics.series.length - 1 ? day.label : ""));
+}
+
+function formatLocalizedWeekdayInitial(date: Date, language: string) {
+  const weekday = new Intl.DateTimeFormat(language, { weekday: "short" }).format(date);
+  return weekday.replace(/\.$/, "").slice(0, 1).toLocaleUpperCase();
 }
 
 function buildDateRangeLabel(analytics?: AnalyticsDashboardData) {
@@ -744,68 +766,16 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "800"
   },
-  chartRange: {
+  chartDateRange: {
+    maxWidth: "48%",
     color: "rgba(255,255,255,0.38)",
     fontSize: 12,
     fontWeight: "700",
-    marginTop: 2
+    textAlign: "right"
   },
-  chartBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: "rgba(108,60,225,0.18)",
-    borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.22)"
-  },
-  chartBadgeText: {
-    color: "#cebdff",
-    fontSize: 10,
-    fontWeight: "900",
-    textTransform: "uppercase"
-  },
-  animatedChart: {
-    gap: 6
-  },
-  animatedChartLabels: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 4,
-    paddingHorizontal: 2
-  },
-  stepBars: {
-    height: 136,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: 4
-  },
-  stepBarWrapper: {
-    flex: 1,
-    height: "100%",
-    alignItems: "center",
+  chartCanvas: {
+    minHeight: 168,
     justifyContent: "flex-end"
-  },
-  stepBarTrack: {
-    width: "70%",
-    maxWidth: 24,
-    minWidth: 8,
-    height: 112,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.06)"
-  },
-  stepBarFill: {
-    width: "100%",
-    borderRadius: 8
-  },
-  stepBarLabel: {
-    minHeight: 14,
-    marginTop: 6,
-    color: "rgba(255,255,255,0.38)",
-    fontSize: 9,
-    fontWeight: "800"
   },
   chartsRow: {
     gap: 16,
@@ -847,11 +817,6 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     textTransform: "uppercase",
     letterSpacing: 0.4
-  },
-  lineChart: {
-    marginTop: 8,
-    marginLeft: -18,
-    borderRadius: 16
   },
   goalCard: {
     padding: 16,
