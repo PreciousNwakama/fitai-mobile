@@ -90,7 +90,10 @@ export function BodyReportScreen() {
     setNotice(undefined);
 
     try {
-      const input = parseForm(form);
+      const input = {
+        ...parseForm(form),
+        fitnessGoal: profile.fitnessGoal ?? profile.goal
+      };
       const nextReport = generateBodyReport(input);
       setReport(nextReport);
 
@@ -539,8 +542,8 @@ function NutritionTargetsReportCard({ report, language, t }: { report: BodyRepor
   return (
     <ReportCardSection title={t("bodyReport.nutritionTargets", { defaultValue: "Nutrition Targets" }).toUpperCase()} icon="KC" colors={["#34d399", "#0f766e"]}>
       <View style={styles.reportMetricGrid}>
-        <ReportMetricCard icon={<Flame color="#34d399" size={17} />} label={t("bodyReport.calories", { defaultValue: "Calories" })} value={formatLocalizedNumber(report.tdee, language)} unit={t("bodyReport.kcalDay")} valueColor="#34d399" />
-        <ReportMetricCard icon={<Zap color="#fbbf24" size={17} />} label={t("bodyReport.bmr")} value={formatLocalizedNumber(report.bmr, language)} unit={t("bodyReport.kcalDay")} valueColor="#fbbf24" />
+        <ReportMetricCard icon={<Flame color="#34d399" size={17} />} label={t("bodyReport.targetCalories", { defaultValue: "Target Calories" })} value={formatLocalizedNumber(report.caloricNeeds.target, language)} unit={t("bodyReport.kcalDay")} valueColor="#34d399" />
+        <ReportMetricCard icon={<Zap color="#fbbf24" size={17} />} label={t("bodyReport.maintenance", { defaultValue: "Maintenance" })} value={formatLocalizedNumber(report.caloricNeeds.maintenance, language)} unit={t("bodyReport.kcalDay")} valueColor="#fbbf24" />
       </View>
       <View style={styles.reportMacroStack}>
         <ReportMacroBar label={t("bodyReport.carbsTarget", { defaultValue: "Carbs" })} grams={report.carbsTargetG} percent={report.macroDistribution.carbs} color="#fbbf24" language={language} />
@@ -611,8 +614,13 @@ function BodyCompositionReportCard({ report, onAddData, t }: { report: BodyRepor
   return (
     <ReportCardSection title={t("bodyReport.bodyComposition", { defaultValue: "Body Composition" }).toUpperCase()} icon="BF" colors={["#fbbf24", "#d97706"]}>
       <CompositionMetric label={t("bodyReport.bodyFat")} value={`${displayedBodyFat}%`} progress={Math.min(displayedBodyFat, 60) / 60} color="#fbbf24" note={report.bodyFatPercent ? undefined : t("bodyReport.estimatedBodyFat", { defaultValue: "Estimated until body fat is added" })} />
+      <CompositionMetric label={t("bodyReport.leanBodyMass", { defaultValue: "Lean Body Mass" })} value={`${report.leanBodyMassKg} kg`} progress={Math.min(report.leanBodyMassKg / report.weightKg, 1)} color="#cebdff" />
       <CompositionMetric label={t("bodyReport.muscleMass", { defaultValue: "Muscle Mass" })} value={`${report.muscleMassPercent}%`} progress={Math.min(report.muscleMassPercent, 75) / 75} color="#34d399" note={t("bodyReport.estimated", { defaultValue: "Estimated" })} />
       <CompositionMetric label={t("bodyReport.waistToHip", { defaultValue: "Waist-to-Hip Ratio" })} value={report.waistToHipRatio ? `${report.waistToHipRatio}` : t("bodyReport.notProvided", { defaultValue: "Not provided" })} progress={Math.min(report.waistToHipRatio ?? 0, 1.2) / 1.2} color="#47d6ff" />
+      <CompositionMetric label={t("bodyReport.waistToHeight", { defaultValue: "Waist-to-Height Ratio" })} value={report.waistToHeightRatio ? `${report.waistToHeightRatio}` : t("bodyReport.notProvided", { defaultValue: "Not provided" })} progress={Math.min(report.waistToHeightRatio ?? 0, 0.7) / 0.7} color="#f87171" />
+      <View style={[styles.reportBmiBadge, { borderColor: `${report.obesityClassification.color}66`, backgroundColor: `${report.obesityClassification.color}22` }]}>
+        <Text style={[styles.reportBmiBadgeText, { color: report.obesityClassification.color }]}>{report.obesityClassification.label}</Text>
+      </View>
       {!report.bodyFatPercent ? <EmptyStateCard icon="%" title={t("bodyReport.bodyFatMissing", { defaultValue: "Body Fat % Not Provided" })} message={t("bodyReport.bodyFatMissingMessage", { defaultValue: "Add your body fat percentage for a more accurate composition analysis." })} onPress={onAddData} /> : null}
       {!report.hipCm ? <EmptyStateCard icon="CM" title={t("bodyReport.hipMissing", { defaultValue: "Hip Measurement Not Provided" })} message={t("bodyReport.hipMissingMessage", { defaultValue: "Add your hip measurement to calculate your waist-to-hip ratio." })} onPress={onAddData} /> : null}
     </ReportCardSection>
@@ -626,6 +634,7 @@ function HealthRiskReportCard({ report, language, t }: { report: BodyReportResul
     <ReportCardSection title={t("bodyReport.healthRisk", { defaultValue: "Health Risk Assessment" }).toUpperCase()} icon="HR" colors={["#f87171", "#991b1b"]}>
       <ReportRiskRow label={t("bodyReport.cardiovascularRisk", { defaultValue: "Cardiovascular Risk" })} value={report.cardiovascularRisk} />
       <ReportRiskRow label={t("bodyReport.metabolicRisk", { defaultValue: "Metabolic Risk" })} value={report.metabolicRisk} />
+      <ReportRiskRow label={t("bodyReport.visceralFatRisk", { defaultValue: "Visceral Fat Risk" })} value={report.visceralFatRisk.level} />
       <View style={styles.reportHealthScoreCard}>
         <View style={styles.reportHealthScoreHeader}>
           <Text style={[styles.reportHealthScoreValue, { color: scoreColor }]}>{formatLocalizedNumber(report.healthScore, language)}/100</Text>
@@ -724,7 +733,7 @@ function CompositionMetric({ label, value, progress, color, note }: { label: str
   );
 }
 
-function ReportRiskRow({ label, value }: { label: string; value: BodyReportResult["cardiovascularRisk"] }) {
+function ReportRiskRow({ label, value }: { label: string; value: BodyReportResult["visceralFatRisk"]["level"] }) {
   const color = getRiskColor(value);
 
   return (
@@ -921,14 +930,17 @@ function getRecommendationTitle(index: number) {
   return "Trend Tracking";
 }
 
-function getRiskColor(value: BodyReportResult["cardiovascularRisk"]) {
+function getRiskColor(value: BodyReportResult["visceralFatRisk"]["level"]) {
   if (value === "Low") {
     return "#34d399";
   }
   if (value === "Medium") {
     return "#fbbf24";
   }
-  return "#f87171";
+  if (value === "High") {
+    return "#f87171";
+  }
+  return "#6b7280";
 }
 
 function getErrorMessage(error: unknown, fallback: string) {

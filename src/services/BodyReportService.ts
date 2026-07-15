@@ -1,9 +1,11 @@
+import { HealthCalculatorFactory } from "body-measurements";
 import { Platform, Share } from "react-native";
 
 import type { ActivityLevelId, Gender, UserProfile } from "../data/profile";
 import { supabase } from "../lib/supabase";
 import { captureApiError } from "./CrashReportingService";
 import { trackAppEvent } from "./EventTrackingService";
+import { exportBodyReportPDF } from "./PDFExportService";
 
 declare const require: (moduleName: string) => unknown;
 
@@ -13,6 +15,7 @@ export type BodyReportInput = {
   age: number;
   gender: Gender;
   activityLevel: ActivityLevelId;
+  fitnessGoal?: string;
   waistCm?: number;
   hipCm?: number;
   bodyFatPercent?: number;
@@ -31,11 +34,16 @@ export type BodyReportResult = BodyReportInput & {
   idealWeightMaxKg: number;
   estimatedBodyFatPercent: number;
   bodyFatWasEstimated: boolean;
+  leanBodyMassKg: number;
   muscleMassPercent: number;
   waistToHipRatio?: number;
+  waistToHeightRatio?: number;
   cardiovascularRisk: RiskLevel;
   metabolicRisk: RiskLevel;
+  visceralFatRisk: RiskAssessment;
+  obesityClassification: ObesityClassification;
   healthScore: number;
+  caloricNeeds: CaloricNeeds;
   proteinTargetG: number;
   carbsTargetG: number;
   fatTargetG: number;
@@ -51,6 +59,25 @@ export type BodyReportResult = BodyReportInput & {
 };
 
 export type RiskLevel = "Low" | "Medium" | "High";
+export type ExtendedRiskLevel = RiskLevel | "N/A";
+
+export type RiskAssessment = {
+  level: ExtendedRiskLevel;
+  color: string;
+  message: string;
+};
+
+export type ObesityClassification = {
+  label: "Underweight" | "Normal" | "Overweight" | "Obese Class I" | "Obese Class II" | "Obese Class III";
+  color: string;
+};
+
+export type CaloricNeeds = {
+  maintenance: number;
+  target: number;
+  deficit: number;
+  weeklyLoss: number;
+};
 
 export type ExercisePrescriptionItem = {
   title: string;
@@ -115,7 +142,8 @@ export function buildBodyReportInputFromProfile(profile: UserProfile): Partial<B
     weightKg: profile.weightKg,
     age: profile.age,
     gender: profile.gender,
-    activityLevel: profile.activityLevel ?? "sedentary"
+    activityLevel: profile.activityLevel ?? "sedentary",
+    fitnessGoal: profile.fitnessGoal ?? profile.goal
   };
 }
 
@@ -134,24 +162,32 @@ export function calculateTDEE(bmr: number, activityLevel: ActivityLevelId) {
 }
 
 export function generateBodyReport(input: BodyReportInput): BodyReportResult {
-  const bmi = calculateBMI(input.weightKg, input.heightCm);
+  const calculator = createHealthCalculator(input);
+  const bmi = round(safeCalculation(() => calculator.getBmi(), calculateBMI(input.weightKg, input.heightCm)));
   const bmiCategory = getBmiCategory(bmi);
-  const bmr = calculateBMR(input.weightKg, input.heightCm, input.age, input.gender);
-  const tdee = calculateTDEE(bmr, input.activityLevel);
+  const bmr = Math.round(safeCalculation(() => calculator.getBmrMifflinStJeor(), calculateBMR(input.weightKg, input.heightCm, input.age, input.gender)));
+  const tdee = Math.round(safeCalculation(() => calculator.getTdeeMifflinStJeor(), calculateTDEE(bmr, input.activityLevel)));
   const heightM = input.heightCm / 100;
-  const idealWeightMinKg = round(18.5 * heightM * heightM);
-  const idealWeightMaxKg = round(24.9 * heightM * heightM);
-  const estimatedBodyFatPercent = round(input.bodyFatPercent ?? estimateBodyFatPercent(bmi, input.age, input.gender));
+  const idealWeight = safeCalculation(() => calculator.getIdealWeight(), [18.5 * heightM * heightM, 24.9 * heightM * heightM] as [number, number]);
+  const idealWeightMinKg = round(idealWeight[0]);
+  const idealWeightMaxKg = round(idealWeight[1]);
+  const estimatedBodyFatPercent = round(input.bodyFatPercent ?? safeCalculation(() => calculator.getBodyFatPercentage(), estimateBodyFatPercent(bmi, input.age, input.gender)));
   const bodyFatWasEstimated = !input.bodyFatPercent;
-  const muscleMassPercent = round(Math.max(20, Math.min(75, 100 - estimatedBodyFatPercent - 16)));
-  const waistToHipRatio = input.hipCm ? round(input.waistCm ? input.waistCm / input.hipCm : 0) : undefined;
-  const cardiovascularRisk = calculateCardiovascularRisk(input, bmiCategory, waistToHipRatio);
-  const metabolicRisk = calculateMetabolicRisk(input, bmiCategory, estimatedBodyFatPercent);
+  const leanBodyMassKg = round(safeCalculation(() => calculator.getLeanBodyMass(), input.weightKg * (1 - estimatedBodyFatPercent / 100)));
+  const muscleMassPercent = round(Math.max(20, Math.min(75, (leanBodyMassKg / input.weightKg) * 100 - 10)));
+  const waistToHipRatio = input.waistCm && input.hipCm ? roundRatio(safeCalculation(() => calculator.getWaistToHipRatio(), input.waistCm / input.hipCm)) : undefined;
+  const waistToHeightRatio = input.waistCm ? roundRatio(safeCalculation(() => calculator.getWaistToHeightRatio(), input.waistCm / input.heightCm)) : undefined;
+  const cardiovascularAssessment = calculateCardiovascularRisk(input, bmiCategory, waistToHipRatio);
+  const metabolicAssessment = calculateMetabolicRisk(input, bmiCategory, estimatedBodyFatPercent, waistToHeightRatio);
+  const visceralFatRisk = calculateVisceralFatRisk(waistToHeightRatio);
+  const obesityClassification = getObesityClassification(bmi);
+  const cardiovascularRisk = normalizeRiskLevel(cardiovascularAssessment.level);
+  const metabolicRisk = normalizeRiskLevel(metabolicAssessment.level);
   const healthScore = calculateHealthScore(bmiCategory, cardiovascularRisk, metabolicRisk, input);
-  const nutritionTargets = calculateNutritionTargets(input.weightKg, tdee);
+  const caloricNeeds = calculateCaloricNeeds(tdee, input.fitnessGoal);
+  const nutritionTargets = calculateNutritionTargets(input.weightKg, caloricNeeds.target, input.fitnessGoal);
   const exercisePrescription = buildExercisePrescription(input, tdee);
-  const deficit = Math.max(0, tdee - nutritionTargets.calories);
-  const weeklyWeightLossProjectionKg = round((deficit * 7) / 7700);
+  const weeklyWeightLossProjectionKg = round(caloricNeeds.weeklyLoss);
   const monthlyWeightLossProjectionKg = round(weeklyWeightLossProjectionKg * 4.345);
 
   return {
@@ -165,11 +201,16 @@ export function generateBodyReport(input: BodyReportInput): BodyReportResult {
     idealWeightMaxKg,
     estimatedBodyFatPercent,
     bodyFatWasEstimated,
+    leanBodyMassKg,
     muscleMassPercent,
     waistToHipRatio,
+    waistToHeightRatio,
     cardiovascularRisk,
     metabolicRisk,
+    visceralFatRisk,
+    obesityClassification,
     healthScore,
+    caloricNeeds,
     proteinTargetG: nutritionTargets.protein,
     carbsTargetG: nutritionTargets.carbs,
     fatTargetG: nutritionTargets.fat,
@@ -264,34 +305,7 @@ export async function getBodyReportHistory(userId: string, limit = 6) {
 }
 
 export async function exportBodyReportPdf(report: BodyReportResult, profile?: UserProfile) {
-  const html = buildBodyReportHtml(report, profile);
-  const fileName = "fitai-body-report";
-
-  if (Platform.OS === "web") {
-    return exportBodyReportForWeb(report, profile, fileName);
-  }
-
-  const pdf = getPdfModule();
-  if (!pdf?.convert) {
-    await Share.share({
-      title: "FitAI body report",
-      message: stripHtml(html)
-    });
-    return "Shared text report because PDF export is not available in this build.";
-  }
-
-  const result = await pdf.convert({
-    html,
-    fileName,
-    base64: false
-  });
-
-  await Share.share({
-    title: "FitAI body report",
-    message: "Your FitAI body report is ready.",
-    url: result.filePath ?? result.uri
-  });
-
+  await exportBodyReportPDF(report, profile);
   return "Body report PDF generated.";
 }
 
@@ -359,29 +373,61 @@ function estimateBodyFatPercent(bmi: number, age: number, gender: Gender) {
   return Math.max(8, Math.min(55, 1.2 * bmi + 0.23 * age - sexAdjustment));
 }
 
-function calculateCardiovascularRisk(input: BodyReportInput, bmiCategory: BmiCategory, waistToHipRatio?: number): RiskLevel {
-  const waistRisk = input.gender === "male" ? (input.waistCm ?? 0) >= 102 : (input.waistCm ?? 0) >= 88;
-  const ratioRisk = waistToHipRatio ? (input.gender === "male" ? waistToHipRatio >= 0.9 : waistToHipRatio >= 0.85) : false;
+function calculateCardiovascularRisk(input: BodyReportInput, bmiCategory: BmiCategory, waistToHipRatio?: number): RiskAssessment {
+  if (!input.waistCm || !input.hipCm || !waistToHipRatio) {
+    return {
+      level: "N/A",
+      color: "#6b7280",
+      message: "Add waist and hip measurements for a cardiovascular risk estimate."
+    };
+  }
+
+  const waistRisk = input.gender === "male" ? input.waistCm >= 102 : input.waistCm >= 88;
+  const ratioRisk = input.gender === "male" ? waistToHipRatio >= 0.9 : waistToHipRatio >= 0.85;
 
   if (bmiCategory === "Obese" || waistRisk || ratioRisk) {
-    return "High";
+    return {
+      level: "High",
+      color: "#f87171",
+      message: input.gender === "male" ? "WHR at or above 0.90 or elevated waist indicates higher risk." : "WHR at or above 0.85 or elevated waist indicates higher risk."
+    };
   }
-  if (bmiCategory === "Overweight" || (input.waistCm ?? 0) > 0) {
-    return "Medium";
+  if (bmiCategory === "Overweight" || (input.gender === "male" ? waistToHipRatio >= 0.8 : waistToHipRatio >= 0.75)) {
+    return {
+      level: "Medium",
+      color: "#fbbf24",
+      message: "Risk is moderate. Track waist and activity trends consistently."
+    };
   }
-  return "Low";
+  return {
+    level: "Low",
+    color: "#34d399",
+    message: "Waist-to-hip ratio is in a lower-risk range."
+  };
 }
 
-function calculateMetabolicRisk(input: BodyReportInput, bmiCategory: BmiCategory, bodyFatPercent: number): RiskLevel {
+function calculateMetabolicRisk(input: BodyReportInput, bmiCategory: BmiCategory, bodyFatPercent: number, waistToHeightRatio?: number): RiskAssessment {
   const bodyFatRisk = input.gender === "male" ? bodyFatPercent >= 25 : bodyFatPercent >= 32;
 
-  if (bmiCategory === "Obese" || bodyFatRisk) {
-    return "High";
+  if (bmiCategory === "Obese" || bodyFatRisk || (waistToHeightRatio !== undefined && waistToHeightRatio > 0.5)) {
+    return {
+      level: "High",
+      color: "#f87171",
+      message: "BMI, body fat, or waist-to-height ratio suggests elevated metabolic risk."
+    };
   }
-  if (bmiCategory === "Overweight" || bodyFatPercent >= 22) {
-    return "Medium";
+  if (bmiCategory === "Overweight" || bodyFatPercent >= 22 || (waistToHeightRatio !== undefined && waistToHeightRatio > 0.45)) {
+    return {
+      level: "Medium",
+      color: "#fbbf24",
+      message: "Metabolic risk is moderate. Nutrition consistency and activity can help."
+    };
   }
-  return "Low";
+  return {
+    level: "Low",
+    color: "#34d399",
+    message: "BMI and composition markers are in a lower-risk range."
+  };
 }
 
 function calculateHealthScore(bmiCategory: BmiCategory, cardiovascularRisk: RiskLevel, metabolicRisk: RiskLevel, input: BodyReportInput) {
@@ -416,10 +462,79 @@ function riskPenalty(risk: RiskLevel) {
   return 0;
 }
 
-function calculateNutritionTargets(weightKg: number, tdee: number) {
-  const calories = Math.round(Math.max(1400, tdee - 350));
-  const protein = Math.round(weightKg * 1.8);
-  const fat = Math.round(weightKg * 0.8);
+function calculateVisceralFatRisk(waistToHeightRatio?: number): RiskAssessment {
+  if (waistToHeightRatio === undefined) {
+    return {
+      level: "N/A",
+      color: "#6b7280",
+      message: "Add waist measurement for visceral fat risk screening."
+    };
+  }
+  if (waistToHeightRatio > 0.5) {
+    return {
+      level: "High",
+      color: "#f87171",
+      message: "WHtR above 0.50 suggests elevated visceral fat risk."
+    };
+  }
+  return {
+    level: "Low",
+    color: "#34d399",
+    message: "WHtR is below the common elevated-risk threshold."
+  };
+}
+
+function getObesityClassification(bmi: number): ObesityClassification {
+  if (bmi < 18.5) {
+    return { label: "Underweight", color: "#47d6ff" };
+  }
+  if (bmi < 25) {
+    return { label: "Normal", color: "#34d399" };
+  }
+  if (bmi < 30) {
+    return { label: "Overweight", color: "#fbbf24" };
+  }
+  if (bmi < 35) {
+    return { label: "Obese Class I", color: "#f87171" };
+  }
+  if (bmi < 40) {
+    return { label: "Obese Class II", color: "#ef4444" };
+  }
+  return { label: "Obese Class III", color: "#dc2626" };
+}
+
+function calculateCaloricNeeds(tdee: number, fitnessGoal?: string): CaloricNeeds {
+  const normalizedGoal = normalizeFitnessGoal(fitnessGoal);
+  const deficit = normalizedGoal === "lose_fat" ? 500 : normalizedGoal === "build_muscle" ? -300 : 0;
+  const target = Math.max(1200, Math.round(tdee - deficit));
+
+  return {
+    maintenance: tdee,
+    target,
+    deficit,
+    weeklyLoss: deficit > 0 ? round((deficit * 7) / 7700) : deficit < 0 ? -round((Math.abs(deficit) * 7) / 7700) : 0
+  };
+}
+
+function calculateNutritionTargets(weightKg: number, targetCalories: number, fitnessGoal?: string) {
+  const normalizedGoal = normalizeFitnessGoal(fitnessGoal);
+  let proteinPct = 0.3;
+  let carbsPct = 0.4;
+  let fatPct = 0.3;
+
+  if (normalizedGoal === "build_muscle") {
+    proteinPct = 0.35;
+    carbsPct = 0.35;
+    fatPct = 0.3;
+  } else if (normalizedGoal === "lose_fat") {
+    proteinPct = 0.35;
+    carbsPct = 0.3;
+    fatPct = 0.35;
+  }
+
+  const calories = Math.round(Math.max(1200, targetCalories));
+  const protein = Math.max(Math.round(weightKg * 1.6), Math.round((calories * proteinPct) / 4));
+  const fat = Math.round((calories * fatPct) / 9);
   const carbs = Math.round(Math.max(80, (calories - protein * 4 - fat * 9) / 4));
   const macroCalories = protein * 4 + carbs * 4 + fat * 9;
 
@@ -503,6 +618,102 @@ function buildRecommendations(input: BodyReportInput, bmiCategory: BmiCategory, 
   }
 
   return recommendations;
+}
+
+function createHealthCalculator(input: BodyReportInput) {
+  try {
+    return HealthCalculatorFactory.createHealthCalculator({
+      weight: input.weightKg,
+      height: input.heightCm / 100,
+      age: input.age,
+      gender: input.gender === "male" ? "male" : "female",
+      waist: input.waistCm,
+      hip: input.hipCm,
+      unitSystem: "metric",
+      activityLevel: mapActivityLevelForCalculator(input.activityLevel),
+      dailyCalories: calculateTDEE(calculateBMR(input.weightKg, input.heightCm, input.age, input.gender), input.activityLevel)
+    });
+  } catch {
+    return createFallbackCalculator(input);
+  }
+}
+
+function createFallbackCalculator(input: BodyReportInput) {
+  return {
+    getBmi: () => calculateBMI(input.weightKg, input.heightCm),
+    getBmiType: () => getBmiCategory(calculateBMI(input.weightKg, input.heightCm)),
+    getBmiPrime: () => calculateBMI(input.weightKg, input.heightCm) / 25,
+    getIdealWeight: () => {
+      const heightM = input.heightCm / 100;
+      return [18.5 * heightM * heightM, 24.9 * heightM * heightM] as [number, number];
+    },
+    getWaistToHipRatio: () => {
+      if (!input.waistCm || !input.hipCm) {
+        throw new Error("Missing waist or hip");
+      }
+      return input.waistCm / input.hipCm;
+    },
+    getWaistToHeightRatio: () => {
+      if (!input.waistCm) {
+        throw new Error("Missing waist");
+      }
+      return input.waistCm / input.heightCm;
+    },
+    getBodyFatPercentage: () => estimateBodyFatPercent(calculateBMI(input.weightKg, input.heightCm), input.age, input.gender),
+    getLeanBodyMass: () => input.weightKg * (1 - estimateBodyFatPercent(calculateBMI(input.weightKg, input.heightCm), input.age, input.gender) / 100),
+    getBmrHarrisBenedict: () => calculateBMR(input.weightKg, input.heightCm, input.age, input.gender),
+    getBmrMifflinStJeor: () => calculateBMR(input.weightKg, input.heightCm, input.age, input.gender),
+    getTdeeHarrisBenedict: () => calculateTDEE(calculateBMR(input.weightKg, input.heightCm, input.age, input.gender), input.activityLevel),
+    getTdeeMifflinStJeor: () => calculateTDEE(calculateBMR(input.weightKg, input.heightCm, input.age, input.gender), input.activityLevel),
+    getCaloricSurplusOrDeficit: () => 0,
+    getEstimatedWeightChangeWeekly: () => 0,
+    getEstimatedWeightChangeMonthly: () => 0,
+    getEstimateTimeToWeightGoal: () => 0,
+    getCaloriesForWeightGoal: () => calculateTDEE(calculateBMR(input.weightKg, input.heightCm, input.age, input.gender), input.activityLevel)
+  };
+}
+
+function mapActivityLevelForCalculator(activityLevel: ActivityLevelId) {
+  if (activityLevel === "lightly_active") {
+    return "lightly";
+  }
+  if (activityLevel === "moderately_active") {
+    return "moderately";
+  }
+  if (activityLevel === "very_active") {
+    return "very";
+  }
+  if (activityLevel === "extra_active") {
+    return "extremely";
+  }
+  return "sedentary";
+}
+
+function safeCalculation<T>(calculate: () => T, fallback: T) {
+  try {
+    const value = calculate();
+    if (typeof value === "number" && !Number.isFinite(value)) {
+      return fallback;
+    }
+    return value;
+  } catch {
+    return fallback;
+  }
+}
+
+function normalizeRiskLevel(value: ExtendedRiskLevel): RiskLevel {
+  return value === "N/A" ? "Medium" : value;
+}
+
+function normalizeFitnessGoal(fitnessGoal?: string) {
+  const normalized = (fitnessGoal ?? "maintain").toLowerCase().replace(/\s+/g, "_");
+  if (normalized.includes("lose") || normalized.includes("fat")) {
+    return "lose_fat";
+  }
+  if (normalized.includes("build") || normalized.includes("muscle")) {
+    return "build_muscle";
+  }
+  return "maintain";
 }
 
 async function exportBodyReportForWeb(report: BodyReportResult, profile: UserProfile | undefined, fileName: string) {
@@ -674,6 +885,10 @@ function stripHtml(html: string) {
 
 function round(value: number) {
   return Math.round(value * 10) / 10;
+}
+
+function roundRatio(value: number) {
+  return Math.round(value * 100) / 100;
 }
 
 type WebPdfDocument = {
