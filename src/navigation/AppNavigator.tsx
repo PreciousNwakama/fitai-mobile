@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
 import { ProfileMoreShellScreen } from "../screens/ProfileMoreShellScreen";
+import { PricingScreen } from "../screens/PricingScreen";
 import { FuelScreen } from "../screens/FuelScreen";
 import { MoveScreen } from "../screens/MoveScreen";
 import { ProgressScreen } from "../screens/ProgressScreen";
@@ -212,6 +213,7 @@ export function AppNavigator() {
           <>
             <RootStack.Screen name="Auth" component={AuthNavigator} />
             <RootStack.Screen name="Main" component={MainTabNavigator} />
+            <RootStack.Screen name="Pricing" component={PricingScreen} options={modalOptions} />
           </>
         ) : (
           <>
@@ -219,6 +221,7 @@ export function AppNavigator() {
             <RootStack.Screen name="EditOnboarding" component={OnboardingShellScreen} options={modalOptions} />
             <RootStack.Screen name="EditProfile" component={EditProfileScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} options={modalOptions} />
+            <RootStack.Screen name="Pricing" component={PricingScreen} options={modalOptions} />
             <RootStack.Screen name="Notifications" component={NotificationsScreen} options={modalOptions} />
             <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} options={transparentModalOptions} />
             <RootStack.Screen name="AIChat" component={AICoachChatScreen} options={transparentModalOptions} />
@@ -273,6 +276,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       },
       EditOnboarding: "edit-onboarding",
       EditProfile: "edit-profile",
+      Pricing: "pricing",
       Notifications: "notifications",
       AICoachChat: "coach",
       AIChat: "ai-chat",

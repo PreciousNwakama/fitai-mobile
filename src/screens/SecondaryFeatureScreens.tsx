@@ -23,6 +23,7 @@ import {
   LogOut,
   Mail,
   Moon,
+  MoreHorizontal,
   PieChart,
   Languages,
   MapPin,
@@ -44,7 +45,7 @@ import {
   type LucideIcon
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, Image as RNImage, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image as RNImage, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen, Card, IconButton, ListRow, MacroBar, MetricCard, PrimaryButton, ProgressRing, SectionHeader, SecondaryButton, ToggleRow } from "../components";
@@ -66,7 +67,7 @@ import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository
 import type { RootStackParamList } from "../navigation";
 import { changeAppLanguage, languageOptions as i18nLanguageOptions } from "../i18n";
 import { supabase } from "../lib/supabase";
-import { getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
+import { clearChatHistory, getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
 import { handleScanResult } from "../services/BarcodeService";
 import { theme } from "../theme";
 import { useFitAITheme } from "../theme/ThemeProvider";
@@ -182,6 +183,7 @@ export function AICoachChatScreen() {
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   const loadMessages = useCallback(async () => {
@@ -236,11 +238,65 @@ export function AICoachChatScreen() {
     }
   }
 
+  function handleHistoryPress() {
+    setShowMenu(false);
+    Alert.alert(
+      t("chat.historyTitle", { defaultValue: "Chat History" }),
+      messages.length
+        ? t("chat.historyLoaded", { defaultValue: "Your saved conversation is already shown here." })
+        : t("chat.historyEmpty", { defaultValue: "Past conversations will appear here once you start chatting." })
+    );
+  }
+
+  function handleClearPress() {
+    setShowMenu(false);
+    Alert.alert(
+      t("chat.clearTitle", { defaultValue: "Clear Chat" }),
+      t("chat.clearConfirm", { defaultValue: "Clear this conversation? Your chat will start fresh." }),
+      [
+        { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" },
+        {
+          text: t("chat.clearAction", { defaultValue: "Clear" }),
+          style: "destructive",
+          onPress: async () => {
+            setMessages([]);
+            if (!user) {
+              return;
+            }
+
+            try {
+              await clearChatHistory(user.id);
+            } catch (clearError) {
+              setError(getErrorMessage(clearError, t("chat.clearError", { defaultValue: "Could not clear chat history." })));
+              void loadMessages();
+            }
+          }
+        }
+      ]
+    );
+  }
+
   return (
     <AppScreen contentStyle={styles.chatScreen}>
       <View style={styles.header}>
         <IconButton icon={ChevronLeft} label={t("common.back")} color={theme.colors.primary} onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>{t("chat.coach")}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("chat.coachOptions", { defaultValue: "Coach options" })} onPress={() => setShowMenu((current) => !current)} style={({ pressed }) => [styles.chatMenuButton, pressed && styles.chatPressed]}>
+          <MoreHorizontal color="#e7e0ee" size={23} />
+        </Pressable>
+        {showMenu ? (
+          <View style={styles.chatMenuDropdown}>
+            <Pressable accessibilityRole="button" onPress={handleHistoryPress} style={({ pressed }) => [styles.chatMenuItem, pressed && styles.chatPressed]}>
+              <Bookmark color="#cebdff" size={17} />
+              <Text style={styles.chatMenuItemText}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
+            </Pressable>
+            <View style={styles.chatMenuDivider} />
+            <Pressable accessibilityRole="button" onPress={handleClearPress} style={({ pressed }) => [styles.chatMenuItem, pressed && styles.chatPressed]}>
+              <Trash2 color="#ffb3b0" size={17} />
+              <Text style={[styles.chatMenuItemText, styles.chatMenuItemDangerText]}>{t("chat.clearTitle", { defaultValue: "Clear Chat" })}</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       <Card style={styles.chatHeroCard}>
@@ -2628,6 +2684,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#cebdff"
   },
   header: {
+    position: "relative",
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
@@ -2638,6 +2695,58 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.headlineMd.lineHeight
+  },
+  chatMenuButton: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: "auto",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.06)"
+  },
+  chatMenuDropdown: {
+    position: "absolute",
+    top: 54,
+    right: 0,
+    zIndex: 100,
+    minWidth: 174,
+    overflow: "hidden",
+    paddingVertical: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(33,30,40,0.97)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.32,
+    shadowRadius: 18,
+    elevation: 12
+  },
+  chatMenuItem: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16
+  },
+  chatMenuItemText: {
+    color: "#e7e0ee",
+    fontSize: 14,
+    fontWeight: "700"
+  },
+  chatMenuItemDangerText: {
+    color: "#ffb3b0"
+  },
+  chatMenuDivider: {
+    height: 1,
+    marginVertical: 4,
+    backgroundColor: "rgba(255,255,255,0.07)"
+  },
+  chatPressed: {
+    opacity: 0.78
   },
   heroCard: {
     gap: theme.spacing.lg,

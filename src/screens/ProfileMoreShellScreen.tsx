@@ -220,7 +220,7 @@ export function ProfileMoreShellScreen() {
           />
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("AICoachChat")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Pricing")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
           <LinearGradient colors={["rgba(108,60,225,0.16)", "rgba(108,60,225,0.04)"]} style={styles.upgradeGradient}>
             <View style={styles.upgradeHeader}>
               <Sparkles color="#cebdff" size={22} />
