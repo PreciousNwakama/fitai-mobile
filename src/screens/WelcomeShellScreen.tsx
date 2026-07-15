@@ -140,12 +140,6 @@ export function WelcomeShellScreen({ navigation }: Props) {
           </View>
         </View>
 
-        <View style={styles.carouselDots}>
-          {welcomeImages.map((image, index) => (
-            <View key={image} style={[styles.carouselDot, currentImageIndex === index ? styles.carouselDotActive : styles.carouselDotInactive]} />
-          ))}
-        </View>
-
       </SafeAreaView>
     </View>
   );
@@ -305,28 +299,6 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: theme.radii.full,
     backgroundColor: "rgba(255,255,255,0.2)"
-  },
-  carouselDots: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 112,
-    zIndex: 5,
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: theme.spacing.sm
-  },
-  carouselDot: {
-    height: 4,
-    borderRadius: theme.radii.full
-  },
-  carouselDotActive: {
-    width: 24,
-    backgroundColor: "#6c3ce1"
-  },
-  carouselDotInactive: {
-    width: 8,
-    backgroundColor: "rgba(255,255,255,0.22)"
   },
   pressed: {
     opacity: 0.78
