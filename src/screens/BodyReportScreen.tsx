@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronLeft, Download, Flame, HeartPulse, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronLeft, Download, Flame, HeartPulse, Maximize2, Minimize2, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
@@ -72,6 +72,7 @@ export function BodyReportScreen() {
   const [historyFilter, setHistoryFilter] = useState<HistoryDateFilter>({});
   const [filterDraft, setFilterDraft] = useState<HistoryDateFilter>({});
   const [filterVisible, setFilterVisible] = useState(false);
+  const [filterExpanded, setFilterExpanded] = useState(false);
   const [showFromPicker, setShowFromPicker] = useState(false);
   const [showToPicker, setShowToPicker] = useState(false);
 
@@ -202,6 +203,7 @@ export function BodyReportScreen() {
     setFilterDraft(historyFilter);
     setShowFromPicker(false);
     setShowToPicker(false);
+    setFilterExpanded(false);
     setFilterVisible(true);
   }
 
@@ -225,6 +227,7 @@ export function BodyReportScreen() {
     setHistoryFilter(filterDraft);
     setShowFromPicker(false);
     setShowToPicker(false);
+    setFilterExpanded(false);
     setFilterVisible(false);
   }
 
@@ -233,6 +236,7 @@ export function BodyReportScreen() {
     setHistoryFilter({});
     setShowFromPicker(false);
     setShowToPicker(false);
+    setFilterExpanded(false);
     setFilterVisible(false);
   }
 
@@ -371,7 +375,7 @@ export function BodyReportScreen() {
 
           <View style={styles.motivationalNote}>
             <Text style={styles.motivationalIcon}>💡</Text>
-            <Text style={styles.motivationalText}>{t("bodyReport.optionalNudge", { defaultValue: "Adding optional fields gives you a more complete report, but you can always come back later." })}</Text>
+            <Text style={styles.motivationalText}>{t("bodyReport.motivationalNote", { defaultValue: "Adding optional fields gives you a more complete report, but you can always come back later." })}</Text>
           </View>
 
           <Pressable accessibilityRole="button" disabled={!canGenerate || saving} onPress={handleGenerate} style={[styles.generateButton, (!canGenerate || saving) && styles.disabled]}>
@@ -424,8 +428,8 @@ export function BodyReportScreen() {
               ) : null}
 
               <View style={styles.professionalReportFooter}>
-                <Text style={styles.reportFooterBrand}>FitAI · {t("bodyReport.footerCompanion", { defaultValue: "Your All-in-One Health Companion" })} · www.fitai.app · @fitai</Text>
-                <Text style={styles.reportFooterDisclaimer}>{t("bodyReport.footerDisclaimer", { defaultValue: "This report is for informational purposes only. Consult a healthcare professional for medical advice." })}</Text>
+                <Text style={styles.reportFooterBrand}>{t("bodyReport.footerText", { defaultValue: "FitAI - Your All-in-One Health Companion - www.fitai.app - @fitai" })}</Text>
+                <Text style={styles.reportFooterDisclaimer}>{t("bodyReport.medicalDisclaimer", { defaultValue: "This report is for informational purposes only. Consult a healthcare professional for medical advice." })}</Text>
               </View>
             </View>
 
@@ -452,7 +456,7 @@ export function BodyReportScreen() {
                   <View style={styles.bmiValueRow}>
                     <Text style={styles.bmiValue}>{report.bmi}</Text>
                     <View style={[styles.bmiBadge, { backgroundColor: `${report.bmiColor}22`, borderColor: `${report.bmiColor}66` }]}>
-                      <Text style={[styles.bmiBadgeText, { color: report.bmiColor }]}>{report.bmiCategory}</Text>
+                      <Text style={[styles.bmiBadgeText, { color: report.bmiColor }]}>{translateBodyReportLabel(report.bmiCategory, t)}</Text>
                     </View>
                   </View>
                   <View style={styles.bmiProgressContainer}>
@@ -519,7 +523,7 @@ export function BodyReportScreen() {
             <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
               <Text style={styles.reportSectionTitle}>{t("bodyReport.exercisePrescription", { defaultValue: "Exercise Prescription" })}</Text>
               {report.exercisePrescription.map((item) => (
-                <ExercisePlanRow key={item.title} item={item} />
+                <ExercisePlanRow key={item.title} item={item} t={t} language={i18n.language} />
               ))}
               <View style={styles.projectionCard}>
                 <Text style={styles.projectionTitle}>{t("bodyReport.weightLossProjection", { defaultValue: "Weight Loss Projection" })}</Text>
@@ -544,8 +548,8 @@ export function BodyReportScreen() {
                     {index === 0 ? <HeartPulse color="#cebdff" size={20} /> : index === 1 ? <Ruler color="#47d6ff" size={20} /> : <UserRound color="#ffb3b0" size={20} />}
                   </View>
                   <View style={styles.recommendationCopy}>
-                    <Text style={styles.recommendationTitle}>{getRecommendationTitle(index)}</Text>
-                    <Text style={styles.recommendationDesc}>{recommendation}</Text>
+                    <Text style={styles.recommendationTitle}>{getRecommendationTitle(index, t)}</Text>
+                    <Text style={styles.recommendationDesc}>{translateRecommendation(recommendation, t)}</Text>
                   </View>
                 </View>
               ))}
@@ -622,13 +626,18 @@ export function BodyReportScreen() {
 
       <Modal visible={filterVisible} transparent animationType="slide" onRequestClose={() => setFilterVisible(false)}>
         <View style={styles.modalScrim}>
-          <BlurView intensity={30} tint="dark" style={styles.filterModal}>
+          <BlurView intensity={30} tint="dark" style={[styles.filterModal, filterExpanded && styles.filterModalExpanded]}>
             <View style={styles.modalHandle} />
             <View style={styles.filterModalHeader}>
               <Text style={styles.filterModalTitle}>{t("bodyReport.filterReports", { defaultValue: "Filter Reports" })}</Text>
-              <Pressable accessibilityRole="button" onPress={() => setFilterVisible(false)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
-                <X color="#e7e0ee" size={18} />
-              </Pressable>
+              <View style={styles.modalHeaderRight}>
+                <Pressable accessibilityRole="button" accessibilityLabel={filterExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => setFilterExpanded((expanded) => !expanded)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
+                  {filterExpanded ? <Minimize2 color="#e7e0ee" size={18} /> : <Maximize2 color="#e7e0ee" size={18} />}
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => setFilterVisible(false)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
+                  <X color="#e7e0ee" size={18} />
+                </Pressable>
+              </View>
             </View>
 
             <View style={styles.filterFields}>
@@ -795,7 +804,7 @@ function PersonalInfoReportCard({ report, profile, t }: { report: BodyReportResu
       <ReportField icon="A" label={t("bodyReport.age")} value={`${report.age}`} />
       <ReportField icon="H" label={t("bodyReport.height")} value={`${report.heightCm} cm`} />
       <ReportField icon="W" label={t("bodyReport.weight")} value={`${report.weightKg} kg`} />
-      <ReportField icon="B" label={t("bodyReport.bmi")} value={`${report.bmi} · ${report.bmiCategory}`} valueColor={report.bmiColor} />
+      <ReportField icon="B" label={t("bodyReport.bmi")} value={`${report.bmi} - ${translateBodyReportLabel(report.bmiCategory, t)}`} valueColor={report.bmiColor} />
       <ReportField icon="T" label={t("profile.goal", { defaultValue: "Goal" })} value={goal} />
       <ReportField icon="M" label={t("profile.activity", { defaultValue: "Activity" })} value={activity} />
     </ReportCardSection>
@@ -827,8 +836,8 @@ function RecommendationsReportCard({ report, exporting, exportProgress, onExport
         <View key={`${recommendation}-${index}`} style={styles.reportRecommendationItem}>
           <View style={[styles.reportRecommendationAccent, { backgroundColor: colors[index % colors.length] }]} />
           <View style={styles.reportRecommendationCopy}>
-            <Text style={styles.reportRecommendationTitle}>{getRecommendationTitle(index)}</Text>
-            <Text style={styles.reportRecommendationText}>{recommendation}</Text>
+            <Text style={styles.reportRecommendationTitle}>{getRecommendationTitle(index, t)}</Text>
+            <Text style={styles.reportRecommendationText}>{translateRecommendation(recommendation, t)}</Text>
           </View>
         </View>
       ))}
@@ -848,7 +857,7 @@ function HealthyWeightRangeReportCard({ report, bmiProgress, language, t }: { re
       <View style={styles.rangeHero}>
         <Text style={styles.rangeValue}>{formatLocalizedNumber(report.idealWeightMinKg, language)} - {formatLocalizedNumber(report.idealWeightMaxKg, language)} kg</Text>
         <View style={[styles.reportBmiBadge, { borderColor: `${report.bmiColor}66`, backgroundColor: `${report.bmiColor}22` }]}>
-          <Text style={[styles.reportBmiBadgeText, { color: report.bmiColor }]}>{report.bmiCategory}</Text>
+        <Text style={[styles.reportBmiBadgeText, { color: report.bmiColor }]}>{translateBodyReportLabel(report.bmiCategory, t)}</Text>
         </View>
       </View>
       <View style={styles.reportBmiScale}>
@@ -883,7 +892,7 @@ function BodyCompositionReportCard({ report, onAddData, t }: { report: BodyRepor
       <CompositionMetric label={t("bodyReport.waistToHip", { defaultValue: "Waist-to-Hip Ratio" })} value={report.waistToHipRatio ? `${report.waistToHipRatio}` : t("bodyReport.notProvided", { defaultValue: "Not provided" })} progress={Math.min(report.waistToHipRatio ?? 0, 1.2) / 1.2} color="#47d6ff" />
       <CompositionMetric label={t("bodyReport.waistToHeight", { defaultValue: "Waist-to-Height Ratio" })} value={report.waistToHeightRatio ? `${report.waistToHeightRatio}` : t("bodyReport.notProvided", { defaultValue: "Not provided" })} progress={Math.min(report.waistToHeightRatio ?? 0, 0.7) / 0.7} color="#f87171" />
       <View style={[styles.reportBmiBadge, { borderColor: `${report.obesityClassification.color}66`, backgroundColor: `${report.obesityClassification.color}22` }]}>
-        <Text style={[styles.reportBmiBadgeText, { color: report.obesityClassification.color }]}>{report.obesityClassification.label}</Text>
+        <Text style={[styles.reportBmiBadgeText, { color: report.obesityClassification.color }]}>{translateBodyReportLabel(report.obesityClassification.label, t)}</Text>
       </View>
       {!report.bodyFatPercent ? <EmptyStateCard icon="%" title={t("bodyReport.bodyFatMissing", { defaultValue: "Body Fat % Not Provided" })} message={t("bodyReport.bodyFatMissingMessage", { defaultValue: "Add your body fat percentage for a more accurate composition analysis." })} onPress={onAddData} /> : null}
       {!report.hipCm ? <EmptyStateCard icon="CM" title={t("bodyReport.hipMissing", { defaultValue: "Hip Measurement Not Provided" })} message={t("bodyReport.hipMissingMessage", { defaultValue: "Add your hip measurement to calculate your waist-to-hip ratio." })} onPress={onAddData} /> : null}
@@ -921,9 +930,9 @@ function ExercisePrescriptionReportCard({ report, language, t }: { report: BodyR
             <Flame color="#fbbf24" size={16} />
           </View>
           <View style={styles.reportExerciseCopy}>
-            <Text style={styles.reportExerciseTitle}>{item.title}</Text>
-            <Text style={styles.reportExerciseMeta}>{item.frequency} · ~{formatLocalizedNumber(item.caloriesBurned, language)} kcal/session</Text>
-            <Text style={styles.reportExerciseNote}>{item.note}</Text>
+            <Text style={styles.reportExerciseTitle}>{translateExerciseTitle(item.title, t)}</Text>
+            <Text style={styles.reportExerciseMeta}>{translateExerciseFrequency(item.frequency, t)} - ~{formatLocalizedNumber(item.caloriesBurned, language)} {t("bodyReport.kcalSession", { defaultValue: "kcal/session" })}</Text>
+            <Text style={styles.reportExerciseNote}>{translateExerciseNote(item.note, t)}</Text>
           </View>
         </View>
       ))}
@@ -998,13 +1007,14 @@ function CompositionMetric({ label, value, progress, color, note }: { label: str
 }
 
 function ReportRiskRow({ label, value }: { label: string; value: BodyReportResult["visceralFatRisk"]["level"] }) {
+  const { t } = useTranslation();
   const color = getRiskColor(value);
 
   return (
     <View style={styles.reportRiskRow}>
       <Text style={styles.reportRiskLabel}>{label}</Text>
       <View style={[styles.reportRiskBadge, { backgroundColor: `${color}24`, borderColor: `${color}66` }]}>
-        <Text style={[styles.reportRiskBadgeText, { color }]}>{value}</Text>
+        <Text style={[styles.reportRiskBadgeText, { color }]}>{translateBodyReportLabel(value, t)}</Text>
       </View>
     </View>
   );
@@ -1021,12 +1031,13 @@ function InfoTile({ label, value, note }: { label: string; value: string; note?:
 }
 
 function RiskBadge({ label, value }: { label: string; value: BodyReportResult["cardiovascularRisk"] }) {
+  const { t } = useTranslation();
   const color = value === "Low" ? "#6ee7b7" : value === "Medium" ? "#ffb300" : "#ff6b6b";
 
   return (
     <View style={[styles.riskBadge, { borderColor: `${color}55`, backgroundColor: `${color}16` }]}>
       <Text style={styles.riskLabel}>{label}</Text>
-      <Text style={[styles.riskValue, { color }]}>{value}</Text>
+      <Text style={[styles.riskValue, { color }]}>{translateBodyReportLabel(value, t)}</Text>
     </View>
   );
 }
@@ -1053,16 +1064,16 @@ function MacroBar({ label, value, color }: { label: string; value: number; color
   );
 }
 
-function ExercisePlanRow({ item }: { item: BodyReportResult["exercisePrescription"][number] }) {
+function ExercisePlanRow({ item, t, language }: { item: BodyReportResult["exercisePrescription"][number]; t: TranslationFn; language: string }) {
   return (
     <View style={styles.exercisePlanRow}>
       <View style={styles.exercisePlanIcon}>
         <Flame color="#ffb3b0" size={18} />
       </View>
       <View style={styles.exercisePlanCopy}>
-        <Text style={styles.exercisePlanTitle}>{item.title}</Text>
-        <Text style={styles.exercisePlanMeta}>{item.frequency} • ~{item.caloriesBurned} kcal/session</Text>
-        <Text style={styles.exercisePlanNote}>{item.note}</Text>
+        <Text style={styles.exercisePlanTitle}>{translateExerciseTitle(item.title, t)}</Text>
+        <Text style={styles.exercisePlanMeta}>{translateExerciseFrequency(item.frequency, t)} - ~{formatLocalizedNumber(item.caloriesBurned, language)} {t("bodyReport.kcalSession", { defaultValue: "kcal/session" })}</Text>
+        <Text style={styles.exercisePlanNote}>{translateExerciseNote(item.note, t)}</Text>
       </View>
     </View>
   );
@@ -1258,14 +1269,74 @@ function endOfLocalDay(value: Date) {
   return date;
 }
 
-function getRecommendationTitle(index: number) {
+function getRecommendationTitle(index: number, t: TranslationFn) {
   if (index === 0) {
-    return "Nutrition Focus";
+    return t("bodyReport.nutritionFocus", { defaultValue: "Nutrition Focus" });
   }
   if (index === 1) {
-    return "Body Composition";
+    return t("bodyReport.bodyCompositionShort", { defaultValue: "Body Composition" });
   }
-  return "Trend Tracking";
+  return t("bodyReport.trendTracking", { defaultValue: "Trend Tracking" });
+}
+
+function translateRecommendation(recommendation: string, t: TranslationFn) {
+  if (recommendation.includes("Maintain your current range")) {
+    return t("bodyReport.recommendationMaintain", { defaultValue: recommendation });
+  }
+  if (recommendation.includes("Aim for a gentle surplus")) {
+    const tdee = recommendation.match(/estimated (\d+) kcal/)?.[1] ?? "";
+    return t("bodyReport.recommendationSurplus", { tdee, defaultValue: recommendation });
+  }
+  if (recommendation.includes("gradual calorie target below")) {
+    const tdee = recommendation.match(/estimated (\d+) kcal/)?.[1] ?? "";
+    return t("bodyReport.recommendationDeficit", { tdee, defaultValue: recommendation });
+  }
+  if (recommendation.includes("Use body fat percentage as a trend metric")) {
+    return t("bodyReport.recommendationBodyFatTrend", { defaultValue: recommendation });
+  }
+  if (recommendation.includes("Add body fat percentage later")) {
+    return t("bodyReport.recommendationAddBodyFat", { defaultValue: recommendation });
+  }
+  if (recommendation.includes("Track waist circumference monthly")) {
+    return t("bodyReport.recommendationTrackWaist", { defaultValue: recommendation });
+  }
+  if (recommendation.includes("Consider adding waist circumference")) {
+    return t("bodyReport.recommendationAddWaist", { defaultValue: recommendation });
+  }
+  if (recommendation.includes("Use this as a planning signal")) {
+    return t("bodyReport.recommendationRiskSignal", { defaultValue: recommendation });
+  }
+  return recommendation;
+}
+
+function translateExerciseTitle(title: string, t: TranslationFn) {
+  if (title === "Strength training") return t("bodyReport.strengthTraining", { defaultValue: title });
+  if (title === "Zone 2 cardio") return t("bodyReport.zone2Cardio", { defaultValue: title });
+  if (title === "Daily movement") return t("bodyReport.dailyMovement", { defaultValue: title });
+  return title;
+}
+
+function translateExerciseNote(note: string, t: TranslationFn) {
+  if (note.includes("Prioritize full-body")) return t("bodyReport.prioritizeFullBody", { defaultValue: note });
+  if (note.includes("Keep the effort conversational")) return t("bodyReport.keepEffortConversational", { defaultValue: note });
+  if (note.includes("Short walks after meals")) return t("bodyReport.shortWalks", { defaultValue: note });
+  return note;
+}
+
+function translateExerciseFrequency(frequency: string, t: TranslationFn) {
+  const daysMatch = frequency.match(/^(\d+(?:-\d+)?) days\/week$/);
+  if (daysMatch) {
+    return t("bodyReport.daysPerWeek", { count: daysMatch[1], defaultValue: "{{count}} days/week" });
+  }
+  if (frequency === "Most days") {
+    return t("bodyReport.mostDays", { defaultValue: "Most days" });
+  }
+  return frequency;
+}
+
+function translateBodyReportLabel(value: string, t: TranslationFn) {
+  const normalized = value.replace(/\s+/g, "");
+  return t(`bodyReport.labels.${normalized}`, { defaultValue: value });
 }
 
 function getRiskColor(value: BodyReportResult["visceralFatRisk"]["level"]) {
@@ -2737,6 +2808,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 28
   },
+  filterModalExpanded: {
+    minHeight: "84%"
+  },
   modalHandle: {
     alignSelf: "center",
     width: 48,
@@ -2749,6 +2823,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 14
+  },
+  modalHeaderRight: {
+    flexDirection: "row",
+    gap: 8
   },
   filterModalTitle: {
     flex: 1,

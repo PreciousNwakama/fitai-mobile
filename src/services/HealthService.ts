@@ -101,6 +101,25 @@ export async function requestPermissions(): Promise<HealthPermissionResult> {
   return { granted: false, source: "manual", message: "This runtime does not support native step sync. Use manual step entry." };
 }
 
+export async function isConnected(): Promise<boolean> {
+  const availability = await isHealthAvailable();
+  if (!availability.available || availability.source === "manual") {
+    return false;
+  }
+
+  try {
+    const stored = await AsyncStorage.getItem(healthPermissionKey);
+    if (!stored) {
+      return false;
+    }
+
+    const permission = JSON.parse(stored) as Partial<HealthPermissionResult>;
+    return permission.granted === true && permission.source === availability.source;
+  } catch {
+    return false;
+  }
+}
+
 export async function getTodaySteps(userId?: string, now = new Date()): Promise<DailyStepRecord> {
   const { start, end } = getLocalDayBounds(now);
   const records = await getStepsForDateRange(start, end, userId);
@@ -163,6 +182,7 @@ export async function handleManualEntry(steps: number, userId?: string, date = n
 
 export const healthService = {
   isHealthAvailable,
+  isConnected,
   requestPermissions,
   getTodaySteps,
   getStepsForDateRange,

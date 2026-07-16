@@ -27,6 +27,7 @@ import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
+import { healthService } from "../services/HealthService";
 import { getFruitEmoji } from "../utils/avatar";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
@@ -37,6 +38,7 @@ export function ProfileMoreShellScreen() {
   const { profile, loading, error, refreshProfile, updateCachedProfile } = useProfile();
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [healthConnected, setHealthConnected] = useState(false);
 
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
   const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
@@ -59,9 +61,14 @@ export function ProfileMoreShellScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshProfile({ silent: true });
+      void checkHealthConnection();
       return undefined;
     }, [refreshProfile])
   );
+
+  async function checkHealthConnection() {
+    setHealthConnected(await healthService.isConnected());
+  }
 
   async function handleAvatarPress() {
     if (!auth.user) {
@@ -215,8 +222,9 @@ export function ProfileMoreShellScreen() {
           <StatusItem
             icon={<HeartPulse color="#cebdff" size={19} />}
             title={t("settings.healthConnect")}
-            subtitle={t("profile.healthConnectStatus", { defaultValue: "Connected - Steps synced" })}
-            status={t("profile.connected", { defaultValue: "Connected" })}
+            subtitle={healthConnected ? t("profile.healthConnectedStatus", { defaultValue: "Steps synced from your phone." }) : t("profile.healthDisconnectedStatus", { defaultValue: "Not connected. Enable phone permissions in Settings." })}
+            status={healthConnected ? t("profile.connected", { defaultValue: "Connected" }) : t("profile.notConnected", { defaultValue: "Not Connected" })}
+            connected={healthConnected}
           />
         </View>
 
@@ -289,7 +297,7 @@ function UpgradeFeature({ text }: { text: string }) {
   );
 }
 
-function StatusItem({ icon, title, subtitle, status }: { icon: ReactNode; title: string; subtitle: string; status: string }) {
+function StatusItem({ icon, title, subtitle, status, connected }: { icon: ReactNode; title: string; subtitle: string; status: string; connected?: boolean }) {
   return (
     <View style={styles.statusItem}>
       <View style={styles.menuLeft}>
@@ -299,8 +307,8 @@ function StatusItem({ icon, title, subtitle, status }: { icon: ReactNode; title:
           <Text style={styles.menuSubtitle}>{subtitle}</Text>
         </View>
       </View>
-      <View style={styles.statusPill}>
-        <Text style={styles.statusPillText}>{status}</Text>
+      <View style={[styles.statusPill, connected === false && styles.statusPillDisconnected]}>
+        <Text style={[styles.statusPillText, connected === false && styles.statusPillTextDisconnected]}>{status}</Text>
       </View>
     </View>
   );
@@ -622,12 +630,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(206,189,255,0.24)"
   },
+  statusPillDisconnected: {
+    backgroundColor: "rgba(255,107,107,0.12)",
+    borderColor: "rgba(255,107,107,0.28)"
+  },
   statusPillText: {
     color: "#cebdff",
     fontSize: 10,
     fontWeight: "900",
     letterSpacing: 0.5,
     textTransform: "uppercase"
+  },
+  statusPillTextDisconnected: {
+    color: "#ffb3b0"
   },
   menuLeft: {
     flex: 1,

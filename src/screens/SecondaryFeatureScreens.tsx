@@ -1089,9 +1089,10 @@ export function CommunityFeedScreen() {
 
   async function handleShareQuote(quote: MotivationQuote) {
     await trackQuoteShare(quote.id);
+    const quoteText = t(`quotes.${quote.id}`, { defaultValue: quote.text });
     await Share.share({
-      title: "FitAI Motivation",
-      message: `"${quote.text}" - ${quote.author}\n\nShared from FitAI`
+      title: t("community.motivationShareTitle", { defaultValue: "FitAI Motivation" }),
+      message: `"${quoteText}" - ${quote.author}\n\n${t("community.sharedFromFitAI", { defaultValue: "Shared from FitAI" })}`
     });
   }
 
@@ -1226,7 +1227,7 @@ export function CommunityFeedScreen() {
                         onPress={() => setSelectedQuoteCategory(category.id)}
                         style={[styles.communityFilterPill, selected && styles.communityFilterPillActive]}
                       >
-                        <Text style={[styles.communityFilterText, selected && styles.communityFilterTextActive]}>{category.icon} {category.label}</Text>
+                        <Text style={[styles.communityFilterText, selected && styles.communityFilterTextActive]}>{category.icon} {t(`community.quoteCategories.${category.id}`, { defaultValue: category.label })}</Text>
                       </Pressable>
                     );
                   })}
@@ -1273,7 +1274,7 @@ export function CommunityFeedScreen() {
                     ))}
                   </View>
                 ) : (
-                  <CommunityEmptyState text="Save posts and quotes you love. They will appear here." />
+                  <CommunityEmptyState text={t("community.savedEmpty", { defaultValue: "Save posts and quotes you love. They will appear here." })} />
                 )}
               </>
             ) : null}
@@ -1312,7 +1313,7 @@ export function CommunityFeedScreen() {
       </ScrollView>
 
       <Pressable accessibilityRole="button" onPress={() => setComposerOpen((open) => !open)} style={({ pressed }) => [styles.communityFab, pressed && styles.communityFabPressed]}>
-        <Plus color="#ffffff" size={22} strokeWidth={3} />
+        <Plus color="#ffffff" size={18} strokeWidth={3} />
       </Pressable>
 
       <Modal transparent animationType="slide" visible={composerOpen} onRequestClose={closeComposer}>
@@ -1538,13 +1539,15 @@ function QuoteHeroCard({
   onSave: () => void;
   onShare: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.communityQuoteHero}>
       <RNImage source={{ uri: quote.image }} resizeMode="cover" style={styles.communityQuoteImage} />
       <View style={styles.communityQuoteOverlay} />
       <View style={styles.communityQuoteHeroContent}>
-        <Text style={styles.communityQuoteBadge}>QUOTE OF THE DAY</Text>
-        <Text style={styles.communityQuoteHeroText}>"{quote.text}"</Text>
+        <Text style={styles.communityQuoteBadge}>{t("community.quoteOfTheDay", { defaultValue: "Quote of the Day" })}</Text>
+        <Text style={styles.communityQuoteHeroText}>"{t(`quotes.${quote.id}`, { defaultValue: quote.text })}"</Text>
         <Text style={styles.communityQuoteAuthor}>- {quote.author}</Text>
         <QuoteActionRow liked={liked} saved={saved} onLike={onLike} onSave={onSave} onShare={onShare} />
       </View>
@@ -1567,6 +1570,7 @@ function QuoteCard({
   onSave: () => void;
   onShare: () => void;
 }) {
+  const { t } = useTranslation();
   const category = quoteCategories.find((item) => item.id === quote.category);
 
   return (
@@ -1574,8 +1578,8 @@ function QuoteCard({
       <RNImage source={{ uri: quote.image }} resizeMode="cover" style={styles.communityQuoteCardImage} />
       <View style={styles.communityQuoteCardOverlay} />
       <View style={styles.communityQuoteCardContent}>
-        <Text style={styles.communityQuoteBadge}>{category?.icon} {category?.label ?? quote.category}</Text>
-        <Text style={styles.communityQuoteText}>"{quote.text}"</Text>
+        <Text style={styles.communityQuoteBadge}>{category?.icon} {t(`community.quoteCategories.${category?.id ?? quote.category}`, { defaultValue: category?.label ?? quote.category })}</Text>
+        <Text style={styles.communityQuoteText}>"{t(`quotes.${quote.id}`, { defaultValue: quote.text })}"</Text>
         <Text style={styles.communityQuoteAuthor}>- {quote.author}</Text>
       </View>
       <QuoteActionRow liked={liked} saved={saved} onLike={onLike} onSave={onSave} onShare={onShare} />
@@ -1596,16 +1600,18 @@ function QuoteActionRow({
   onSave: () => void;
   onShare: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.communityQuoteActions}>
       <View style={styles.communityReactionLeft}>
         <Pressable accessibilityRole="button" onPress={onLike} style={styles.communityReactionButtonDark}>
           <Heart color={liked ? "#ffb3b0" : "rgba(255,255,255,0.72)"} fill={liked ? "#ffb3b0" : "transparent"} size={18} />
-          <Text style={styles.communityReactionTextDark}>{liked ? "Liked" : "Like"}</Text>
+          <Text style={styles.communityReactionTextDark}>{liked ? t("community.liked", { defaultValue: "Liked" }) : t("community.like", { defaultValue: "Like" })}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onShare} style={styles.communityReactionButtonDark}>
           <Share2 color="rgba(255,255,255,0.72)" size={18} />
-          <Text style={styles.communityReactionTextDark}>Share</Text>
+          <Text style={styles.communityReactionTextDark}>{t("community.share", { defaultValue: "Share" })}</Text>
         </Pressable>
       </View>
       <Pressable accessibilityRole="button" onPress={onSave} style={styles.communitySaveButtonDark}>
@@ -1630,9 +1636,10 @@ function SavedCommunityCard({
   onShare: () => void;
   onSave: () => void;
 }) {
+  const { t } = useTranslation();
   const isQuote = item.type === "quote";
   const imageUrl = isQuote ? item.quote.image : item.post.imageUrl;
-  const title = isQuote ? item.quote.text : item.post.title;
+  const title = isQuote ? t(`quotes.${item.quote.id}`, { defaultValue: item.quote.text }) : item.post.title;
   const category = isQuote ? item.quote.category.replace("_", " ") : item.post.category;
 
   return (
@@ -1646,7 +1653,7 @@ function SavedCommunityCard({
       )}
       <View style={styles.communitySavedCardInfo}>
         <Text numberOfLines={2} style={styles.communitySavedCardTitle}>{isQuote ? `"${title}"` : title}</Text>
-        <Text style={styles.communitySavedCardCategory}>{category}</Text>
+        <Text style={styles.communitySavedCardCategory}>{isQuote ? t(`community.quoteCategories.${item.quote.category}`, { defaultValue: category }) : t(getCommunityCategoryKey(item.post.category), { defaultValue: category })}</Text>
       </View>
       <View style={styles.communitySavedCardActions}>
         <Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); onLike(); }} style={styles.communitySavedCardAction}>

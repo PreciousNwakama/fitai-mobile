@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Pencil, Plus, Salad, Trash2, Utensils, Droplets } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Maximize2, Minimize2, Pencil, Plus, Salad, Trash2, Utensils, Droplets, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
@@ -65,6 +65,7 @@ export function CalendarScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingEventId, setEditingEventId] = useState<string>();
   const [draft, setDraft] = useState<DraftCalendarEvent>(defaultDraft);
+  const [eventModalExpanded, setEventModalExpanded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
   const [syncingCalendar, setSyncingCalendar] = useState(false);
@@ -75,7 +76,6 @@ export function CalendarScreen() {
   const selectedDayEvents = useMemo(() => getEventsForDate(events, selectedDate), [events, selectedDate]);
   const calendarDots = useMemo(() => buildEventDots(events, foodLogs, workouts), [events, foodLogs, workouts]);
   const weekLabels = useMemo(() => buildLocalizedWeekdayLabels(i18n.language), [i18n.language]);
-  const timeSlots = useMemo(() => generateTimeSlots(), []);
   const stats = useMemo(() => {
     const calories = foodLogs.reduce((total, log) => total + log.calories, 0);
     const workoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
@@ -170,6 +170,7 @@ export function CalendarScreen() {
   function openAddEvent() {
     setEditingEventId(undefined);
     setDraft(defaultDraft);
+    setEventModalExpanded(false);
     setModalVisible(true);
   }
 
@@ -183,11 +184,13 @@ export function CalendarScreen() {
       time: getRawEventTime(event),
       notes: event.notes ?? event.description ?? ""
     });
+    setEventModalExpanded(false);
     setModalVisible(true);
   }
 
   function closeEventModal() {
     setModalVisible(false);
+    setEventModalExpanded(false);
     setEditingEventId(undefined);
     setDraft(defaultDraft);
   }
@@ -422,10 +425,22 @@ export function CalendarScreen() {
       <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={closeEventModal}>
         <View style={styles.modalOverlay}>
           <BlurView intensity={30} tint="dark" style={styles.modalBackdrop}>
-            <View style={styles.modalContainer}>
+            <View style={[styles.modalContainer, eventModalExpanded && styles.modalContainerExpanded]}>
               <View style={styles.modalHandle} />
-              <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
-              <Text style={styles.modalSubtitle}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
+              <View style={styles.modalHeader}>
+                <View style={styles.modalHeaderCopy}>
+                  <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
+                  <Text style={styles.modalSubtitle}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
+                </View>
+                <View style={styles.modalHeaderActions}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={eventModalExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => setEventModalExpanded((expanded) => !expanded)} style={({ pressed }) => [styles.modalHeaderButton, pressed && styles.pressed]}>
+                    {eventModalExpanded ? <Minimize2 color="#cebdff" size={18} /> : <Maximize2 color="#cebdff" size={18} />}
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeEventModal} style={({ pressed }) => [styles.modalHeaderButton, pressed && styles.pressed]}>
+                    <X color="#cebdff" size={18} />
+                  </Pressable>
+                </View>
+              </View>
 
               <View style={styles.modalField}>
                 <Text style={styles.modalLabel}>{t("calendar.eventTitle")}</Text>
@@ -456,16 +471,7 @@ export function CalendarScreen() {
 
               <View style={styles.modalField}>
                 <Text style={styles.modalLabel}>{t("calendar.eventTime")}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.timePickerContent}>
-                  {timeSlots.map((time) => {
-                    const active = draft.time === time;
-                    return (
-                      <Pressable key={time} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => setDraft((current) => ({ ...current, time }))} style={({ pressed }) => [styles.timePickerPill, active && styles.timePickerPillActive, pressed && styles.pressed]}>
-                        <Text style={[styles.timePickerText, active && styles.timePickerTextActive]}>{time}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
+                <TimePicker selectedTime={draft.time} onSelectTime={(time) => setDraft((current) => ({ ...current, time }))} />
               </View>
 
               <View style={styles.modalField}>
@@ -505,6 +511,46 @@ function StatCard({ label, value, note }: { label: string; value: string; note: 
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statChange}>{note}</Text>
     </BlurView>
+  );
+}
+
+function TimePicker({ selectedTime, onSelectTime }: { selectedTime: string; onSelectTime: (time: string) => void }) {
+  const [selectedHour = "08", selectedMinute = "00"] = selectedTime.split(":");
+  const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, "0"));
+  const minutes = ["00", "15", "30", "45"];
+
+  function updateTime(nextHour: string, nextMinute: string) {
+    onSelectTime(`${nextHour}:${nextMinute}`);
+  }
+
+  return (
+    <View style={styles.timePickerContainer}>
+      <View style={styles.timePickerColumn}>
+        <ScrollView showsVerticalScrollIndicator={false} snapToInterval={40} decelerationRate="fast" contentContainerStyle={styles.timePickerColumnContent}>
+          {hours.map((hour) => {
+            const active = selectedHour === hour;
+            return (
+              <Pressable key={hour} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => updateTime(hour, selectedMinute)} style={({ pressed }) => [styles.timePickerItem, active && styles.timePickerItemActive, pressed && styles.pressed]}>
+                <Text style={[styles.timePickerText, active && styles.timePickerTextActive]}>{hour}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+      <Text style={styles.timePickerColon}>:</Text>
+      <View style={styles.timePickerColumn}>
+        <ScrollView showsVerticalScrollIndicator={false} snapToInterval={40} decelerationRate="fast" contentContainerStyle={styles.timePickerColumnContent}>
+          {minutes.map((minute) => {
+            const active = selectedMinute === minute;
+            return (
+              <Pressable key={minute} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => updateTime(selectedHour, minute)} style={({ pressed }) => [styles.timePickerItem, active && styles.timePickerItemActive, pressed && styles.pressed]}>
+                <Text style={[styles.timePickerText, active && styles.timePickerTextActive]}>{minute}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    </View>
   );
 }
 
@@ -695,16 +741,6 @@ function getRawEventTime(event: CalendarEventRow) {
   }
 
   return "08:00";
-}
-
-function generateTimeSlots() {
-  const slots: string[] = [];
-  for (let hour = 0; hour < 24; hour += 1) {
-    for (let minute = 0; minute < 60; minute += 30) {
-      slots.push(`${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`);
-    }
-  }
-  return slots;
 }
 
 function normalizeTime(value: string) {
@@ -1126,6 +1162,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 32,
     backgroundColor: "#1a1a2e"
   },
+  modalContainerExpanded: {
+    minHeight: "88%"
+  },
   modalHandle: {
     width: 48,
     height: 4,
@@ -1133,6 +1172,30 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.22)"
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 16
+  },
+  modalHeaderCopy: {
+    flex: 1
+  },
+  modalHeaderActions: {
+    flexDirection: "row",
+    gap: 8
+  },
+  modalHeaderButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   modalTitle: {
     color: "#e7e0ee",
@@ -1142,7 +1205,6 @@ const styles = StyleSheet.create({
   },
   modalSubtitle: {
     color: "#cbc3d7",
-    marginBottom: 16,
     fontSize: 14,
     lineHeight: 20
   },
@@ -1174,33 +1236,51 @@ const styles = StyleSheet.create({
     minHeight: 82,
     textAlignVertical: "top"
   },
-  timePickerContent: {
-    gap: 8,
-    paddingVertical: 2
-  },
-  timePickerPill: {
-    minWidth: 68,
+  timePickerContainer: {
+    height: 150,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 14,
+    gap: 8,
     paddingVertical: 10,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.045)"
   },
-  timePickerPillActive: {
-    borderColor: "#6c3ce1",
-    backgroundColor: "rgba(108,60,225,0.26)"
+  timePickerColumn: {
+    width: 72,
+    height: 120,
+    overflow: "hidden"
+  },
+  timePickerColumnContent: {
+    paddingVertical: 40
+  },
+  timePickerItem: {
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999
+  },
+  timePickerItemActive: {
+    borderWidth: 1,
+    borderColor: "rgba(206,189,255,0.42)",
+    backgroundColor: "rgba(108,60,225,0.22)"
   },
   timePickerText: {
     color: "rgba(255,255,255,0.58)",
-    fontSize: 14,
+    fontSize: 24,
     fontWeight: "800",
-    lineHeight: 18
+    lineHeight: 30
   },
   timePickerTextActive: {
     color: "#cebdff"
+  },
+  timePickerColon: {
+    color: "#e7e0ee",
+    fontSize: 26,
+    fontWeight: "900",
+    lineHeight: 32
   },
   modalTypeContainer: {
     flexDirection: "row",
