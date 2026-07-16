@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
+import { getQuoteOfTheDay } from "../data/quotes";
 import { getTodaySteps } from "./HealthService";
 
 export type NotificationPermissionResult = {
@@ -195,6 +196,16 @@ export async function scheduleWorkoutReminder(time: ReminderTime): Promise<Sched
     title: "Workout reminder",
     body: "Ready for your workout? Let's get moving!",
     reminderKey: "workoutReminder"
+  });
+}
+
+export async function scheduleQuoteOfTheDay(time: ReminderTime = "09:00"): Promise<ScheduledNotificationResult> {
+  const quote = getQuoteOfTheDay();
+  return scheduleSimpleReminder({
+    time,
+    title: "FitAI Quote of the Day",
+    body: `"${quote.text}" - ${quote.author}`,
+    reminderKey: `quoteOfTheDay:${quote.id}`
   });
 }
 

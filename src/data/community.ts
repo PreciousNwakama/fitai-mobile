@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { supabase } from "../lib/supabase";
 
-export type CommunityCategory = "All" | "Recipes" | "Workouts" | "Nutrition" | "Motivation";
+export type CommunityCategory = "All" | "Recipes" | "Workouts" | "Nutrition" | "Motivation" | "General";
 
 export type CommunityComment = {
   id: string;
@@ -29,7 +29,7 @@ export type CommunityPost = {
   imageTall?: boolean;
 };
 
-export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Workouts", "Nutrition", "Motivation"];
+export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Workouts", "Nutrition", "Motivation", "General"];
 
 const communityPostsKey = "fitai:community:posts";
 
@@ -206,6 +206,25 @@ export async function toggleCommunityLike(postId: string) {
 }
 
 export async function toggleCommunitySave(postId: string) {
+  const user = await getCurrentSupabaseUser();
+  if (supabase && user && !postId.startsWith("local-")) {
+    const { data: existingSave } = await supabase
+      .from("user_saves")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("content_type", "post")
+      .eq("content_id", postId)
+      .maybeSingle<{ id: string }>();
+
+    if (existingSave) {
+      await supabase.from("user_saves").delete().eq("id", existingSave.id);
+    } else {
+      await supabase.from("user_saves").insert({ user_id: user.id, content_type: "post", content_id: postId });
+    }
+
+    return loadCommunityPosts();
+  }
+
   const currentPosts = await loadCommunityPosts();
   const nextPosts = currentPosts.map((post) => post.id === postId ? { ...post, saved: !post.saved } : post);
 
@@ -302,10 +321,11 @@ async function loadRemoteCommunityPosts() {
   const postIds = postRows.map((post) => post.id as string);
   const authorIds = Array.from(new Set(postRows.map((post) => post.user_id as string).filter(Boolean)));
 
-  const [{ data: profileRows }, { data: commentRows }, { data: likedRows }] = await Promise.all([
+  const [{ data: profileRows }, { data: commentRows }, { data: likedRows }, { data: savedRows }] = await Promise.all([
     supabase.from("profiles").select("id,full_name,avatar_url").in("id", authorIds),
     supabase.from("community_comments").select("id,post_id,user_id,content,created_at").in("post_id", postIds).order("created_at", { ascending: true }),
-    supabase.from("community_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds)
+    supabase.from("community_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds),
+    supabase.from("user_saves").select("content_id").eq("user_id", user.id).eq("content_type", "post").in("content_id", postIds)
   ]);
 
   const commentAuthorIds = Array.from(new Set((commentRows ?? []).map((comment) => comment.user_id as string).filter(Boolean)));
@@ -323,6 +343,7 @@ async function loadRemoteCommunityPosts() {
   });
 
   const likedPostIds = new Set((likedRows ?? []).map((like) => like.post_id as string));
+  const savedPostIds = new Set((savedRows ?? []).map((save) => save.content_id as string));
 
   return postRows.map((post) => {
     const authorProfile = profiles.get(post.user_id as string);
@@ -352,7 +373,7 @@ async function loadRemoteCommunityPosts() {
       createdAt: (post.created_at as string | null) ?? new Date().toISOString(),
       likes: Number(post.likes_count ?? 0),
       comments: postComments,
-      saved: false,
+      saved: savedPostIds.has(post.id as string),
       liked: likedPostIds.has(post.id as string),
       accentColor: getCategoryAccent(category),
       avatarUrl: authorProfile?.avatar_url ?? undefined,
@@ -412,6 +433,9 @@ function fromDbCategory(category: string | null): Exclude<CommunityCategory, "Al
     case "nutrition":
       return "Nutrition";
     case "motivation":
+      return "Motivation";
+    case "general":
+      return "General";
     default:
       return "Motivation";
   }
@@ -427,6 +451,8 @@ function toDbPostType(category: Exclude<CommunityCategory, "All">) {
       return "nutrition_tip";
     case "Motivation":
       return "motivation";
+    case "General":
+      return "general";
   }
 }
 
@@ -448,5 +474,7 @@ function getCategoryAccent(category: Exclude<CommunityCategory, "All">) {
       return "#8b5cf6";
     case "Motivation":
       return "#ff7a90";
+    case "General":
+      return "#cebdff";
   }
 }
