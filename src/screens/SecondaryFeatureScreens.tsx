@@ -17,11 +17,13 @@ import {
   HelpCircle,
   HeartPulse,
   Clock3,
+  Maximize2,
   Bookmark,
   Heart,
   LockKeyhole,
   LogOut,
   Mail,
+  Minimize2,
   Moon,
   MoreHorizontal,
   PieChart,
@@ -43,6 +45,7 @@ import {
   Sun,
   Trash2,
   Volume2,
+  X,
   type LucideIcon
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -64,7 +67,7 @@ import { analyzeFoodLogs, dailyNutritionTargets } from "../data/nutritionAnalysi
 import type { ScannedFoodProduct } from "../data/openFoodFacts";
 import { defaultPreferences, loadPreferences, resetPreferences, savePreferences, unitOptions, type AppLanguage, type AppPreferences } from "../data/preferences";
 import { useProfile } from "../data/profile";
-import { getDailyFeaturedQuotes, getQuoteOfTheDay, loadQuoteEngagement, quoteCategories, QUOTES, toggleQuoteLike, toggleQuoteSave, trackQuoteShare, type MotivationQuote, type QuoteCategory } from "../data/quotes";
+import { getQuoteOfTheDay, loadQuoteEngagement, quoteCategories, QUOTES, toggleQuoteLike, toggleQuoteSave, trackQuoteShare, type MotivationQuote, type QuoteCategory } from "../data/quotes";
 import { cancelLocalReminders, getLocalReminderStatus, syncLocalReminders, type LocalReminderStatus } from "../data/reminders";
 import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
 import type { RootStackParamList } from "../navigation";
@@ -95,6 +98,10 @@ const communityTabs: Array<{ id: "posts" | "motivation" | "saved" | "myPosts"; l
   { id: "saved", label: "Saved", icon: "🔖" },
   { id: "myPosts", label: "My Posts", icon: "👤" }
 ];
+
+type SavedCommunityItem =
+  | { id: string; type: "post"; post: CommunityPost }
+  | { id: string; type: "quote"; quote: MotivationQuote };
 
 type FeatureScreenProps = {
   eyebrow: string;
@@ -927,17 +934,16 @@ export function CommunityFeedScreen() {
   const [draftBody, setDraftBody] = useState("");
   const [draftCategory, setDraftCategory] = useState<Exclude<CommunityCategory, "All">>("Nutrition");
   const [draftImages, setDraftImages] = useState<string[]>([]);
+  const [composerExpanded, setComposerExpanded] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [feedStatus, setFeedStatus] = useState<string>();
   const [likedQuoteIds, setLikedQuoteIds] = useState<number[]>([]);
   const [savedQuoteIds, setSavedQuoteIds] = useState<number[]>([]);
+  const [selectedCommunityItem, setSelectedCommunityItem] = useState<SavedCommunityItem | null>(null);
 
   const authorName = user?.email?.split("@")[0] || "FitAI Member";
   const filteredPosts = useMemo(() => filterCommunityPosts(posts, selectedCategory), [posts, selectedCategory]);
-  const dailyPosts = useMemo(() => getDailyCommunityPosts(filteredPosts, 3), [filteredPosts]);
   const quoteOfDay = useMemo(() => getQuoteOfTheDay(), []);
-  const dailyQuotes = useMemo(() => getDailyFeaturedQuotes(3), []);
-  const mixedPostItems = useMemo(() => buildPostsWithQuotes(dailyPosts, dailyQuotes), [dailyPosts, dailyQuotes]);
   const filteredQuotes = useMemo(() => {
     if (selectedQuoteCategory === "all") {
       return QUOTES;
@@ -945,10 +951,13 @@ export function CommunityFeedScreen() {
 
     return QUOTES.filter((quote) => quote.category === selectedQuoteCategory);
   }, [selectedQuoteCategory]);
-  const userPosts = useMemo(() => posts.filter((post) => post.authorName.toLowerCase() === authorName.toLowerCase()), [authorName, posts]);
+  const userPosts = useMemo(
+    () => posts.filter((post) => (user?.id && post.userId === user.id) || post.authorName.toLowerCase() === authorName.toLowerCase()),
+    [authorName, posts, user?.id]
+  );
   const savedPosts = useMemo(() => posts.filter((post) => post.saved), [posts]);
   const savedQuotes = useMemo(() => QUOTES.filter((quote) => savedQuoteIds.includes(quote.id)), [savedQuoteIds]);
-  const savedItems = useMemo(
+  const savedItems = useMemo<SavedCommunityItem[]>(
     () => [
       ...savedPosts.map((post) => ({ id: `post-${post.id}`, type: "post" as const, post })),
       ...savedQuotes.map((quote) => ({ id: `quote-${quote.id}`, type: "quote" as const, quote }))
@@ -969,7 +978,7 @@ export function CommunityFeedScreen() {
         loadCommunityPosts(),
         loadQuoteEngagement(user?.id)
       ]);
-      setPosts(nextPosts);
+      setPosts(shuffleCommunityPosts(nextPosts));
       setLikedQuoteIds(quoteEngagement.likedQuoteIds);
       setSavedQuoteIds(quoteEngagement.savedQuoteIds);
     } finally {
@@ -1016,11 +1025,11 @@ export function CommunityFeedScreen() {
       body,
       imageUris: draftImages
     });
-    setPosts(nextPosts);
+    setPosts(shuffleCommunityPosts(nextPosts));
     setDraftTitle("");
     setDraftBody("");
     setDraftImages([]);
-    setComposerOpen(false);
+    closeComposer();
     setSelectedCategory("All");
     setFeedStatus(supabase && user ? "Posted to the community." : "Posted locally on this device.");
   }
@@ -1047,11 +1056,11 @@ export function CommunityFeedScreen() {
   }
 
   async function handleLike(postId: string) {
-    setPosts(await toggleCommunityLike(postId));
+    setPosts(shuffleCommunityPosts(await toggleCommunityLike(postId)));
   }
 
   async function handleSave(postId: string) {
-    setPosts(await toggleCommunitySave(postId));
+    setPosts(shuffleCommunityPosts(await toggleCommunitySave(postId)));
   }
 
   async function handleQuoteLike(quoteId: number) {
@@ -1087,11 +1096,16 @@ export function CommunityFeedScreen() {
       return;
     }
 
-    setPosts(await addCommunityComment(postId, authorName, text));
+    setPosts(shuffleCommunityPosts(await addCommunityComment(postId, authorName, text)));
     setCommentDrafts((current) => ({
       ...current,
       [postId]: ""
     }));
+  }
+
+  function closeComposer() {
+    setComposerOpen(false);
+    setComposerExpanded(false);
   }
 
   return (
@@ -1151,7 +1165,7 @@ export function CommunityFeedScreen() {
             {activeCommunityTab === "posts" ? (
               <>
                 <QuoteHeroCard quote={quoteOfDay} saved={savedQuoteIds.includes(quoteOfDay.id)} liked={likedQuoteIds.includes(quoteOfDay.id)} onLike={() => handleQuoteLike(quoteOfDay.id)} onSave={() => handleQuoteSave(quoteOfDay.id)} onShare={() => handleShareQuote(quoteOfDay)} />
-                <Text style={styles.communitySectionTitle}>3 random posts today</Text>
+                <Text style={styles.communitySectionTitle}>Community posts</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityFilters}>
                   {communityCategories.map((category) => {
                     const selected = selectedCategory === category;
@@ -1167,26 +1181,16 @@ export function CommunityFeedScreen() {
                     );
                   })}
                 </ScrollView>
-                {mixedPostItems.length ? mixedPostItems.map((item) => item.type === "post" ? (
+                {filteredPosts.length ? filteredPosts.map((post) => (
                   <CommunityPostCard
-                    key={`post-${item.post.id}`}
-                    post={item.post}
-                    commentDraft={commentDrafts[item.post.id] ?? ""}
-                    onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [item.post.id]: text }))}
-                    onLike={() => handleLike(item.post.id)}
-                    onSave={() => handleSave(item.post.id)}
-                    onShare={() => handleSharePost(item.post)}
-                    onAddComment={() => handleAddComment(item.post.id)}
-                  />
-                ) : (
-                  <QuoteCard
-                    key={`inline-quote-${item.quote.id}`}
-                    quote={item.quote}
-                    saved={savedQuoteIds.includes(item.quote.id)}
-                    liked={likedQuoteIds.includes(item.quote.id)}
-                    onLike={() => handleQuoteLike(item.quote.id)}
-                    onSave={() => handleQuoteSave(item.quote.id)}
-                    onShare={() => handleShareQuote(item.quote)}
+                    key={post.id}
+                    post={post}
+                    commentDraft={commentDrafts[post.id] ?? ""}
+                    onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
+                    onLike={() => handleLike(post.id)}
+                    onSave={() => handleSave(post.id)}
+                    onShare={() => handleSharePost(post)}
+                    onAddComment={() => handleAddComment(post.id)}
                   />
                 )) : (
                   <CommunityEmptyState text={t("community.noCategoryPosts", { defaultValue: "No posts in this category yet. Start the conversation with a quick update." })} />
@@ -1196,6 +1200,7 @@ export function CommunityFeedScreen() {
 
             {activeCommunityTab === "motivation" ? (
               <>
+                <Text style={styles.communitySectionTitle}>Motivational quotes</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityFilters}>
                   {quoteCategories.map((category) => {
                     const selected = selectedQuoteCategory === category.id;
@@ -1226,7 +1231,23 @@ export function CommunityFeedScreen() {
                       <SavedCommunityCard
                         key={item.id}
                         item={item}
-                        onPress={() => {
+                        liked={item.type === "post" ? item.post.liked : likedQuoteIds.includes(item.quote.id)}
+                        onOpen={() => setSelectedCommunityItem(item)}
+                        onLike={() => {
+                          if (item.type === "post") {
+                            void handleLike(item.post.id);
+                          } else {
+                            void handleQuoteLike(item.quote.id);
+                          }
+                        }}
+                        onShare={() => {
+                          if (item.type === "post") {
+                            void handleSharePost(item.post);
+                          } else {
+                            void handleShareQuote(item.quote);
+                          }
+                        }}
+                        onSave={() => {
                           if (item.type === "post") {
                             void handleSave(item.post.id);
                           } else {
@@ -1243,23 +1264,26 @@ export function CommunityFeedScreen() {
             ) : null}
 
             {activeCommunityTab === "myPosts" ? (
-              userPosts.length ? userPosts.map((post) => (
-                <CommunityPostCard
-                  key={post.id}
-                  post={post}
-                  commentDraft={commentDrafts[post.id] ?? ""}
-                  onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
-                  onLike={() => handleLike(post.id)}
-                  onSave={() => handleSave(post.id)}
-                  onShare={() => handleSharePost(post)}
-                  onAddComment={() => handleAddComment(post.id)}
-                />
-              )) : (
-                <View style={styles.communityEmptyCard}>
-                  <Text style={styles.communityEmptyText}>You have not posted yet. Share a recipe, workout win, or motivation note with the community.</Text>
-                  <PrimaryButton onPress={() => setComposerOpen(true)}>Create Post</PrimaryButton>
-                </View>
-              )
+              <>
+                <Text style={styles.communitySectionTitle}>My Posts ({userPosts.length})</Text>
+                {userPosts.length ? userPosts.map((post) => (
+                  <CommunityPostCard
+                    key={post.id}
+                    post={post}
+                    commentDraft={commentDrafts[post.id] ?? ""}
+                    onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
+                    onLike={() => handleLike(post.id)}
+                    onSave={() => handleSave(post.id)}
+                    onShare={() => handleSharePost(post)}
+                    onAddComment={() => handleAddComment(post.id)}
+                  />
+                )) : (
+                  <View style={styles.communityEmptyCard}>
+                    <Text style={styles.communityEmptyText}>You have not posted yet. Share a recipe, workout win, or motivation note with the community.</Text>
+                    <PrimaryButton onPress={() => setComposerOpen(true)}>Create Post</PrimaryButton>
+                  </View>
+                )}
+              </>
             ) : null}
           </View>
         ) : null}
@@ -1276,11 +1300,21 @@ export function CommunityFeedScreen() {
         <Plus color="#ffffff" size={22} strokeWidth={3} />
       </Pressable>
 
-      <Modal transparent animationType="slide" visible={composerOpen} onRequestClose={() => setComposerOpen(false)}>
+      <Modal transparent animationType="slide" visible={composerOpen} onRequestClose={closeComposer}>
         <View style={styles.communityModalOverlay}>
-          <View style={styles.communityModalCard}>
+          <View style={[styles.communityModalCard, composerExpanded && styles.communityModalCardExpanded]}>
             <View style={styles.communityModalHandle} />
-            <Text style={styles.communityModalTitle}>{t("community.createPost")}</Text>
+            <View style={styles.communityModalHeader}>
+              <Text style={styles.communityModalTitle}>{t("community.createPost")}</Text>
+              <View style={styles.communityModalHeaderActions}>
+                <Pressable accessibilityRole="button" onPress={() => setComposerExpanded((expanded) => !expanded)} style={styles.communityModalIconButton}>
+                  {composerExpanded ? <Minimize2 color="#cebdff" size={18} /> : <Maximize2 color="#cebdff" size={18} />}
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={closeComposer} style={styles.communityModalIconButton}>
+                  <X color="#cebdff" size={18} />
+                </Pressable>
+              </View>
+            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityComposerCategories}>
               {communityCategories.filter((category) => category !== "All").map((category) => (
                 <Pressable
@@ -1306,7 +1340,7 @@ export function CommunityFeedScreen() {
               onChangeText={setDraftBody}
               placeholder={t("community.postPlaceholder")}
               placeholderTextColor="rgba(203,195,215,0.52)"
-              style={[styles.communityDarkInput, styles.communityDarkBodyInput]}
+              style={[styles.communityDarkInput, styles.communityDarkBodyInput, composerExpanded && styles.communityDarkBodyInputExpanded]}
             />
             <View style={styles.communityImageComposer}>
               <SecondaryButton onPress={handleAddPostImage}>
@@ -1326,13 +1360,50 @@ export function CommunityFeedScreen() {
               ) : null}
             </View>
             <View style={styles.communityModalActions}>
-              <SecondaryButton onPress={() => setComposerOpen(false)} style={styles.communityModalButton}>
+              <SecondaryButton onPress={closeComposer} style={styles.communityModalButton}>
                 {t("common.cancel")}
               </SecondaryButton>
               <PrimaryButton onPress={handleCreatePost} style={styles.communityModalButton}>
                 {t("community.post")}
               </PrimaryButton>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal transparent animationType="slide" visible={Boolean(selectedCommunityItem)} onRequestClose={() => setSelectedCommunityItem(null)}>
+        <View style={styles.communityModalOverlay}>
+          <View style={[styles.communityModalCard, styles.communityDetailModalCard]}>
+            <View style={styles.communityModalHandle} />
+            <View style={styles.communityModalHeader}>
+              <Text style={styles.communityModalTitle}>{selectedCommunityItem?.type === "quote" ? "Saved Quote" : "Saved Post"}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setSelectedCommunityItem(null)} style={styles.communityModalIconButton}>
+                <X color="#cebdff" size={18} />
+              </Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.communityDetailModalScroll}>
+              {selectedCommunityItem?.type === "post" ? (
+                <CommunityPostCard
+                  post={selectedCommunityItem.post}
+                  commentDraft={commentDrafts[selectedCommunityItem.post.id] ?? ""}
+                  onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [selectedCommunityItem.post.id]: text }))}
+                  onLike={() => handleLike(selectedCommunityItem.post.id)}
+                  onSave={() => handleSave(selectedCommunityItem.post.id)}
+                  onShare={() => handleSharePost(selectedCommunityItem.post)}
+                  onAddComment={() => handleAddComment(selectedCommunityItem.post.id)}
+                />
+              ) : null}
+              {selectedCommunityItem?.type === "quote" ? (
+                <QuoteCard
+                  quote={selectedCommunityItem.quote}
+                  saved={savedQuoteIds.includes(selectedCommunityItem.quote.id)}
+                  liked={likedQuoteIds.includes(selectedCommunityItem.quote.id)}
+                  onLike={() => handleQuoteLike(selectedCommunityItem.quote.id)}
+                  onSave={() => handleQuoteSave(selectedCommunityItem.quote.id)}
+                  onShare={() => handleShareQuote(selectedCommunityItem.quote)}
+                />
+              ) : null}
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1531,10 +1602,18 @@ function QuoteActionRow({
 
 function SavedCommunityCard({
   item,
-  onPress
+  liked,
+  onOpen,
+  onLike,
+  onShare,
+  onSave
 }: {
-  item: { type: "post"; post: CommunityPost } | { type: "quote"; quote: MotivationQuote };
-  onPress: () => void;
+  item: SavedCommunityItem;
+  liked: boolean;
+  onOpen: () => void;
+  onLike: () => void;
+  onShare: () => void;
+  onSave: () => void;
 }) {
   const isQuote = item.type === "quote";
   const imageUrl = isQuote ? item.quote.image : item.post.imageUrl;
@@ -1542,7 +1621,7 @@ function SavedCommunityCard({
   const category = isQuote ? item.quote.category.replace("_", " ") : item.post.category;
 
   return (
-    <View style={styles.communitySavedCard}>
+    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.communitySavedCard, pressed && styles.communitySavedCardPressed]}>
       {imageUrl ? (
         <RNImage source={{ uri: imageUrl }} resizeMode="cover" style={styles.communitySavedCardImage} />
       ) : (
@@ -1554,10 +1633,18 @@ function SavedCommunityCard({
         <Text numberOfLines={2} style={styles.communitySavedCardTitle}>{isQuote ? `"${title}"` : title}</Text>
         <Text style={styles.communitySavedCardCategory}>{category}</Text>
       </View>
-      <Pressable accessibilityRole="button" onPress={onPress} style={styles.communitySavedCardSave}>
-        <Bookmark color="#cebdff" fill="#cebdff" size={16} />
-      </Pressable>
-    </View>
+      <View style={styles.communitySavedCardActions}>
+        <Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); onLike(); }} style={styles.communitySavedCardAction}>
+          <Heart color={liked ? "#ffb3b0" : "rgba(255,255,255,0.72)"} fill={liked ? "#ffb3b0" : "transparent"} size={15} />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); onShare(); }} style={styles.communitySavedCardAction}>
+          <Share2 color="rgba(255,255,255,0.72)" size={15} />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); onSave(); }} style={styles.communitySavedCardAction}>
+          <Bookmark color="#cebdff" fill="#cebdff" size={15} />
+        </Pressable>
+      </View>
+    </Pressable>
   );
 }
 
@@ -1589,43 +1676,8 @@ function formatCommunityCount(value: number) {
   return `${value}`;
 }
 
-function getDailyCommunityPosts(posts: CommunityPost[], count: number) {
-  const daySeed = Math.floor(Date.now() / 86400000);
-  return [...posts]
-    .sort((a, b) => {
-      const aScore = hashCommunityId(`${a.id}-${daySeed}`);
-      const bScore = hashCommunityId(`${b.id}-${daySeed}`);
-      return aScore - bScore;
-    })
-    .slice(0, count);
-}
-
-function buildPostsWithQuotes(posts: CommunityPost[], quotes: MotivationQuote[]) {
-  const items: Array<{ type: "post"; post: CommunityPost } | { type: "quote"; quote: MotivationQuote }> = [];
-
-  posts.forEach((post, index) => {
-    items.push({ type: "post", post });
-
-    const quote = quotes[index];
-    if (quote) {
-      items.push({ type: "quote", quote });
-    }
-  });
-
-  if (!posts.length) {
-    quotes.forEach((quote) => items.push({ type: "quote", quote }));
-  }
-
-  return items;
-}
-
-function hashCommunityId(value: string) {
-  let hash = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash << 5) - hash + value.charCodeAt(index);
-    hash |= 0;
-  }
-  return Math.abs(hash);
+function shuffleCommunityPosts(posts: CommunityPost[]) {
+  return [...posts].sort(() => Math.random() - 0.5);
 }
 
 export function SettingsLanguageScreen() {
@@ -2603,14 +2655,17 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   communityFilters: {
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm
+    gap: 6,
+    paddingRight: theme.spacing.containerPadding,
+    paddingVertical: 4
   },
   communityFilterPill: {
-    minHeight: 36,
+    minHeight: 34,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: theme.spacing.lg,
+    flexShrink: 0,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: theme.radii.full,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
@@ -2627,9 +2682,9 @@ const styles = StyleSheet.create({
   },
   communityFilterText: {
     color: "rgba(231,224,238,0.68)",
-    fontSize: theme.typography.labelSm.fontSize,
+    fontSize: 11,
     fontWeight: "900",
-    lineHeight: theme.typography.labelSm.lineHeight
+    lineHeight: 14
   },
   communityFilterTextActive: {
     color: "#ffffff"
@@ -2687,6 +2742,9 @@ const styles = StyleSheet.create({
     minHeight: 96,
     textAlignVertical: "top"
   },
+  communityDarkBodyInputExpanded: {
+    minHeight: 180
+  },
   communityPostStack: {
     gap: theme.spacing.lg
   },
@@ -2709,6 +2767,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
     backgroundColor: "rgba(255,255,255,0.055)"
+  },
+  communitySavedCardPressed: {
+    opacity: 0.86,
+    transform: [{ scale: 0.98 }]
   },
   communitySavedCardImage: {
     width: "100%",
@@ -2742,10 +2804,14 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     textTransform: "uppercase"
   },
-  communitySavedCardSave: {
+  communitySavedCardActions: {
     position: "absolute",
     top: 8,
     right: 8,
+    flexDirection: "row",
+    gap: 5
+  },
+  communitySavedCardAction: {
     width: 30,
     height: 30,
     alignItems: "center",
@@ -3124,6 +3190,16 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.12)",
     backgroundColor: "#1a1a2e"
   },
+  communityModalCardExpanded: {
+    height: "86%"
+  },
+  communityDetailModalCard: {
+    height: "78%"
+  },
+  communityDetailModalScroll: {
+    gap: theme.spacing.md,
+    paddingBottom: theme.spacing.xl
+  },
   communityModalHandle: {
     width: 48,
     height: 4,
@@ -3132,10 +3208,31 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.22)"
   },
   communityModalTitle: {
+    flex: 1,
     color: "#e7e0ee",
     fontSize: theme.typography.bodyLg.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  communityModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  communityModalHeaderActions: {
+    flexDirection: "row",
+    gap: theme.spacing.xs
+  },
+  communityModalIconButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.06)"
   },
   communityModalActions: {
     flexDirection: "row",

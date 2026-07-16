@@ -13,6 +13,7 @@ export type CommunityComment = {
 
 export type CommunityPost = {
   id: string;
+  userId?: string;
   authorName: string;
   authorInitials: string;
   category: Exclude<CommunityCategory, "All">;
@@ -149,6 +150,7 @@ export async function createCommunityPost(input: {
   const currentPosts = await loadCommunityPosts();
   const nextPost: CommunityPost = {
     id: `local-${Date.now()}`,
+    userId: user?.id,
     authorName: input.authorName,
     authorInitials: buildInitials(input.authorName),
     category: input.category,
@@ -379,6 +381,7 @@ async function loadRemoteCommunityPosts() {
 
     return {
       id: post.id as string,
+      userId: post.user_id as string,
       authorName,
       authorInitials: buildInitials(authorName),
       category,
