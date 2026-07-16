@@ -1131,9 +1131,14 @@ export function CommunityFeedScreen() {
             </View>
             <Text style={styles.communityBrand}>{t("appName")}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={styles.communityGlassIcon}>
-            <Bell color="#cebdff" size={20} />
-          </Pressable>
+          <View style={styles.communityTopActions}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={styles.communityGlassIcon}>
+              <Bell color="#cebdff" size={20} />
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Settings")} style={styles.communityGlassIcon}>
+              <Settings color="#cebdff" size={20} />
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.communityHeaderBlock}>
@@ -2686,6 +2691,11 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineMd.lineHeight
+  },
+  communityTopActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm
   },
   communityGlassIcon: {
     width: 42,

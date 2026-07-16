@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronLeft, Download, Flame, HeartPulse, Maximize2, Minimize2, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronLeft, Download, Flame, HeartPulse, Maximize2, Minimize2, Ruler, Scale, Settings, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
@@ -295,11 +295,16 @@ export function BodyReportScreen() {
             <View style={styles.avatarContainer}>
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             </View>
-            <Text style={styles.headerTitle}>{t("appName")}</Text>
+            <Text style={styles.headerTitle}>{t("bodyReport.title")}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
-            <Bell color="#cebdff" size={19} />
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
+              <Bell color="#cebdff" size={19} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("settings.title", { defaultValue: "Settings" })} onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
+              <Settings color="#cebdff" size={19} />
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.titleContainer}>
@@ -1378,9 +1383,15 @@ const styles = StyleSheet.create({
     paddingBottom: 8
   },
   headerLeft: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 10
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
   },
   backButton: {
     width: 38,
@@ -1405,6 +1416,7 @@ const styles = StyleSheet.create({
     height: "100%"
   },
   headerTitle: {
+    flex: 1,
     color: "#cebdff",
     fontSize: 24,
     fontWeight: "800",

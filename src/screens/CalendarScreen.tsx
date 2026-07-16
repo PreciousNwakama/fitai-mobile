@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Maximize2, Minimize2, Pencil, Plus, Salad, Trash2, Utensils, Droplets, X } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Maximize2, Minimize2, Pencil, Plus, Salad, Settings, Trash2, Utensils, Droplets, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
@@ -319,9 +319,14 @@ export function CalendarScreen() {
             </View>
             <Text style={styles.headerTitle}>{t("calendar.title")}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-            <Bell color="#cebdff" size={19} />
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+              <Bell color="#cebdff" size={19} />
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+              <Settings color="#cebdff" size={19} />
+            </Pressable>
+          </View>
         </View>
 
         {!user ? (
@@ -787,6 +792,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
   },
   iconButton: {
     width: 40,

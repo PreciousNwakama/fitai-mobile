@@ -6,20 +6,19 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
-import { ProfileMoreShellScreen } from "../screens/ProfileMoreShellScreen";
+import { ProfileMoreShellScreen as ProfileTabScreen } from "../screens/ProfileMoreShellScreen";
 import { PricingScreen } from "../screens/PricingScreen";
 import { FuelScreen } from "../screens/FuelScreen";
 import { MoveScreen } from "../screens/MoveScreen";
 import { ProgressScreen } from "../screens/ProgressScreen";
 import {
-  AICoachChatScreen,
-  CommunityFeedScreen,
+  AICoachChatScreen as AIChatScreen,
+  CommunityFeedScreen as CommunityScreen,
   FoodScannerScreen,
   NutritionAnalysisScreen,
-  SettingsScreen,
-  SettingsLanguageScreen
+  SettingsScreen
 } from "../screens/SecondaryFeatureScreens";
-import { CalendarScreen as ActivityCalendarScreen } from "../screens/CalendarScreen";
+import { CalendarScreen } from "../screens/CalendarScreen";
 import { GymFinderScreen } from "../screens/GymFinderScreen";
 import { BodyReportScreen } from "../screens/BodyReportScreen";
 import { EditProfileScreen } from "../screens/EditProfileScreen";
@@ -162,7 +161,7 @@ function MainTabNavigator() {
       />
       <MainTabs.Screen
         name="Profile"
-        component={ProfileMoreShellScreen}
+        component={ProfileTabScreen}
         options={{
           tabBarLabel: t("profile.title"),
           tabBarIcon: ({ color, size }) => <CircleUserRound color={color} size={size} />
@@ -221,18 +220,13 @@ export function AppNavigator() {
             <RootStack.Screen name="Main" component={MainTabNavigator} />
             <RootStack.Screen name="EditOnboarding" component={OnboardingShellScreen} options={modalOptions} />
             <RootStack.Screen name="EditProfile" component={EditProfileScreen} options={modalOptions} />
-            <RootStack.Screen name="ProfileMore" component={ProfileMoreShellScreen} options={modalOptions} />
             <RootStack.Screen name="Pricing" component={PricingScreen} options={modalOptions} />
             <RootStack.Screen name="Notifications" component={NotificationsScreen} options={modalOptions} />
-            <RootStack.Screen name="AICoachChat" component={AICoachChatScreen} options={transparentModalOptions} />
-            <RootStack.Screen name="AIChat" component={AICoachChatScreen} options={transparentModalOptions} />
+            <RootStack.Screen name="AIChat" component={AIChatScreen} options={transparentModalOptions} />
             <RootStack.Screen name="BodyReport" component={BodyReportScreen} options={modalOptions} />
-            <RootStack.Screen name="ActivityCalendar" component={ActivityCalendarScreen} options={modalOptions} />
-            <RootStack.Screen name="Calendar" component={ActivityCalendarScreen} options={modalOptions} />
+            <RootStack.Screen name="Calendar" component={CalendarScreen} options={modalOptions} />
             <RootStack.Screen name="GymFinder" component={GymFinderScreen} options={modalOptions} />
-            <RootStack.Screen name="CommunityFeed" component={CommunityFeedScreen} options={modalOptions} />
-            <RootStack.Screen name="Community" component={CommunityFeedScreen} options={modalOptions} />
-            <RootStack.Screen name="SettingsLanguage" component={SettingsLanguageScreen} options={modalOptions} />
+            <RootStack.Screen name="Community" component={CommunityScreen} options={modalOptions} />
             <RootStack.Screen name="Settings" component={SettingsScreen} options={modalOptions} />
             <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} options={modalOptions} />
             <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} options={modalOptions} />
@@ -279,16 +273,12 @@ const linking: LinkingOptions<RootStackParamList> = {
       EditProfile: "edit-profile",
       Pricing: "pricing",
       Notifications: "notifications",
-      AICoachChat: "coach",
       AIChat: "ai-chat",
       BodyReport: "body-report",
-      ActivityCalendar: "calendar",
-      Calendar: "calendar-screen",
+      Calendar: "calendar",
       GymFinder: "gyms",
-      CommunityFeed: "community",
-      Community: "community-feed",
-      SettingsLanguage: "settings",
-      Settings: "settings-main",
+      Community: "community",
+      Settings: "settings",
       FoodScanner: "food-scanner",
       NutritionAnalysis: "nutrition-analysis",
       WorkoutDetail: "workouts/:routineId",

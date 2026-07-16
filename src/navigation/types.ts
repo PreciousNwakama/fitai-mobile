@@ -24,18 +24,13 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   EditOnboarding: undefined;
   EditProfile: undefined;
-  ProfileMore: undefined;
   Pricing: undefined;
   Notifications: undefined;
-  AICoachChat: undefined;
   AIChat: undefined;
   BodyReport: undefined;
-  ActivityCalendar: undefined;
   Calendar: undefined;
   GymFinder: undefined;
-  CommunityFeed: undefined;
   Community: undefined;
-  SettingsLanguage: undefined;
   Settings: undefined;
   FoodScanner: undefined;
   NutritionAnalysis: undefined;

@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { ChevronLeft, MapPin, Mic, Navigation, Search, SlidersHorizontal, Sparkles, Star } from "lucide-react-native";
+import { Bell, ChevronLeft, MapPin, Mic, Navigation, Search, Settings, SlidersHorizontal, Sparkles, Star } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
 import { Animated, Dimensions, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -122,18 +122,28 @@ export function GymFinderScreen() {
             <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
               <ChevronLeft color="#cebdff" size={22} />
             </Pressable>
-            <BlurView intensity={22} tint="dark" style={styles.searchBar}>
-              <Search color="rgba(255,255,255,0.48)" size={18} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder={t("gymFinder.search")}
-                placeholderTextColor="rgba(255,255,255,0.42)"
-                value={query}
-                onChangeText={setQuery}
-              />
-              <Mic color="#cebdff" size={18} />
+            <BlurView intensity={22} tint="dark" style={styles.headerTitlePill}>
+              <Text numberOfLines={1} style={styles.headerTitleText}>{t("gymFinder.title")}</Text>
             </BlurView>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
+              <Bell color="#cebdff" size={20} />
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
+              <Settings color="#cebdff" size={20} />
+            </Pressable>
           </View>
+
+          <BlurView intensity={22} tint="dark" style={styles.searchBar}>
+            <Search color="rgba(255,255,255,0.48)" size={18} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder={t("gymFinder.search")}
+              placeholderTextColor="rgba(255,255,255,0.42)"
+              value={query}
+              onChangeText={setQuery}
+            />
+            <Mic color="#cebdff" size={18} />
+          </BlurView>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
             {gymCategories.map((category) => (
@@ -433,8 +443,25 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "rgba(33,27,49,0.72)"
   },
-  searchBar: {
+  headerTitlePill: {
     flex: 1,
+    minHeight: 48,
+    justifyContent: "center",
+    overflow: "hidden",
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 16,
+    backgroundColor: "rgba(33,27,49,0.72)"
+  },
+  headerTitleText: {
+    color: "#e7e0ee",
+    fontSize: 17,
+    fontWeight: "900",
+    lineHeight: 22
+  },
+  searchBar: {
+    alignSelf: "stretch",
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
