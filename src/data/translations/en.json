@@ -37,7 +37,12 @@
     "placeholderStatus": "Placeholder status",
     "mapped": "mapped",
     "minutesShort": "{{count}} min",
-    "minutesLong": "{{count}} minutes"
+    "minutesLong": "{{count}} minutes",
+    "auto": "Auto",
+    "min": "Min",
+    "notProvided": "Not provided",
+    "off": "Off",
+    "on": "On"
   },
   "tabs": {
     "today": "Today",
@@ -226,6 +231,7 @@
     }
   },
   "today": {
+    "title": "Today",
     "loading": "Loading your dashboard...",
     "syncIssue": "Dashboard sync issue",
     "goodMorning": "Good Morning",
@@ -406,7 +412,13 @@
     "servingSize": "Serving",
     "customFood": "Custom Food",
     "logPhotoFood": "Log Food",
-    "takeAnotherPhoto": "Take another photo"
+    "takeAnotherPhoto": "Take another photo",
+    "barcodeLookupFailed": "Barcode lookup failed.",
+    "deleteFailed": "Could not delete this food.",
+    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
+    "saveMealFailed": "Could not save this meal.",
+    "signInToSaveWater": "Sign in to save water intake.",
+    "waterSaveFailed": "Could not save water intake."
   },
   "move": {
     "title": "Move",
@@ -448,7 +460,14 @@
     "exerciseDatasetCount": "{{count}} GIF exercises",
     "exerciseLoadFailed": "Could not load exercise dataset.",
     "noExercisesFound": "No exercises match these filters.",
-    "exerciseCount": "{{count}} exercises"
+    "exerciseCount": "{{count}} exercises",
+    "exerciseLibrary": "Exercise Library",
+    "loadError": "Could not load exercises",
+    "loadingExercises": "Loading exercises...",
+    "loadingWorkout": "Loading workout",
+    "noExercises": "No exercises found",
+    "searchExercises": "Search exercises...",
+    "tryFilters": "Try another search or filter."
   },
   "progress": {
     "title": "Progress",
@@ -489,7 +508,11 @@
     "tryScheduling": "Try scheduling one short session next.",
     "rangeDays": "{{count}} days",
     "up": "Up",
-    "down": "Down"
+    "down": "Down",
+    "exportFailed": "Could not export progress report.",
+    "insights": "FitAI Insights",
+    "loadFailed": "Could not load progress analytics.",
+    "preparing": "Preparing..."
   },
   "profile": {
     "title": "FitAI",
@@ -577,7 +600,10 @@
     "ready": "Ready",
     "favorites": "Favorites",
     "kg": "kg",
-    "cm": "cm"
+    "cm": "cm",
+    "activity": "Activity",
+    "connected": "Connected",
+    "name": "Name"
   },
   "settings": {
     "title": "Settings",
@@ -650,7 +676,8 @@
     "phoneHealthSyncUnavailable": "Phone health sync is unavailable or not enabled. Manual step entry is active.",
     "nativeSyncMismatch": "{{source}} is saved as your preference, but native sync is only available on the matching phone platform.",
     "lastStepSync": "{{source}} is selected. Last step sync: {{time}}.",
-    "requestPhonePermissions": "{{source}} is selected. Request permissions from a real phone build."
+    "requestPhonePermissions": "{{source}} is selected. Request permissions from a real phone build.",
+    "syncUnavailable": "Sync unavailable"
   },
   "calendar": {
     "title": "Calendar",
@@ -715,7 +742,13 @@
     "loggedFood": "Logged food",
     "deviceCalendarSync": "Device Calendar Sync",
     "browserPreviewMode": "Browser Preview Mode",
-    "checkingSupport": "Checking calendar sync support..."
+    "checkingSupport": "Checking calendar sync support...",
+    "addFailed": "Failed to save event.",
+    "editEvent": "Edit Event",
+    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "loadFailed": "Could not load calendar.",
+    "signInNotice": "Sign in to see saved events and add new calendar plans.",
+    "signInToAdd": "Sign in to add calendar events."
   },
   "community": {
     "title": "Community",
@@ -810,7 +843,59 @@
     "invalidDateMessage": "End date must be after start date.",
     "fromDateValue": "From {{date}}",
     "untilDateValue": "Until {{date}}",
-    "allDates": "All dates"
+    "allDates": "All dates",
+    "addData": "Add Data",
+    "addNow": "Add Now",
+    "applyFilter": "Apply Filter",
+    "bodyComposition": "Body Composition Analysis",
+    "bodyFatMissing": "Body Fat % Not Provided",
+    "bodyFatMissingMessage": "Add your body fat percentage for a more accurate composition analysis.",
+    "carbsTarget": "Carbs Target",
+    "completeReportMessage": "Add your body fat % and hip measurement for deeper insights.",
+    "completeReportTitle": "Want a more complete report?",
+    "estimated": "Estimated",
+    "estimatedBodyFat": "Estimated until body fat is added",
+    "exportFailed": "Could not export body report.",
+    "fatTarget": "Fat Target",
+    "filter": "Filter",
+    "filterReports": "Filter Reports",
+    "footerCompanion": "Your All-in-One Health Companion",
+    "footerDisclaimer": "This report is for informational purposes only. Consult a healthcare professional for medical advice.",
+    "fromDate": "From Date",
+    "generated": "Generated",
+    "generatingPdf": "Generating PDF...",
+    "healthRisk": "Health Risk Assessment",
+    "healthyWeightRange": "Healthy Weight Range",
+    "hip": "HIP (CM)",
+    "hipMissing": "Hip Measurement Not Provided",
+    "hipMissingMessage": "Add your hip measurement to calculate your waist-to-hip ratio.",
+    "historyCount": "{{count}} of 7 recent reports",
+    "historyLoadFailed": "Could not load report history.",
+    "historyMetrics": "BMI {{bmi}} · TDEE {{tdee}} kcal",
+    "inputError": "Please check the report inputs.",
+    "leanBodyMass": "Lean Body Mass",
+    "loadedSaved": "Loaded saved body report.",
+    "maintenance": "Maintenance",
+    "muscleMass": "Muscle Mass %",
+    "notProvided": "Not provided",
+    "nutritionAnalysis": "Nutrition Analysis",
+    "optional": "optional",
+    "optionalNudge": "Adding optional fields gives you a more complete report, but you can always come back later.",
+    "personalInformation": "Personal Information",
+    "preparingReport": "Preparing report...",
+    "professionalTitle": "FitAI Body Report",
+    "proteinTarget": "Protein Target",
+    "requiredHint": "* required",
+    "requiredInfo": "Required Info",
+    "signInToSave": "Body report generated. Sign in to save it.",
+    "targetCalories": "Target Calories",
+    "toDate": "To Date",
+    "visceralFatRisk": "Visceral Fat Risk",
+    "waistToHeight": "Waist-to-Height Ratio",
+    "waistToHip": "Waist-to-Hip Ratio",
+    "weightLossProjection": "Weight Loss Projection",
+    "weightLossProjectionText": "At your current deficit, you could lose about {{kg}} kg in {{weeks}} weeks.",
+    "workoutDays": "WORKOUT DAYS/WEEK"
   },
   "aiChat": {
     "title": "FitAI Coach",
@@ -852,7 +937,13 @@
     "setInProgress": "Set {{set}} in progress",
     "resting": "Resting...",
     "resume": "Resume",
-    "skipRest": "Skip Rest"
+    "skipRest": "Skip Rest",
+    "nextWorkout": "Next Workout",
+    "properForm": "Proper form demonstration",
+    "startWorkout": "Start Workout",
+    "targetMuscles": "Target Muscles",
+    "workoutCompleteMessage": "Great job. You completed all sets.",
+    "workoutCompleteTitle": "Workout Complete"
   },
   "gymFinder": {
     "title": "Find Gyms",
@@ -920,7 +1011,10 @@
         "bestFor": "Endurance and interval conditioning",
         "neighborhood": "Mission"
       }
-    }
+    },
+    "allTrainingOptions": "All training options",
+    "mapsFailed": "Could not open maps from this preview runtime.",
+    "openingDirections": "Opening directions..."
   },
   "chat": {
     "coach": "FitAI Coach",
@@ -967,7 +1061,13 @@
     "contextStepGoal": "{{steps}} Step Goal",
     "goalReady": "Goal Ready",
     "respondFailed": "FitAI Coach could not respond right now.",
-    "micNotice": "Voice input is ready as a UI control. Native speech-to-text can be connected when we add device speech permissions."
+    "micNotice": "Voice input is ready as a UI control. Native speech-to-text can be connected when we add device speech permissions.",
+    "clearError": "Could not clear chat history.",
+    "historyEmpty": "Past conversations will appear here once you start chatting.",
+    "historyEmptyTitle": "No chat history yet",
+    "historyLoaded": "Your saved conversation is already shown here.",
+    "historySubtitle": "Load a saved conversation by date.",
+    "messageCount": "{{count}} msgs"
   },
   "exerciseLibrary": {
     "title": "Exercise Library",
@@ -987,7 +1087,8 @@
     "cables": "Cables",
     "cardio": "Cardio",
     "noExercises": "No exercises found",
-    "tryAdjusting": "Try adjusting your filters or search term"
+    "tryAdjusting": "Try adjusting your filters or search term",
+    "noMatch": "No match"
   },
   "modal": {
     "addEvent": "Add Event",
@@ -1146,5 +1247,57 @@
     "moderately_active": "Moderately Active",
     "very_active": "Very Active",
     "extra_active": "Extra Active"
+  },
+  "pricing": {
+    "cancelAnytime": "Cancel anytime. No commitment.",
+    "mostPopular": "Most Popular",
+    "paymentComingSoon": "{{plan}} checkout will be connected before launch.",
+    "paymentTitle": "Payment flow",
+    "subscribeNow": "Subscribe Now",
+    "subtitle": "Unlock the full power of FitAI with Premium",
+    "title": "Upgrade to Premium",
+    "plans": {
+      "monthly": {
+        "name": "Monthly",
+        "period": "/ month",
+        "features": [
+          "AI coach",
+          "Body reports",
+          "PDF export",
+          "Premium workout tools"
+        ]
+      },
+      "yearly": {
+        "name": "Yearly",
+        "period": "/ year",
+        "features": [
+          "Everything in Monthly",
+          "Best value",
+          "Priority feature access",
+          "Advanced insights"
+        ]
+      }
+    }
+  },
+  "voice": {
+    "autoPlay": "Read AI responses aloud",
+    "autoPlaySubtitle": "Automatically play coach replies.",
+    "disabledNotice": "Voice chat is turned off. Open voice settings to enable it.",
+    "enableVoice": "Voice chat",
+    "enableVoiceSubtitle": "Speak questions to FitAI.",
+    "language": "Language",
+    "listening": "Listening...",
+    "saved": "Voice preferences saved on this device.",
+    "section": "Voice",
+    "settings": "Voice settings",
+    "settingsSubtitle": "Voice input, AI read-aloud, voice type, speed, and auto-play.",
+    "speaking": "Reading response aloud",
+    "speed": "Speed",
+    "stopListening": "Stop listening",
+    "stopSpeaking": "Stop speaking",
+    "subtitle": "Use your selected app language for voice input and read-aloud.",
+    "title": "Voice Coach",
+    "transcriptReady": "Voice captured",
+    "voiceType": "Voice type"
   }
 }

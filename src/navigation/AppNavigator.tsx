@@ -131,7 +131,7 @@ function MainTabNavigator() {
         name="Today"
         component={TodayScreen}
         options={{
-          tabBarLabel: t("tabs.today"),
+          tabBarLabel: t("today.title"),
           tabBarIcon: ({ color, size }) => <CalendarDays color={color} size={size} />
         }}
       />
@@ -139,7 +139,7 @@ function MainTabNavigator() {
         name="Fuel"
         component={FuelScreen}
         options={{
-          tabBarLabel: t("tabs.fuel"),
+          tabBarLabel: t("fuel.title"),
           tabBarIcon: ({ color, size }) => <Utensils color={color} size={size} />
         }}
       />
@@ -147,7 +147,7 @@ function MainTabNavigator() {
         name="Move"
         component={MoveScreen}
         options={{
-          tabBarLabel: t("tabs.move"),
+          tabBarLabel: t("move.title"),
           tabBarIcon: ({ color, size }) => <Dumbbell color={color} size={size} />
         }}
       />
@@ -155,7 +155,7 @@ function MainTabNavigator() {
         name="Progress"
         component={ProgressScreen}
         options={{
-          tabBarLabel: t("tabs.progress"),
+          tabBarLabel: t("progress.title"),
           tabBarIcon: ({ color, size }) => <ChartNoAxesCombined color={color} size={size} />
         }}
       />
@@ -163,7 +163,7 @@ function MainTabNavigator() {
         name="Profile"
         component={ProfileMoreShellScreen}
         options={{
-          tabBarLabel: t("tabs.profile", { defaultValue: t("profile.title") }),
+          tabBarLabel: t("profile.title"),
           tabBarIcon: ({ color, size }) => <CircleUserRound color={color} size={size} />
         }}
       />

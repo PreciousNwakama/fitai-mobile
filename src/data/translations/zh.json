@@ -37,14 +37,19 @@
     "placeholderStatus": "占位状态",
     "mapped": "已映射",
     "minutesShort": "{{count}}分钟",
-    "minutesLong": "{{count}}分钟"
+    "minutesLong": "{{count}}分钟",
+    "auto": "Auto",
+    "min": "Min",
+    "notProvided": "Not provided",
+    "off": "Off",
+    "on": "On"
   },
   "tabs": {
     "today": "今日",
     "fuel": "饮食",
     "move": "运动",
     "progress": "进展",
-    "profile": "个人"
+    "profile": "我的"
   },
   "actions": {
     "startWorkout": "开始训练",
@@ -226,6 +231,7 @@
     }
   },
   "today": {
+    "title": "今日",
     "loading": "正在加载你的仪表盘...",
     "syncIssue": "同步问题",
     "goodMorning": "早上好",
@@ -406,7 +412,13 @@
     "servingSize": "份量",
     "customFood": "自定义食物",
     "logPhotoFood": "记录食物",
-    "takeAnotherPhoto": "再拍一张"
+    "takeAnotherPhoto": "再拍一张",
+    "barcodeLookupFailed": "Barcode lookup failed.",
+    "deleteFailed": "Could not delete this food.",
+    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
+    "saveMealFailed": "Could not save this meal.",
+    "signInToSaveWater": "Sign in to save water intake.",
+    "waterSaveFailed": "Could not save water intake."
   },
   "move": {
     "title": "运动",
@@ -441,14 +453,21 @@
     "noWorkouts": "未找到训练",
     "tryAdjusting": "请调整筛选或搜索词",
     "moves": "动作",
-    "home": "??",
-    "gym": "???",
-    "studio": "???",
-    "exerciseDataset": "?????",
-    "exerciseDatasetCount": "{{count}} ? GIF ??",
-    "exerciseLoadFailed": "??????????",
-    "noExercisesFound": "??????????????",
-    "exerciseCount": "{{count}} ???"
+    "home": "居家",
+    "gym": "健身房",
+    "studio": "工作室",
+    "exerciseDataset": "Exercise Dataset",
+    "exerciseDatasetCount": "{{count}} GIF exercises",
+    "exerciseLoadFailed": "Could not load exercise dataset.",
+    "noExercisesFound": "No exercises match these filters.",
+    "exerciseCount": "{{count}} exercises",
+    "exerciseLibrary": "Exercise Library",
+    "loadError": "Could not load exercises",
+    "loadingExercises": "Loading exercises...",
+    "loadingWorkout": "Loading workout",
+    "noExercises": "No exercises found",
+    "searchExercises": "搜索练习...",
+    "tryFilters": "Try another search or filter."
   },
   "progress": {
     "title": "进展",
@@ -489,10 +508,14 @@
     "tryScheduling": "试着安排一次短训练。",
     "rangeDays": "{{count}}天",
     "up": "上升",
-    "down": "下降"
+    "down": "下降",
+    "exportFailed": "Could not export progress report.",
+    "insights": "FitAI Insights",
+    "loadFailed": "Could not load progress analytics.",
+    "preparing": "Preparing..."
   },
   "profile": {
-    "title": "个人资料",
+    "title": "我的",
     "appearance": "外观",
     "language": "语言",
     "editOnboarding": "编辑初始信息",
@@ -577,7 +600,10 @@
     "ready": "已就绪",
     "favorites": "收藏",
     "kg": "kg",
-    "cm": "cm"
+    "cm": "cm",
+    "activity": "Activity",
+    "connected": "Connected",
+    "name": "Name"
   },
   "settings": {
     "title": "设置",
@@ -634,7 +660,7 @@
     "notifications": "通知",
     "healthData": "健康数据",
     "healthKit": "本地化文本",
-    "account": "账号",
+    "account": "账户",
     "support": "支持",
     "selectLanguage": "选择语言",
     "english": "英语",
@@ -650,7 +676,8 @@
     "phoneHealthSyncUnavailable": "手机健康同步不可用或未启用。手动步数录入已启用。",
     "nativeSyncMismatch": "{{source}}已保存为偏好，但原生同步只能在匹配的手机平台上使用。",
     "lastStepSync": "已选择{{source}}。上次步数同步：{{time}}。",
-    "requestPhonePermissions": "已选择{{source}}。请在真实手机构建中请求权限。"
+    "requestPhonePermissions": "已选择{{source}}。请在真实手机构建中请求权限。",
+    "syncUnavailable": "Sync unavailable"
   },
   "calendar": {
     "title": "活动日历",
@@ -713,9 +740,15 @@
     "thisMonth": "本月",
     "perWorkout": "每次训练",
     "loggedFood": "已记录饮食",
-    "deviceCalendarSync": "??????",
-    "browserPreviewMode": "???????",
-    "checkingSupport": "??????????..."
+    "deviceCalendarSync": "Device Calendar Sync",
+    "browserPreviewMode": "Browser Preview Mode",
+    "checkingSupport": "Checking calendar sync support...",
+    "addFailed": "Failed to save event.",
+    "editEvent": "Edit Event",
+    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "loadFailed": "Could not load calendar.",
+    "signInNotice": "Sign in to see saved events and add new calendar plans.",
+    "signInToAdd": "Sign in to add calendar events."
   },
   "community": {
     "title": "社区",
@@ -749,25 +782,25 @@
     "addSupportiveComment": "添加支持性的评论...",
     "timeAgo": "{{time}}前",
     "tabs": {
-      "posts": "??",
-      "motivation": "??",
-      "saved": "???",
-      "myPosts": "????"
+      "posts": "Posts",
+      "motivation": "Motivation",
+      "saved": "Saved",
+      "myPosts": "My Posts"
     },
-    "communityPosts": "????",
-    "motivationalQuotes": "????",
-    "savedItemsCount": "{{count}} ??????",
-    "myPostsCount": "?????{{count}}?",
-    "noMyPosts": "????????????????????????????",
-    "savedQuote": "?????",
-    "savedPost": "?????"
+    "communityPosts": "社区帖子",
+    "motivationalQuotes": "励志语录",
+    "savedItemsCount": "{{count}} saved items",
+    "myPostsCount": "My Posts ({{count}})",
+    "noMyPosts": "You have not posted yet. Share a recipe, workout win, or motivation note with the community.",
+    "savedQuote": "已保存语录",
+    "savedPost": "已保存帖子"
   },
   "bodyReport": {
     "title": "身体报告",
-    "subtitle": "计算 BMI、BMR、TDEE 并生成个性化建议。",
-    "bmi": "BMI",
-    "bmr": "BMR",
-    "tdee": "TDEE",
+    "subtitle": "更新你的指标，获取 AI 驱动的洞察。",
+    "bmi": "BMI（身体质量指数）",
+    "bmr": "BMR（基础代谢率）",
+    "tdee": "TDEE（每日总能量消耗）",
     "idealWeight": "理想体重",
     "recommendations": "建议",
     "history": "报告历史",
@@ -810,7 +843,59 @@
     "invalidDateMessage": "结束日期必须晚于开始日期。",
     "fromDateValue": "从 {{date}} 起",
     "untilDateValue": "截至 {{date}}",
-    "allDates": "所有日期"
+    "allDates": "所有日期",
+    "addData": "Add Data",
+    "addNow": "Add Now",
+    "applyFilter": "Apply Filter",
+    "bodyComposition": "Body Composition Analysis",
+    "bodyFatMissing": "Body Fat % Not Provided",
+    "bodyFatMissingMessage": "Add your body fat percentage for a more accurate composition analysis.",
+    "carbsTarget": "Carbs Target",
+    "completeReportMessage": "Add your body fat % and hip measurement for deeper insights.",
+    "completeReportTitle": "Want a more complete report?",
+    "estimated": "Estimated",
+    "estimatedBodyFat": "Estimated until body fat is added",
+    "exportFailed": "Could not export body report.",
+    "fatTarget": "Fat Target",
+    "filter": "Filter",
+    "filterReports": "Filter Reports",
+    "footerCompanion": "Your All-in-One Health Companion",
+    "footerDisclaimer": "This report is for informational purposes only. Consult a healthcare professional for medical advice.",
+    "fromDate": "From Date",
+    "generated": "Generated",
+    "generatingPdf": "Generating PDF...",
+    "healthRisk": "Health Risk Assessment",
+    "healthyWeightRange": "Healthy Weight Range",
+    "hip": "HIP (CM)",
+    "hipMissing": "Hip Measurement Not Provided",
+    "hipMissingMessage": "Add your hip measurement to calculate your waist-to-hip ratio.",
+    "historyCount": "{{count}} of 7 recent reports",
+    "historyLoadFailed": "Could not load report history.",
+    "historyMetrics": "BMI {{bmi}} · TDEE {{tdee}} kcal",
+    "inputError": "Please check the report inputs.",
+    "leanBodyMass": "Lean Body Mass",
+    "loadedSaved": "Loaded saved body report.",
+    "maintenance": "Maintenance",
+    "muscleMass": "Muscle Mass %",
+    "notProvided": "Not provided",
+    "nutritionAnalysis": "Nutrition Analysis",
+    "optional": "optional",
+    "optionalNudge": "Adding optional fields gives you a more complete report, but you can always come back later.",
+    "personalInformation": "Personal Information",
+    "preparingReport": "Preparing report...",
+    "professionalTitle": "FitAI Body Report",
+    "proteinTarget": "Protein Target",
+    "requiredHint": "* required",
+    "requiredInfo": "Required Info",
+    "signInToSave": "Body report generated. Sign in to save it.",
+    "targetCalories": "Target Calories",
+    "toDate": "To Date",
+    "visceralFatRisk": "内脏脂肪风险",
+    "waistToHeight": "Waist-to-Height Ratio",
+    "waistToHip": "Waist-to-Hip Ratio",
+    "weightLossProjection": "Weight Loss Projection",
+    "weightLossProjectionText": "At your current deficit, you could lose about {{kg}} kg in {{weeks}} weeks.",
+    "workoutDays": "WORKOUT DAYS/WEEK"
   },
   "aiChat": {
     "title": "FitAI 教练",
@@ -822,7 +907,7 @@
     "disclaimer": "仅供教育参考。请咨询医生。"
   },
   "exerciseDetail": {
-    "title": "动作详情",
+    "title": "练习详情",
     "alsoWorks": "同时训练",
     "instructions": "说明",
     "sets": "组数",
@@ -852,10 +937,16 @@
     "setInProgress": "第 {{set}} 组进行中",
     "resting": "休息中...",
     "resume": "继续",
-    "skipRest": "跳过休息"
+    "skipRest": "跳过休息",
+    "nextWorkout": "下一个训练",
+    "properForm": "Proper form demonstration",
+    "startWorkout": "开始训练",
+    "targetMuscles": "目标肌群",
+    "workoutCompleteMessage": "Great job. You completed all sets.",
+    "workoutCompleteTitle": "Workout Complete"
   },
   "gymFinder": {
-    "title": "健身房查找",
+    "title": "查找健身房",
     "subtitle": "查找附近的健身房和训练场所。",
     "searchGyms": "搜索健身房",
     "openNow": "现在营业",
@@ -920,7 +1011,10 @@
         "bestFor": "耐力和间歇体能训练",
         "neighborhood": "使命区"
       }
-    }
+    },
+    "allTrainingOptions": "All training options",
+    "mapsFailed": "Could not open maps from this preview runtime.",
+    "openingDirections": "Opening directions..."
   },
   "chat": {
     "coach": "FitAI 教练",
@@ -967,7 +1061,13 @@
     "contextStepGoal": "{{steps}}步目标",
     "goalReady": "目标已就绪",
     "respondFailed": "FitAI 教练暂时无法回复。",
-    "micNotice": "语音输入已准备好；添加设备语音权限后可连接原生语音转文字。"
+    "micNotice": "语音输入已准备好；添加设备语音权限后可连接原生语音转文字。",
+    "clearError": "Could not clear chat history.",
+    "historyEmpty": "Past conversations will appear here once you start chatting.",
+    "historyEmptyTitle": "No chat history yet",
+    "historyLoaded": "Your saved conversation is already shown here.",
+    "historySubtitle": "Load a saved conversation by date.",
+    "messageCount": "{{count}} msgs"
   },
   "exerciseLibrary": {
     "title": "练习库",
@@ -987,7 +1087,8 @@
     "cables": "绳索",
     "cardio": "有氧",
     "noExercises": "未找到练习",
-    "tryAdjusting": "请调整筛选或搜索词"
+    "tryAdjusting": "请调整筛选或搜索词",
+    "noMatch": "No match"
   },
   "modal": {
     "addEvent": "添加事件",
@@ -1076,7 +1177,7 @@
     "saveFailed": "无法保存扫描食物。",
     "barcodeScanner": "条形码扫描器",
     "title": "扫描包装食品。",
-    "subtitle": "?????????????????????? Fuel ???",
+    "subtitle": "Scan a barcode, confirm nutrition from Open Food Facts, then save it to today's Fuel log.",
     "cameraNeeded": "需要相机权限",
     "cameraDescription": "允许相机权限以扫描食品条形码。",
     "webCameraNote": "浏览器相机访问请使用 HTTPS 或 localhost。",
@@ -1088,13 +1189,13 @@
     "waiting": "等待中",
     "barcodeType": "条形码类型：{{type}}",
     "ready": "准备就绪",
-    "checkingOff": "??????????...",
+    "checkingOff": "Checking Open Food Facts...",
     "saveToFuel": "保存到 Fuel",
     "signInToSave": "登录以保存",
     "scanAgain": "重新扫描",
     "noBarcode": "尚未捕获条形码。",
-    "productFound": "??{{source}}??? {{name}}?",
-    "noNutritionData": "??????????????"
+    "productFound": "{{name}} found in {{source}}.",
+    "noNutritionData": "No nutrition data was found for this barcode yet."
   },
   "nutritionAnalysis": {
     "loadFailed": "无法加载营养数据。",
@@ -1146,5 +1247,57 @@
     "moderately_active": "中度活跃",
     "very_active": "非常活跃",
     "extra_active": "极高活跃"
+  },
+  "pricing": {
+    "cancelAnytime": "Cancel anytime. No commitment.",
+    "mostPopular": "Most Popular",
+    "paymentComingSoon": "{{plan}} checkout will be connected before launch.",
+    "paymentTitle": "Payment flow",
+    "subscribeNow": "Subscribe Now",
+    "subtitle": "解锁 FitAI 的全部能力",
+    "title": "升级到高级版",
+    "plans": {
+      "monthly": {
+        "name": "Monthly",
+        "period": "/ month",
+        "features": [
+          "AI coach",
+          "Body reports",
+          "PDF export",
+          "Premium workout tools"
+        ]
+      },
+      "yearly": {
+        "name": "Yearly",
+        "period": "/ year",
+        "features": [
+          "Everything in Monthly",
+          "Best value",
+          "Priority feature access",
+          "Advanced insights"
+        ]
+      }
+    }
+  },
+  "voice": {
+    "autoPlay": "Read AI responses aloud",
+    "autoPlaySubtitle": "Automatically play coach replies.",
+    "disabledNotice": "Voice chat is turned off. Open voice settings to enable it.",
+    "enableVoice": "Voice chat",
+    "enableVoiceSubtitle": "Speak questions to FitAI.",
+    "language": "Language",
+    "listening": "Listening...",
+    "saved": "Voice preferences saved on this device.",
+    "section": "Voice",
+    "settings": "Voice settings",
+    "settingsSubtitle": "Voice input, AI read-aloud, voice type, speed, and auto-play.",
+    "speaking": "Reading response aloud",
+    "speed": "Speed",
+    "stopListening": "Stop listening",
+    "stopSpeaking": "Stop speaking",
+    "subtitle": "Use your selected app language for voice input and read-aloud.",
+    "title": "Voice Coach",
+    "transcriptReady": "Voice captured",
+    "voiceType": "Voice type"
   }
 }
