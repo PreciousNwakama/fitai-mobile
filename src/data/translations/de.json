@@ -415,12 +415,12 @@
     "customFood": "Benutzerdefiniertes Lebensmittel",
     "logPhotoFood": "Lebensmittel speichern",
     "takeAnotherPhoto": "Noch ein Foto aufnehmen",
-    "barcodeLookupFailed": "Barcode lookup failed.",
-    "deleteFailed": "Could not delete this food.",
-    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
-    "saveMealFailed": "Could not save this meal.",
-    "signInToSaveWater": "Sign in to save water intake.",
-    "waterSaveFailed": "Could not save water intake."
+    "barcodeLookupFailed": "Barcode-Suche fehlgeschlagen.",
+    "deleteFailed": "Dieses Lebensmittel konnte nicht gel?scht werden.",
+    "noBarcodeResult": "F?r diesen Barcode wurde kein Lebensmittel gefunden. Du kannst es trotzdem manuell hinzuf?gen.",
+    "saveMealFailed": "Diese Mahlzeit konnte nicht gespeichert werden.",
+    "signInToSaveWater": "Melde dich an, um deine Wasseraufnahme zu speichern.",
+    "waterSaveFailed": "Wasseraufnahme konnte nicht gespeichert werden."
   },
   "move": {
     "title": "Bewegung",
@@ -464,12 +464,12 @@
     "noExercisesFound": "Keine Uebungen passen zu diesen Filtern.",
     "exerciseCount": "{{count}} Uebungen",
     "exerciseLibrary": "Exercise Library",
-    "loadError": "Could not load exercises",
-    "loadingExercises": "Loading exercises...",
-    "loadingWorkout": "Loading workout",
-    "noExercises": "No exercises found",
+    "loadError": "?bungen konnten nicht geladen werden.",
+    "loadingExercises": "?bungen werden geladen...",
+    "loadingWorkout": "Training wird geladen",
+    "noExercises": "Keine ?bungen gefunden",
     "searchExercises": "Übungen suchen...",
-    "tryFilters": "Try another search or filter."
+    "tryFilters": "Versuche eine andere Suche oder einen anderen Filter."
   },
   "progress": {
     "title": "Fortschritt",
@@ -511,10 +511,10 @@
     "rangeDays": "{{count}} Tage",
     "up": "Hoch",
     "down": "Runter",
-    "exportFailed": "Could not export progress report.",
+    "exportFailed": "Fortschrittsbericht konnte nicht exportiert werden.",
     "insights": "FitAI Insights",
-    "loadFailed": "Could not load progress analytics.",
-    "preparing": "Preparing..."
+    "loadFailed": "Fortschrittsanalysen konnten nicht geladen werden.",
+    "preparing": "Wird vorbereitet..."
   },
   "profile": {
     "title": "Profil",
@@ -682,7 +682,11 @@
     "nativeSyncMismatch": "{{source}} ist als Präferenz gespeichert, aber native Synchronisierung ist nur auf der passenden Telefonplattform verfügbar.",
     "lastStepSync": "{{source}} is selected. Last step sync: {{time}}.",
     "requestPhonePermissions": "{{source}} is selected. Request permissions from a real phone build.",
-    "syncUnavailable": "Sync unavailable"
+    "syncUnavailable": "Sync unavailable",
+    "preferencesSaved": "Einstellungen auf diesem Geraet gespeichert.",
+    "preferencesReset": "Einstellungen auf Standard zurueckgesetzt.",
+    "healthPreviewReset": "Gesundheitsvorschaudaten zurueckgesetzt.",
+    "deleteAccountFailed": "Konto konnte nicht geloescht werden. Bitte erneut versuchen."
   },
   "calendar": {
     "title": "Aktivitätskalender",
@@ -750,7 +754,7 @@
     "checkingSupport": "Checking calendar sync support...",
     "addFailed": "Failed to save event.",
     "editEvent": "Edit Event",
-    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "enterEventTime": "Zeit als HH:mm eingeben, zum Beispiel 08:00.",
     "loadFailed": "Could not load calendar.",
     "signInNotice": "Sign in to see saved events and add new calendar plans.",
     "signInToAdd": "Sign in to add calendar events."
@@ -770,7 +774,7 @@
     "comment": "Kommentieren",
     "share": "Teilen",
     "createPost": "Beitrag erstellen",
-    "postPlaceholder": "What's on your mind?",
+    "postPlaceholder": "Was beschaeftigt dich?",
     "postCategory": "Kategorie",
     "post": "Posten",
     "posting": "Wird gepostet...",
@@ -1031,7 +1035,7 @@
     "openDirections": "Wegbeschreibung öffnen",
     "spots": "Platze",
     "avg": "durchschn.",
-    "searchPlaceholder": "Durchsuche Fitnessstudios, Studios, Erholung...",
+    "searchPlaceholder": "Fitnessstudios, Studios, Erholung suchen...",
     "categories": {
       "all": "Alle",
       "gym": "Gym",
@@ -1116,7 +1120,7 @@
     "startQuestion": "Beginnen Sie mit einer praktischen Frage",
     "startQuestionSubtitle": "Versuchen Sie heute zu fragen, wie Sie Ihr Protein anpassen, welches Training zu Ihrem Ziel passt oder wie Sie sich nach dem Training erholen können.",
     "thinking": "Die FitAI denkt...",
-    "askPlaceholder": "Fragen Sie FitAI...",
+    "askPlaceholder": "FitAI fragen...",
     "send": "Senden",
     "you": "Du",
     "contextStepGoal": "{{steps}}-Schritte-Ziel",
@@ -1148,7 +1152,7 @@
     "dumbbells": "Kurzhanteln",
     "cables": "Kabel",
     "cardio": "Ausdauer",
-    "noExercises": "Keine Übungen gefunden",
+    "noExercises": "Keine Uebungen gefunden",
     "tryAdjusting": "Versuchen Sie, Ihre Filter oder Suchbegriffe anzupassen",
     "noMatch": "No match"
   },
@@ -1225,7 +1229,7 @@
     "preview": "Workout-Vorschau",
     "doneToday": "Heute erledigt",
     "moveCount": "{{count}} bewegt sich",
-    "animatedFormPlaceholder": "Platzhalter für animierte Formulare",
+    "animatedFormPlaceholder": "Animierte Formvorschau",
     "instructionOne": "1. Stellen Sie Ihre Position ein und stützen Sie Ihren Rumpf.",
     "instructionTwo": "2. Bewegen Sie sich mit Kontrolle durch den gesamten Bereich.",
     "instructionThree": "3. Atmen Sie ruhig weiter und hören Sie auf, wenn Schmerzen auftreten.",

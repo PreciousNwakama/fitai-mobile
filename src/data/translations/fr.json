@@ -415,12 +415,12 @@
     "customFood": "Aliment personnalisé",
     "logPhotoFood": "Enregistrer l'aliment",
     "takeAnotherPhoto": "Prendre une autre photo",
-    "barcodeLookupFailed": "Barcode lookup failed.",
-    "deleteFailed": "Could not delete this food.",
-    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
-    "saveMealFailed": "Could not save this meal.",
-    "signInToSaveWater": "Sign in to save water intake.",
-    "waterSaveFailed": "Could not save water intake."
+    "barcodeLookupFailed": "?chec de la recherche du code-barres.",
+    "deleteFailed": "Impossible de supprimer cet aliment.",
+    "noBarcodeResult": "Aucun aliment trouv? pour ce code-barres. Vous pouvez quand m?me l?ajouter manuellement.",
+    "saveMealFailed": "Impossible d?enregistrer ce repas.",
+    "signInToSaveWater": "Connectez-vous pour enregistrer votre eau.",
+    "waterSaveFailed": "Impossible d?enregistrer votre eau."
   },
   "move": {
     "title": "Bouger",
@@ -464,12 +464,12 @@
     "noExercisesFound": "Aucun exercice ne correspond a ces filtres.",
     "exerciseCount": "{{count}} exercices",
     "exerciseLibrary": "Exercise Library",
-    "loadError": "Could not load exercises",
-    "loadingExercises": "Loading exercises...",
-    "loadingWorkout": "Loading workout",
-    "noExercises": "No exercises found",
+    "loadError": "Impossible de charger les exercices.",
+    "loadingExercises": "Chargement des exercices...",
+    "loadingWorkout": "Chargement de l?entra?nement",
+    "noExercises": "Aucun exercice trouv?",
     "searchExercises": "Rechercher des exercices...",
-    "tryFilters": "Try another search or filter."
+    "tryFilters": "Essayez une autre recherche ou un autre filtre."
   },
   "progress": {
     "title": "Progression",
@@ -511,10 +511,10 @@
     "rangeDays": "{{count}} jours",
     "up": "Hausse",
     "down": "Baisse",
-    "exportFailed": "Could not export progress report.",
+    "exportFailed": "Impossible d?exporter le rapport de progression.",
     "insights": "FitAI Insights",
-    "loadFailed": "Could not load progress analytics.",
-    "preparing": "Preparing..."
+    "loadFailed": "Impossible de charger les analyses de progression.",
+    "preparing": "Pr?paration..."
   },
   "profile": {
     "title": "Profil",
@@ -682,7 +682,11 @@
     "nativeSyncMismatch": "{{source}} est enregistré comme préférence, mais la synchro native est disponible uniquement sur la plateforme mobile correspondante.",
     "lastStepSync": "{{source}} is selected. Last step sync: {{time}}.",
     "requestPhonePermissions": "{{source}} is selected. Request permissions from a real phone build.",
-    "syncUnavailable": "Sync unavailable"
+    "syncUnavailable": "Sync unavailable",
+    "preferencesSaved": "Preferences enregistrees sur cet appareil.",
+    "preferencesReset": "Preferences reinitialisees par defaut.",
+    "healthPreviewReset": "Donnees d apercu sante reinitialisees.",
+    "deleteAccountFailed": "Impossible de supprimer le compte. Reessayez."
   },
   "calendar": {
     "title": "Calendrier d'activité",
@@ -750,7 +754,7 @@
     "checkingSupport": "Checking calendar sync support...",
     "addFailed": "Failed to save event.",
     "editEvent": "Edit Event",
-    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "enterEventTime": "Saisissez l heure au format HH:mm, par exemple 08:00.",
     "loadFailed": "Could not load calendar.",
     "signInNotice": "Sign in to see saved events and add new calendar plans.",
     "signInToAdd": "Sign in to add calendar events."
@@ -770,7 +774,7 @@
     "comment": "Commentaire",
     "share": "Partager",
     "createPost": "Créer une publication",
-    "postPlaceholder": "What's on your mind?",
+    "postPlaceholder": "Qu avez-vous en tete ?",
     "postCategory": "Catégorie",
     "post": "Publier",
     "posting": "Publication...",
@@ -1031,7 +1035,7 @@
     "openDirections": "Itinéraire ouvert",
     "spots": "places",
     "avg": "moy.",
-    "searchPlaceholder": "Rechercher des salles de sport, des studios, des centres de récupération...",
+    "searchPlaceholder": "Rechercher des salles, studios, recuperation...",
     "categories": {
       "all": "Tout",
       "gym": "Salle",
@@ -1116,7 +1120,7 @@
     "startQuestion": "Commencez par une question pratique",
     "startQuestionSubtitle": "Try asking how to adjust protein today, what workout fits your goal, or how to recover after training.",
     "thinking": "FitAI réfléchit…",
-    "askPlaceholder": "Ask FitAI...",
+    "askPlaceholder": "Demander a FitAI...",
     "send": "Envoyer",
     "you": "Toi",
     "contextStepGoal": "Objectif {{steps}} pas",
@@ -1148,7 +1152,7 @@
     "dumbbells": "Haltères",
     "cables": "Câbles",
     "cardio": "Cardio",
-    "noExercises": "Aucun exercice trouvé",
+    "noExercises": "Aucun exercice trouve",
     "tryAdjusting": "Essayez d'ajuster vos filtres ou votre terme de recherche",
     "noMatch": "No match"
   },
@@ -1225,7 +1229,7 @@
     "preview": "Aperçu de l'entraînement",
     "doneToday": "Fait aujourd'hui",
     "moveCount": "{{count}} se déplace",
-    "animatedFormPlaceholder": "Espace réservé au formulaire animé",
+    "animatedFormPlaceholder": "Apercu anime de la posture",
     "instructionOne": "1. Définissez votre position et attachez votre tronc.",
     "instructionTwo": "2. Déplacez-vous avec contrôle sur toute la plage.",
     "instructionThree": "3. Keep breathing steady and stop if pain appears.",

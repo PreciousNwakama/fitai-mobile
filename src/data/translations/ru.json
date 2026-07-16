@@ -415,12 +415,12 @@
     "customFood": "Custom Food",
     "logPhotoFood": "Log Food",
     "takeAnotherPhoto": "Take another photo",
-    "barcodeLookupFailed": "Barcode lookup failed.",
-    "deleteFailed": "Could not delete this food.",
-    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
-    "saveMealFailed": "Could not save this meal.",
-    "signInToSaveWater": "Sign in to save water intake.",
-    "waterSaveFailed": "Could not save water intake."
+    "barcodeLookupFailed": "Не удалось найти штрихкод.",
+    "deleteFailed": "Не удалось удалить этот продукт.",
+    "noBarcodeResult": "По этому штрихкоду продукт не найден. Вы все равно можете добавить его вручную.",
+    "saveMealFailed": "Не удалось сохранить этот прием пищи.",
+    "signInToSaveWater": "Войдите, чтобы сохранить воду.",
+    "waterSaveFailed": "Не удалось сохранить воду."
   },
   "move": {
     "title": "Движение",
@@ -464,12 +464,12 @@
     "noExercisesFound": "No exercises match these filters.",
     "exerciseCount": "{{count}} exercises",
     "exerciseLibrary": "Exercise Library",
-    "loadError": "Could not load exercises",
-    "loadingExercises": "Loading exercises...",
-    "loadingWorkout": "Loading workout",
-    "noExercises": "No exercises found",
+    "loadError": "Не удалось загрузить упражнения.",
+    "loadingExercises": "Загрузка упражнений...",
+    "loadingWorkout": "Загрузка тренировки",
+    "noExercises": "Упражнения не найдены",
     "searchExercises": "Поиск упражнений...",
-    "tryFilters": "Try another search or filter."
+    "tryFilters": "Попробуйте другой поиск или фильтр."
   },
   "progress": {
     "title": "Прогресс",
@@ -511,10 +511,10 @@
     "rangeDays": "{{count}} days",
     "up": "Up",
     "down": "Down",
-    "exportFailed": "Could not export progress report.",
+    "exportFailed": "Не удалось экспортировать отчет о прогрессе.",
     "insights": "FitAI Insights",
-    "loadFailed": "Could not load progress analytics.",
-    "preparing": "Preparing..."
+    "loadFailed": "Не удалось загрузить аналитику прогресса.",
+    "preparing": "Подготовка..."
   },
   "profile": {
     "title": "Профиль",
@@ -682,7 +682,11 @@
     "nativeSyncMismatch": "{{source}} is saved as your preference, but native sync is only available on the matching phone platform.",
     "lastStepSync": "{{source}} is selected. Last step sync: {{time}}.",
     "requestPhonePermissions": "{{source}} is selected. Request permissions from a real phone build.",
-    "syncUnavailable": "Sync unavailable"
+    "syncUnavailable": "Sync unavailable",
+    "preferencesSaved": "Настройки сохранены на этом устройстве.",
+    "preferencesReset": "Настройки сброшены по умолчанию.",
+    "healthPreviewReset": "Предпросмотр данных здоровья сброшен.",
+    "deleteAccountFailed": "Не удалось удалить аккаунт. Попробуйте еще раз."
   },
   "calendar": {
     "title": "Calendar",
@@ -750,7 +754,7 @@
     "checkingSupport": "Checking calendar sync support...",
     "addFailed": "Failed to save event.",
     "editEvent": "Edit Event",
-    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "enterEventTime": "Введите время в формате HH:mm, например 08:00.",
     "loadFailed": "Could not load calendar.",
     "signInNotice": "Sign in to see saved events and add new calendar plans.",
     "signInToAdd": "Sign in to add calendar events."
@@ -770,7 +774,7 @@
     "comment": "Comment",
     "share": "Podelitsya",
     "createPost": "Create Post",
-    "postPlaceholder": "What's on your mind?",
+    "postPlaceholder": "Что у вас на уме?",
     "postCategory": "Category",
     "post": "Post",
     "posting": "Posting...",
@@ -1031,7 +1035,7 @@
     "openDirections": "Open Directions",
     "spots": "spots",
     "avg": "avg",
-    "searchPlaceholder": "Search gyms, studios, recovery...",
+    "searchPlaceholder": "Поиск залов, студий, восстановления...",
     "categories": {
       "all": "All",
       "gym": "Gym",
@@ -1116,7 +1120,7 @@
     "startQuestion": "Start with a practical question",
     "startQuestionSubtitle": "Try asking how to adjust protein today, what workout fits your goal, or how to recover after training.",
     "thinking": "FitAI is thinking...",
-    "askPlaceholder": "Ask FitAI...",
+    "askPlaceholder": "Спросить FitAI...",
     "send": "Send",
     "you": "You",
     "contextStepGoal": "{{steps}} Step Goal",
@@ -1148,7 +1152,7 @@
     "dumbbells": "Dumbbells",
     "cables": "Cables",
     "cardio": "Cardio",
-    "noExercises": "No exercises found",
+    "noExercises": "Упражнения не найдены",
     "tryAdjusting": "Try adjusting your filters or search term",
     "noMatch": "No match"
   },
@@ -1225,7 +1229,7 @@
     "preview": "Workout preview",
     "doneToday": "Done today",
     "moveCount": "{{count}} moves",
-    "animatedFormPlaceholder": "Animated form placeholder",
+    "animatedFormPlaceholder": "Анимированный предпросмотр техники",
     "instructionOne": "1. Set your position and brace your core.",
     "instructionTwo": "2. Move with control through the full range.",
     "instructionThree": "3. Keep breathing steady and stop if pain appears.",

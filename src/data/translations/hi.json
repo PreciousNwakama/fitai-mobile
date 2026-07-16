@@ -415,12 +415,12 @@
     "customFood": "Custom Food",
     "logPhotoFood": "Log Food",
     "takeAnotherPhoto": "Take another photo",
-    "barcodeLookupFailed": "Barcode lookup failed.",
-    "deleteFailed": "Could not delete this food.",
-    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
-    "saveMealFailed": "Could not save this meal.",
-    "signInToSaveWater": "Sign in to save water intake.",
-    "waterSaveFailed": "Could not save water intake."
+    "barcodeLookupFailed": "बारकोड खोज विफल रही।",
+    "deleteFailed": "यह भोजन हटाया नहीं जा सका।",
+    "noBarcodeResult": "इस बारकोड के लिए भोजन नहीं मिला। आप इसे मैन्युअल रूप से जोड़ सकते हैं।",
+    "saveMealFailed": "यह भोजन सहेजा नहीं जा सका।",
+    "signInToSaveWater": "पानी का सेवन सहेजने के लिए साइन इन करें।",
+    "waterSaveFailed": "पानी का सेवन सहेजा नहीं जा सका।"
   },
   "move": {
     "title": "गतिविधि",
@@ -464,12 +464,12 @@
     "noExercisesFound": "No exercises match these filters.",
     "exerciseCount": "{{count}} exercises",
     "exerciseLibrary": "Exercise Library",
-    "loadError": "Could not load exercises",
-    "loadingExercises": "Loading exercises...",
-    "loadingWorkout": "Loading workout",
-    "noExercises": "No exercises found",
+    "loadError": "व्यायाम लोड नहीं हो सके।",
+    "loadingExercises": "व्यायाम लोड हो रहे हैं...",
+    "loadingWorkout": "वर्कआउट लोड हो रहा है",
+    "noExercises": "कोई व्यायाम नहीं मिला",
     "searchExercises": "व्यायाम खोजें...",
-    "tryFilters": "Try another search or filter."
+    "tryFilters": "कोई और खोज या फ़िल्टर आज़माएँ।"
   },
   "progress": {
     "title": "प्रगति",
@@ -511,10 +511,10 @@
     "rangeDays": "{{count}} days",
     "up": "Up",
     "down": "Down",
-    "exportFailed": "Could not export progress report.",
+    "exportFailed": "प्रगति रिपोर्ट निर्यात नहीं हो सकी।",
     "insights": "FitAI Insights",
-    "loadFailed": "Could not load progress analytics.",
-    "preparing": "Preparing..."
+    "loadFailed": "प्रगति विश्लेषण लोड नहीं हो सके।",
+    "preparing": "तैयार हो रहा है..."
   },
   "profile": {
     "title": "प्रोफ़ाइल",
@@ -682,7 +682,11 @@
     "nativeSyncMismatch": "{{source}} is saved as your preference, but native sync is only available on the matching phone platform.",
     "lastStepSync": "{{source}} is selected. Last step sync: {{time}}.",
     "requestPhonePermissions": "{{source}} is selected. Request permissions from a real phone build.",
-    "syncUnavailable": "Sync unavailable"
+    "syncUnavailable": "Sync unavailable",
+    "preferencesSaved": "प्राथमिकताएँ इस डिवाइस पर सहेजी गईं।",
+    "preferencesReset": "प्राथमिकताएँ डिफ़ॉल्ट पर रीसेट की गईं।",
+    "healthPreviewReset": "स्वास्थ्य पूर्वावलोकन डेटा रीसेट किया गया।",
+    "deleteAccountFailed": "खाता हटाया नहीं जा सका। कृपया फिर कोशिश करें।"
   },
   "calendar": {
     "title": "Calendar",
@@ -750,7 +754,7 @@
     "checkingSupport": "Checking calendar sync support...",
     "addFailed": "Failed to save event.",
     "editEvent": "Edit Event",
-    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "enterEventTime": "समय HH:mm में दर्ज करें, जैसे 08:00।",
     "loadFailed": "Could not load calendar.",
     "signInNotice": "Sign in to see saved events and add new calendar plans.",
     "signInToAdd": "Sign in to add calendar events."
@@ -770,7 +774,7 @@
     "comment": "Comment",
     "share": "Share",
     "createPost": "Create Post",
-    "postPlaceholder": "What's on your mind?",
+    "postPlaceholder": "आपके मन में क्या है?",
     "postCategory": "Category",
     "post": "Post",
     "posting": "Posting...",
@@ -1031,7 +1035,7 @@
     "openDirections": "Open Directions",
     "spots": "spots",
     "avg": "avg",
-    "searchPlaceholder": "Search gyms, studios, recovery...",
+    "searchPlaceholder": "जिम, स्टूडियो, रिकवरी खोजें...",
     "categories": {
       "all": "All",
       "gym": "Gym",
@@ -1116,7 +1120,7 @@
     "startQuestion": "Start with a practical question",
     "startQuestionSubtitle": "Try asking how to adjust protein today, what workout fits your goal, or how to recover after training.",
     "thinking": "FitAI is thinking...",
-    "askPlaceholder": "Ask FitAI...",
+    "askPlaceholder": "FitAI से पूछें...",
     "send": "Send",
     "you": "You",
     "contextStepGoal": "{{steps}} Step Goal",
@@ -1148,7 +1152,7 @@
     "dumbbells": "Dumbbells",
     "cables": "Cables",
     "cardio": "Cardio",
-    "noExercises": "No exercises found",
+    "noExercises": "कोई व्यायाम नहीं मिला",
     "tryAdjusting": "Try adjusting your filters or search term",
     "noMatch": "No match"
   },
@@ -1225,7 +1229,7 @@
     "preview": "Workout preview",
     "doneToday": "Done today",
     "moveCount": "{{count}} moves",
-    "animatedFormPlaceholder": "Animated form placeholder",
+    "animatedFormPlaceholder": "एनिमेटेड फॉर्म पूर्वावलोकन",
     "instructionOne": "1. Set your position and brace your core.",
     "instructionTwo": "2. Move with control through the full range.",
     "instructionThree": "3. Keep breathing steady and stop if pain appears.",

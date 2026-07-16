@@ -682,7 +682,11 @@
     "nativeSyncMismatch": "{{source}} is saved as your preference, but native sync is only available on the matching phone platform.",
     "lastStepSync": "{{source}} is selected. Last step sync: {{time}}.",
     "requestPhonePermissions": "{{source}} is selected. Request permissions from a real phone build.",
-    "syncUnavailable": "Sync unavailable"
+    "syncUnavailable": "Sync unavailable",
+    "preferencesSaved": "Preferences saved on this device.",
+    "preferencesReset": "Preferences reset to defaults.",
+    "healthPreviewReset": "Health preview data reset.",
+    "deleteAccountFailed": "Failed to delete account. Please try again."
   },
   "calendar": {
     "title": "Calendar",

@@ -1733,7 +1733,7 @@ function shuffleCommunityPosts(posts: CommunityPost[]) {
   return [...posts].sort(() => Math.random() - 0.5);
 }
 
-export function SettingsLanguageScreen() {
+export function SettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t, i18n } = useTranslation();
   const auth = useAuth();
@@ -1809,7 +1809,7 @@ export function SettingsLanguageScreen() {
 
     const nextHealthSyncStatus = await loadHealthSyncStatus(nextPreferences);
     setHealthSyncStatus(nextHealthSyncStatus);
-    setSettingsStatus("Preferences saved on this device.");
+    setSettingsStatus(t("settings.preferencesSaved", { defaultValue: "Preferences saved on this device." }));
   }
 
   async function handleResetPreferences() {
@@ -1825,7 +1825,7 @@ export function SettingsLanguageScreen() {
     ]);
     setReminderStatus(nextReminderStatus);
     setHealthSyncStatus(nextHealthSyncStatus);
-    setSettingsStatus("Preferences reset to defaults.");
+    setSettingsStatus(t("settings.preferencesReset", { defaultValue: "Preferences reset to defaults." }));
   }
 
   function setPreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) {
@@ -1879,7 +1879,7 @@ export function SettingsLanguageScreen() {
     setSyncingHealth(true);
     const nextHealthSyncStatus = await resetHealthPreviewData(preferences);
     setHealthSyncStatus(nextHealthSyncStatus);
-    setSettingsStatus("Health preview data reset.");
+    setSettingsStatus(t("settings.healthPreviewReset", { defaultValue: "Health preview data reset." }));
     setSyncingHealth(false);
   }
 
@@ -1899,7 +1899,7 @@ export function SettingsLanguageScreen() {
       await auth.deleteAccount();
       setDeleteModalVisible(false);
     } catch (accountError) {
-      setSettingsStatus(accountError instanceof Error ? accountError.message : "Failed to delete account. Please try again.");
+      setSettingsStatus(accountError instanceof Error ? accountError.message : t("settings.deleteAccountFailed", { defaultValue: "Failed to delete account. Please try again." }));
     } finally {
       setAccountLoading(false);
     }
@@ -2066,6 +2066,8 @@ export function SettingsLanguageScreen() {
     </AppScreen>
   );
 }
+
+export const SettingsLanguageScreen = SettingsScreen;
 
 function formatReminderTimeLabel(value: string) {
   const [hourPart = "0", minutePart = "0"] = value.split(":");
@@ -2279,6 +2281,8 @@ function SettingsConfirmModal({
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
+
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={onCancel}>
       <View style={styles.settingsModalOverlay}>
@@ -2287,7 +2291,7 @@ function SettingsConfirmModal({
           <Text style={styles.settingsModalText}>{message}</Text>
           <View style={styles.settingsModalActions}>
             <SecondaryButton disabled={loading} onPress={onCancel} style={styles.settingsModalButton}>
-              Cancel
+              {t("common.cancel", { defaultValue: "Cancel" })}
             </SecondaryButton>
             <PrimaryButton disabled={loading} onPress={onConfirm} style={[styles.settingsModalButton, styles.settingsModalDangerButton]}>
               {confirmLabel}

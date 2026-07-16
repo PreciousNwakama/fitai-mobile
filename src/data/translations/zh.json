@@ -415,12 +415,12 @@
     "customFood": "自定义食物",
     "logPhotoFood": "记录食物",
     "takeAnotherPhoto": "再拍一张",
-    "barcodeLookupFailed": "Barcode lookup failed.",
-    "deleteFailed": "Could not delete this food.",
-    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
-    "saveMealFailed": "Could not save this meal.",
-    "signInToSaveWater": "Sign in to save water intake.",
-    "waterSaveFailed": "Could not save water intake."
+    "barcodeLookupFailed": "条形码查询失败。",
+    "deleteFailed": "无法删除此食物。",
+    "noBarcodeResult": "未找到该条形码对应的食物。你仍然可以手动快速添加。",
+    "saveMealFailed": "无法保存此餐。",
+    "signInToSaveWater": "请登录以保存饮水记录。",
+    "waterSaveFailed": "无法保存饮水记录。"
   },
   "move": {
     "title": "运动",
@@ -464,12 +464,12 @@
     "noExercisesFound": "No exercises match these filters.",
     "exerciseCount": "{{count}} exercises",
     "exerciseLibrary": "Exercise Library",
-    "loadError": "Could not load exercises",
-    "loadingExercises": "Loading exercises...",
-    "loadingWorkout": "Loading workout",
-    "noExercises": "No exercises found",
+    "loadError": "无法加载动作。",
+    "loadingExercises": "正在加载动作...",
+    "loadingWorkout": "正在加载训练",
+    "noExercises": "未找到动作",
     "searchExercises": "搜索练习...",
-    "tryFilters": "Try another search or filter."
+    "tryFilters": "请尝试其他搜索或筛选条件。"
   },
   "progress": {
     "title": "进展",
@@ -511,10 +511,10 @@
     "rangeDays": "{{count}}天",
     "up": "上升",
     "down": "下降",
-    "exportFailed": "Could not export progress report.",
+    "exportFailed": "无法导出进度报告。",
     "insights": "FitAI Insights",
-    "loadFailed": "Could not load progress analytics.",
-    "preparing": "Preparing..."
+    "loadFailed": "无法加载进度分析。",
+    "preparing": "正在准备..."
   },
   "profile": {
     "title": "我的",
@@ -682,7 +682,11 @@
     "nativeSyncMismatch": "{{source}}已保存为偏好，但原生同步只能在匹配的手机平台上使用。",
     "lastStepSync": "已选择{{source}}。上次步数同步：{{time}}。",
     "requestPhonePermissions": "已选择{{source}}。请在真实手机构建中请求权限。",
-    "syncUnavailable": "Sync unavailable"
+    "syncUnavailable": "Sync unavailable",
+    "preferencesSaved": "偏好设置已保存到此设备。",
+    "preferencesReset": "偏好设置已恢复默认。",
+    "healthPreviewReset": "健康预览数据已重置。",
+    "deleteAccountFailed": "无法删除账户。请重试。"
   },
   "calendar": {
     "title": "活动日历",
@@ -750,7 +754,7 @@
     "checkingSupport": "Checking calendar sync support...",
     "addFailed": "Failed to save event.",
     "editEvent": "Edit Event",
-    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "enterEventTime": "请输入 HH:mm 格式的时间，例如 08:00。",
     "loadFailed": "Could not load calendar.",
     "signInNotice": "Sign in to see saved events and add new calendar plans.",
     "signInToAdd": "Sign in to add calendar events."
@@ -1031,7 +1035,7 @@
     "openDirections": "打开路线",
     "spots": "名额",
     "avg": "平均",
-    "searchPlaceholder": "搜索健身房、工作室、恢复...",
+    "searchPlaceholder": "搜索健身房、工作室和恢复场所...",
     "categories": {
       "all": "全部",
       "gym": "健身房",
@@ -1148,7 +1152,7 @@
     "dumbbells": "哑铃",
     "cables": "绳索",
     "cardio": "有氧",
-    "noExercises": "未找到练习",
+    "noExercises": "未找到动作",
     "tryAdjusting": "请调整筛选或搜索词",
     "noMatch": "No match"
   },
@@ -1225,7 +1229,7 @@
     "preview": "训练预览",
     "doneToday": "今日已完成",
     "moveCount": "{{count}} 个动作",
-    "animatedFormPlaceholder": "动作动画占位",
+    "animatedFormPlaceholder": "动作姿势动画预览",
     "instructionOne": "1. 调整姿势并收紧核心。",
     "instructionTwo": "2. 控制动作完成全程。",
     "instructionThree": "3. 保持呼吸稳定，如有疼痛请停止。",

@@ -25,8 +25,6 @@ import { exerciseService, type DatasetDifficulty, type DatasetExercise, type Dat
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
 
-console.log("[FitAI] MoveScreen module loaded");
-
 const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80";
 
 type WorkoutTypeFilter = DatasetWorkoutType | "all";

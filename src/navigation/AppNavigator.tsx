@@ -16,6 +16,7 @@ import {
   CommunityFeedScreen,
   FoodScannerScreen,
   NutritionAnalysisScreen,
+  SettingsScreen,
   SettingsLanguageScreen
 } from "../screens/SecondaryFeatureScreens";
 import { CalendarScreen as ActivityCalendarScreen } from "../screens/CalendarScreen";
@@ -232,7 +233,7 @@ export function AppNavigator() {
             <RootStack.Screen name="CommunityFeed" component={CommunityFeedScreen} options={modalOptions} />
             <RootStack.Screen name="Community" component={CommunityFeedScreen} options={modalOptions} />
             <RootStack.Screen name="SettingsLanguage" component={SettingsLanguageScreen} options={modalOptions} />
-            <RootStack.Screen name="Settings" component={SettingsLanguageScreen} options={modalOptions} />
+            <RootStack.Screen name="Settings" component={SettingsScreen} options={modalOptions} />
             <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} options={modalOptions} />
             <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} options={modalOptions} />
             <RootStack.Screen name="WorkoutDetail" component={WorkoutDetailScreen} options={modalOptions} />

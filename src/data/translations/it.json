@@ -415,12 +415,12 @@
     "customFood": "Alimento personalizzato",
     "logPhotoFood": "Registra alimento",
     "takeAnotherPhoto": "Scatta un'altra foto",
-    "barcodeLookupFailed": "Barcode lookup failed.",
-    "deleteFailed": "Could not delete this food.",
-    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
-    "saveMealFailed": "Could not save this meal.",
-    "signInToSaveWater": "Sign in to save water intake.",
-    "waterSaveFailed": "Could not save water intake."
+    "barcodeLookupFailed": "Ricerca barcode non riuscita.",
+    "deleteFailed": "Impossibile eliminare questo alimento.",
+    "noBarcodeResult": "Nessun alimento trovato per questo barcode. Puoi comunque aggiungerlo manualmente.",
+    "saveMealFailed": "Impossibile salvare questo pasto.",
+    "signInToSaveWater": "Accedi per salvare l?acqua bevuta.",
+    "waterSaveFailed": "Impossibile salvare l?acqua bevuta."
   },
   "move": {
     "title": "Movimento",
@@ -464,12 +464,12 @@
     "noExercisesFound": "Nessun esercizio corrisponde a questi filtri.",
     "exerciseCount": "{{count}} esercizi",
     "exerciseLibrary": "Exercise Library",
-    "loadError": "Could not load exercises",
-    "loadingExercises": "Loading exercises...",
-    "loadingWorkout": "Loading workout",
-    "noExercises": "No exercises found",
+    "loadError": "Impossibile caricare gli esercizi.",
+    "loadingExercises": "Caricamento esercizi...",
+    "loadingWorkout": "Caricamento allenamento",
+    "noExercises": "Nessun esercizio trovato",
     "searchExercises": "Cerca esercizi...",
-    "tryFilters": "Try another search or filter."
+    "tryFilters": "Prova un?altra ricerca o filtro."
   },
   "progress": {
     "title": "Progressi",
@@ -511,10 +511,10 @@
     "rangeDays": "{{count}} giorni",
     "up": "Su",
     "down": "Giù",
-    "exportFailed": "Could not export progress report.",
+    "exportFailed": "Impossibile esportare il report dei progressi.",
     "insights": "FitAI Insights",
-    "loadFailed": "Could not load progress analytics.",
-    "preparing": "Preparing..."
+    "loadFailed": "Impossibile caricare le analisi dei progressi.",
+    "preparing": "Preparazione..."
   },
   "profile": {
     "title": "Profilo",
@@ -682,7 +682,11 @@
     "nativeSyncMismatch": "{{source}} è salvato come preferenza, ma la sincronizzazione nativa è disponibile solo sulla piattaforma telefono corrispondente.",
     "lastStepSync": "{{source}} è selezionato. Ultima sincronizzazione passi: {{time}}.",
     "requestPhonePermissions": "{{source}} è selezionato. Richiedi i permessi da una build reale sul telefono.",
-    "syncUnavailable": "Sync unavailable"
+    "syncUnavailable": "Sync unavailable",
+    "preferencesSaved": "Preferenze salvate su questo dispositivo.",
+    "preferencesReset": "Preferenze ripristinate ai valori predefiniti.",
+    "healthPreviewReset": "Dati anteprima salute ripristinati.",
+    "deleteAccountFailed": "Impossibile eliminare l account. Riprova."
   },
   "calendar": {
     "title": "Calendar",
@@ -750,7 +754,7 @@
     "checkingSupport": "Controllo supporto calendario...",
     "addFailed": "Failed to save event.",
     "editEvent": "Edit Event",
-    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "enterEventTime": "Inserisci l ora come HH:mm, per esempio 08:00.",
     "loadFailed": "Could not load calendar.",
     "signInNotice": "Sign in to see saved events and add new calendar plans.",
     "signInToAdd": "Sign in to add calendar events."
@@ -770,7 +774,7 @@
     "comment": "Commenta",
     "share": "Condividi",
     "createPost": "Crea post",
-    "postPlaceholder": "What's on your mind?",
+    "postPlaceholder": "A cosa stai pensando?",
     "postCategory": "Categoria",
     "post": "Pubblica",
     "posting": "Pubblicazione...",
@@ -1225,7 +1229,7 @@
     "preview": "Anteprima allenamento",
     "doneToday": "Fatto oggi",
     "moveCount": "{{count}} movimenti",
-    "animatedFormPlaceholder": "Segnaposto forma animata",
+    "animatedFormPlaceholder": "Anteprima forma animata",
     "instructionOne": "1. Posizionati e attiva il core.",
     "instructionTwo": "2. Muoviti con controllo per tutto il range.",
     "instructionThree": "3. Respira con regolarita e fermati se senti dolore.",

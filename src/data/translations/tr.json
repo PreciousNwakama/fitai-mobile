@@ -415,12 +415,12 @@
     "customFood": "Custom Food",
     "logPhotoFood": "Log Food",
     "takeAnotherPhoto": "Take another photo",
-    "barcodeLookupFailed": "Barcode lookup failed.",
-    "deleteFailed": "Could not delete this food.",
-    "noBarcodeResult": "No food found for that barcode. You can still quick-add it manually.",
-    "saveMealFailed": "Could not save this meal.",
-    "signInToSaveWater": "Sign in to save water intake.",
-    "waterSaveFailed": "Could not save water intake."
+    "barcodeLookupFailed": "Barkod aramas? ba?ar?s?z oldu.",
+    "deleteFailed": "Bu yiyecek silinemedi.",
+    "noBarcodeResult": "Bu barkod i?in yiyecek bulunamad?. Yine de manuel olarak ekleyebilirsiniz.",
+    "saveMealFailed": "Bu ???n kaydedilemedi.",
+    "signInToSaveWater": "Su al?m?n? kaydetmek i?in giri? yap?n.",
+    "waterSaveFailed": "Su al?m? kaydedilemedi."
   },
   "move": {
     "title": "Hareket",
@@ -464,12 +464,12 @@
     "noExercisesFound": "No exercises match these filters.",
     "exerciseCount": "{{count}} exercises",
     "exerciseLibrary": "Exercise Library",
-    "loadError": "Could not load exercises",
-    "loadingExercises": "Loading exercises...",
-    "loadingWorkout": "Loading workout",
-    "noExercises": "No exercises found",
+    "loadError": "Egzersizler y?klenemedi.",
+    "loadingExercises": "Egzersizler y?kleniyor...",
+    "loadingWorkout": "Antrenman y?kleniyor",
+    "noExercises": "Egzersiz bulunamad?",
     "searchExercises": "Egzersiz ara...",
-    "tryFilters": "Try another search or filter."
+    "tryFilters": "Ba?ka bir arama veya filtre deneyin."
   },
   "progress": {
     "title": "İlerleme",
@@ -511,10 +511,10 @@
     "rangeDays": "{{count}} days",
     "up": "Up",
     "down": "Down",
-    "exportFailed": "Could not export progress report.",
+    "exportFailed": "?lerleme raporu d??a aktar?lamad?.",
     "insights": "FitAI Insights",
-    "loadFailed": "Could not load progress analytics.",
-    "preparing": "Preparing..."
+    "loadFailed": "?lerleme analizleri y?klenemedi.",
+    "preparing": "Haz?rlan?yor..."
   },
   "profile": {
     "title": "Profil",
@@ -682,7 +682,11 @@
     "nativeSyncMismatch": "{{source}} is saved as your preference, but native sync is only available on the matching phone platform.",
     "lastStepSync": "{{source}} is selected. Last step sync: {{time}}.",
     "requestPhonePermissions": "{{source}} is selected. Request permissions from a real phone build.",
-    "syncUnavailable": "Sync unavailable"
+    "syncUnavailable": "Sync unavailable",
+    "preferencesSaved": "Tercihler bu cihaza kaydedildi.",
+    "preferencesReset": "Tercihler varsayilanlara sifirlandi.",
+    "healthPreviewReset": "Saglik onizleme verileri sifirlandi.",
+    "deleteAccountFailed": "Hesap silinemedi. Lutfen tekrar deneyin."
   },
   "calendar": {
     "title": "Calendar",
@@ -750,7 +754,7 @@
     "checkingSupport": "Checking calendar sync support...",
     "addFailed": "Failed to save event.",
     "editEvent": "Edit Event",
-    "enterEventTime": "Enter time as HH:mm, for example 08:00.",
+    "enterEventTime": "Saati HH:mm olarak girin, ornegin 08:00.",
     "loadFailed": "Could not load calendar.",
     "signInNotice": "Sign in to see saved events and add new calendar plans.",
     "signInToAdd": "Sign in to add calendar events."
@@ -770,7 +774,7 @@
     "comment": "Comment",
     "share": "Paylas",
     "createPost": "Create Post",
-    "postPlaceholder": "What's on your mind?",
+    "postPlaceholder": "Aklinda ne var?",
     "postCategory": "Category",
     "post": "Post",
     "posting": "Posting...",
@@ -1031,7 +1035,7 @@
     "openDirections": "Open Directions",
     "spots": "spots",
     "avg": "avg",
-    "searchPlaceholder": "Search gyms, studios, recovery...",
+    "searchPlaceholder": "Spor salonu, studyo, toparlanma ara...",
     "categories": {
       "all": "All",
       "gym": "Gym",
@@ -1116,7 +1120,7 @@
     "startQuestion": "Start with a practical question",
     "startQuestionSubtitle": "Try asking how to adjust protein today, what workout fits your goal, or how to recover after training.",
     "thinking": "FitAI is thinking...",
-    "askPlaceholder": "Ask FitAI...",
+    "askPlaceholder": "FitAI ye sor...",
     "send": "Send",
     "you": "You",
     "contextStepGoal": "{{steps}} Step Goal",
@@ -1148,7 +1152,7 @@
     "dumbbells": "Dumbbells",
     "cables": "Cables",
     "cardio": "Cardio",
-    "noExercises": "No exercises found",
+    "noExercises": "Egzersiz bulunamadi",
     "tryAdjusting": "Try adjusting your filters or search term",
     "noMatch": "No match"
   },
@@ -1225,7 +1229,7 @@
     "preview": "Workout preview",
     "doneToday": "Done today",
     "moveCount": "{{count}} moves",
-    "animatedFormPlaceholder": "Animated form placeholder",
+    "animatedFormPlaceholder": "Animasyonlu form onizlemesi",
     "instructionOne": "1. Set your position and brace your core.",
     "instructionTwo": "2. Move with control through the full range.",
     "instructionThree": "3. Keep breathing steady and stop if pain appears.",
