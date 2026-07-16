@@ -103,6 +103,10 @@ type SavedCommunityItem =
   | { id: string; type: "post"; post: CommunityPost }
   | { id: string; type: "quote"; quote: MotivationQuote };
 
+type CommunityFeedItem =
+  | { id: string; type: "post"; post: CommunityPost }
+  | { id: string; type: "quote"; quote: MotivationQuote };
+
 type FeatureScreenProps = {
   eyebrow: string;
   title: string;
@@ -944,6 +948,7 @@ export function CommunityFeedScreen() {
   const authorName = user?.email?.split("@")[0] || "FitAI Member";
   const filteredPosts = useMemo(() => filterCommunityPosts(posts, selectedCategory), [posts, selectedCategory]);
   const quoteOfDay = useMemo(() => getQuoteOfTheDay(), []);
+  const postsWithQuotes = useMemo(() => buildPostsWithInlineQuotes(filteredPosts, QUOTES), [filteredPosts]);
   const filteredQuotes = useMemo(() => {
     if (selectedQuoteCategory === "all") {
       return QUOTES;
@@ -1181,16 +1186,26 @@ export function CommunityFeedScreen() {
                     );
                   })}
                 </ScrollView>
-                {filteredPosts.length ? filteredPosts.map((post) => (
+                {postsWithQuotes.length ? postsWithQuotes.map((item) => item.type === "post" ? (
                   <CommunityPostCard
-                    key={post.id}
-                    post={post}
-                    commentDraft={commentDrafts[post.id] ?? ""}
-                    onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
-                    onLike={() => handleLike(post.id)}
-                    onSave={() => handleSave(post.id)}
-                    onShare={() => handleSharePost(post)}
-                    onAddComment={() => handleAddComment(post.id)}
+                    key={item.id}
+                    post={item.post}
+                    commentDraft={commentDrafts[item.post.id] ?? ""}
+                    onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [item.post.id]: text }))}
+                    onLike={() => handleLike(item.post.id)}
+                    onSave={() => handleSave(item.post.id)}
+                    onShare={() => handleSharePost(item.post)}
+                    onAddComment={() => handleAddComment(item.post.id)}
+                  />
+                ) : (
+                  <QuoteCard
+                    key={item.id}
+                    quote={item.quote}
+                    saved={savedQuoteIds.includes(item.quote.id)}
+                    liked={likedQuoteIds.includes(item.quote.id)}
+                    onLike={() => handleQuoteLike(item.quote.id)}
+                    onSave={() => handleQuoteSave(item.quote.id)}
+                    onShare={() => handleShareQuote(item.quote)}
                   />
                 )) : (
                   <CommunityEmptyState text={t("community.noCategoryPosts", { defaultValue: "No posts in this category yet. Start the conversation with a quick update." })} />
@@ -1674,6 +1689,37 @@ function formatCommunityCount(value: number) {
   }
 
   return `${value}`;
+}
+
+function buildPostsWithInlineQuotes(posts: CommunityPost[], quotes: MotivationQuote[]): CommunityFeedItem[] {
+  if (!posts.length) {
+    return [];
+  }
+
+  const selectedQuotes = [...quotes].sort(() => Math.random() - 0.5).slice(0, 3);
+  const items: CommunityFeedItem[] = [];
+  let quoteIndex = 0;
+  let postsSinceQuote = 0;
+  let nextQuoteInterval = getQuoteInsertInterval();
+
+  posts.forEach((post) => {
+    items.push({ id: `post-${post.id}`, type: "post", post });
+    postsSinceQuote += 1;
+
+    if (postsSinceQuote >= nextQuoteInterval && quoteIndex < selectedQuotes.length) {
+      const quote = selectedQuotes[quoteIndex];
+      items.push({ id: `quote-${quote.id}-${quoteIndex}`, type: "quote", quote });
+      quoteIndex += 1;
+      postsSinceQuote = 0;
+      nextQuoteInterval = getQuoteInsertInterval();
+    }
+  });
+
+  return items;
+}
+
+function getQuoteInsertInterval() {
+  return 3 + Math.floor(Math.random() * 3);
 }
 
 function shuffleCommunityPosts(posts: CommunityPost[]) {

@@ -518,7 +518,12 @@ const copies: Record<SupportedOrFallback, LanguageCopy> = {
     difficulty: { beginner: "初级", intermediate: "中级", advanced: "高级", expert: "专家" },
     intensity: { low: "低", medium: "中", high: "高" },
     categories: { bodyOnly: "自重", cardio: "有氧", strength: "力量" }
-  }
+  },
+  tr: english,
+  ru: english,
+  hi: english,
+  pl: english,
+  ko: english
 };
 
 export function normalizeLanguage(language?: string): SupportedOrFallback {
@@ -527,6 +532,11 @@ export function normalizeLanguage(language?: string): SupportedOrFallback {
   if (language?.startsWith("de")) return "de";
   if (language?.startsWith("it")) return "it";
   if (language?.startsWith("zh")) return "zh";
+  if (language?.startsWith("tr")) return "tr";
+  if (language?.startsWith("ru")) return "ru";
+  if (language?.startsWith("hi")) return "hi";
+  if (language?.startsWith("pl")) return "pl";
+  if (language?.startsWith("ko")) return "ko";
   return "en";
 }
 

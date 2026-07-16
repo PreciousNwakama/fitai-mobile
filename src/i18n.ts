@@ -7,7 +7,12 @@ import de from "./data/translations/de.json";
 import en from "./data/translations/en.json";
 import es from "./data/translations/es.json";
 import fr from "./data/translations/fr.json";
+import hi from "./data/translations/hi.json";
 import it from "./data/translations/it.json";
+import ko from "./data/translations/ko.json";
+import pl from "./data/translations/pl.json";
+import ru from "./data/translations/ru.json";
+import tr from "./data/translations/tr.json";
 import zh from "./data/translations/zh.json";
 
 const resources = {
@@ -15,12 +20,17 @@ const resources = {
   en: { translation: en },
   es: { translation: es },
   fr: { translation: fr },
+  hi: { translation: hi },
   it: { translation: it },
+  ko: { translation: ko },
+  pl: { translation: pl },
+  ru: { translation: ru },
+  tr: { translation: tr },
   zh: { translation: zh }
 };
 
 export type SupportedLanguageCode = keyof typeof resources;
-export type SupportedLanguageLabel = "English" | "Chinese" | "Spanish" | "French" | "German" | "Italian";
+export type SupportedLanguageLabel = "English" | "Chinese" | "Spanish" | "French" | "German" | "Italian" | "Turkish" | "Russian" | "Hindi" | "Polish" | "Korean";
 
 const preferencesKey = "fitai:preferences";
 const supportedLanguages = Object.keys(resources) as SupportedLanguageCode[];
@@ -30,7 +40,12 @@ const languageLabelToCode: Record<SupportedLanguageLabel, SupportedLanguageCode>
   Spanish: "es",
   French: "fr",
   German: "de",
-  Italian: "it"
+  Italian: "it",
+  Turkish: "tr",
+  Russian: "ru",
+  Hindi: "hi",
+  Polish: "pl",
+  Korean: "ko"
 };
 const languageCodeToLabel = Object.fromEntries(
   Object.entries(languageLabelToCode).map(([label, code]) => [code, label])
@@ -57,7 +72,12 @@ export const languageOptions: Array<{ label: SupportedLanguageLabel; code: Suppo
   { label: "Spanish", code: "es", nativeName: "Español" },
   { label: "French", code: "fr", nativeName: "Français" },
   { label: "German", code: "de", nativeName: "Deutsch" },
-  { label: "Italian", code: "it", nativeName: "Italiano" }
+  { label: "Italian", code: "it", nativeName: "Italiano" },
+  { label: "Turkish", code: "tr", nativeName: "Türkçe" },
+  { label: "Russian", code: "ru", nativeName: "Русский" },
+  { label: "Hindi", code: "hi", nativeName: "हिन्दी" },
+  { label: "Polish", code: "pl", nativeName: "Polski" },
+  { label: "Korean", code: "ko", nativeName: "한국어" }
 ];
 
 export function getLanguageCodeFromPreference(language: string | undefined): SupportedLanguageCode {
