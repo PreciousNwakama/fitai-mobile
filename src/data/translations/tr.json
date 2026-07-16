@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "Beslenme",
-    "subtitle": "Track meals, macros, water, and smarter nutrition choices.",
+    "subtitle": "Ogunleri, makrolari, suyu ve daha akilli beslenme secimlerini takip et.",
     "dailySummary": "Daily Summary",
     "calories": "Calories",
     "protein": "Protein",
@@ -1471,5 +1471,25 @@
     "106": "Is bitince dur, rahatsiz olunca degil.",
     "107": "Her gun kucuk adimlar guclu sonuclar yaratir.",
     "108": "Bedenini besle, zihnini sakinlestir ve hareket et."
+  },
+  "days": {
+    "short": {
+      "sun": "Paz",
+      "mon": "Pzt",
+      "tue": "Sal",
+      "wed": "Car",
+      "thu": "Per",
+      "fri": "Cum",
+      "sat": "Cmt"
+    },
+    "long": {
+      "sunday": "Pazar",
+      "monday": "Pazartesi",
+      "tuesday": "Sali",
+      "wednesday": "Carsamba",
+      "thursday": "Persembe",
+      "friday": "Cuma",
+      "saturday": "Cumartesi"
+    }
   }
 }

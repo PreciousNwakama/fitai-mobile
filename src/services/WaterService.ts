@@ -14,17 +14,18 @@ type WaterLogRow = {
   logged_at: string;
 };
 
-export async function logWater(userId: string, amountMl: number) {
+export async function logWater(userId: string, amountMl: number, now = new Date()) {
   if (!supabase) {
     return null;
   }
 
+  const loggedAt = now.toISOString();
   const { data, error } = await supabase
     .from("water_logs")
     .insert({
       user_id: userId,
       amount_ml: Math.max(0, Math.round(amountMl)),
-      logged_at: new Date().toISOString()
+      logged_at: loggedAt
     })
     .select("*")
     .single<WaterLogRow>();
@@ -33,7 +34,7 @@ export async function logWater(userId: string, amountMl: number) {
     throw error;
   }
 
-  await updateWaterDailySummary(userId);
+  await updateWaterDailySummary(userId, now);
   return mapWaterLogRow(data);
 }
 
@@ -102,13 +103,13 @@ export async function getWeekWater(userId: string, now = new Date()) {
   }, {});
 }
 
-export async function updateWaterDailySummary(userId: string) {
+export async function updateWaterDailySummary(userId: string, now = new Date()) {
   if (!supabase) {
     return null;
   }
 
-  const date = toDateKey(new Date());
-  const totalWaterMl = await getTodayWater(userId);
+  const date = toDateKey(now);
+  const totalWaterMl = await getTodayWater(userId, now);
   const { data, error } = await supabase
     .from("daily_summaries")
     .upsert(

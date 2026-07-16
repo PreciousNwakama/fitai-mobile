@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "पोषण",
-    "subtitle": "Track meals, macros, water, and smarter nutrition choices.",
+    "subtitle": "भोजन, मैक्रो, पानी और स्मार्ट पोषण विकल्पों को ट्रैक करें।",
     "dailySummary": "Daily Summary",
     "calories": "Calories",
     "protein": "Protein",
@@ -1471,5 +1471,25 @@
     "106": "Kaam poora hone par ruken, asuvidha hone par nahin.",
     "107": "Har din chhote kadam majboot parinaam banate hain.",
     "108": "Sharir ko urja dein, mann ko shaant rakhen aur chalte rahen."
+  },
+  "days": {
+    "short": {
+      "sun": "रवि",
+      "mon": "सोम",
+      "tue": "मंगल",
+      "wed": "बुध",
+      "thu": "गुरु",
+      "fri": "शुक्र",
+      "sat": "शनि"
+    },
+    "long": {
+      "sunday": "रविवार",
+      "monday": "सोमवार",
+      "tuesday": "मंगलवार",
+      "wednesday": "बुधवार",
+      "thursday": "गुरुवार",
+      "friday": "शुक्रवार",
+      "saturday": "शनिवार"
+    }
   }
 }

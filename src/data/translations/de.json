@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "Ernährung",
-    "subtitle": "Verfolge Mahlzeiten, Makros, Wasser und bessere Ernährungsentscheidungen.",
+    "subtitle": "Tracke Mahlzeiten, Makros, Wasser und smartere Ernahrungsentscheidungen.",
     "dailySummary": "Tagesübersicht",
     "calories": "Kalorien",
     "protein": "Eiweiß",
@@ -1471,5 +1471,25 @@
     "106": "Hoer auf, wenn die Arbeit erledigt ist, nicht wenn es unbequem wird.",
     "107": "Kleine Schritte jeden Tag schaffen starke Ergebnisse.",
     "108": "Gib deinem Koerper Energie, beruhige den Geist und bewege dich weiter."
+  },
+  "days": {
+    "short": {
+      "sun": "So",
+      "mon": "Mo",
+      "tue": "Di",
+      "wed": "Mi",
+      "thu": "Do",
+      "fri": "Fr",
+      "sat": "Sa"
+    },
+    "long": {
+      "sunday": "Sonntag",
+      "monday": "Montag",
+      "tuesday": "Dienstag",
+      "wednesday": "Mittwoch",
+      "thursday": "Donnerstag",
+      "friday": "Freitag",
+      "saturday": "Samstag"
+    }
   }
 }

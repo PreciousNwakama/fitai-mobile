@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, CalendarRange, Dumbbell, FileDown, Flame, Footprints, Settings, TrendingUp } from "lucide-react-native";
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { Easing as ReanimatedEasing, useAnimatedProps, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
@@ -48,7 +49,7 @@ export function ProgressScreen() {
   const [notice, setNotice] = useState<string | undefined>();
 
   const chartWidth = Math.max(310, width - 72);
-  const compactChartLabels = useMemo(() => buildCompactChartLabels(analytics, i18n.language), [analytics, i18n.language]);
+  const compactChartLabels = useMemo(() => buildCompactChartLabels(analytics, t), [analytics, t]);
   const maxSteps = useMemo(() => Math.max(1, ...(analytics?.series.map((day) => day.steps) ?? [1])), [analytics]);
   const dateRange = useMemo(() => buildDateRangeLabel(analytics), [analytics]);
 
@@ -372,6 +373,12 @@ function AnimatedCalorieChart({ width, consumed, burned, labels }: { width: numb
   const maxValue = Math.max(1, ...allValues);
   const consumedPath = buildSmoothPath(consumed, maxValue, 400, 104, 20);
   const burnedPath = buildSmoothPath(burned, maxValue, 400, 104, 20);
+  const consumedFlatPath = buildFlatPath(Math.max(consumed.length, 2), 400, 126);
+  const burnedFlatPath = buildFlatPath(Math.max(burned.length, 2), 400, 126);
+  const consumedAreaPath = `${consumedPath} L400,128 L0,128 Z`;
+  const burnedAreaPath = `${burnedPath} L400,128 L0,128 Z`;
+  const consumedFlatAreaPath = `${consumedFlatPath} L400,128 L0,128 Z`;
+  const burnedFlatAreaPath = `${burnedFlatPath} L400,128 L0,128 Z`;
 
   useEffect(() => {
     consumedProgress.value = 0;
@@ -395,25 +402,59 @@ function AnimatedCalorieChart({ width, consumed, burned, labels }: { width: numb
   const consumedProps = useAnimatedProps(() => ({
     strokeDashoffset: 560 * (1 - consumedProgress.value)
   }));
+  const consumedAreaProps = useAnimatedProps(() => ({
+    d: consumedProgress.value < 0.03 ? consumedFlatAreaPath : consumedAreaPath,
+    opacity: consumedProgress.value * 0.9
+  }));
+  const burnedAreaProps = useAnimatedProps(() => ({
+    d: burnedProgress.value < 0.03 ? burnedFlatAreaPath : burnedAreaPath,
+    opacity: burnedProgress.value * 0.75
+  }));
 
   return (
     <View style={[styles.calorieSvgChart, { width }]}>
       <Svg height={158} width="100%" viewBox="0 0 400 158">
         <Defs>
-          <SvgLinearGradient id="consumedGradient" x1="0" y1="0" x2="1" y2="0">
+          <SvgLinearGradient id="consumedStrokeGradient" x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0%" stopColor="#47d6ff" />
             <Stop offset="100%" stopColor="#00f5a0" />
           </SvgLinearGradient>
-          <SvgLinearGradient id="burnedGradient" x1="0" y1="0" x2="1" y2="0">
+          <SvgLinearGradient id="burnedStrokeGradient" x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0%" stopColor="#ff6b6b" />
             <Stop offset="100%" stopColor="#ff8e53" />
           </SvgLinearGradient>
+          <SvgLinearGradient id="consumedAreaGradient" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor="#47d6ff" stopOpacity={0.34} />
+            <Stop offset="60%" stopColor="#00f5a0" stopOpacity={0.11} />
+            <Stop offset="100%" stopColor="#00f5a0" stopOpacity={0} />
+          </SvgLinearGradient>
+          <SvgLinearGradient id="burnedAreaGradient" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor="#ff6b6b" stopOpacity={0.28} />
+            <Stop offset="70%" stopColor="#ff8e53" stopOpacity={0.09} />
+            <Stop offset="100%" stopColor="#ff8e53" stopOpacity={0} />
+          </SvgLinearGradient>
         </Defs>
         {[32, 64, 96, 128].map((y) => (
-          <Path key={y} d={`M0,${y} H400`} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
+          <Path key={y} d={`M0,${y} H400`} stroke="rgba(255,255,255,0.04)" strokeWidth={1} />
         ))}
-        <AnimatedPath animatedProps={consumedProps} d={consumedPath} fill="none" stroke="url(#consumedGradient)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={560} />
-        <AnimatedPath animatedProps={burnedProps} d={burnedPath} fill="none" stroke="url(#burnedGradient)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="7 7" />
+        <AnimatedPath animatedProps={consumedAreaProps} fill="url(#consumedAreaGradient)" />
+        <AnimatedPath animatedProps={burnedAreaProps} fill="url(#burnedAreaGradient)" />
+        <AnimatedPath d={consumedPath} fill="none" stroke="#47d6ff" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" opacity={0.12} />
+        <AnimatedPath d={burnedPath} fill="none" stroke="#ff6b6b" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" opacity={0.1} />
+        <AnimatedPath animatedProps={consumedProps} d={consumedPath} fill="none" stroke="url(#consumedStrokeGradient)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={560} />
+        <AnimatedPath animatedProps={burnedProps} d={burnedPath} fill="none" stroke="url(#burnedStrokeGradient)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="7 7" />
+        {consumed.map((value, index) => {
+          const point = buildPoint(value, index, consumed.length, maxValue, 400, 104, 20);
+          return (
+            <Circle key={`consumed-dot-${index}`} cx={point.x} cy={point.y} r={index === consumed.length - 1 ? 4 : 2.6} fill="#47d6ff" stroke="rgba(10,10,26,0.92)" strokeWidth={1.6} />
+          );
+        })}
+        {burned.map((value, index) => {
+          const point = buildPoint(value, index, burned.length, maxValue, 400, 104, 20);
+          return (
+            <Circle key={`burned-dot-${index}`} cx={point.x} cy={point.y} r={index === burned.length - 1 ? 4 : 2.6} fill="#ff6b6b" stroke="rgba(10,10,26,0.92)" strokeWidth={1.6} />
+          );
+        })}
         {labels.map((label, index) => (
           <SvgText key={`${label}-${index}`} x={(index / Math.max(labels.length - 1, 1)) * 400} y={148} fill="rgba(255,255,255,0.36)" fontSize={10} fontWeight="700" textAnchor="middle">
             {label || " "}
@@ -521,7 +562,7 @@ function buildSmoothPath(values: number[], maxValue: number, width: number, heig
   }, "");
 }
 
-function buildCompactChartLabels(analytics: AnalyticsDashboardData | undefined, language: string) {
+function buildCompactChartLabels(analytics: AnalyticsDashboardData | undefined, t: TFunction) {
   if (!analytics) {
     return [];
   }
@@ -529,7 +570,7 @@ function buildCompactChartLabels(analytics: AnalyticsDashboardData | undefined, 
   if (analytics.days <= 7) {
     return analytics.series.map((day) => {
       const date = new Date(`${day.date}T00:00:00`);
-      return formatLocalizedWeekdayInitial(date, language);
+      return formatTranslatedWeekdayShort(date, t);
     });
   }
 
@@ -537,9 +578,11 @@ function buildCompactChartLabels(analytics: AnalyticsDashboardData | undefined, 
   return analytics.series.map((day, index) => (index % interval === 0 || index === analytics.series.length - 1 ? day.label : ""));
 }
 
-function formatLocalizedWeekdayInitial(date: Date, language: string) {
-  const weekday = new Intl.DateTimeFormat(language, { weekday: "short" }).format(date);
-  return weekday.replace(/\.$/, "").slice(0, 1).toLocaleUpperCase();
+function formatTranslatedWeekdayShort(date: Date, t: TFunction) {
+  const keys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  const fallback = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dayIndex = date.getDay();
+  return t(`days.short.${keys[dayIndex]}`, { defaultValue: fallback[dayIndex] });
 }
 
 function buildDateRangeLabel(analytics?: AnalyticsDashboardData) {

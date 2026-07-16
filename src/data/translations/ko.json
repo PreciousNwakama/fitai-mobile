@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "영양",
-    "subtitle": "Track meals, macros, water, and smarter nutrition choices.",
+    "subtitle": "식사, 매크로, 수분, 더 스마트한 영양 선택을 기록하세요.",
     "dailySummary": "Daily Summary",
     "calories": "Calories",
     "protein": "Protein",
@@ -1471,5 +1471,25 @@
     "106": "Bulpyeonhal ttaega anira ili kkeutnatseul ttae meomchuseyo.",
     "107": "Maeilui jageun georeumi ganghan gyeolgwareul mandeumnida.",
     "108": "Mome yeollyoreul jugo maeumeul jinjeongsikimyeo gyesok umjigiseoyo."
+  },
+  "days": {
+    "short": {
+      "sun": "일",
+      "mon": "월",
+      "tue": "화",
+      "wed": "수",
+      "thu": "목",
+      "fri": "금",
+      "sat": "토"
+    },
+    "long": {
+      "sunday": "일요일",
+      "monday": "월요일",
+      "tuesday": "화요일",
+      "wednesday": "수요일",
+      "thursday": "목요일",
+      "friday": "금요일",
+      "saturday": "토요일"
+    }
   }
 }

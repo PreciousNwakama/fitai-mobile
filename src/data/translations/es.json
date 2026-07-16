@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "Nutrición",
-    "subtitle": "Registra comidas, macros, agua y mejores decisiones nutricionales.",
+    "subtitle": "Registra comidas, macros, agua y decisiones de nutricion mas inteligentes.",
     "dailySummary": "Resumen diario",
     "calories": "Calorías",
     "protein": "Proteína",
@@ -1471,5 +1471,25 @@
     "106": "Detente cuando el trabajo termine, no cuando incomode.",
     "107": "Pequenos pasos diarios crean grandes resultados.",
     "108": "Nutre tu cuerpo, calma tu mente y sigue moviendote."
+  },
+  "days": {
+    "short": {
+      "sun": "Dom",
+      "mon": "Lun",
+      "tue": "Mar",
+      "wed": "Mie",
+      "thu": "Jue",
+      "fri": "Vie",
+      "sat": "Sab"
+    },
+    "long": {
+      "sunday": "Domingo",
+      "monday": "Lunes",
+      "tuesday": "Martes",
+      "wednesday": "Miercoles",
+      "thursday": "Jueves",
+      "friday": "Viernes",
+      "saturday": "Sabado"
+    }
   }
 }

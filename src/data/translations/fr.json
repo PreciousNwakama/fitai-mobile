@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "Nutrition",
-    "subtitle": "Suivez repas, macros, eau et meilleurs choix nutritionnels.",
+    "subtitle": "Suivez les repas, les macros, l eau et des choix nutritionnels plus intelligents.",
     "dailySummary": "Résumé quotidien",
     "calories": "Cal.",
     "protein": "Protéines",
@@ -1471,5 +1471,25 @@
     "106": "Arretez quand le travail est fait, pas quand cela devient inconfortable.",
     "107": "De petits pas quotidiens creent de grands resultats.",
     "108": "Nourrissez votre corps, calmez votre esprit et continuez a bouger."
+  },
+  "days": {
+    "short": {
+      "sun": "Dim",
+      "mon": "Lun",
+      "tue": "Mar",
+      "wed": "Mer",
+      "thu": "Jeu",
+      "fri": "Ven",
+      "sat": "Sam"
+    },
+    "long": {
+      "sunday": "Dimanche",
+      "monday": "Lundi",
+      "tuesday": "Mardi",
+      "wednesday": "Mercredi",
+      "thursday": "Jeudi",
+      "friday": "Vendredi",
+      "saturday": "Samedi"
+    }
   }
 }

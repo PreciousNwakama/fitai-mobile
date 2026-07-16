@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "Питание",
-    "subtitle": "Track meals, macros, water, and smarter nutrition choices.",
+    "subtitle": "Отслеживайте еду, макросы, воду и более умный выбор питания.",
     "dailySummary": "Daily Summary",
     "calories": "Calories",
     "protein": "Protein",
@@ -1471,5 +1471,25 @@
     "106": "Ostanovis, kogda rabota sdelana, a ne kogda stalo neudobno.",
     "107": "Malenkie shagi kazhdyy den dayut silnye rezultaty.",
     "108": "Pitay telo, uspokoy razum i prodolzhay dvigatsya."
+  },
+  "days": {
+    "short": {
+      "sun": "Вс",
+      "mon": "Пн",
+      "tue": "Вт",
+      "wed": "Ср",
+      "thu": "Чт",
+      "fri": "Пт",
+      "sat": "Сб"
+    },
+    "long": {
+      "sunday": "Воскресенье",
+      "monday": "Понедельник",
+      "tuesday": "Вторник",
+      "wednesday": "Среда",
+      "thursday": "Четверг",
+      "friday": "Пятница",
+      "saturday": "Суббота"
+    }
   }
 }

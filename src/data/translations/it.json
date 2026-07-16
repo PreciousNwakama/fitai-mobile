@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "Nutrizione",
-    "subtitle": "Monitora pasti, macro, acqua e scelte alimentari migliori.",
+    "subtitle": "Tieni traccia di pasti, macro, acqua e scelte nutrizionali piu intelligenti.",
     "dailySummary": "Riepilogo giornaliero",
     "calories": "Calorie",
     "protein": "Proteine",
@@ -1471,5 +1471,25 @@
     "106": "Fermati quando il lavoro e finito, non quando diventa scomodo.",
     "107": "Piccoli passi ogni giorno creano grandi risultati.",
     "108": "Nutri il corpo, calma la mente e continua a muoverti."
+  },
+  "days": {
+    "short": {
+      "sun": "Dom",
+      "mon": "Lun",
+      "tue": "Mar",
+      "wed": "Mer",
+      "thu": "Gio",
+      "fri": "Ven",
+      "sat": "Sab"
+    },
+    "long": {
+      "sunday": "Domenica",
+      "monday": "Lunedi",
+      "tuesday": "Martedi",
+      "wednesday": "Mercoledi",
+      "thursday": "Giovedi",
+      "friday": "Venerdi",
+      "saturday": "Sabato"
+    }
   }
 }

@@ -64,6 +64,7 @@ export type FoodLogInput = {
   fatG: number;
   barcode?: string;
   isFavorite?: boolean;
+  loggedAt?: string;
 };
 
 export type RecentFood = {
@@ -337,7 +338,7 @@ export async function saveFoodToCache(foodData: FoodSearchResult) {
   return mapFoodRow(data);
 }
 
-export async function logFood(userId: string, foodData: FoodSearchResult, servingSize: ServingSelection, mealType: MealType, isFavorite = false) {
+export async function logFood(userId: string, foodData: FoodSearchResult, servingSize: ServingSelection, mealType: MealType, isFavorite = false, loggedAt?: Date) {
   const cachedFood = await saveFoodToCache(foodData);
   const calculated = calculateServingNutrition(foodData, servingSize.quantity, servingSize.weightG);
 
@@ -355,7 +356,8 @@ export async function logFood(userId: string, foodData: FoodSearchResult, servin
     carbsG: calculated.carbsG,
     fatG: calculated.fatG,
     barcode: foodData.barcode,
-    isFavorite
+    isFavorite,
+    loggedAt: loggedAt?.toISOString()
   });
 }
 
@@ -414,7 +416,8 @@ export async function createFoodLog(input: FoodLogInput) {
     fat_g: Math.max(0, input.fatG),
     fat_grams: Math.max(0, input.fatG),
     barcode: input.barcode ?? null,
-    is_favorite: Boolean(input.isFavorite)
+    is_favorite: Boolean(input.isFavorite),
+    logged_at: input.loggedAt ?? new Date().toISOString()
   };
 
   const { data, error } = await supabase.from("food_logs").insert(payload).select("*, foods(image_url, ingredients, nutrition_benefits)").single<FoodLogRow>();
@@ -431,7 +434,7 @@ export async function createFoodLog(input: FoodLogInput) {
   await Promise.all([
     upsertRecentFood(input.userId, data.food_id ?? undefined, input.foodName),
     input.isFavorite && data.food_id ? addToFavorites(input.userId, data.food_id, input.foodName) : Promise.resolve(),
-    updateDailySummary(input.userId)
+    updateDailySummary(input.userId, new Date(payload.logged_at))
   ]);
 
   void trackAppEvent(input.userId, "log_food", {

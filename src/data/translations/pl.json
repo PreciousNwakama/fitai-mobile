@@ -314,7 +314,7 @@
   },
   "fuel": {
     "title": "Odżywianie",
-    "subtitle": "Track meals, macros, water, and smarter nutrition choices.",
+    "subtitle": "Sledz posilki, makro, wode i madrzejsze wybory zywieniowe.",
     "dailySummary": "Daily Summary",
     "calories": "Calories",
     "protein": "Protein",
@@ -1471,5 +1471,25 @@
     "106": "Zatrzymaj sie, gdy praca jest wykonana, nie gdy robi sie niewygodnie.",
     "107": "Male kroki kazdego dnia daja mocne efekty.",
     "108": "Odzywiaj cialo, uspokoj umysl i ruszaj sie dalej."
+  },
+  "days": {
+    "short": {
+      "sun": "Nd",
+      "mon": "Pon",
+      "tue": "Wt",
+      "wed": "Sr",
+      "thu": "Czw",
+      "fri": "Pt",
+      "sat": "Sob"
+    },
+    "long": {
+      "sunday": "Niedziela",
+      "monday": "Poniedzialek",
+      "tuesday": "Wtorek",
+      "wednesday": "Sroda",
+      "thursday": "Czwartek",
+      "friday": "Piatek",
+      "saturday": "Sobota"
+    }
   }
 }

@@ -95,6 +95,7 @@ export function FuelScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savingWater, setSavingWater] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [waterIntakeMl, setWaterIntakeMl] = useState(0);
   const [waterGoalMl, setWaterGoalMl] = useState(2500);
   const [error, setError] = useState<string | undefined>();
@@ -123,11 +124,11 @@ export function FuelScreen() {
 
     try {
       const [nextLogs, nextRecent, nextFavorites, nextSavedMeals, nextWaterIntake, nextWaterGoal] = await Promise.all([
-        getTodayLogs(user.id),
+        getTodayLogs(user.id, selectedDate),
         getRecentFoods(user.id),
         getFavoriteFoods(user.id),
         getSavedMeals(user.id),
-        getTodayWater(user.id),
+        getTodayWater(user.id, selectedDate),
         getWaterGoal(user.id, profile.weightKg)
       ]);
       setLogs(nextLogs);
@@ -141,7 +142,7 @@ export function FuelScreen() {
     } finally {
       setLoading(false);
     }
-  }, [isConfigured, profile.dailyWaterGoal, profile.weightKg, user]);
+  }, [isConfigured, profile.dailyWaterGoal, profile.weightKg, selectedDate, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -196,8 +197,19 @@ export function FuelScreen() {
   const remainingCalories = calorieTarget - summary.calories;
   const mealLogs = logs.filter((log) => log.mealType === selectedMeal);
   const canSave = Boolean(user && form.foodName.trim() && toNumber(form.calories) > 0 && !saving);
-  const todayLabel = formatLocalizedDate(new Date(), i18n.language, { month: "short", day: "numeric" });
+  const selectedDateLabel = formatLocalizedDate(selectedDate, i18n.language, { month: "short", day: "numeric" });
+  const selectedDatePrefix = isSameLocalDay(selectedDate, new Date())
+    ? t("fuel.today")
+    : formatLocalizedDate(selectedDate, i18n.language, { weekday: "short" });
   const waterProgress = Math.min(waterIntakeMl / Math.max(waterGoalMl, 1), 1);
+
+  function goToDateOffset(offset: number) {
+    setSelectedDate((current) => {
+      const nextDate = new Date(current);
+      nextDate.setDate(current.getDate() + offset);
+      return nextDate;
+    });
+  }
 
   function openFoodDetail(food: FoodSearchResult) {
     const weight = food.servingWeightG ?? 100;
@@ -317,12 +329,13 @@ export function FuelScreen() {
             weightG: toNumber(form.servingWeightG) || selectedFood.servingWeightG
           },
           form.mealType,
-          form.isFavorite
+          form.isFavorite,
+          selectedDate
         );
       } else if (detailMode === "edit" && editingLog) {
-        await updateFoodLog(editingLog.id, user.id, buildLogInput(user.id, form));
+        await updateFoodLog(editingLog.id, user.id, buildLogInput(user.id, form, selectedDate));
       } else {
-        await createFoodLog(buildLogInput(user.id, form));
+        await createFoodLog(buildLogInput(user.id, form, selectedDate));
       }
 
       setModalVisible(false);
@@ -354,7 +367,8 @@ export function FuelScreen() {
         proteinG: foodData.protein,
         carbsG: foodData.carbs,
         fatG: foodData.fat,
-        isFavorite: false
+        isFavorite: false,
+        loggedAt: selectedDate.toISOString()
       });
       await refreshFuelData();
       setPhotoScannerVisible(false);
@@ -429,8 +443,8 @@ export function FuelScreen() {
     setError(undefined);
 
     try {
-      await logWater(user.id, amountMl);
-      const nextWaterIntake = await getTodayWater(user.id);
+      await logWater(user.id, amountMl, selectedDate);
+      const nextWaterIntake = await getTodayWater(user.id, selectedDate);
       setWaterIntakeMl(nextWaterIntake);
     } catch (waterError) {
       setError(getErrorMessage(waterError, t("fuel.waterSaveFailed", { defaultValue: "Could not save water intake." })));
@@ -446,8 +460,8 @@ export function FuelScreen() {
     >
       <View style={styles.fuelHeader}>
         <View>
-          <Text style={styles.headerEyebrow}>{t("fuel.subtitle")}</Text>
           <Text style={styles.headerTitle}>{t("fuel.title")}</Text>
+          <Text style={styles.headerSubtitle}>{t("fuel.subtitle")}</Text>
         </View>
         <View style={styles.headerActions}>
           {loading ? <ActivityIndicator color={fuelColors.primaryGreen} /> : null}
@@ -470,11 +484,17 @@ export function FuelScreen() {
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateRail}>
-        <Text style={styles.dateMuted}>{t("fuel.yesterday")}</Text>
-        <Text style={styles.dateActive}>{t("fuel.today")}, {todayLabel}</Text>
-        <Text style={styles.dateMuted}>{t("fuel.tomorrow")}</Text>
-      </ScrollView>
+      <View style={styles.dateRail}>
+        <Pressable accessibilityRole="button" onPress={() => goToDateOffset(-1)} style={({ pressed }) => [styles.dateButton, pressed && styles.pressed]}>
+          <Text style={styles.dateMuted}>{t("fuel.yesterday")}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setSelectedDate(new Date())} style={({ pressed }) => [styles.dateButtonActive, pressed && styles.pressed]}>
+          <Text style={styles.dateActive}>{selectedDatePrefix}, {selectedDateLabel}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => goToDateOffset(1)} style={({ pressed }) => [styles.dateButton, pressed && styles.pressed]}>
+          <Text style={styles.dateMuted}>{t("fuel.tomorrow")}</Text>
+        </Pressable>
+      </View>
 
       <View style={styles.fuelSummaryCard}>
         <View style={styles.summaryTop}>
@@ -951,7 +971,7 @@ function FormInput({
   );
 }
 
-function buildLogInput(userId: string, form: FuelFoodForm) {
+function buildLogInput(userId: string, form: FuelFoodForm, loggedAt?: Date) {
   return {
     userId,
     mealType: form.mealType,
@@ -965,7 +985,8 @@ function buildLogInput(userId: string, form: FuelFoodForm) {
     carbsG: toNumber(form.carbsG),
     fatG: toNumber(form.fatG),
     barcode: form.barcode.trim() || undefined,
-    isFavorite: form.isFavorite
+    isFavorite: form.isFavorite,
+    loggedAt: loggedAt?.toISOString()
   };
 }
 
@@ -1005,6 +1026,10 @@ function translateMealType(t: TFunction, mealType: MealType) {
   return t(`fuel.${mealType.toLowerCase()}`, { defaultValue: mealType });
 }
 
+function isSameLocalDay(left: Date, right: Date) {
+  return left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate();
+}
+
 function cleanNumber(value: string) {
   return value.replace(/[^0-9.]/g, "");
 }
@@ -1033,12 +1058,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: theme.spacing.md
   },
-  headerEyebrow: {
+  headerSubtitle: {
     color: "rgba(203,195,215,0.62)",
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.labelSm.lineHeight,
-    textTransform: "uppercase"
+    fontSize: theme.typography.bodySm.fontSize,
+    fontWeight: "700",
+    lineHeight: theme.typography.bodySm.lineHeight,
+    maxWidth: 248
   },
   headerTitle: {
     color: "#e7e0ee",
@@ -1062,9 +1087,31 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)"
   },
   dateRail: {
+    flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.xl,
+    justifyContent: "space-between",
+    gap: theme.spacing.sm,
     paddingVertical: theme.spacing.xs
+  },
+  dateButton: {
+    minHeight: 36,
+    paddingHorizontal: theme.spacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.04)"
+  },
+  dateButtonActive: {
+    minHeight: 38,
+    paddingHorizontal: theme.spacing.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: fuelColors.greenBorder,
+    backgroundColor: fuelColors.greenTint
   },
   dateMuted: {
     color: "rgba(203,195,215,0.5)",
