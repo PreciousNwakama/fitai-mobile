@@ -1150,7 +1150,7 @@ export function CommunityFeedScreen() {
                 onPress={() => setActiveCommunityTab(tab.id)}
                 style={[styles.communityFilterPill, selected && styles.communityFilterPillActive]}
               >
-                <Text style={[styles.communityFilterText, selected && styles.communityFilterTextActive]}>{tab.icon} {tab.label}</Text>
+                <Text style={[styles.communityFilterText, selected && styles.communityFilterTextActive]}>{tab.icon} {t(`community.tabs.${tab.id}`, { defaultValue: tab.label })}</Text>
               </Pressable>
             );
           })}
@@ -1170,7 +1170,7 @@ export function CommunityFeedScreen() {
             {activeCommunityTab === "posts" ? (
               <>
                 <QuoteHeroCard quote={quoteOfDay} saved={savedQuoteIds.includes(quoteOfDay.id)} liked={likedQuoteIds.includes(quoteOfDay.id)} onLike={() => handleQuoteLike(quoteOfDay.id)} onSave={() => handleQuoteSave(quoteOfDay.id)} onShare={() => handleShareQuote(quoteOfDay)} />
-                <Text style={styles.communitySectionTitle}>Community posts</Text>
+                <Text style={styles.communitySectionTitle}>{t("community.communityPosts", { defaultValue: "Community posts" })}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityFilters}>
                   {communityCategories.map((category) => {
                     const selected = selectedCategory === category;
@@ -1215,7 +1215,7 @@ export function CommunityFeedScreen() {
 
             {activeCommunityTab === "motivation" ? (
               <>
-                <Text style={styles.communitySectionTitle}>Motivational quotes</Text>
+                <Text style={styles.communitySectionTitle}>{t("community.motivationalQuotes", { defaultValue: "Motivational quotes" })}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityFilters}>
                   {quoteCategories.map((category) => {
                     const selected = selectedQuoteCategory === category.id;
@@ -1239,7 +1239,7 @@ export function CommunityFeedScreen() {
 
             {activeCommunityTab === "saved" ? (
               <>
-                <Text style={styles.communitySectionTitle}>{savedItems.length} saved items</Text>
+                <Text style={styles.communitySectionTitle}>{t("community.savedItemsCount", { count: savedItems.length, defaultValue: `${savedItems.length} saved items` })}</Text>
                 {savedItems.length ? (
                   <View style={styles.communitySavedGrid}>
                     {savedItems.map((item) => (
@@ -1280,7 +1280,7 @@ export function CommunityFeedScreen() {
 
             {activeCommunityTab === "myPosts" ? (
               <>
-                <Text style={styles.communitySectionTitle}>My Posts ({userPosts.length})</Text>
+                <Text style={styles.communitySectionTitle}>{t("community.myPostsCount", { count: userPosts.length, defaultValue: `My Posts (${userPosts.length})` })}</Text>
                 {userPosts.length ? userPosts.map((post) => (
                   <CommunityPostCard
                     key={post.id}
@@ -1294,8 +1294,8 @@ export function CommunityFeedScreen() {
                   />
                 )) : (
                   <View style={styles.communityEmptyCard}>
-                    <Text style={styles.communityEmptyText}>You have not posted yet. Share a recipe, workout win, or motivation note with the community.</Text>
-                    <PrimaryButton onPress={() => setComposerOpen(true)}>Create Post</PrimaryButton>
+                    <Text style={styles.communityEmptyText}>{t("community.noMyPosts", { defaultValue: "You have not posted yet. Share a recipe, workout win, or motivation note with the community." })}</Text>
+                    <PrimaryButton onPress={() => setComposerOpen(true)}>{t("community.createPost")}</PrimaryButton>
                   </View>
                 )}
               </>
@@ -1391,7 +1391,7 @@ export function CommunityFeedScreen() {
           <View style={[styles.communityModalCard, styles.communityDetailModalCard]}>
             <View style={styles.communityModalHandle} />
             <View style={styles.communityModalHeader}>
-              <Text style={styles.communityModalTitle}>{selectedCommunityItem?.type === "quote" ? "Saved Quote" : "Saved Post"}</Text>
+              <Text style={styles.communityModalTitle}>{selectedCommunityItem?.type === "quote" ? t("community.savedQuote", { defaultValue: "Saved Quote" }) : t("community.savedPost", { defaultValue: "Saved Post" })}</Text>
               <Pressable accessibilityRole="button" onPress={() => setSelectedCommunityItem(null)} style={styles.communityModalIconButton}>
                 <X color="#cebdff" size={18} />
               </Pressable>

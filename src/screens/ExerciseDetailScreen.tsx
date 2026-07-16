@@ -3,9 +3,9 @@ import type { RouteProp } from "@react-navigation/native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, Share2, SkipForward, Sparkles, Square, Star, Target } from "lucide-react-native";
+import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, SkipForward, Sparkles, Square, Star, Target } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
@@ -271,17 +271,6 @@ export function ExerciseDetailScreen() {
     }
   }
 
-  function shareRoutineExercise() {
-    if (!entry) {
-      return;
-    }
-
-    void Share.share({
-      title: exerciseName,
-      message: `${exerciseName}\n${workoutName}\n${entry.sets} sets - ${entry.reps} reps - ${entry.rest_seconds}s rest`
-    }).catch(() => undefined);
-  }
-
   function openEntry(index: number) {
     setExerciseIndex(index);
     setCompletedSets(0);
@@ -301,7 +290,6 @@ export function ExerciseDetailScreen() {
           starredActive={routineStarred}
           onToggleFavorite={toggleRoutineFavorite}
           onToggleStar={toggleRoutineStar}
-          onShare={shareRoutineExercise}
         />
 
         <View style={styles.progressContainer}>
@@ -599,13 +587,6 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
     onBack();
   }
 
-  function shareExercise() {
-    void Share.share({
-      title: exercise.name,
-      message: `${exercise.name}\n${formatDatasetLabel(exercise.difficulty)} - ${sets} sets - ${reps} reps - ${rest}s rest`
-    }).catch(() => undefined);
-  }
-
   return (
     <AppScreen scroll={false} contentStyle={styles.fullScreen}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.datasetScrollContent}>
@@ -616,7 +597,6 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
           starredActive={starred}
           onToggleFavorite={toggleFavorite}
           onToggleStar={toggleStar}
-          onShare={shareExercise}
         />
 
         <BlurView intensity={24} tint="dark" style={styles.datasetHeroCard}>
@@ -741,8 +721,7 @@ function Header({
   favoriteActive,
   starredActive,
   onToggleFavorite,
-  onToggleStar,
-  onShare
+  onToggleStar
 }: {
   title: string;
   onBack: () => void;
@@ -750,7 +729,6 @@ function Header({
   starredActive?: boolean;
   onToggleFavorite?: () => void;
   onToggleStar?: () => void;
-  onShare?: () => void;
 }) {
   return (
     <View style={styles.header}>
@@ -765,11 +743,6 @@ function Header({
         <Pressable accessibilityRole="button" onPress={onToggleStar ?? (() => HapticService.selection())} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
           <Star color={starredActive ? "#fbbf24" : "#cbc3d7"} fill={starredActive ? "#fbbf24" : "transparent"} size={20} />
         </Pressable>
-        {onShare ? (
-          <Pressable accessibilityRole="button" onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-            <Share2 color="#cbc3d7" size={19} />
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );

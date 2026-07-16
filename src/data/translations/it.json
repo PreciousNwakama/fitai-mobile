@@ -643,7 +643,14 @@
     "french": "Francese",
     "german": "Tedesco",
     "italian": "Italiano",
-    "nativeSyncMismatch": "{{source}} è salvato come preferenza, ma la sincronizzazione nativa è disponibile solo sulla piattaforma telefono corrispondente."
+    "nativeSyncMismatch": "{{source}} è salvato come preferenza, ma la sincronizzazione nativa è disponibile solo sulla piattaforma telefono corrispondente.",
+    "manualStepsActive": "I passi manuali sono attivi. Collega pi? tardi i permessi salute del telefono per sincronizzare automaticamente i passi.",
+    "phoneStepsSynced": "I dati dei passi del telefono sono sincronizzati. Mantieni movimento costante insieme a pasti equilibrati.",
+    "stepsSyncedIntoApp": "Passi {{source}} sincronizzati in Oggi e Progressi.",
+    "syncedActivityReady": "La tua attivit? sincronizzata ? pronta. Mantieni un ritmo costante e abbina movimento a pasti equilibrati oggi.",
+    "phoneHealthSyncUnavailable": "La sincronizzazione salute del telefono non ? disponibile o non ? attiva. L?inserimento manuale dei passi ? attivo.",
+    "lastStepSync": "{{source}} ? selezionato. Ultima sincronizzazione passi: {{time}}.",
+    "requestPhonePermissions": "{{source}} ? selezionato. Richiedi i permessi da una build reale sul telefono."
   },
   "calendar": {
     "title": "Calendario attività",
@@ -740,7 +747,20 @@
     "safetyNote": "Il lancio pubblico della community aggiungera segnalazioni, moderazione e controlli privacy.",
     "postTitlePlaceholder": "Titolo post",
     "addSupportiveComment": "Aggiungi un commento di supporto...",
-    "timeAgo": "{{time}} fa"
+    "timeAgo": "{{time}} fa",
+    "tabs": {
+      "posts": "Post",
+      "motivation": "Motivazione",
+      "saved": "Salvati",
+      "myPosts": "I miei post"
+    },
+    "communityPosts": "Post della community",
+    "motivationalQuotes": "Citazioni motivazionali",
+    "savedItemsCount": "{{count}} elementi salvati",
+    "myPostsCount": "I miei post ({{count}})",
+    "noMyPosts": "Non hai ancora pubblicato nulla. Condividi una ricetta, una vittoria in allenamento o una nota motivazionale con la community.",
+    "savedQuote": "Citazione salvata",
+    "savedPost": "Post salvato"
   },
   "bodyReport": {
     "title": "Report corporeo",

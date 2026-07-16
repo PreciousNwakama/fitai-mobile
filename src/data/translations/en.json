@@ -747,7 +747,20 @@
     "safetyNote": "Public community launch will add reporting, moderation, and privacy controls.",
     "postTitlePlaceholder": "Post title",
     "addSupportiveComment": "Add a supportive comment...",
-    "timeAgo": "{{time}} ago"
+    "timeAgo": "{{time}} ago",
+    "tabs": {
+      "posts": "Posts",
+      "motivation": "Motivation",
+      "saved": "Saved",
+      "myPosts": "My Posts"
+    },
+    "communityPosts": "Community posts",
+    "motivationalQuotes": "Motivational quotes",
+    "savedItemsCount": "{{count}} saved items",
+    "myPostsCount": "My Posts ({{count}})",
+    "noMyPosts": "You have not posted yet. Share a recipe, workout win, or motivation note with the community.",
+    "savedQuote": "Saved Quote",
+    "savedPost": "Saved Post"
   },
   "bodyReport": {
     "title": "Body Report",

@@ -643,7 +643,14 @@
     "french": "Francés",
     "german": "Aleman",
     "italian": "Italiano",
-    "nativeSyncMismatch": "{{source}} está guardado como preferencia, pero la sincronización nativa solo está disponible en la plataforma móvil correspondiente."
+    "nativeSyncMismatch": "{{source}} está guardado como preferencia, pero la sincronización nativa solo está disponible en la plataforma móvil correspondiente.",
+    "manualStepsActive": "Los pasos manuales est?n activos. Conecta despu?s los permisos de salud del tel?fono para sincronizar pasos autom?ticamente.",
+    "phoneStepsSynced": "Los pasos de tu tel?fono est?n sincronizados. Mant?n movimiento constante junto con comidas equilibradas.",
+    "stepsSyncedIntoApp": "Pasos de {{source}} sincronizados en Hoy y Progreso.",
+    "syncedActivityReady": "Tu actividad sincronizada est? lista. Mant?n un ritmo constante y combina movimiento con comidas equilibradas hoy.",
+    "phoneHealthSyncUnavailable": "La sincronizaci?n de salud del tel?fono no est? disponible o no est? activada. La entrada manual de pasos est? activa.",
+    "lastStepSync": "{{source}} est? seleccionado. ?ltima sincronizaci?n de pasos: {{time}}.",
+    "requestPhonePermissions": "{{source}} est? seleccionado. Solicita permisos desde una compilaci?n real en el tel?fono."
   },
   "calendar": {
     "title": "Calendario de actividad",
@@ -740,7 +747,20 @@
     "safetyNote": "El lanzamiento de la comunidad pública añadirá informes, moderación y controles de privacidad.",
     "postTitlePlaceholder": "Título de la publicación",
     "addSupportiveComment": "Añade un comentario de apoyo...",
-    "timeAgo": "Hace {{time}}"
+    "timeAgo": "Hace {{time}}",
+    "tabs": {
+      "posts": "Publicaciones",
+      "motivation": "Motivaci?n",
+      "saved": "Guardados",
+      "myPosts": "Mis publicaciones"
+    },
+    "communityPosts": "Publicaciones de la comunidad",
+    "motivationalQuotes": "Frases motivadoras",
+    "savedItemsCount": "{{count}} elementos guardados",
+    "myPostsCount": "Mis publicaciones ({{count}})",
+    "noMyPosts": "A?n no has publicado. Comparte una receta, un logro de entrenamiento o una nota de motivaci?n con la comunidad.",
+    "savedQuote": "Frase guardada",
+    "savedPost": "Publicaci?n guardada"
   },
   "bodyReport": {
     "title": "Informe corporal",

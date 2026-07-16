@@ -643,7 +643,14 @@
     "french": "Français",
     "german": "Allemand",
     "italian": "Italien",
-    "nativeSyncMismatch": "{{source}} est enregistré comme préférence, mais la synchro native est disponible uniquement sur la plateforme mobile correspondante."
+    "nativeSyncMismatch": "{{source}} est enregistré comme préférence, mais la synchro native est disponible uniquement sur la plateforme mobile correspondante.",
+    "manualStepsActive": "Les pas saisis manuellement sont actifs. Connectez plus tard les autorisations sant? du t?l?phone pour synchroniser automatiquement les pas.",
+    "phoneStepsSynced": "Les donn?es de pas de votre t?l?phone sont synchronis?es. Gardez un mouvement r?gulier avec des repas ?quilibr?s.",
+    "stepsSyncedIntoApp": "Les pas {{source}} sont synchronis?s dans Aujourd?hui et Progression.",
+    "syncedActivityReady": "Votre activit? synchronis?e est pr?te. Gardez un rythme r?gulier et associez mouvement et repas ?quilibr?s aujourd?hui.",
+    "phoneHealthSyncUnavailable": "La synchronisation sant? du t?l?phone est indisponible ou non activ?e. La saisie manuelle des pas est active.",
+    "lastStepSync": "{{source}} est s?lectionn?. Derni?re synchronisation des pas : {{time}}.",
+    "requestPhonePermissions": "{{source}} est s?lectionn?. Demandez les autorisations depuis une vraie version sur t?l?phone."
   },
   "calendar": {
     "title": "Calendrier d'activité",
@@ -740,7 +747,20 @@
     "safetyNote": "Le lancement de la communauté publique ajoutera des contrôles de reporting, de modération et de confidentialité.",
     "postTitlePlaceholder": "Titre de l'article",
     "addSupportiveComment": "Ajouter un commentaire de soutien...",
-    "timeAgo": "Il y a {{time}}"
+    "timeAgo": "Il y a {{time}}",
+    "tabs": {
+      "posts": "Publications",
+      "motivation": "Motivation",
+      "saved": "Enregistr?s",
+      "myPosts": "Mes publications"
+    },
+    "communityPosts": "Publications de la communaut?",
+    "motivationalQuotes": "Citations motivantes",
+    "savedItemsCount": "{{count}} ?l?ments enregistr?s",
+    "myPostsCount": "Mes publications ({{count}})",
+    "noMyPosts": "Vous n?avez pas encore publi?. Partagez une recette, une victoire sportive ou une note motivante avec la communaut?.",
+    "savedQuote": "Citation enregistr?e",
+    "savedPost": "Publication enregistr?e"
   },
   "bodyReport": {
     "title": "Rapport corporel",

@@ -747,7 +747,20 @@
     "safetyNote": "Public community launch will add reporting, moderation, and privacy controls.",
     "postTitlePlaceholder": "Post title",
     "addSupportiveComment": "Add a supportive comment...",
-    "timeAgo": "{{time}} ago"
+    "timeAgo": "{{time}} ago",
+    "tabs": {
+      "posts": "Posty",
+      "motivation": "Motywacja",
+      "saved": "Zapisane",
+      "myPosts": "Moje posty"
+    },
+    "communityPosts": "Posty spo?eczno?ci",
+    "motivationalQuotes": "Cytaty motywacyjne",
+    "savedItemsCount": "{{count}} zapisanych element?w",
+    "myPostsCount": "Moje posty ({{count}})",
+    "noMyPosts": "Nie masz jeszcze ?adnego posta. Udost?pnij spo?eczno?ci przepis, sukces treningowy albo motywuj?c? notatk?.",
+    "savedQuote": "Zapisany cytat",
+    "savedPost": "Zapisany post"
   },
   "bodyReport": {
     "title": "Raport cia?a",

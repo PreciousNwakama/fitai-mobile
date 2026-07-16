@@ -747,7 +747,20 @@
     "safetyNote": "Public community launch will add reporting, moderation, and privacy controls.",
     "postTitlePlaceholder": "Post title",
     "addSupportiveComment": "Add a supportive comment...",
-    "timeAgo": "{{time}} ago"
+    "timeAgo": "{{time}} ago",
+    "tabs": {
+      "posts": "G?nderiler",
+      "motivation": "Motivasyon",
+      "saved": "Kaydedilenler",
+      "myPosts": "G?nderilerim"
+    },
+    "communityPosts": "Topluluk g?nderileri",
+    "motivationalQuotes": "Motivasyon s?zleri",
+    "savedItemsCount": "{{count}} kay?tl? ??e",
+    "myPostsCount": "G?nderilerim ({{count}})",
+    "noMyPosts": "Hen?z g?nderi payla?mad?n. Toplulukla bir tarif, antrenman ba?ar?s? veya motivasyon notu payla?.",
+    "savedQuote": "Kaydedilen S?z",
+    "savedPost": "Kaydedilen G?nderi"
   },
   "bodyReport": {
     "title": "V?cut Raporu",

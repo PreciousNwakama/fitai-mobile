@@ -643,7 +643,14 @@
     "french": "Französisch",
     "german": "Deutsch",
     "italian": "Italienisch",
-    "nativeSyncMismatch": "{{source}} ist als Präferenz gespeichert, aber native Synchronisierung ist nur auf der passenden Telefonplattform verfügbar."
+    "nativeSyncMismatch": "{{source}} ist als Präferenz gespeichert, aber native Synchronisierung ist nur auf der passenden Telefonplattform verfügbar.",
+    "manualStepsActive": "Manuelle Schritte sind aktiv. Verbinde sp?ter die Telefon-Gesundheitsberechtigungen f?r automatische Schrittsynchronisierung.",
+    "phoneStepsSynced": "Deine Schrittdaten vom Telefon sind synchronisiert. Kombiniere gleichm??ige Bewegung mit ausgewogenen Mahlzeiten.",
+    "stepsSyncedIntoApp": "{{source}}-Schritte wurden in Heute und Fortschritt synchronisiert.",
+    "syncedActivityReady": "Deine synchronisierte Aktivit?t ist bereit. Halte heute ein gleichm??iges Tempo und kombiniere Bewegung mit ausgewogenen Mahlzeiten.",
+    "phoneHealthSyncUnavailable": "Die Gesundheits-Synchronisierung des Telefons ist nicht verf?gbar oder nicht aktiviert. Manuelle Schritteingabe ist aktiv.",
+    "lastStepSync": "{{source}} ist ausgew?hlt. Letzte Schrittsynchronisierung: {{time}}.",
+    "requestPhonePermissions": "{{source}} ist ausgew?hlt. Fordere Berechtigungen in einem echten Telefon-Build an."
   },
   "calendar": {
     "title": "Aktivitätskalender",
@@ -740,7 +747,20 @@
     "safetyNote": "Die Einführung einer öffentlichen Community fügt Berichterstattung, Moderation und Datenschutzkontrollen hinzu.",
     "postTitlePlaceholder": "Beitragstitel",
     "addSupportiveComment": "Fügen Sie einen unterstützenden Kommentar hinzu...",
-    "timeAgo": "Vor {{time}}"
+    "timeAgo": "Vor {{time}}",
+    "tabs": {
+      "posts": "Beitr?ge",
+      "motivation": "Motivation",
+      "saved": "Gespeichert",
+      "myPosts": "Meine Beitr?ge"
+    },
+    "communityPosts": "Community-Beitr?ge",
+    "motivationalQuotes": "Motivationszitate",
+    "savedItemsCount": "{{count}} gespeicherte Elemente",
+    "myPostsCount": "Meine Beitr?ge ({{count}})",
+    "noMyPosts": "Du hast noch nichts gepostet. Teile ein Rezept, einen Trainingserfolg oder eine motivierende Notiz mit der Community.",
+    "savedQuote": "Gespeichertes Zitat",
+    "savedPost": "Gespeicherter Beitrag"
   },
   "bodyReport": {
     "title": "Körperbericht",
