@@ -208,21 +208,35 @@ export async function toggleCommunityLike(postId: string) {
 export async function toggleCommunitySave(postId: string) {
   const user = await getCurrentSupabaseUser();
   if (supabase && user && !postId.startsWith("local-")) {
-    const { data: existingSave } = await supabase
-      .from("user_saves")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("content_type", "post")
-      .eq("content_id", postId)
-      .maybeSingle<{ id: string }>();
+    try {
+      const { data: existingSave, error: findError } = await supabase
+        .from("user_saves")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("content_type", "post")
+        .eq("content_id", postId)
+        .maybeSingle<{ id: string }>();
 
-    if (existingSave) {
-      await supabase.from("user_saves").delete().eq("id", existingSave.id);
-    } else {
-      await supabase.from("user_saves").insert({ user_id: user.id, content_type: "post", content_id: postId });
+      if (findError) {
+        throw findError;
+      }
+
+      if (existingSave) {
+        const { error } = await supabase.from("user_saves").delete().eq("id", existingSave.id);
+        if (error) {
+          throw error;
+        }
+      } else {
+        const { error } = await supabase.from("user_saves").insert({ user_id: user.id, content_type: "post", content_id: postId });
+        if (error) {
+          throw error;
+        }
+      }
+
+      return loadCommunityPosts();
+    } catch {
+      // Fall back to local state if the remote saves table has not been migrated yet.
     }
-
-    return loadCommunityPosts();
   }
 
   const currentPosts = await loadCommunityPosts();

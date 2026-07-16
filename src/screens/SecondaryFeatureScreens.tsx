@@ -937,6 +937,7 @@ export function CommunityFeedScreen() {
   const dailyPosts = useMemo(() => getDailyCommunityPosts(filteredPosts, 3), [filteredPosts]);
   const quoteOfDay = useMemo(() => getQuoteOfTheDay(), []);
   const dailyQuotes = useMemo(() => getDailyFeaturedQuotes(3), []);
+  const mixedPostItems = useMemo(() => buildPostsWithQuotes(dailyPosts, dailyQuotes), [dailyPosts, dailyQuotes]);
   const filteredQuotes = useMemo(() => {
     if (selectedQuoteCategory === "all") {
       return QUOTES;
@@ -947,6 +948,13 @@ export function CommunityFeedScreen() {
   const userPosts = useMemo(() => posts.filter((post) => post.authorName.toLowerCase() === authorName.toLowerCase()), [authorName, posts]);
   const savedPosts = useMemo(() => posts.filter((post) => post.saved), [posts]);
   const savedQuotes = useMemo(() => QUOTES.filter((quote) => savedQuoteIds.includes(quote.id)), [savedQuoteIds]);
+  const savedItems = useMemo(
+    () => [
+      ...savedPosts.map((post) => ({ id: `post-${post.id}`, type: "post" as const, post })),
+      ...savedQuotes.map((quote) => ({ id: `quote-${quote.id}`, type: "quote" as const, quote }))
+    ],
+    [savedPosts, savedQuotes]
+  );
 
   const loadFeed = useCallback(async (mode: "initial" | "refresh" | "background" = "background") => {
     if (mode === "initial") {
@@ -1159,16 +1167,26 @@ export function CommunityFeedScreen() {
                     );
                   })}
                 </ScrollView>
-                {dailyPosts.length ? dailyPosts.map((post) => (
+                {mixedPostItems.length ? mixedPostItems.map((item) => item.type === "post" ? (
                   <CommunityPostCard
-                    key={post.id}
-                    post={post}
-                    commentDraft={commentDrafts[post.id] ?? ""}
-                    onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
-                    onLike={() => handleLike(post.id)}
-                    onSave={() => handleSave(post.id)}
-                    onShare={() => handleSharePost(post)}
-                    onAddComment={() => handleAddComment(post.id)}
+                    key={`post-${item.post.id}`}
+                    post={item.post}
+                    commentDraft={commentDrafts[item.post.id] ?? ""}
+                    onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [item.post.id]: text }))}
+                    onLike={() => handleLike(item.post.id)}
+                    onSave={() => handleSave(item.post.id)}
+                    onShare={() => handleSharePost(item.post)}
+                    onAddComment={() => handleAddComment(item.post.id)}
+                  />
+                ) : (
+                  <QuoteCard
+                    key={`inline-quote-${item.quote.id}`}
+                    quote={item.quote}
+                    saved={savedQuoteIds.includes(item.quote.id)}
+                    liked={likedQuoteIds.includes(item.quote.id)}
+                    onLike={() => handleQuoteLike(item.quote.id)}
+                    onSave={() => handleQuoteSave(item.quote.id)}
+                    onShare={() => handleShareQuote(item.quote)}
                   />
                 )) : (
                   <CommunityEmptyState text={t("community.noCategoryPosts", { defaultValue: "No posts in this category yet. Start the conversation with a quick update." })} />
@@ -1178,10 +1196,6 @@ export function CommunityFeedScreen() {
 
             {activeCommunityTab === "motivation" ? (
               <>
-                <Text style={styles.communitySectionTitle}>Featured today</Text>
-                {dailyQuotes.map((quote) => (
-                  <QuoteCard key={`daily-${quote.id}`} quote={quote} saved={savedQuoteIds.includes(quote.id)} liked={likedQuoteIds.includes(quote.id)} onLike={() => handleQuoteLike(quote.id)} onSave={() => handleQuoteSave(quote.id)} onShare={() => handleShareQuote(quote)} />
-                ))}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityFilters}>
                   {quoteCategories.map((category) => {
                     const selected = selectedQuoteCategory === category.id;
@@ -1205,23 +1219,26 @@ export function CommunityFeedScreen() {
 
             {activeCommunityTab === "saved" ? (
               <>
-                <Text style={styles.communitySectionTitle}>{savedPosts.length + savedQuotes.length} saved items</Text>
-                {savedPosts.map((post) => (
-                  <CommunityPostCard
-                    key={post.id}
-                    post={post}
-                    commentDraft={commentDrafts[post.id] ?? ""}
-                    onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
-                    onLike={() => handleLike(post.id)}
-                    onSave={() => handleSave(post.id)}
-                    onShare={() => handleSharePost(post)}
-                    onAddComment={() => handleAddComment(post.id)}
-                  />
-                ))}
-                {savedQuotes.map((quote) => (
-                  <QuoteCard key={quote.id} quote={quote} saved liked={likedQuoteIds.includes(quote.id)} onLike={() => handleQuoteLike(quote.id)} onSave={() => handleQuoteSave(quote.id)} onShare={() => handleShareQuote(quote)} />
-                ))}
-                {!savedPosts.length && !savedQuotes.length ? <CommunityEmptyState text="Save posts and quotes you love. They will appear here." /> : null}
+                <Text style={styles.communitySectionTitle}>{savedItems.length} saved items</Text>
+                {savedItems.length ? (
+                  <View style={styles.communitySavedGrid}>
+                    {savedItems.map((item) => (
+                      <SavedCommunityCard
+                        key={item.id}
+                        item={item}
+                        onPress={() => {
+                          if (item.type === "post") {
+                            void handleSave(item.post.id);
+                          } else {
+                            void handleQuoteSave(item.quote.id);
+                          }
+                        }}
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  <CommunityEmptyState text="Save posts and quotes you love. They will appear here." />
+                )}
               </>
             ) : null}
 
@@ -1256,7 +1273,7 @@ export function CommunityFeedScreen() {
       </ScrollView>
 
       <Pressable accessibilityRole="button" onPress={() => setComposerOpen((open) => !open)} style={({ pressed }) => [styles.communityFab, pressed && styles.communityFabPressed]}>
-        <Plus color="#ffffff" size={30} />
+        <Plus color="#ffffff" size={22} strokeWidth={3} />
       </Pressable>
 
       <Modal transparent animationType="slide" visible={composerOpen} onRequestClose={() => setComposerOpen(false)}>
@@ -1395,12 +1412,12 @@ function CommunityPostCard({
             <MessageCircle color="rgba(231,224,238,0.62)" size={18} />
             <Text style={styles.communityReactionTextDark}>{post.comments.length}</Text>
           </View>
+          <Pressable accessibilityRole="button" onPress={onShare} style={styles.communityReactionButtonDark}>
+            <Share2 color="rgba(231,224,238,0.62)" size={18} />
+          </Pressable>
         </View>
-        <Pressable accessibilityRole="button" onPress={onSave} style={styles.communityReactionButtonDark}>
+        <Pressable accessibilityRole="button" onPress={onSave} style={styles.communitySaveButtonDark}>
           <Bookmark color={post.saved ? "#cebdff" : "rgba(231,224,238,0.62)"} size={18} fill={post.saved ? "#cebdff" : "transparent"} />
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={onShare} style={styles.communityReactionButtonDark}>
-          <Share2 color="rgba(231,224,238,0.62)" size={18} />
         </Pressable>
       </View>
 
@@ -1495,17 +1512,50 @@ function QuoteActionRow({
 }) {
   return (
     <View style={styles.communityQuoteActions}>
-      <Pressable accessibilityRole="button" onPress={onLike} style={styles.communityReactionButtonDark}>
-        <Heart color={liked ? "#ffb3b0" : "rgba(255,255,255,0.72)"} fill={liked ? "#ffb3b0" : "transparent"} size={18} />
-        <Text style={styles.communityReactionTextDark}>{liked ? "Liked" : "Like"}</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={onSave} style={styles.communityReactionButtonDark}>
+      <View style={styles.communityReactionLeft}>
+        <Pressable accessibilityRole="button" onPress={onLike} style={styles.communityReactionButtonDark}>
+          <Heart color={liked ? "#ffb3b0" : "rgba(255,255,255,0.72)"} fill={liked ? "#ffb3b0" : "transparent"} size={18} />
+          <Text style={styles.communityReactionTextDark}>{liked ? "Liked" : "Like"}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onShare} style={styles.communityReactionButtonDark}>
+          <Share2 color="rgba(255,255,255,0.72)" size={18} />
+          <Text style={styles.communityReactionTextDark}>Share</Text>
+        </Pressable>
+      </View>
+      <Pressable accessibilityRole="button" onPress={onSave} style={styles.communitySaveButtonDark}>
         <Bookmark color={saved ? "#cebdff" : "rgba(255,255,255,0.72)"} fill={saved ? "#cebdff" : "transparent"} size={18} />
-        <Text style={styles.communityReactionTextDark}>{saved ? "Saved" : "Save"}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={onShare} style={styles.communityReactionButtonDark}>
-        <Share2 color="rgba(255,255,255,0.72)" size={18} />
-        <Text style={styles.communityReactionTextDark}>Share</Text>
+    </View>
+  );
+}
+
+function SavedCommunityCard({
+  item,
+  onPress
+}: {
+  item: { type: "post"; post: CommunityPost } | { type: "quote"; quote: MotivationQuote };
+  onPress: () => void;
+}) {
+  const isQuote = item.type === "quote";
+  const imageUrl = isQuote ? item.quote.image : item.post.imageUrl;
+  const title = isQuote ? item.quote.text : item.post.title;
+  const category = isQuote ? item.quote.category.replace("_", " ") : item.post.category;
+
+  return (
+    <View style={styles.communitySavedCard}>
+      {imageUrl ? (
+        <RNImage source={{ uri: imageUrl }} resizeMode="cover" style={styles.communitySavedCardImage} />
+      ) : (
+        <View style={styles.communitySavedCardPlaceholder}>
+          <Text style={styles.communitySavedCardEmoji}>{isQuote ? "💡" : "✍️"}</Text>
+        </View>
+      )}
+      <View style={styles.communitySavedCardInfo}>
+        <Text numberOfLines={2} style={styles.communitySavedCardTitle}>{isQuote ? `"${title}"` : title}</Text>
+        <Text style={styles.communitySavedCardCategory}>{category}</Text>
+      </View>
+      <Pressable accessibilityRole="button" onPress={onPress} style={styles.communitySavedCardSave}>
+        <Bookmark color="#cebdff" fill="#cebdff" size={16} />
       </Pressable>
     </View>
   );
@@ -1548,6 +1598,25 @@ function getDailyCommunityPosts(posts: CommunityPost[], count: number) {
       return aScore - bScore;
     })
     .slice(0, count);
+}
+
+function buildPostsWithQuotes(posts: CommunityPost[], quotes: MotivationQuote[]) {
+  const items: Array<{ type: "post"; post: CommunityPost } | { type: "quote"; quote: MotivationQuote }> = [];
+
+  posts.forEach((post, index) => {
+    items.push({ type: "post", post });
+
+    const quote = quotes[index];
+    if (quote) {
+      items.push({ type: "quote", quote });
+    }
+  });
+
+  if (!posts.length) {
+    quotes.forEach((quote) => items.push({ type: "quote", quote }));
+  }
+
+  return items;
 }
 
 function hashCommunityId(value: string) {
@@ -2627,6 +2696,63 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     lineHeight: theme.typography.bodyLg.lineHeight
   },
+  communitySavedGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: theme.spacing.md
+  },
+  communitySavedCard: {
+    width: "48%",
+    overflow: "hidden",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.055)"
+  },
+  communitySavedCardImage: {
+    width: "100%",
+    height: 118
+  },
+  communitySavedCardPlaceholder: {
+    height: 118,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(108,60,225,0.14)"
+  },
+  communitySavedCardEmoji: {
+    fontSize: 30,
+    lineHeight: 36
+  },
+  communitySavedCardInfo: {
+    minHeight: 76,
+    gap: 4,
+    padding: theme.spacing.sm
+  },
+  communitySavedCardTitle: {
+    color: "#e7e0ee",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  communitySavedCardCategory: {
+    color: "rgba(255,255,255,0.42)",
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  communitySavedCardSave: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 30,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 15,
+    backgroundColor: "rgba(10,10,26,0.72)"
+  },
   communityQuoteHero: {
     minHeight: 280,
     overflow: "hidden",
@@ -2883,7 +3009,17 @@ const styles = StyleSheet.create({
   communityReactionButtonDark: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6
+    gap: 6,
+    minHeight: 34,
+    paddingHorizontal: 2
+  },
+  communitySaveButtonDark: {
+    minWidth: 34,
+    minHeight: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(255,255,255,0.04)"
   },
   communityReactionTextDark: {
     color: "rgba(231,224,238,0.62)",
@@ -2955,8 +3091,8 @@ const styles = StyleSheet.create({
     right: theme.spacing.xl,
     bottom: 28,
     zIndex: 4,
-    width: 64,
-    height: 64,
+    width: 52,
+    height: 52,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
@@ -2964,7 +3100,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.18)",
     backgroundColor: "#6c3ce1",
     shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 12 },
+    shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.48,
     shadowRadius: 24,
     elevation: 10

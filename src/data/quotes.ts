@@ -168,13 +168,52 @@ const quoteSeeds: Record<QuoteCategory, { image: string; lines: string[] }> = {
   }
 };
 
+const quoteImages = [
+  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1528715471579-d1bcf0ba5e83?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1518843875459-f7389a7cb0cd?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1470115636492-6d2b56f9146d?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1490730141103-6cac27aaab94?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1519904981063-b0cf448d479e?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1433838552652-f9a46b332c40?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=900&h=700&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=900&h=700&fit=crop&q=80"
+];
+
 export const QUOTES: MotivationQuote[] = Object.entries(quoteSeeds).flatMap(([category, seed], categoryIndex) =>
   seed.lines.map((text, index) => ({
     id: categoryIndex * 100 + index + 1,
     category: category as QuoteCategory,
     text,
     author: "FitAI",
-    image: seed.image
+    image: quoteImages[(categoryIndex * seed.lines.length + index) % quoteImages.length] ?? seed.image
   }))
 );
 
@@ -193,17 +232,29 @@ export function getDailyFeaturedQuotes(count = 3, date = new Date()) {
 
 export async function loadQuoteEngagement(userId?: string | null): Promise<QuoteEngagement> {
   if (supabase && userId) {
-    const [{ data: likeRows }, { data: saveRows }] = await Promise.all([
-      supabase.from("quote_likes").select("quote_id").eq("user_id", userId),
-      supabase.from("user_saves").select("content_id").eq("user_id", userId).eq("content_type", "quote")
-    ]);
+    try {
+      const [{ data: likeRows, error: likeError }, { data: saveRows, error: saveError }] = await Promise.all([
+        supabase.from("quote_likes").select("quote_id").eq("user_id", userId),
+        supabase.from("user_saves").select("content_id").eq("user_id", userId).eq("content_type", "quote")
+      ]);
 
-    return {
-      likedQuoteIds: (likeRows ?? []).map((row) => Number(row.quote_id)).filter(Number.isFinite),
-      savedQuoteIds: (saveRows ?? []).map((row) => Number(row.content_id)).filter(Number.isFinite)
-    };
+      if (likeError || saveError) {
+        throw likeError ?? saveError;
+      }
+
+      return {
+        likedQuoteIds: (likeRows ?? []).map((row) => Number(row.quote_id)).filter(Number.isFinite),
+        savedQuoteIds: (saveRows ?? []).map((row) => Number(row.content_id)).filter(Number.isFinite)
+      };
+    } catch {
+      return loadLocalQuoteEngagement();
+    }
   }
 
+  return loadLocalQuoteEngagement();
+}
+
+async function loadLocalQuoteEngagement(): Promise<QuoteEngagement> {
   const [likedRaw, savedRaw] = await Promise.all([
     AsyncStorage.getItem(likedQuotesKey),
     AsyncStorage.getItem(savedQuotesKey)
@@ -217,50 +268,79 @@ export async function loadQuoteEngagement(userId?: string | null): Promise<Quote
 
 export async function toggleQuoteLike(quoteId: number, userId?: string | null) {
   if (supabase && userId) {
-    const { data: existing } = await supabase
-      .from("quote_likes")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("quote_id", quoteId)
-      .maybeSingle<{ id: string }>();
+    try {
+      const { data: existing, error: findError } = await supabase
+        .from("quote_likes")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("quote_id", quoteId)
+        .maybeSingle<{ id: string }>();
 
-    if (existing) {
-      await supabase.from("quote_likes").delete().eq("id", existing.id);
-    } else {
-      await supabase.from("quote_likes").insert({ user_id: userId, quote_id: quoteId });
+      if (findError) {
+        throw findError;
+      }
+
+      if (existing) {
+        const { error } = await supabase.from("quote_likes").delete().eq("id", existing.id);
+        if (error) {
+          throw error;
+        }
+      } else {
+        const { error } = await supabase.from("quote_likes").insert({ user_id: userId, quote_id: quoteId });
+        if (error) {
+          throw error;
+        }
+      }
+
+      return loadQuoteEngagement(userId);
+    } catch {
+      return toggleLocalQuoteList(likedQuotesKey, quoteId);
     }
-
-    return loadQuoteEngagement(userId);
   }
 
-  const current = parseNumberList(await AsyncStorage.getItem(likedQuotesKey));
-  const next = current.includes(quoteId) ? current.filter((id) => id !== quoteId) : [...current, quoteId];
-  await AsyncStorage.setItem(likedQuotesKey, JSON.stringify(next));
-  return loadQuoteEngagement();
+  return toggleLocalQuoteList(likedQuotesKey, quoteId);
 }
 
 export async function toggleQuoteSave(quoteId: number, userId?: string | null) {
   if (supabase && userId) {
-    const { data: existing } = await supabase
-      .from("user_saves")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("content_type", "quote")
-      .eq("content_id", String(quoteId))
-      .maybeSingle<{ id: string }>();
+    try {
+      const { data: existing, error: findError } = await supabase
+        .from("user_saves")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("content_type", "quote")
+        .eq("content_id", String(quoteId))
+        .maybeSingle<{ id: string }>();
 
-    if (existing) {
-      await supabase.from("user_saves").delete().eq("id", existing.id);
-    } else {
-      await supabase.from("user_saves").insert({ user_id: userId, content_type: "quote", content_id: String(quoteId) });
+      if (findError) {
+        throw findError;
+      }
+
+      if (existing) {
+        const { error } = await supabase.from("user_saves").delete().eq("id", existing.id);
+        if (error) {
+          throw error;
+        }
+      } else {
+        const { error } = await supabase.from("user_saves").insert({ user_id: userId, content_type: "quote", content_id: String(quoteId) });
+        if (error) {
+          throw error;
+        }
+      }
+
+      return loadQuoteEngagement(userId);
+    } catch {
+      return toggleLocalQuoteList(savedQuotesKey, quoteId);
     }
-
-    return loadQuoteEngagement(userId);
   }
 
-  const current = parseNumberList(await AsyncStorage.getItem(savedQuotesKey));
+  return toggleLocalQuoteList(savedQuotesKey, quoteId);
+}
+
+async function toggleLocalQuoteList(key: string, quoteId: number) {
+  const current = parseNumberList(await AsyncStorage.getItem(key));
   const next = current.includes(quoteId) ? current.filter((id) => id !== quoteId) : [...current, quoteId];
-  await AsyncStorage.setItem(savedQuotesKey, JSON.stringify(next));
+  await AsyncStorage.setItem(key, JSON.stringify(next));
   return loadQuoteEngagement();
 }
 
