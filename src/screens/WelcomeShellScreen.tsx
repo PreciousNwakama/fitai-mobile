@@ -2,7 +2,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { CircleCheck } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, Dimensions, Easing, Image, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -26,20 +26,31 @@ const { width: initialWidth, height: initialHeight } = Dimensions.get("window");
 export function WelcomeShellScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const scrollY = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const cardTranslateY = useRef(new Animated.Value(34)).current;
+  const buttonScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImageIndex((current) => (current + 1) % welcomeImages.length);
-    }, 6000);
-
-    return () => clearInterval(interval);
-  }, []);
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 760,
+        useNativeDriver: true
+      }),
+      Animated.spring(cardTranslateY, {
+        toValue: 0,
+        damping: 15,
+        stiffness: 105,
+        useNativeDriver: true
+      })
+    ]).start();
+  }, [cardTranslateY, fadeAnim]);
 
   useEffect(() => {
     let mounted = true;
-    const cycleHeight = initialHeight * welcomeImages.length;
+    const slideHeight = initialHeight * 0.6;
+    const cycleHeight = slideHeight * welcomeImages.length;
     const startAnimation = () => {
       scrollY.setValue(0);
       Animated.timing(scrollY, {
@@ -72,30 +83,43 @@ export function WelcomeShellScreen({ navigation }: Props) {
     navigation.navigate("SignIn");
   }
 
+  function pressButton(toValue: number) {
+    Animated.spring(buttonScale, {
+      toValue,
+      damping: 12,
+      mass: 0.7,
+      stiffness: 260,
+      useNativeDriver: true
+    }).start();
+  }
+
   return (
     <View style={styles.root}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
       <View style={styles.carouselContainer}>
         <Animated.View
           style={[
             styles.carouselTrack,
             {
-              height: initialHeight * welcomeBackgroundImages.length,
+              height: initialHeight * 0.6 * welcomeBackgroundImages.length,
               transform: [{ translateY: scrollY }]
             }
           ]}
         >
           {welcomeBackgroundImages.map((image, index) => (
-            <View key={`${image}-${index}`} style={[styles.carouselSlide, { width: initialWidth, height: initialHeight }]}>
+            <View key={`${image}-${index}`} style={[styles.carouselSlide, { width: initialWidth, height: initialHeight * 0.6 }]}>
               <Image source={{ uri: image }} resizeMode="cover" style={styles.backgroundImage} />
             </View>
           ))}
         </Animated.View>
         <LinearGradient
-          colors={["rgba(10,10,26,0.86)", "rgba(10,10,26,0.38)", "rgba(10,10,26,0.62)", "rgba(10,10,26,0.9)"]}
-          style={StyleSheet.absoluteFill}
+          colors={["rgba(245,240,235,0)", "rgba(245,240,235,0.18)", "#F5F0EB"]}
+          locations={[0, 0.56, 1]}
+          style={styles.heroWash}
         />
+        <View style={styles.atmosphereOne} />
+        <View style={styles.atmosphereTwo} />
       </View>
 
       <SafeAreaView style={styles.safeArea}>
@@ -110,8 +134,16 @@ export function WelcomeShellScreen({ navigation }: Props) {
             </View>
           ) : null}
 
-          <View style={styles.floatingCard}>
-            <BlurView pointerEvents="none" intensity={24} tint="dark" style={StyleSheet.absoluteFill} />
+          <Animated.View
+            style={[
+              styles.floatingCard,
+              {
+                opacity: fadeAnim,
+                transform: [{ translateY: cardTranslateY }]
+              }
+            ]}
+          >
+            <BlurView pointerEvents="none" intensity={28} tint="light" style={StyleSheet.absoluteFill} />
             <View style={styles.brandBlock}>
               <Text style={styles.brand}>
                 Fit<Text style={styles.brandAccent}>AI</Text>
@@ -119,10 +151,24 @@ export function WelcomeShellScreen({ navigation }: Props) {
               <Text style={styles.subtitle}>{t("welcome.subtitle")}</Text>
             </View>
 
+            <View style={styles.progressDots}>
+              <View style={styles.progressDotActive} />
+              <View style={styles.progressDot} />
+              <View style={styles.progressDot} />
+            </View>
+
             <View style={styles.actions}>
-              <Pressable accessibilityRole="button" onPress={goToStart} style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
-                <LinearGradient colors={["#6c3ce1", "#4a28a3"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                <Text style={styles.primaryButtonText}>{t("welcome.getStarted")}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={goToStart}
+                onPressIn={() => pressButton(0.95)}
+                onPressOut={() => pressButton(1)}
+                style={styles.primaryButtonShell}
+              >
+                <Animated.View style={[styles.primaryButton, { transform: [{ scale: buttonScale }] }]}>
+                  <LinearGradient colors={["#8455EF", "#6B38D4"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                  <Text style={styles.primaryButtonText}>{t("welcome.getStarted")}</Text>
+                </Animated.View>
               </Pressable>
 
               <Pressable accessibilityRole="button" onPress={goToSignIn} style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}>
@@ -131,13 +177,7 @@ export function WelcomeShellScreen({ navigation }: Props) {
                 </Text>
               </Pressable>
             </View>
-
-            <View style={styles.progressDots}>
-              <View style={styles.progressDotActive} />
-              <View style={styles.progressDot} />
-              <View style={styles.progressDot} />
-            </View>
-          </View>
+          </Animated.View>
         </View>
 
       </SafeAreaView>
@@ -148,14 +188,14 @@ export function WelcomeShellScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#0a0a1a"
+    backgroundColor: "#F5F0EB"
   },
   carouselContainer: {
     position: "absolute",
     top: 0,
     right: 0,
-    bottom: 0,
     left: 0,
+    height: initialHeight * 0.62,
     overflow: "hidden"
   },
   carouselTrack: {
@@ -168,14 +208,39 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%"
   },
+  heroWash: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    height: 180
+  },
+  atmosphereOne: {
+    position: "absolute",
+    top: 70,
+    right: -54,
+    width: 156,
+    height: 156,
+    borderRadius: 78,
+    backgroundColor: "rgba(139,92,246,0.12)"
+  },
+  atmosphereTwo: {
+    position: "absolute",
+    bottom: 54,
+    left: -58,
+    width: 136,
+    height: 136,
+    borderRadius: 68,
+    backgroundColor: "rgba(252,165,165,0.16)"
+  },
   safeArea: {
     flex: 1
   },
   content: {
     flex: 1,
-    justifyContent: "center",
+    justifyContent: "flex-end",
     paddingHorizontal: 24,
-    paddingBottom: 56
+    paddingBottom: 34
   },
   noticeCard: {
     position: "absolute",
@@ -188,122 +253,123 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
     borderRadius: theme.radii.xl,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
-    backgroundColor: "rgba(20,18,27,0.82)"
+    borderColor: "rgba(0,0,0,0.06)",
+    backgroundColor: "rgba(255,255,255,0.78)"
   },
   noticeCopy: {
     flex: 1,
     gap: 2
   },
   noticeTitle: {
-    color: "#ffffff",
+    color: "#1A1A2E",
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelMd.lineHeight
   },
   noticeText: {
-    color: "rgba(231,224,238,0.78)",
+    color: "rgba(0,0,0,0.6)",
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
   floatingCard: {
     overflow: "hidden",
     width: "100%",
-    maxWidth: 360,
+    maxWidth: 400,
     alignSelf: "center",
     alignItems: "center",
-    gap: 28,
+    gap: 24,
     paddingHorizontal: 32,
-    paddingVertical: 36,
+    paddingVertical: 34,
     borderRadius: 32,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    backgroundColor: "rgba(10,10,26,0.62)",
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.58,
-    shadowRadius: 34,
-    elevation: 16
+    borderColor: "rgba(255,255,255,0.3)",
+    backgroundColor: "rgba(255,255,255,0.72)",
+    shadowColor: "rgba(26,26,46,0.18)",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.22,
+    shadowRadius: 28,
+    elevation: 10
   },
   brandBlock: {
     alignItems: "center",
-    gap: theme.spacing.sm
+    gap: 6
   },
   brand: {
-    color: "#ffffff",
-    fontSize: 44,
+    color: "#1A1A2E",
+    fontSize: 30,
     fontWeight: "900",
-    lineHeight: 52,
-    letterSpacing: -0.5
+    lineHeight: 36
   },
   brandAccent: {
-    color: "#6c3ce1"
+    color: "#8455EF"
   },
   subtitle: {
-    maxWidth: 260,
-    color: "#cbc3d7",
-    fontSize: theme.typography.bodyMd.fontSize,
-    fontWeight: "800",
-    lineHeight: 25,
+    maxWidth: 286,
+    color: "#494454",
+    fontSize: 16,
+    fontWeight: "500",
+    lineHeight: 24,
     textAlign: "center"
   },
   actions: {
     width: "100%",
-    gap: 18
+    gap: 16
+  },
+  primaryButtonShell: {
+    width: "100%",
+    height: 56
   },
   primaryButton: {
     overflow: "hidden",
-    height: 58,
+    height: 56,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 26,
-    elevation: 12
+    shadowColor: "#6B38D4",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.28,
+    shadowRadius: 18,
+    elevation: 8
   },
   primaryButtonText: {
     color: "#ffffff",
-    fontSize: theme.typography.bodyLg.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.bodyLg.lineHeight
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 22
   },
   loginButton: {
     alignItems: "center",
-    paddingVertical: theme.spacing.xs
+    paddingVertical: 4
   },
   loginText: {
-    color: "rgba(255,255,255,0.7)",
-    fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.labelMd.lineHeight,
+    color: "rgba(26,26,46,0.62)",
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 20,
     textAlign: "center"
   },
   loginHighlight: {
-    color: "#ffffff"
+    color: "#6B38D4",
+    fontWeight: "900"
   },
   progressDots: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.sm
+    gap: 8
   },
   progressDotActive: {
-    width: 32,
-    height: 4,
+    width: 24,
+    height: 6,
     borderRadius: theme.radii.full,
-    backgroundColor: "#6c3ce1"
+    backgroundColor: "#6B38D4"
   },
   progressDot: {
     width: 8,
-    height: 4,
+    height: 6,
     borderRadius: theme.radii.full,
-    backgroundColor: "rgba(255,255,255,0.2)"
+    backgroundColor: "#CBC3D7"
   },
   pressed: {
-    opacity: 0.78
-  },
-  buttonPressed: {
-    transform: [{ scale: 0.96 }]
+    opacity: 0.72
   }
 });
