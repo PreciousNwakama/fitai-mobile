@@ -219,15 +219,22 @@
     },
     "goal": {
       "title": "What's your fitness goal?",
-      "subtitle": "We'll tailor workouts and meal plans just for you.",
+      "subtitle": "Select the path that best matches your current aspiration. You can change this later.",
       "loseFat": "Lose Fat",
-      "loseFatDesc": "Burn calories",
+      "loseFatDesc": "Burn calories & lean out",
       "buildMuscle": "Build Muscle",
-      "buildMuscleDesc": "Gain strength",
+      "buildMuscleDesc": "Strength & hypertrophy",
       "maintain": "Maintain",
-      "maintainDesc": "Stay fit",
+      "maintainDesc": "Stay fit & healthy",
       "improveEndurance": "Improve Endurance",
-      "improveEnduranceDesc": "Better cardio"
+      "improveEnduranceDesc": "Cardio & stamina",
+      "recommendationLabel": "AI Recommendation",
+      "recommendations": {
+        "loseFat": "Focusing on Lose Fat will prioritize metabolic conditioning and calorie-conscious meal planning.",
+        "buildMuscle": "Focusing on Build Muscle will prioritize progressive overload routines and high-protein nutrition guidance.",
+        "maintain": "Focusing on Maintain will prioritize balanced lifestyle habits and functional movement training.",
+        "improveEndurance": "Focusing on Endurance will prioritize cardiovascular health and high-stamina training cycles."
+      }
     },
     "errors": {
       "completePersonal": "Please complete full name, age, gender, height, and weight.",

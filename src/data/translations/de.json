@@ -218,15 +218,22 @@
     },
     "goal": {
       "title": "Was ist Ihr Fitnessziel?",
-      "subtitle": "Wir passen Workouts und Mahlzeiten an dich an.",
+      "subtitle": "W?hle den Weg, der am besten zu deinem aktuellen Ziel passt. Du kannst ihn sp?ter ?ndern.",
       "loseFat": "Fett verlieren",
-      "loseFatDesc": "Kalorien verbrennen",
+      "loseFatDesc": "Kalorien verbrennen und definieren",
       "buildMuscle": "Muskeln aufbauen",
-      "buildMuscleDesc": "Kraft aufbauen",
+      "buildMuscleDesc": "Kraft und Hypertrophie",
       "maintain": "Halten",
-      "maintainDesc": "Fit bleiben",
+      "maintainDesc": "Fit und gesund bleiben",
       "improveEndurance": "Ausdauer verbessern",
-      "improveEnduranceDesc": "Bessere Kondition"
+      "improveEnduranceDesc": "Cardio und Ausdauer",
+      "recommendationLabel": "KI-Empfehlung",
+      "recommendations": {
+        "loseFat": "Mit dem Fokus auf Fettabbau priorisiert FitAI metabolisches Training und kalorienbewusste Mahlzeitenplanung.",
+        "buildMuscle": "Mit dem Fokus auf Muskelaufbau priorisiert FitAI progressive ?berlastung und proteinreiche Ern?hrungsempfehlungen.",
+        "maintain": "Mit dem Fokus auf Erhalten priorisiert FitAI ausgewogene Gewohnheiten und funktionelles Bewegungstraining.",
+        "improveEndurance": "Mit dem Fokus auf Ausdauer priorisiert FitAI Herz-Kreislauf-Gesundheit und ausdauerorientierte Trainingszyklen."
+      }
     },
     "errors": {
       "completePersonal": "Bitte geben Sie den vollständigen Namen, das Alter, das Geschlecht, die Größe und das Gewicht an.",

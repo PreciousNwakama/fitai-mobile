@@ -218,15 +218,22 @@
     },
     "goal": {
       "title": "Fitness hedefiniz nedir?",
-      "subtitle": "Egzersizleri ve yemek planlarını size özel olarak hazırlayacağız.",
+      "subtitle": "Mevcut hedefinle en iyi e?le?en yolu se?. Bunu daha sonra de?i?tirebilirsin.",
       "loseFat": "Yağ Kaybetmek",
-      "loseFatDesc": "Kalori yakmak",
+      "loseFatDesc": "Kalori yak ve s?k?la?",
       "buildMuscle": "Kas Geliştirme",
-      "buildMuscleDesc": "Güç kazanın",
+      "buildMuscleDesc": "G?? ve hipertrofi",
       "maintain": "Bakım",
-      "maintainDesc": "Formda kalın",
+      "maintainDesc": "Fit ve sa?l?kl? kal",
       "improveEndurance": "Dayanıklılığı Artırın",
-      "improveEnduranceDesc": "Daha iyi kardiyo"
+      "improveEnduranceDesc": "Kardiyo ve dayan?kl?l?k",
+      "recommendationLabel": "AI ?nerisi",
+      "recommendations": {
+        "loseFat": "Ya? kayb?na odaklan?nca FitAI metabolik kondisyonu ve kalori bilincine sahip yemek planlar?n? ?nceliklendirir.",
+        "buildMuscle": "Kas geli?tirmeye odaklan?nca FitAI progresif y?klenme rutinlerini ve y?ksek proteinli beslenme rehberli?ini ?nceliklendirir.",
+        "maintain": "Korumaya odaklan?nca FitAI dengeli ya?am al??kanl?klar?n? ve fonksiyonel hareket antrenman?n? ?nceliklendirir.",
+        "improveEndurance": "Dayan?kl?l??a odaklan?nca FitAI kardiyovask?ler sa?l??? ve y?ksek dayan?kl?l?k antrenman d?ng?lerini ?nceliklendirir."
+      }
     },
     "errors": {
       "completePersonal": "Lütfen tam adınızı, yaşınızı, cinsiyetinizi, boyunuzu ve kilonuzu girin.",
