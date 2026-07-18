@@ -15,22 +15,9 @@ type AnimatedProgressRingProps = {
   size?: number;
   strokeWidth?: number;
   gradientColors?: readonly [string, string];
-  trackColor?: string;
-  valueColor?: string;
-  labelColor?: string;
 };
 
-export function AnimatedProgressRing({
-  progress,
-  value,
-  label,
-  size = 150,
-  strokeWidth = 12,
-  gradientColors,
-  trackColor,
-  valueColor,
-  labelColor
-}: AnimatedProgressRingProps) {
+export function AnimatedProgressRing({ progress, value, label, size = 150, strokeWidth = 12, gradientColors }: AnimatedProgressRingProps) {
   const { theme } = useFitAITheme();
   const animatedProgress = useSharedValue(0);
   const radius = (size - strokeWidth) / 2;
@@ -58,7 +45,7 @@ export function AnimatedProgressRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={trackColor ?? theme.colors.surfaceContainerHigh}
+          stroke={theme.colors.surfaceContainerHigh}
           strokeWidth={strokeWidth}
           fill="transparent"
         />
@@ -77,8 +64,8 @@ export function AnimatedProgressRing({
         />
       </Svg>
       <View style={styles.content}>
-        <Text style={[theme.typography.numberMedium, styles.value, { color: valueColor ?? ringGradient[0] }]}>{value}</Text>
-        <Text style={[theme.typography.labelCapsSm, styles.label, { color: labelColor ?? theme.colors.onSurfaceVariant }]}>{label}</Text>
+        <Text style={[theme.typography.numberMedium, styles.value, { color: ringGradient[0] }]}>{value}</Text>
+        <Text style={[theme.typography.labelCapsSm, styles.label, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
       </View>
     </View>
   );
