@@ -182,7 +182,15 @@
       "moderatelyActiveDesc": "Moderates Training 3-5 Tage/Woche",
       "veryActiveDesc": "Hartes Training 6-7 Tage/Woche",
       "extraActiveDesc": "Sehr intensives Training oder körperliche Arbeit",
-      "premium": "FITAI PREMIUM"
+      "premium": "FITAI PREMIUM",
+      "insightLabel": "KI-Einblick",
+      "insights": {
+        "sedentary": "Schon 15 Minuten Bewegung pro Tag k?nnen deine Gesundheit deutlich verbessern.",
+        "lightlyActive": "Du bist auf dem richtigen Weg. Drei Tage pro Woche bringen noch bessere Ergebnisse.",
+        "moderatelyActive": "Moderate Aktivit?t kann deinen Stoffwechsel im Vergleich zu sitzenden Routinen ankurbeln.",
+        "veryActive": "Starke Konstanz. Du baust eine solide Grundlage f?r langfristige Gesundheit auf.",
+        "extraActive": "Hohes Leistungsniveau. Achte besonders auf Erholung und Ern?hrung."
+      }
     },
     "profileSetup": "Profil einrichten",
     "personalInfo": {

@@ -70,6 +70,14 @@ const activityVisuals: Record<ActivityLevelId, { icon: string; description: stri
   }
 };
 
+const activityLightIcons: Record<ActivityLevelId, string> = {
+  sedentary: "🪑",
+  lightly_active: "🚶",
+  moderately_active: "💪",
+  very_active: "🏃",
+  extra_active: "⛰️"
+};
+
 const goalVisuals: Record<FitnessGoalId, { icon: string; description: string; accentColor: string }> = {
   lose_fat: {
     icon: "🔥",
@@ -247,8 +255,8 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.keyboardView}>
-      <AppScreen contentStyle={[styles.screen, currentStep === "personal" && styles.personalScreen]}>
-        <View style={[styles.topBar, currentStep === "personal" && styles.personalTopBar]}>
+      <AppScreen contentStyle={[styles.screen, (currentStep === "personal" || currentStep === "activity") && styles.lightScreen]}>
+        <View style={[styles.topBar, currentStep === "personal" && styles.personalTopBar, currentStep === "activity" && styles.activityTopBar]}>
           {currentStep === "goal" ? (
             <>
               <View style={styles.goalProgressDots}>
@@ -273,12 +281,12 @@ export function OnboardingShellScreen({ navigation }: Props) {
             </>
           ) : (
             <>
-              <Pressable accessibilityRole="button" onPress={back} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-                <ChevronLeft color="#cebdff" size={21} />
+              <Pressable accessibilityRole="button" onPress={back} style={({ pressed }) => [styles.backButton, currentStep === "activity" && styles.activityBackButton, pressed && styles.pressed]}>
+                <ChevronLeft color={currentStep === "activity" ? "#1A1A2E" : "#cebdff"} size={21} />
               </Pressable>
               {currentStep === "activity" ? (
-                <View style={styles.premiumBadge}>
-                  <Text style={styles.premiumBadgeText}>{t("onboarding.activity.premium")}</Text>
+                <View style={[styles.premiumBadge, styles.activityPremiumBadge]}>
+                  <Text style={[styles.premiumBadgeText, styles.activityPremiumBadgeText]}>{t("onboarding.activity.premium")}</Text>
                 </View>
               ) : (
                 <View style={styles.progressDots}>
@@ -304,10 +312,10 @@ export function OnboardingShellScreen({ navigation }: Props) {
           </View>
         ) : null}
 
-        <View style={[styles.header, currentStep === "personal" && styles.personalHeader]}>
-          <Text style={[styles.eyebrow, currentStep === "personal" && styles.personalEyebrow]}>{t("onboarding.profileSetup", { defaultValue: "Profile setup" })}</Text>
-          <Text style={[styles.title, currentStep === "personal" && styles.personalTitle]}>{getStepTitle(t, currentStep)}</Text>
-          <Text style={[styles.subtitle, currentStep === "personal" && styles.personalSubtitle]}>{getStepSubtitle(t, currentStep)}</Text>
+        <View style={[styles.header, currentStep === "personal" && styles.personalHeader, currentStep === "activity" && styles.activityHeader]}>
+          <Text style={[styles.eyebrow, currentStep === "personal" && styles.personalEyebrow, currentStep === "activity" && styles.activityEyebrow]}>{t("onboarding.profileSetup", { defaultValue: "Profile setup" })}</Text>
+          <Text style={[styles.title, currentStep === "personal" && styles.personalTitle, currentStep === "activity" && styles.activityTitleText]}>{getStepTitle(t, currentStep)}</Text>
+          <Text style={[styles.subtitle, currentStep === "personal" && styles.personalSubtitle, currentStep === "activity" && styles.activitySubtitle]}>{getStepSubtitle(t, currentStep)}</Text>
         </View>
 
       {currentStep === "personal" ? (
@@ -337,6 +345,8 @@ export function OnboardingShellScreen({ navigation }: Props) {
         <ActivityLevelStep selectedActivity={activityLevel} onSelectActivity={setActivityLevel} />
       ) : null}
 
+      {currentStep === "activity" ? <ActivityInsight selectedActivity={activityLevel} /> : null}
+
       {message || error ? <Text style={styles.message}>{message || error}</Text> : null}
 
       {currentStep === "personal" ? <PersonalInfoDecoration /> : null}
@@ -344,9 +354,19 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
       {currentStep === "activity" ? (
         <View style={styles.activityActionContainer}>
-          <PrimaryButton disabled={!parsedInput || saving} onPress={finish} style={styles.activityContinueButton}>
-            {saving ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continueArrow", { defaultValue: "Continue ->" })}
-          </PrimaryButton>
+          <Pressable
+            accessibilityRole="button"
+            disabled={!parsedInput || saving}
+            onPress={finish}
+            style={({ pressed }) => [styles.activityContinueShell, (!parsedInput || saving) && styles.personalContinueDisabled, pressed && parsedInput && !saving && styles.pressed]}
+          >
+            <LinearGradient colors={["#6B38D4", "#8455EF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.personalContinueGradient}>
+              <Text style={styles.personalContinueText}>
+                {saving ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continue", { defaultValue: "Continue" })}
+              </Text>
+              <Text style={styles.personalContinueArrow}>{"->"}</Text>
+            </LinearGradient>
+          </Pressable>
         </View>
       ) : currentStep === "goal" ? (
         <View style={styles.goalActionContainer}>
@@ -506,7 +526,7 @@ function ActivityLevelStep({
         return (
           <ActivityOption
             key={activityLevel.id}
-            icon={visual.icon}
+            icon={activityLightIcons[activityLevel.id]}
             title={t(getActivityLabelKey(activityLevel.id), { defaultValue: activityLevel.label })}
             description={t(getActivityDescriptionKey(activityLevel.id), { defaultValue: visual.description })}
             selected={selectedActivity === activityLevel.id}
@@ -647,7 +667,7 @@ function ActivityOption({
       onPress={onPress}
       style={({ pressed }) => [styles.activityOption, selected && styles.activityOptionSelected, pressed && styles.pressed]}
     >
-      <View style={styles.activityIconContainer}>
+      <View style={[styles.activityIconContainer, selected && styles.activityIconContainerSelected]}>
         <Text style={styles.activityIcon}>{icon}</Text>
       </View>
       <View style={styles.activityCopy}>
@@ -658,6 +678,19 @@ function ActivityOption({
         {selected ? <View style={styles.activityRadioDot} /> : null}
       </View>
     </Pressable>
+  );
+}
+
+function ActivityInsight({ selectedActivity }: { selectedActivity?: ActivityLevelId }) {
+  const { t } = useTranslation();
+  const activity = selectedActivity ?? "moderately_active";
+
+  return (
+    <View style={styles.activityInsightCard}>
+      <BlurView pointerEvents="none" intensity={22} tint="light" style={StyleSheet.absoluteFill} />
+      <Text style={styles.activityInsightLabel}>{t("onboarding.activity.insightLabel", { defaultValue: "AI Insight" })}</Text>
+      <Text style={styles.activityInsightText}>{t(getActivityInsightKey(activity), { defaultValue: getActivityInsightFallback(activity) })}</Text>
+    </View>
   );
 }
 
@@ -828,6 +861,28 @@ function getActivityDescriptionKey(activity: ActivityLevelId) {
   return keys[activity];
 }
 
+function getActivityInsightKey(activity: ActivityLevelId) {
+  const keys: Record<ActivityLevelId, string> = {
+    sedentary: "onboarding.activity.insights.sedentary",
+    lightly_active: "onboarding.activity.insights.lightlyActive",
+    moderately_active: "onboarding.activity.insights.moderatelyActive",
+    very_active: "onboarding.activity.insights.veryActive",
+    extra_active: "onboarding.activity.insights.extraActive"
+  };
+  return keys[activity];
+}
+
+function getActivityInsightFallback(activity: ActivityLevelId) {
+  const insights: Record<ActivityLevelId, string> = {
+    sedentary: "Moving just 15 minutes a day can significantly improve your health.",
+    lightly_active: "You're on the right track. Increase to 3 days for even better results.",
+    moderately_active: "Being moderately active can boost your metabolism compared with sedentary routines.",
+    very_active: "Great consistency. You're building a strong foundation for long-term health.",
+    extra_active: "Peak performance. Remember to prioritize recovery and nutrition."
+  };
+  return insights[activity];
+}
+
 const styles = StyleSheet.create({
   keyboardView: {
     flex: 1,
@@ -839,7 +894,7 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl
   },
-  personalScreen: {
+  lightScreen: {
     gap: 18,
     paddingTop: 12,
     paddingBottom: 28,
@@ -854,6 +909,9 @@ const styles = StyleSheet.create({
   personalTopBar: {
     minHeight: 48
   },
+  activityTopBar: {
+    minHeight: 52
+  },
   backButton: {
     width: 40,
     height: 40,
@@ -863,6 +921,15 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.12)",
     borderRadius: theme.radii.full,
     backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  activityBackButton: {
+    borderColor: "rgba(0,0,0,0.06)",
+    backgroundColor: "rgba(255,255,255,0.58)",
+    shadowColor: "rgba(26,26,46,0.14)",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+    elevation: 3
   },
   headerSpacer: {
     width: 40
@@ -882,6 +949,18 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     lineHeight: theme.typography.labelSm.lineHeight,
     textTransform: "uppercase"
+  },
+  activityPremiumBadge: {
+    borderColor: "rgba(107,56,212,0.16)",
+    backgroundColor: "#8455EF",
+    shadowColor: "#6B38D4",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    elevation: 4
+  },
+  activityPremiumBadgeText: {
+    color: "#FFFFFF"
   },
   progressDots: {
     flexDirection: "row",
@@ -960,38 +1039,40 @@ const styles = StyleSheet.create({
   },
   activityProgressContainer: {
     gap: 8,
-    marginBottom: theme.spacing.sm
+    marginBottom: 6
   },
   activityProgressHeader: {
     flexDirection: "row",
     justifyContent: "space-between"
   },
   activityProgressLabel: {
-    color: "#cbc3d7",
-    fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "600",
-    lineHeight: theme.typography.labelMd.lineHeight
+    color: "#494454",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
   },
   activityProgressPercent: {
-    color: "#cebdff",
-    fontSize: theme.typography.labelMd.fontSize,
+    color: "#6B38D4",
+    fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "800",
-    lineHeight: theme.typography.labelMd.lineHeight
+    lineHeight: theme.typography.labelSm.lineHeight
   },
   activityProgressTrack: {
     height: 6,
     overflow: "hidden",
     borderRadius: 3,
-    backgroundColor: "rgba(255,255,255,0.055)"
+    backgroundColor: "#E2E0FC"
   },
   activityProgressFill: {
     width: "60%",
     height: "100%",
     borderRadius: 3,
-    backgroundColor: "#6c3ce1",
-    shadowColor: "#6c3ce1",
+    backgroundColor: "#6B38D4",
+    shadowColor: "#6B38D4",
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
+    shadowOpacity: 0.28,
     shadowRadius: 12,
     elevation: 6
   },
@@ -1003,6 +1084,10 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 2
   },
+  activityHeader: {
+    gap: 5,
+    marginBottom: 8
+  },
   eyebrow: {
     color: theme.colors.primary,
     fontSize: theme.typography.labelSm.fontSize,
@@ -1011,6 +1096,10 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   personalEyebrow: {
+    color: "#6B38D4",
+    letterSpacing: 0.6
+  },
+  activityEyebrow: {
     color: "#6B38D4",
     letterSpacing: 0.6
   },
@@ -1026,12 +1115,24 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     lineHeight: 34
   },
+  activityTitleText: {
+    color: "#1A1A2E",
+    fontSize: 28,
+    fontWeight: "900",
+    lineHeight: 34
+  },
   subtitle: {
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
   },
   personalSubtitle: {
+    color: "#494454",
+    fontSize: 16,
+    fontWeight: "500",
+    lineHeight: 24
+  },
+  activitySubtitle: {
     color: "#494454",
     fontSize: 16,
     fontWeight: "500",
@@ -1248,32 +1349,42 @@ const styles = StyleSheet.create({
     textAlign: "center"
   },
   activityList: {
-    gap: 12,
-    marginBottom: theme.spacing.md
+    gap: 14,
+    marginBottom: 2
   },
   activityOption: {
-    minHeight: 72,
+    minHeight: 80,
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
     padding: 16,
-    borderRadius: theme.radii.lg,
-    backgroundColor: "rgba(54,51,61,0.4)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.72)",
     borderWidth: 1,
-    borderColor: "rgba(148,142,161,0.22)"
+    borderColor: "rgba(255,255,255,0.3)",
+    shadowColor: "rgba(26,26,46,0.14)",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 4
   },
   activityOptionSelected: {
     borderWidth: 2,
-    borderColor: "#cebdff",
-    backgroundColor: "rgba(108,60,225,0.2)"
+    borderColor: "#6B38D4",
+    backgroundColor: "rgba(107,56,212,0.08)",
+    shadowColor: "#6B38D4",
+    shadowOpacity: 0.16
   },
   activityIconContainer: {
     width: 48,
     height: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: theme.radii.lg,
-    backgroundColor: "rgba(43,40,50,0.82)"
+    borderRadius: 14,
+    backgroundColor: "#EFECFF"
+  },
+  activityIconContainerSelected: {
+    backgroundColor: "rgba(107,56,212,0.15)"
   },
   activityIcon: {
     fontSize: 22,
@@ -1284,17 +1395,17 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   activityTitle: {
-    color: theme.colors.onSurface,
-    fontSize: theme.typography.bodyMd.fontSize,
+    color: "#1A1A2E",
+    fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.bodyMd.lineHeight
   },
   activityTitleSelected: {
-    color: "#e7e0ee"
+    color: "#6B38D4"
   },
   activityDescription: {
-    color: "#cbc3d7",
-    fontSize: theme.typography.labelMd.fontSize,
+    color: "#494454",
+    fontSize: theme.typography.labelSm.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
   activityRadio: {
@@ -1303,17 +1414,48 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "rgba(148,142,161,0.44)",
+    borderColor: "rgba(123,116,134,0.34)",
     borderRadius: theme.radii.full
   },
   activityRadioSelected: {
-    borderColor: "#cebdff"
+    borderColor: "#6B38D4"
   },
   activityRadioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#cebdff"
+    backgroundColor: "#6B38D4"
+  },
+  activityInsightCard: {
+    overflow: "hidden",
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.3)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.72)",
+    shadowColor: "rgba(26,26,46,0.14)",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 4
+  },
+  activityInsightLabel: {
+    color: "#6B38D4",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: theme.typography.labelSm.lineHeight,
+    marginBottom: 5,
+    textAlign: "center",
+    textTransform: "uppercase"
+  },
+  activityInsightText: {
+    color: "#1A1A2E",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontStyle: "italic",
+    fontWeight: "600",
+    lineHeight: 20,
+    textAlign: "center"
   },
   targetWrap: {
     gap: theme.spacing.md
@@ -1418,17 +1560,18 @@ const styles = StyleSheet.create({
   },
   activityActionContainer: {
     marginTop: "auto",
-    paddingTop: 16
+    paddingTop: 18
   },
-  activityContinueButton: {
+  activityContinueShell: {
     width: "100%",
     minHeight: 56,
-    borderRadius: theme.radii.lg,
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    elevation: 6
+    overflow: "hidden",
+    borderRadius: theme.radii.full,
+    shadowColor: "#6B38D4",
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.24,
+    shadowRadius: 18,
+    elevation: 8
   },
   aiDecoration: {
     height: 116,

@@ -182,7 +182,15 @@
       "moderatelyActiveDesc": "Exercice modéré 3 à 5 jours/semaine",
       "veryActiveDesc": "Exercice intense 6 à 7 jours/semaine",
       "extraActiveDesc": "Exercice très intense ou travail physique",
-      "premium": "FITAI PREMIUM"
+      "premium": "FITAI PREMIUM",
+      "insightLabel": "Conseil IA",
+      "insights": {
+        "sedentary": "Bouger seulement 15 minutes par jour peut am?liorer nettement votre sant?.",
+        "lightlyActive": "Vous ?tes sur la bonne voie. Passer ? 3 jours apportera de meilleurs r?sultats.",
+        "moderatelyActive": "Une activit? mod?r?e peut stimuler votre m?tabolisme par rapport ? une routine s?dentaire.",
+        "veryActive": "Belle r?gularit?. Vous construisez une base solide pour votre sant? durable.",
+        "extraActive": "Performance ?lev?e. Pensez ? prioriser la r?cup?ration et la nutrition."
+      }
     },
     "profileSetup": "Configuration du profil",
     "personalInfo": {
