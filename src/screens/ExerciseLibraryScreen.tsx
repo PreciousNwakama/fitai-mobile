@@ -2,22 +2,9 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowUpDown, Bell, ChevronLeft, Heart, Search, SlidersHorizontal, X } from "lucide-react-native";
+import { Bell, ChevronLeft, Filter, Heart, Search } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
-import {
-  FlatList,
-  Image,
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type GestureResponderEvent,
-  type ListRenderItemInfo
-} from "react-native";
+import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
@@ -27,34 +14,17 @@ import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
 import { localizeDifficulty, localizeEquipment, localizeExerciseName, localizeMuscle } from "../utils/workoutLocalization";
 
-type BodyPartFilter = "all" | "chest" | "back" | "legs" | "arms" | "shoulders";
-type EquipmentFilter = "all" | "dumbbells" | "barbell" | "cable" | "bodyweight" | "kettlebell";
-type SortOption = "popular" | "name" | "difficulty";
+type MuscleFilter = "All Muscles" | "Chest" | "Back" | "Legs" | "Shoulders" | "Core" | "Cardio";
+type DifficultyFilter = "Beginner" | "Intermediate" | "Expert";
 
 type ExerciseLibraryItem = Exercise & {
-  bodyPart: Exclude<BodyPartFilter, "all">;
-  difficulty: WorkoutDifficulty;
+  primaryMuscle: MuscleFilter;
+  difficulty: DifficultyFilter;
   imageUrl: string;
-  sortScore: number;
 };
 
-const libraryColors = {
-  background: "#F5F0EB",
-  card: "rgba(255,255,255,0.72)",
-  input: "rgba(255,255,255,0.4)",
-  border: "rgba(255,255,255,0.3)",
-  strongBorder: "rgba(0,0,0,0.06)",
-  textPrimary: "#1A1A2E",
-  textSecondary: "#494454",
-  textMuted: "rgba(26,26,46,0.42)",
-  primary: "#6B38D4",
-  primaryContainer: "#8455EF",
-  primarySoft: "rgba(107,56,212,0.1)",
-  teal: "#006A61",
-  blue: "#006387",
-  coral: "#FCA5A5",
-  white: "#FFFFFF"
-};
+const muscleFilters: MuscleFilter[] = ["All Muscles", "Chest", "Back", "Legs", "Shoulders", "Core", "Cardio"];
+const difficultyFilters: DifficultyFilter[] = ["Beginner", "Intermediate", "Expert"];
 
 const exerciseImages = [
   "https://lh3.googleusercontent.com/aida-public/AB6AXuC932Si6Cx0VHomJhU4tU4L7wgz9LjW18Fu6-uYUMjwQGTLSPQDqZgYr8SQ39hNnPL0JHiaCSNwrmWMuZlQ6bLINsaozQllHoPt67nvMHQV4X-6U5RzJkUFgz-TZmp4Itr1yGE77FdOLK0wP40U9rxonlaMqEdXuXMbStCo79QiFceYsv2OqS3dNRpblYGa_emQejVisHfdVd9pgEoubnMpuHDAu-S8YSIdJIye9UHHkLF5L81fuxGinErl_6Fapnxflnz914mitRo",
@@ -65,105 +35,45 @@ const exerciseImages = [
   "https://lh3.googleusercontent.com/aida-public/AB6AXuAwjeg6y1x0kerpZpTbKK6ECAr0YZ0QEWfDaIrswCJc4fGg9AMMIbjHwF2PT-B6B3T-iaE2NyaJw05xF7WHMnAV7RJ_OVFxTjWvYGiDIT7_HzqBV1T67R3dcwg3CN_9VX47-Ng1a1pvZrimV8SRD--iAaM78byYGiXMj2hH3zUxFLupw9-FnCRktyzMpkro69U7y240c69ReaR-5X0xiaMeYItaRM_G4us8Z1j9HqjLrGvItOfxJwb62csWpg4hYF0O3_6y_jXjHvY"
 ];
 
-const bodyPartFilters: Array<{ id: BodyPartFilter; key: string; fallback: string }> = [
-  { id: "all", key: "exerciseLibrary.allParts", fallback: "All Parts" },
-  { id: "chest", key: "exerciseLibrary.chest", fallback: "Chest" },
-  { id: "back", key: "exerciseLibrary.back", fallback: "Back" },
-  { id: "legs", key: "exerciseLibrary.legs", fallback: "Legs" },
-  { id: "arms", key: "exerciseLibrary.arms", fallback: "Arms" },
-  { id: "shoulders", key: "exerciseLibrary.shoulders", fallback: "Shoulders" }
-];
-
-const equipmentFilters: Array<{ id: EquipmentFilter; key: string; fallback: string }> = [
-  { id: "all", key: "exerciseLibrary.allEquipment", fallback: "All Equipment" },
-  { id: "dumbbells", key: "exerciseLibrary.dumbbells", fallback: "Dumbbell" },
-  { id: "barbell", key: "exerciseLibrary.barbell", fallback: "Barbell" },
-  { id: "cable", key: "exerciseLibrary.cables", fallback: "Cable" },
-  { id: "bodyweight", key: "exerciseLibrary.bodyweight", fallback: "Bodyweight" },
-  { id: "kettlebell", key: "exerciseLibrary.kettlebell", fallback: "Kettlebell" }
-];
-
-const sortOptions: Array<{ id: SortOption; key: string; fallback: string }> = [
-  { id: "popular", key: "exerciseLibrary.sortPopular", fallback: "Popular" },
-  { id: "name", key: "exerciseLibrary.sortName", fallback: "Name" },
-  { id: "difficulty", key: "exerciseLibrary.sortDifficulty", fallback: "Difficulty" }
-];
+const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuC74KrsL5EWxUKwWmAPOIGTItEOjZbkHXC4xNzoODxRPZ22_Es7BZBviR71OuWBonOgcp2g8KZmMAY_yETYT4NNbTp2HkFS-V7OWs0aSc3IUNB27CQvtscFraegQP9KFrGJMjiWNk_IlxX7IFIdJR4mYc15Xm0C_B4XC-kSK7cg0esONjS9dqFC5acODIG_O1BJfmp9om1b2X-8U_1N_a0IRIdwq_Abs-O2_3sPrcJ8APTBDlQ_HXInLJWUW85ZtzNLQ3cskZuw3iw";
 
 export function ExerciseLibraryScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedBodyPart, setSelectedBodyPart] = useState<BodyPartFilter>("all");
-  const [selectedEquipment, setSelectedEquipment] = useState<EquipmentFilter>("all");
-  const [sortOption, setSortOption] = useState<SortOption>("popular");
-  const [sortVisible, setSortVisible] = useState(false);
+  const [selectedMuscle, setSelectedMuscle] = useState<MuscleFilter>("All Muscles");
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyFilter>("Beginner");
   const [favorites, setFavorites] = useState<Set<string>>(() => new Set());
 
   const libraryItems = useMemo(() => exercises.map(toLibraryItem), []);
-
   const filteredExercises = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    const filtered = libraryItems.filter((exercise) => {
-      const searchable = [
+    return libraryItems.filter((exercise) => {
+      const matchesSearch = !query || [
         exercise.name,
         localizeExerciseName(i18n.language, exercise.id, exercise.name),
-        exercise.bodyPart,
-        getCategoryLabel(i18n.language, exercise),
+        exercise.primaryMuscle,
+        localizeLibraryMuscle(i18n.language, exercise.primaryMuscle),
         exercise.equipment,
         localizeEquipment(i18n.language, exercise.equipment),
         ...exercise.muscle_group.flatMap((muscle) => [muscle, localizeMuscle(i18n.language, muscle)])
-      ].join(" ").toLowerCase();
+      ].join(" ").toLowerCase().includes(query);
+      const matchesMuscle = selectedMuscle === "All Muscles" || exercise.primaryMuscle === selectedMuscle;
+      const matchesDifficulty = exercise.difficulty === selectedDifficulty;
 
-      const matchesSearch = !query || searchable.includes(query);
-      const matchesBodyPart = selectedBodyPart === "all" || exercise.bodyPart === selectedBodyPart;
-      const matchesEquipment = selectedEquipment === "all" || normalizeEquipment(exercise.equipment) === selectedEquipment;
-
-      return matchesSearch && matchesBodyPart && matchesEquipment;
+      return matchesSearch && matchesMuscle && matchesDifficulty;
     });
-
-    return filtered.sort((first, second) => {
-      if (sortOption === "name") {
-        return localizeExerciseName(i18n.language, first.id, first.name).localeCompare(localizeExerciseName(i18n.language, second.id, second.name));
-      }
-
-      if (sortOption === "difficulty") {
-        return difficultyRank(first.difficulty) - difficultyRank(second.difficulty);
-      }
-
-      return second.sortScore - first.sortScore;
-    });
-  }, [i18n.language, libraryItems, searchQuery, selectedBodyPart, selectedEquipment, sortOption]);
-
-  const activeSortLabel = t(sortOptions.find((option) => option.id === sortOption)?.key ?? "exerciseLibrary.sortPopular", {
-    defaultValue: sortOptions.find((option) => option.id === sortOption)?.fallback ?? "Popular"
-  });
+  }, [i18n.language, libraryItems, searchQuery, selectedDifficulty, selectedMuscle]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     setTimeout(() => setRefreshing(false), 350);
   }, []);
 
-  const goBack = useCallback(() => {
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-      return;
-    }
-
-    navigation.navigate("Main", { screen: "Move" });
-  }, [navigation]);
-
-  const clearFilters = useCallback(() => {
-    HapticService.selection();
-    setSelectedBodyPart("all");
-    setSelectedEquipment("all");
-    setSearchQuery("");
-  }, []);
-
   function openExercise(item: ExerciseLibraryItem) {
     HapticService.impactLight();
-    SoundService.play("tap");
     const routine = findRoutineForExercise(item.id);
     navigation.navigate("ExerciseDetail", {
       routineId: routine?.routineId,
@@ -186,122 +96,101 @@ export function ExerciseLibraryScreen() {
     });
   }
 
-  function renderExercise({ item }: ListRenderItemInfo<ExerciseLibraryItem>) {
-    return (
-      <ExerciseCard
-        item={item}
-        favorite={favorites.has(item.id)}
-        onPress={() => openExercise(item)}
-        onToggleFavorite={() => toggleFavorite(item.id)}
-      />
-    );
-  }
-
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
       <FlatList
         data={filteredExercises}
         keyExtractor={(item) => item.id}
-        renderItem={renderExercise}
         numColumns={2}
         showsVerticalScrollIndicator={false}
         columnWrapperStyle={styles.gridRow}
         contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={libraryColors.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#cebdff" />}
         ListHeaderComponent={
           <View style={styles.headerContent}>
             <View style={styles.header}>
-              <Pressable accessibilityRole="button" onPress={goBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-                <ChevronLeft color={libraryColors.primary} size={23} strokeWidth={2.5} />
-              </Pressable>
-              <Text numberOfLines={1} style={styles.headerTitle}>{t("exerciseLibrary.title", { defaultValue: "Exercise Library" })}</Text>
-              <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-                <Bell color={libraryColors.textPrimary} size={20} strokeWidth={2.3} />
-              </Pressable>
-            </View>
-
-            <BlurView intensity={24} tint="light" style={styles.searchBar}>
-              <Search color={libraryColors.textMuted} size={18} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder={t("exerciseLibrary.search", { defaultValue: "Search exercises..." })}
-                placeholderTextColor={libraryColors.textMuted}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                returnKeyType="search"
-              />
-              <SlidersHorizontal color={libraryColors.primary} size={18} strokeWidth={2.3} />
-            </BlurView>
-
-            <View style={styles.filtersHeader}>
-              <Text style={styles.filtersTitle}>{t("exerciseLibrary.quickFilters", { defaultValue: "Quick Filters" })}</Text>
-              <Pressable accessibilityRole="button" onPress={clearFilters} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}>
-                <Text style={styles.clearText}>{t("common.clearAll", { defaultValue: "Clear All" })}</Text>
+              <View style={styles.headerLeft}>
+                <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
+                  <ChevronLeft color="#cebdff" size={22} />
+                </Pressable>
+                <View style={styles.avatarContainer}>
+                  <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+                </View>
+                <Text style={styles.headerTitle}>{t("exerciseLibrary.title")}</Text>
+              </View>
+              <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
+                <Bell color="#cebdff" size={19} />
               </Pressable>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterContent}>
-              {bodyPartFilters.map((filter) => (
+            <View style={styles.searchContainer}>
+              <BlurView intensity={22} tint="dark" style={styles.searchBar}>
+                <Search color="rgba(255,255,255,0.48)" size={18} />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder={t("exerciseLibrary.search")}
+                  placeholderTextColor="rgba(255,255,255,0.42)"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                />
+                <Filter color="#cebdff" size={18} />
+              </BlurView>
+            </View>
+
+            <FlatList
+              horizontal
+              data={muscleFilters}
+              keyExtractor={(item) => item}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterContent}
+              renderItem={({ item }) => (
                 <Pill
-                  key={filter.id}
-                  label={t(filter.key, { defaultValue: filter.fallback })}
-                  selected={selectedBodyPart === filter.id}
+                  label={t(getMuscleTranslationKey(item))}
+                  selected={selectedMuscle === item}
                   onPress={() => {
                     HapticService.selection();
-                    setSelectedBodyPart(filter.id);
+                    setSelectedMuscle(item);
                   }}
                 />
-              ))}
-            </ScrollView>
+              )}
+            />
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterContent}>
-              {equipmentFilters.map((filter) => (
-                <Pill
-                  key={filter.id}
-                  label={t(filter.key, { defaultValue: filter.fallback })}
-                  selected={selectedEquipment === filter.id}
+            <View style={styles.difficultyContainer}>
+              {difficultyFilters.map((difficulty) => (
+                <Pressable
+                  key={difficulty}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selectedDifficulty === difficulty }}
                   onPress={() => {
                     HapticService.selection();
-                    setSelectedEquipment(filter.id);
+                    setSelectedDifficulty(difficulty);
                   }}
-                />
+                  style={({ pressed }) => [styles.difficultyPill, selectedDifficulty === difficulty && styles.difficultyPillActive, pressed && styles.pressed]}
+                >
+                  <Text style={[styles.difficultyPillText, selectedDifficulty === difficulty && styles.difficultyPillTextActive]}>{t(getDifficultyTranslationKey(difficulty))}</Text>
+                </Pressable>
               ))}
-            </ScrollView>
-
-            <View style={styles.countRow}>
-              <Text style={styles.countText}>
-                {t("exerciseLibrary.showingExercises", {
-                  count: filteredExercises.length,
-                  defaultValue: `Showing ${filteredExercises.length} exercises`
-                })}
-              </Text>
-              <Pressable accessibilityRole="button" onPress={() => setSortVisible(true)} style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}>
-                <ArrowUpDown color={libraryColors.primary} size={15} strokeWidth={2.4} />
-                <Text style={styles.sortText}>{t("exerciseLibrary.sort", { defaultValue: "Sort" })}: {activeSortLabel}</Text>
-              </Pressable>
             </View>
           </View>
         }
+        renderItem={({ item }) => (
+          <ExerciseCard
+            item={item}
+            favorite={favorites.has(item.id)}
+            onPress={() => openExercise(item)}
+            onToggleFavorite={() => toggleFavorite(item.id)}
+          />
+        )}
         ListEmptyComponent={
-          <BlurView intensity={22} tint="light" style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>?</Text>
-            <Text style={styles.emptyTitle}>{t("exerciseLibrary.noExercises", { defaultValue: "No exercises found" })}</Text>
-            <Text style={styles.emptySubtitle}>{t("exerciseLibrary.tryAdjusting", { defaultValue: "Try adjusting your filters or search term" })}</Text>
+          <BlurView intensity={18} tint="dark" style={styles.emptyContainer}>
+            <Text style={styles.emptyIcon}>{t("exerciseLibrary.noMatch", { defaultValue: "No match" })}</Text>
+            <Text style={styles.emptyTitle}>{t("exerciseLibrary.noExercises")}</Text>
+            <Text style={styles.emptySubtitle}>{t("exerciseLibrary.tryAdjusting")}</Text>
           </BlurView>
         }
         ListFooterComponent={<View style={styles.bottomSpacer} />}
       />
 
-      <SortModal
-        visible={sortVisible}
-        activeSort={sortOption}
-        onClose={() => setSortVisible(false)}
-        onSelect={(nextSort) => {
-          HapticService.selection();
-          setSortOption(nextSort);
-          setSortVisible(false);
-        }}
-      />
     </AppScreen>
   );
 }
@@ -327,114 +216,62 @@ function ExerciseCard({
 }) {
   const { i18n } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
-  const categoryLabel = getCategoryLabel(i18n.language, item);
-  const categoryColor = getCategoryColor(item);
+  const difficultyColor = getDifficultyColor(item.difficulty);
   const exerciseName = localizeExerciseName(i18n.language, item.id, item.name);
-
-  function handleFavorite(event: GestureResponderEvent) {
-    event.stopPropagation();
-    onToggleFavorite();
-  }
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.exerciseCard, pressed && styles.cardPressed]}>
       <View style={styles.exerciseImageContainer}>
         {imageFailed ? (
-          <LinearGradient colors={["rgba(107,56,212,0.18)", "rgba(0,99,135,0.14)"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(108,60,225,0.64)", "rgba(71,214,255,0.28)"]} style={StyleSheet.absoluteFill} />
         ) : (
           <Image source={{ uri: item.imageUrl }} onError={() => setImageFailed(true)} style={styles.exerciseImage} />
         )}
-        <LinearGradient colors={["rgba(255,255,255,0)", "rgba(26,26,46,0.14)"]} style={StyleSheet.absoluteFill} />
-        <Pressable accessibilityRole="button" accessibilityLabel={favorite ? "Remove favorite" : "Add favorite"} onPress={handleFavorite} style={({ pressed }) => [styles.favoriteButton, favorite && styles.favoriteButtonActive, pressed && styles.pressed]}>
-          <Heart color={favorite ? libraryColors.white : libraryColors.primary} fill={favorite ? libraryColors.white : "transparent"} size={16} strokeWidth={2.5} />
+        <LinearGradient colors={["rgba(10,10,26,0)", "rgba(10,10,26,0.58)"]} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityRole="button" onPress={onToggleFavorite} style={({ pressed }) => [styles.favoriteButton, pressed && styles.pressed]}>
+          <Heart color={favorite ? "#ffb3b0" : "#ffffff"} fill={favorite ? "#ffb3b0" : "transparent"} size={16} />
         </Pressable>
       </View>
-
       <View style={styles.exerciseInfo}>
-        <View style={[styles.categoryBadge, { backgroundColor: `${categoryColor}18` }]}>
-          <Text numberOfLines={1} style={[styles.categoryBadgeText, { color: categoryColor }]}>{categoryLabel}</Text>
-        </View>
+        <Text numberOfLines={1} style={styles.exerciseMuscle}>{localizeLibraryMuscle(i18n.language, item.primaryMuscle)} · {localizeEquipment(i18n.language, item.equipment)}</Text>
         <Text numberOfLines={2} style={styles.exerciseName}>{exerciseName}</Text>
-        <Text numberOfLines={1} style={styles.exerciseMeta}>
-          {localizeEquipment(i18n.language, item.equipment)} - {localizeDifficulty(i18n.language, item.difficulty)}
-        </Text>
+        <View style={styles.exerciseBadge}>
+          <Text style={[styles.exerciseBadgeText, { color: difficultyColor }]}>{localizeLibraryDifficulty(i18n.language, item.difficulty).toUpperCase()}</Text>
+        </View>
       </View>
     </Pressable>
-  );
-}
-
-function SortModal({
-  visible,
-  activeSort,
-  onClose,
-  onSelect
-}: {
-  visible: boolean;
-  activeSort: SortOption;
-  onClose: () => void;
-  onSelect: (sort: SortOption) => void;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.modalBackdrop} onPress={onClose}>
-        <BlurView intensity={26} tint="light" style={styles.sortCard}>
-          <View style={styles.sortHeader}>
-            <Text style={styles.sortTitle}>{t("exerciseLibrary.sortExercises", { defaultValue: "Sort Exercises" })}</Text>
-            <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.sortCloseButton, pressed && styles.pressed]}>
-              <X color={libraryColors.textSecondary} size={18} />
-            </Pressable>
-          </View>
-
-          {sortOptions.map((option) => {
-            const selected = activeSort === option.id;
-            return (
-              <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onSelect(option.id)} style={({ pressed }) => [styles.sortOption, selected && styles.sortOptionActive, pressed && styles.pressed]}>
-                <Text style={[styles.sortOptionText, selected && styles.sortOptionTextActive]}>{t(option.key, { defaultValue: option.fallback })}</Text>
-                {selected ? <View style={styles.sortOptionDot} /> : null}
-              </Pressable>
-            );
-          })}
-        </BlurView>
-      </Pressable>
-    </Modal>
   );
 }
 
 function toLibraryItem(exercise: Exercise, index: number): ExerciseLibraryItem {
   return {
     ...exercise,
-    bodyPart: getPrimaryBodyPart(exercise),
+    primaryMuscle: getPrimaryMuscle(exercise),
     difficulty: getExerciseDifficulty(exercise.id),
-    imageUrl: exerciseImages[index % exerciseImages.length],
-    sortScore: exercises.length - index
+    imageUrl: exerciseImages[index % exerciseImages.length]
   };
 }
 
-function getPrimaryBodyPart(exercise: Exercise): Exclude<BodyPartFilter, "all"> {
+function getPrimaryMuscle(exercise: Exercise): MuscleFilter {
   const muscles = exercise.muscle_group.map((muscle) => muscle.toLowerCase());
-  if (muscles.some((muscle) => ["chest"].includes(muscle))) return "chest";
-  if (muscles.some((muscle) => ["back", "lats"].includes(muscle))) return "back";
-  if (muscles.some((muscle) => ["quads", "glutes", "hamstrings", "calves", "legs", "hip_flexors"].includes(muscle))) return "legs";
-  if (muscles.some((muscle) => ["biceps", "triceps", "forearms"].includes(muscle))) return "arms";
-  if (muscles.includes("shoulders")) return "shoulders";
-  return "arms";
+  if (muscles.some((muscle) => ["chest", "triceps"].includes(muscle))) return "Chest";
+  if (muscles.some((muscle) => ["back", "biceps"].includes(muscle))) return "Back";
+  if (muscles.some((muscle) => ["quads", "glutes", "hamstrings", "calves", "legs"].includes(muscle))) return "Legs";
+  if (muscles.includes("shoulders")) return "Shoulders";
+  if (muscles.some((muscle) => ["core", "obliques"].includes(muscle))) return "Core";
+  if (muscles.includes("cardio")) return "Cardio";
+  return "Core";
 }
 
-function normalizeEquipment(equipment: string): EquipmentFilter | "other" {
-  const value = equipment.toLowerCase();
-  if (value.includes("dumbbell")) return "dumbbells";
-  if (value.includes("barbell")) return "barbell";
-  if (value.includes("cable")) return "cable";
-  if (value.includes("kettlebell")) return "kettlebell";
-  if (value.includes("bodyweight") || value.includes("body weight") || value.includes("none")) return "bodyweight";
-  return "other";
-}
-
-function getExerciseDifficulty(exerciseId: string): WorkoutDifficulty {
+function getExerciseDifficulty(exerciseId: string): DifficultyFilter {
   const routine = workoutRoutines.find((candidate) => candidate.exercises.some((entry) => entry.exercise_id === exerciseId));
-  return routine?.difficulty ?? "beginner";
+  return mapDifficulty(routine?.difficulty);
+}
+
+function mapDifficulty(difficulty?: WorkoutDifficulty): DifficultyFilter {
+  if (difficulty === "advanced") return "Expert";
+  if (difficulty === "intermediate") return "Intermediate";
+  return "Beginner";
 }
 
 function findRoutineForExercise(exerciseId: string) {
@@ -448,69 +285,130 @@ function findRoutineForExercise(exerciseId: string) {
   return undefined;
 }
 
-function difficultyRank(difficulty: WorkoutDifficulty) {
+function getDifficultyColor(difficulty: DifficultyFilter) {
   switch (difficulty) {
-    case "beginner":
-      return 0;
-    case "intermediate":
-      return 1;
-    case "advanced":
-      return 2;
+    case "Beginner":
+      return "#00f5a0";
+    case "Intermediate":
+      return "#47d6ff";
+    case "Expert":
+      return "#ff6b6b";
   }
 }
 
-function getCategoryLabel(language: string, exercise: ExerciseLibraryItem) {
-  const firstMuscle = exercise.muscle_group[0] ?? exercise.bodyPart;
-  return localizeMuscle(language, firstMuscle);
+function getMuscleTranslationKey(value: MuscleFilter) {
+  switch (value) {
+    case "All Muscles":
+      return "exerciseLibrary.allMuscles";
+    case "Chest":
+      return "exerciseLibrary.chest";
+    case "Back":
+      return "exerciseLibrary.back";
+    case "Legs":
+      return "exerciseLibrary.legs";
+    case "Shoulders":
+      return "exerciseLibrary.shoulders";
+    case "Core":
+      return "exerciseLibrary.core";
+    case "Cardio":
+      return "exerciseLibrary.cardio";
+  }
 }
 
-function getCategoryColor(exercise: ExerciseLibraryItem) {
-  const firstMuscle = (exercise.muscle_group[0] ?? "").toLowerCase();
-  if (["chest", "core", "obliques"].includes(firstMuscle)) return libraryColors.blue;
-  if (["quads", "glutes", "hamstrings", "calves", "hip_flexors"].includes(firstMuscle)) return libraryColors.teal;
-  if (["back", "lats", "shoulders"].includes(firstMuscle)) return libraryColors.primary;
-  if (["biceps", "triceps", "forearms"].includes(firstMuscle)) return "#7C3AED";
-  return libraryColors.primary;
+function localizeLibraryMuscle(language: string, value: MuscleFilter) {
+  if (value === "All Muscles") {
+    return "All Muscles";
+  }
+
+  return localizeMuscle(language, value.toLowerCase());
+}
+
+function getDifficultyTranslationKey(value: DifficultyFilter) {
+  switch (value) {
+    case "Beginner":
+      return "exerciseLibrary.beginner";
+    case "Intermediate":
+      return "exerciseLibrary.intermediate";
+    case "Expert":
+      return "exerciseLibrary.expert";
+  }
+}
+
+function localizeLibraryDifficulty(language: string, value: DifficultyFilter) {
+  if (value === "Expert") {
+    return localizeDifficulty(language, "advanced");
+  }
+
+  return localizeDifficulty(language, value.toLowerCase());
 }
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 0,
-    backgroundColor: libraryColors.background
+    paddingHorizontal: 0
   },
   listContent: {
-    paddingBottom: 116
+    paddingBottom: 120
   },
   headerContent: {
-    paddingBottom: 18
+    paddingBottom: 16
   },
   header: {
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 14,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 10
+    paddingBottom: 8
   },
-  headerButton: {
+  headerLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  backButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)"
+  },
+  avatarContainer: {
+    width: 32,
+    height: 32,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
+    borderRadius: 999
+  },
+  avatar: {
+    width: "100%",
+    height: "100%"
+  },
+  headerTitle: {
+    flex: 1,
+    color: "#cebdff",
+    fontSize: 23,
+    fontWeight: "800",
+    lineHeight: 29
+  },
+  notificationButton: {
     width: 40,
     height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: libraryColors.strongBorder,
+    borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 999,
-    backgroundColor: libraryColors.card
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
-  headerTitle: {
-    flex: 1,
-    color: libraryColors.primary,
-    fontSize: 24,
-    fontWeight: "800",
-    lineHeight: 30,
-    textAlign: "center"
+  searchContainer: {
+    paddingHorizontal: 20,
+    marginVertical: 12
   },
   searchBar: {
     minHeight: 52,
@@ -518,53 +416,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 11,
     overflow: "hidden",
-    marginHorizontal: 24,
-    marginTop: 10,
-    marginBottom: 16,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: libraryColors.border,
-    borderRadius: 16,
-    backgroundColor: libraryColors.input
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.04)"
   },
   searchInput: {
     flex: 1,
     minWidth: 0,
-    color: libraryColors.textPrimary,
-    fontSize: 15,
-    lineHeight: 21,
+    color: "#e7e0ee",
+    fontSize: 16,
+    lineHeight: 22,
     padding: 0
-  },
-  filtersHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 24,
-    marginBottom: 8
-  },
-  filtersTitle: {
-    color: libraryColors.textSecondary,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-    lineHeight: 16,
-    textTransform: "uppercase"
-  },
-  clearButton: {
-    paddingHorizontal: 6,
-    paddingVertical: 4
-  },
-  clearText: {
-    color: libraryColors.primary,
-    fontSize: 12,
-    fontWeight: "800",
-    lineHeight: 16
   },
   filterContent: {
     gap: 8,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingVertical: 4,
-    marginBottom: 8
+    marginBottom: 12
   },
   filterPill: {
     minHeight: 36,
@@ -572,90 +442,81 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: libraryColors.border,
+    borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 999,
-    backgroundColor: libraryColors.input
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   filterPillActive: {
-    borderColor: libraryColors.primary,
-    backgroundColor: libraryColors.primary
+    borderColor: "#6c3ce1",
+    backgroundColor: "#6c3ce1"
   },
   filterPillText: {
-    color: libraryColors.textSecondary,
+    color: "#cbc3d7",
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,
-    lineHeight: 16
+    lineHeight: 16,
+    textTransform: "uppercase"
   },
   filterPillTextActive: {
-    color: libraryColors.white
+    color: "#ffffff"
   },
-  countRow: {
+  difficultyContainer: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: 24,
-    paddingTop: 4
-  },
-  countText: {
-    flex: 1,
-    color: libraryColors.textSecondary,
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 18
-  },
-  sortButton: {
-    minHeight: 34,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
+    alignSelf: "flex-start",
+    gap: 2,
+    marginHorizontal: 20,
+    padding: 4,
     borderWidth: 1,
-    borderColor: libraryColors.strongBorder,
-    borderRadius: 999,
-    backgroundColor: libraryColors.card
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
-  sortText: {
-    color: libraryColors.textSecondary,
-    fontSize: 11,
+  difficultyPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12
+  },
+  difficultyPillActive: {
+    backgroundColor: "#6c3ce1"
+  },
+  difficultyPillText: {
+    color: "rgba(255,255,255,0.52)",
+    fontSize: 12,
     fontWeight: "800",
-    lineHeight: 15
+    letterSpacing: 0.5,
+    lineHeight: 16,
+    textTransform: "uppercase"
+  },
+  difficultyPillTextActive: {
+    color: "#ffffff"
   },
   gridRow: {
-    gap: 16,
-    paddingHorizontal: 24
+    gap: 12,
+    paddingHorizontal: 20
   },
   exerciseCard: {
     flex: 1,
     overflow: "hidden",
-    marginBottom: 16,
-    padding: 10,
+    marginBottom: 14,
     borderWidth: 1,
-    borderColor: libraryColors.border,
-    borderRadius: 20,
-    backgroundColor: libraryColors.card,
-    shadowColor: "rgba(26,26,46,0.18)",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    elevation: 3
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   cardPressed: {
-    opacity: 0.9,
+    opacity: 0.86,
     transform: [{ scale: 0.985 }]
   },
   exerciseImageContainer: {
     position: "relative",
-    aspectRatio: 1.05,
+    aspectRatio: 1,
     overflow: "hidden",
-    borderRadius: 16,
-    backgroundColor: "rgba(26,26,46,0.04)"
+    backgroundColor: "rgba(255,255,255,0.04)"
   },
   exerciseImage: {
     width: "100%",
-    height: "100%",
-    resizeMode: "cover"
+    height: "100%"
   },
   favoriteButton: {
     position: "absolute",
@@ -666,140 +527,70 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: libraryColors.border,
+    borderColor: "rgba(255,255,255,0.14)",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.84)"
-  },
-  favoriteButtonActive: {
-    borderColor: libraryColors.primary,
-    backgroundColor: libraryColors.primary
+    backgroundColor: "rgba(10,10,26,0.46)"
   },
   exerciseInfo: {
-    minHeight: 84,
-    gap: 6,
-    paddingTop: 10,
-    paddingHorizontal: 2
+    gap: 5,
+    padding: 12
   },
-  categoryBadge: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999
-  },
-  categoryBadgeText: {
+  exerciseMuscle: {
+    color: "#47d6ff",
     fontSize: 10,
     fontWeight: "900",
-    letterSpacing: 0.6,
-    lineHeight: 13,
+    letterSpacing: 0.5,
+    lineHeight: 14,
     textTransform: "uppercase"
   },
   exerciseName: {
-    minHeight: 36,
-    color: libraryColors.textPrimary,
-    fontSize: 14,
+    minHeight: 40,
+    color: "#e7e0ee",
+    fontSize: 16,
     fontWeight: "800",
-    lineHeight: 18
+    lineHeight: 20
   },
-  exerciseMeta: {
-    color: libraryColors.textMuted,
-    fontSize: 11,
-    fontWeight: "700",
-    lineHeight: 15,
-    textTransform: "capitalize"
+  exerciseBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: "rgba(0,0,0,0.24)"
+  },
+  exerciseBadgeText: {
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14
   },
   emptyContainer: {
     alignItems: "center",
     gap: 8,
     overflow: "hidden",
-    marginHorizontal: 24,
+    marginHorizontal: 20,
     marginTop: 16,
     padding: 28,
     borderWidth: 1,
-    borderColor: libraryColors.border,
-    borderRadius: 24,
-    backgroundColor: libraryColors.card
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.05)"
   },
   emptyIcon: {
-    color: libraryColors.primary,
-    fontSize: 26,
+    color: "#cebdff",
+    fontSize: 16,
     fontWeight: "900",
-    lineHeight: 32
+    lineHeight: 22
   },
   emptyTitle: {
-    color: libraryColors.textPrimary,
+    color: "rgba(255,255,255,0.66)",
     fontSize: 18,
     fontWeight: "800",
     lineHeight: 24
   },
   emptySubtitle: {
-    color: libraryColors.textSecondary,
+    color: "rgba(255,255,255,0.42)",
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center"
-  },
-  modalBackdrop: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: "rgba(26,26,46,0.2)"
-  },
-  sortCard: {
-    width: "100%",
-    maxWidth: 420,
-    overflow: "hidden",
-    padding: 18,
-    borderWidth: 1,
-    borderColor: libraryColors.border,
-    borderRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.88)"
-  },
-  sortHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12
-  },
-  sortTitle: {
-    color: libraryColors.textPrimary,
-    fontSize: 18,
-    fontWeight: "900",
-    lineHeight: 24
-  },
-  sortCloseButton: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 999,
-    backgroundColor: "rgba(26,26,46,0.05)"
-  },
-  sortOption: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    borderRadius: 16
-  },
-  sortOptionActive: {
-    backgroundColor: libraryColors.primarySoft
-  },
-  sortOptionText: {
-    color: libraryColors.textSecondary,
-    fontSize: 15,
-    fontWeight: "800",
-    lineHeight: 20
-  },
-  sortOptionTextActive: {
-    color: libraryColors.primary
-  },
-  sortOptionDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 999,
-    backgroundColor: libraryColors.primary
   },
   bottomSpacer: {
     height: 30
