@@ -182,15 +182,7 @@
       "moderatelyActiveDesc": "Moderate exercise 3-5 days/week",
       "veryActiveDesc": "Hard exercise 6-7 days/week",
       "extraActiveDesc": "Very intense exercise or physical job",
-      "premium": "FITAI PREMIUM",
-      "insightLabel": "AI Insight",
-      "insights": {
-        "sedentary": "Moving just 15 minutes a day can significantly improve your health.",
-        "lightlyActive": "You're on the right track. Increase to 3 days for even better results.",
-        "moderatelyActive": "Being moderately active can boost your metabolism compared with sedentary routines.",
-        "veryActive": "Great consistency. You're building a strong foundation for long-term health.",
-        "extraActive": "Peak performance. Remember to prioritize recovery and nutrition."
-      }
+      "premium": "FITAI PREMIUM"
     },
     "profileSetup": "Profile setup",
     "personalInfo": {

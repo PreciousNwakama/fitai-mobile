@@ -182,15 +182,7 @@
       "moderatelyActiveDesc": "Umiarkowane ćwiczenia 3-5 dni w tygodniu",
       "veryActiveDesc": "Ciężkie ćwiczenia 6-7 dni w tygodniu",
       "extraActiveDesc": "Bardzo intensywne ćwiczenia lub praca fizyczna",
-      "premium": "FITAI PREMIUM",
-      "insightLabel": "Wskaz?wka AI",
-      "insights": {
-        "sedentary": "Ju? 15 minut ruchu dziennie mo?e wyra?nie poprawi? zdrowie.",
-        "lightlyActive": "Jeste? na dobrej drodze. Zwi?kszenie do 3 dni da jeszcze lepsze efekty.",
-        "moderatelyActive": "Umiarkowana aktywno?? mo?e pobudzi? metabolizm w por?wnaniu z siedz?c? rutyn?.",
-        "veryActive": "?wietna regularno??. Budujesz mocn? podstaw? d?ugoterminowego zdrowia.",
-        "extraActive": "Wysoki poziom aktywno?ci. Pami?taj o regeneracji i od?ywianiu."
-      }
+      "premium": "FITAI PREMIUM"
     },
     "profileSetup": "Konfiguracja profilu",
     "personalInfo": {

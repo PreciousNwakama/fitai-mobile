@@ -182,15 +182,7 @@
       "moderatelyActiveDesc": "Haftada 3-5 gün orta derecede egzersiz",
       "veryActiveDesc": "Haftada 6-7 gün ağır egzersiz",
       "extraActiveDesc": "Çok yoğun egzersiz veya fiziksel iş",
-      "premium": "FITAI PREMIUM",
-      "insightLabel": "AI ??g?r?s?",
-      "insights": {
-        "sedentary": "G?nde sadece 15 dakika hareket etmek sa?l???n? belirgin ?ekilde iyile?tirebilir.",
-        "lightlyActive": "Do?ru yoldas?n. Haftada 3 g?ne ??kmak daha iyi sonu?lar sa?lar.",
-        "moderatelyActive": "Orta d?zey aktivite, hareketsiz rutine g?re metabolizman? destekleyebilir.",
-        "veryActive": "Harika istikrar. Uzun vadeli sa?l?k i?in g??l? bir temel olu?turuyorsun.",
-        "extraActive": "?st d?zey performans. Toparlanma ve beslenmeye ?ncelik vermeyi unutma."
-      }
+      "premium": "FITAI PREMIUM"
     },
     "profileSetup": "Profil kurulumu",
     "personalInfo": {

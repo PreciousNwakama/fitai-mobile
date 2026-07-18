@@ -182,15 +182,7 @@
       "moderatelyActiveDesc": "Esercizio moderato 3-5 giorni/settimana",
       "veryActiveDesc": "Allenamento intenso 6-7 giorni/settimana",
       "extraActiveDesc": "Allenamento molto intenso o lavoro fisico",
-      "premium": "FITAI PREMIUM",
-      "insightLabel": "Insight AI",
-      "insights": {
-        "sedentary": "Muoversi anche solo 15 minuti al giorno pu? migliorare molto la salute.",
-        "lightlyActive": "Sei sulla strada giusta. Arrivare a 3 giorni porta risultati ancora migliori.",
-        "moderatelyActive": "Un livello moderatamente attivo pu? aumentare il metabolismo rispetto a una routine sedentaria.",
-        "veryActive": "Ottima costanza. Stai creando una base forte per la salute a lungo termine.",
-        "extraActive": "Prestazioni elevate. Ricorda di dare priorit? a recupero e nutrizione."
-      }
+      "premium": "FITAI PREMIUM"
     },
     "profileSetup": "Configurazione profilo",
     "personalInfo": {
