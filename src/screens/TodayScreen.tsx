@@ -1,10 +1,11 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
+import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Trees, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ImageBackground, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 
@@ -19,12 +20,21 @@ import { formatLocalizedNumber } from "../utils/localeFormat";
 import { generateLocalizedDailyInsight, getMotivationalQuoteCount, getMotivationalQuoteKey } from "../utils/localizedCopy";
 
 const todayColors = {
-  primaryGreen: "#00F5A0",
-  lightGreen: "#34D399",
-  darkGreen: "#059669",
-  blue: "#47D6FF",
-  deepBlue: "#3A7BD5",
-  coral: "#FF6B6B"
+  background: "#FCF8FF",
+  card: "rgba(255,255,255,0.4)",
+  cardBorder: "rgba(255,255,255,0.3)",
+  textPrimary: "#1A1A2E",
+  textSecondary: "#494454",
+  primary: "#6B38D4",
+  teal: "#006A61",
+  tealDark: "#005049",
+  forest: "#2D6A4F",
+  forestDark: "#1B4332",
+  sky: "#006387",
+  ringMint: "#86F2E4",
+  ringBlue: "#7BD0FF",
+  coral: "#BA1A1A",
+  softPurple: "#EFECFF"
 };
 
 export function TodayScreen() {
@@ -131,7 +141,7 @@ export function TodayScreen() {
       label: t("today.active"),
       value: today ? formatLocalizedNumber(today.activeMinutes, i18n.language) : "--",
       unit: t("today.min"),
-      color: "#cebdff"
+      color: todayColors.primary
     }
   ];
 
@@ -140,13 +150,13 @@ export function TodayScreen() {
       <Animated.ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#cebdff" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={todayColors.primary} />}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
       >
         {loading && !today ? (
           <View style={styles.loadingPanel}>
-            <ActivityIndicator color="#cebdff" />
+            <ActivityIndicator color={todayColors.primary} />
             <Text style={styles.loadingText}>{t("today.loadingDashboard", { defaultValue: "Loading your dashboard..." })}</Text>
           </View>
         ) : null}
@@ -166,14 +176,14 @@ export function TodayScreen() {
             </View>
           </View>
           <View style={styles.headerActions}>
-            {loading ? <ActivityIndicator color="#cebdff" /> : null}
+            {loading ? <ActivityIndicator color={todayColors.primary} /> : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })}
               onPress={() => rootNavigation.navigate("Notifications")}
               style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
             >
-              <Bell color="#e7e0ee" size={14} />
+              <Bell color={todayColors.textPrimary} size={14} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -181,7 +191,7 @@ export function TodayScreen() {
               onPress={() => rootNavigation.navigate("Settings")}
               style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
             >
-              <Settings color="#e7e0ee" size={14} />
+              <Settings color={todayColors.textPrimary} size={14} />
             </Pressable>
           </View>
         </View>
@@ -198,12 +208,15 @@ export function TodayScreen() {
             progress={stepProgress}
             size={280}
             strokeWidth={12}
-            gradientColors={[todayColors.primaryGreen, todayColors.lightGreen]}
+            gradientColors={[todayColors.ringMint, todayColors.ringBlue]}
+            trackColor="#EFECFF"
+            valueColor={todayColors.textPrimary}
+            labelColor={todayColors.textSecondary}
             value={today ? formatLocalizedNumber(today.steps, i18n.language) : "--"}
             label={today ? t("today.steps", { goal: formatLocalizedNumber(today.stepGoal, i18n.language) }) : t("today.stepsUnit", { defaultValue: "steps" })}
           />
           <View style={styles.stepBadge}>
-            <Footprints color="#001f28" size={17} />
+            <Footprints color={todayColors.teal} size={17} />
             <Text style={styles.stepBadgeText}>{t("today.goalPercent", { percent: Math.round(stepProgress * 100) })}</Text>
           </View>
         </View>
@@ -234,20 +247,20 @@ export function TodayScreen() {
 
           <View style={styles.energyBars}>
             <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={["#6C3CE1", "#CEBDFF"]} />
-            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={["#47D6FF", "#00D2FF"]} />
+            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={["#7BD0FF", "#006387"]} />
           </View>
         </GlassPanel>
 
         <View style={styles.actionStack}>
           <DashboardAction
-            colors={["#0D9488", "#0F766E"]}
+            colors={[todayColors.teal, todayColors.tealDark]}
             icon={Utensils}
             title={t("today.logFood")}
             subtitle={t("today.logFoodSub")}
             onPress={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
           />
           <DashboardAction
-            colors={["#2D6A4F", "#1B4332"]}
+            colors={[todayColors.forest, todayColors.forestDark]}
             icon={Dumbbell}
             title={t("today.startWorkout")}
             subtitle={t("today.startWorkoutSub")}
@@ -263,6 +276,32 @@ export function TodayScreen() {
             <Text style={styles.sectionTitle}>{t("today.aiDailyInsight", { defaultValue: "AI Daily Insight" })}</Text>
             <Text style={styles.mutedText}>{generateLocalizedDailyInsight(t, today)}</Text>
           </View>
+        </GlassPanel>
+
+        <GlassPanel style={styles.trailCard}>
+          <ImageBackground
+            source={{ uri: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80" }}
+            resizeMode="cover"
+            style={styles.trailImage}
+            imageStyle={styles.trailImageRadius}
+          >
+            <LinearGradient colors={["rgba(26,26,46,0.08)", "rgba(26,26,46,0.54)"]} style={styles.trailOverlay}>
+              <View style={styles.trailIcon}>
+                <Trees color="#FFFFFF" size={22} />
+              </View>
+              <View style={styles.trailCopy}>
+                <Text style={styles.trailTitle}>{t("today.dailyMovement", { defaultValue: "Daily movement" })}</Text>
+                <Text style={styles.trailText}>
+                  {today
+                    ? t("today.stepsRemaining", {
+                        steps: formatLocalizedNumber(remainingSteps, i18n.language),
+                        defaultValue: "{{steps}} steps remaining for today's goal."
+                      })
+                    : t("today.loadingMovement", { defaultValue: "Loading your movement summary." })}
+                </Text>
+              </View>
+            </LinearGradient>
+          </ImageBackground>
         </GlassPanel>
 
         <GlassPanel style={styles.manualCard}>
@@ -281,7 +320,7 @@ export function TodayScreen() {
               <TextInput
                 keyboardType="number-pad"
                 placeholder={t("today.stepsUnit", { defaultValue: "Steps" })}
-                placeholderTextColor="rgba(203,195,215,0.58)"
+                placeholderTextColor="rgba(73,68,84,0.5)"
                 value={manualSteps}
                 onChangeText={(value) => setManualSteps(value.replace(/[^0-9]/g, ""))}
                 style={styles.manualInput}
@@ -299,7 +338,7 @@ export function TodayScreen() {
             <Text style={styles.overline}>{today ? t("today.workoutCount", { count: today.workouts.length, defaultValue: "{{count}} workouts" }) : t("common.syncing", { defaultValue: "Syncing" })}</Text>
           </View>
           <View style={styles.inputRow}>
-            <InputStat icon={<Utensils color="#cebdff" size={18} />} label={t("today.foodLogs", { defaultValue: "Food logs" })} value={`${today?.foodLogs.length ?? 0}`} />
+            <InputStat icon={<Utensils color={todayColors.primary} size={18} />} label={t("today.foodLogs", { defaultValue: "Food logs" })} value={`${today?.foodLogs.length ?? 0}`} />
             <InputStat icon={<Bike color="#ffb3b0" size={18} />} label={t("progress.workouts")} value={`${today?.workouts.length ?? 0}`} />
             <InputStat icon={<Dumbbell color="#47d6ff" size={18} />} label={t("fuel.protein")} value={`${today?.macros.protein.current ?? 0}g`} />
           </View>
@@ -315,7 +354,12 @@ export function TodayScreen() {
 }
 
 function GlassPanel({ children, style }: { children: React.ReactNode; style?: object }) {
-  return <View style={[styles.glassPanel, style]}>{children}</View>;
+  return (
+    <View style={[styles.glassPanel, style]}>
+      <BlurView pointerEvents="none" intensity={26} tint="light" style={StyleSheet.absoluteFill} />
+      {children}
+    </View>
+  );
 }
 
 function DashboardAction({
@@ -402,44 +446,44 @@ function translateGreeting(t: ReturnType<typeof useTranslation>["t"], greeting: 
 function getNetEnergyBadgeStyle(status?: TodayData["netEnergyStatus"]) {
   if (status === "deficit") {
     return {
-      backgroundColor: "rgba(108,60,225,0.15)",
-      borderColor: "rgba(108,60,225,0.3)"
+      backgroundColor: "rgba(0,99,135,0.12)",
+      borderColor: "rgba(0,99,135,0.24)"
     };
   }
   if (status === "surplus") {
     return {
-      backgroundColor: "rgba(255,107,107,0.14)",
-      borderColor: "rgba(255,107,107,0.28)"
+      backgroundColor: "rgba(186,26,26,0.1)",
+      borderColor: "rgba(186,26,26,0.22)"
     };
   }
   return {
-    backgroundColor: "rgba(0,245,160,0.12)",
-    borderColor: "rgba(0,245,160,0.24)"
+    backgroundColor: "rgba(0,106,97,0.1)",
+    borderColor: "rgba(0,106,97,0.22)"
   };
 }
 
 function getNetEnergyTextColor(status?: TodayData["netEnergyStatus"]) {
   if (status === "deficit") {
-    return "#47D6FF";
+    return todayColors.sky;
   }
   if (status === "surplus") {
-    return "#FF6B6B";
+    return todayColors.coral;
   }
   if (status === "balanced") {
-    return "#00F5A0";
+    return todayColors.teal;
   }
-  return "#CEBDFF";
+  return todayColors.primary;
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#0a0a1a"
+    backgroundColor: todayColors.background
   },
   scrollContent: {
     gap: theme.spacing.lg,
-    paddingHorizontal: theme.spacing.containerPadding,
-    paddingTop: theme.spacing.md,
+    paddingHorizontal: 16,
+    paddingTop: 12,
     paddingBottom: 128
   },
   header: {
@@ -456,12 +500,12 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     padding: theme.spacing.lg,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: todayColors.cardBorder,
     borderRadius: 24,
-    backgroundColor: "rgba(255,255,255,0.055)"
+    backgroundColor: "rgba(255,255,255,0.62)"
   },
   loadingText: {
-    color: "rgba(203,195,215,0.76)",
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelMd.lineHeight
@@ -480,11 +524,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radii.full,
     borderWidth: 2,
-    borderColor: "#cebdff",
-    backgroundColor: "rgba(206,189,255,0.12)"
+    borderColor: "#E9DDFF",
+    backgroundColor: "#EFECFF",
+    shadowColor: todayColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    elevation: 3
   },
   avatarText: {
-    color: "#cebdff",
+    color: todayColors.primary,
     fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineMd.lineHeight
@@ -499,13 +548,13 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm
   },
   greeting: {
-    color: "#e7e0ee",
+    color: todayColors.textPrimary,
     fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineMd.lineHeight
   },
   date: {
-    color: "rgba(203,195,215,0.72)",
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
@@ -515,28 +564,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: "#2b2832"
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.06)",
+    backgroundColor: "rgba(255,255,255,0.58)",
+    shadowColor: "rgba(26,26,46,0.12)",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 2
   },
   glassPanel: {
     overflow: "hidden",
     padding: theme.spacing.md,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.06)",
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.14,
-    shadowRadius: 28,
-    elevation: 5
+    borderColor: todayColors.cardBorder,
+    backgroundColor: todayColors.card,
+    shadowColor: "rgba(26,26,46,0.16)",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 4
   },
   errorCard: {
     gap: theme.spacing.xs,
-    borderColor: "rgba(255,180,171,0.4)",
-    backgroundColor: "rgba(147,0,10,0.18)"
+    borderColor: "rgba(186,26,26,0.18)",
+    backgroundColor: "rgba(255,218,214,0.72)"
   },
   errorTitle: {
-    color: "#ffb4ab",
+    color: todayColors.coral,
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelMd.lineHeight
@@ -544,7 +600,7 @@ const styles = StyleSheet.create({
   stepCenterpiece: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: theme.spacing.lg
+    paddingVertical: 14
   },
   stepBadge: {
     marginTop: theme.spacing.md,
@@ -554,10 +610,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.full,
-    backgroundColor: "rgba(0,245,160,0.16)"
+    borderWidth: 1,
+    borderColor: "rgba(0,106,97,0.12)",
+    backgroundColor: "rgba(134,242,228,0.3)"
   },
   stepBadgeText: {
-    color: todayColors.primaryGreen,
+    color: todayColors.teal,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelSm.lineHeight,
@@ -574,36 +632,36 @@ const styles = StyleSheet.create({
     padding: theme.spacing.sm
   },
   caloriesStatCard: {
-    borderColor: "rgba(0,245,160,0.28)",
-    backgroundColor: "rgba(0,245,160,0.08)",
-    shadowColor: todayColors.primaryGreen,
-    shadowOpacity: 0.22
+    borderColor: "rgba(0,106,97,0.14)",
+    backgroundColor: "rgba(134,242,228,0.16)",
+    shadowColor: todayColors.teal,
+    shadowOpacity: 0.12
   },
   statLabelRow: {
     gap: theme.spacing.xs
   },
   statLabel: {
-    color: "rgba(231,224,238,0.7)",
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelCapsSm.fontSize,
     lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900",
     textTransform: "uppercase"
   },
   statValue: {
-    color: "#e7e0ee",
+    color: todayColors.textPrimary,
     fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineMd.lineHeight
   },
   statUnit: {
-    color: "rgba(203,195,215,0.7)",
+    color: "rgba(73,68,84,0.64)",
     fontSize: theme.typography.labelCapsSm.fontSize,
     lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "700"
   },
   netEnergyCard: {
     gap: theme.spacing.lg,
-    backgroundColor: "rgba(43,40,50,0.82)"
+    backgroundColor: "rgba(255,255,255,0.56)"
   },
   netHeader: {
     flexDirection: "row",
@@ -612,7 +670,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md
   },
   sectionTitle: {
-    color: "#e7e0ee",
+    color: todayColors.textPrimary,
     fontSize: theme.typography.bodyLg.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.bodyLg.lineHeight
@@ -624,7 +682,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.full
   },
   netBadgeText: {
-    color: "#e7e0ee",
+    color: todayColors.textPrimary,
     fontSize: theme.typography.labelCapsSm.fontSize,
     lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900"
@@ -641,12 +699,12 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md
   },
   energyLabel: {
-    color: "rgba(203,195,215,0.74)",
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
   energyValue: {
-    color: "#e7e0ee",
+    color: todayColors.textPrimary,
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelMd.lineHeight
@@ -655,7 +713,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     height: 8,
     borderRadius: theme.radii.full,
-    backgroundColor: "#36333d"
+    backgroundColor: "rgba(107,56,212,0.1)"
   },
   energyFill: {
     height: "100%",
@@ -672,7 +730,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     borderRadius: 24,
-    shadowColor: todayColors.primaryGreen,
+    shadowColor: todayColors.forest,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.26,
     shadowRadius: 18,
@@ -705,8 +763,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: theme.spacing.md,
-    borderColor: "rgba(0,245,160,0.22)",
-    backgroundColor: "rgba(0,245,160,0.08)"
+    borderLeftWidth: 4,
+    borderLeftColor: todayColors.sky,
+    borderColor: "rgba(0,99,135,0.12)",
+    backgroundColor: "rgba(255,255,255,0.58)"
   },
   aiIcon: {
     width: 48,
@@ -714,7 +774,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    backgroundColor: "#6c3ce1"
+    backgroundColor: todayColors.primary
   },
   aiCopy: {
     flex: 1,
@@ -722,8 +782,48 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs
   },
   mutedText: {
-    color: "rgba(203,195,215,0.76)",
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  trailCard: {
+    padding: 0,
+    minHeight: 164
+  },
+  trailImage: {
+    minHeight: 164,
+    justifyContent: "flex-end"
+  },
+  trailImageRadius: {
+    borderRadius: 24
+  },
+  trailOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md
+  },
+  trailIcon: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(0,106,97,0.78)"
+  },
+  trailCopy: {
+    gap: 3
+  },
+  trailTitle: {
+    color: "#FFFFFF",
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  trailText: {
+    color: "rgba(255,255,255,0.84)",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "700",
     lineHeight: theme.typography.labelMd.lineHeight
   },
   manualCard: {
@@ -733,7 +833,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs
   },
   overline: {
-    color: "#cebdff",
+    color: todayColors.primary,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelSm.lineHeight,
@@ -752,14 +852,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.2)",
+    borderColor: "rgba(0,0,0,0.06)",
     borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.055)"
+    backgroundColor: "rgba(255,255,255,0.58)"
   },
   manualInput: {
     height: "100%",
     paddingHorizontal: theme.spacing.md,
-    color: "#e7e0ee",
+    color: todayColors.textPrimary,
     fontSize: theme.typography.bodyMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.bodyMd.lineHeight
@@ -771,8 +871,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radii.full,
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.18)",
-    backgroundColor: "#4f2f9f"
+    borderColor: "rgba(107,56,212,0.16)",
+    backgroundColor: todayColors.primary
   },
   saveManualText: {
     color: "#ffffff",
@@ -800,15 +900,15 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     padding: theme.spacing.sm,
     borderRadius: theme.radii.md,
-    backgroundColor: "rgba(255,255,255,0.06)"
+    backgroundColor: "rgba(255,255,255,0.52)"
   },
   inputLabel: {
-    color: "rgba(203,195,215,0.7)",
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelSm.fontSize,
     lineHeight: theme.typography.labelSm.lineHeight
   },
   inputValue: {
-    color: "#e7e0ee",
+    color: todayColors.textPrimary,
     fontSize: theme.typography.bodyMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.bodyMd.lineHeight
@@ -818,17 +918,17 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     paddingVertical: theme.spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.1)"
+    borderTopColor: "rgba(0,0,0,0.05)"
   },
   quoteText: {
-    color: "rgba(203,195,215,0.82)",
+    color: todayColors.textSecondary,
     fontSize: theme.typography.bodyMd.fontSize,
     fontStyle: "italic",
     lineHeight: theme.typography.bodyMd.lineHeight,
     textAlign: "center"
   },
   quoteMeta: {
-    color: "#cebdff",
+    color: todayColors.primary,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "900",
     letterSpacing: 0.8,
