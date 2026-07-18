@@ -187,7 +187,7 @@
     "profileSetup": "Profile setup",
     "personalInfo": {
       "title": "Tell us about yourself",
-      "subtitle": "We'll personalize your fitness journey",
+      "subtitle": "This helps FitAI personalize your daily fitness and nutrition plan.",
       "fullName": "Full Name",
       "age": "Age",
       "gender": "Gender",
@@ -206,7 +206,8 @@
       "placeholderName": "John Doe",
       "placeholderAge": "25",
       "placeholderHeight": "180",
-      "placeholderWeight": "75"
+      "placeholderWeight": "75",
+      "secureProfile": "Secure Profile"
     },
     "goal": {
       "title": "What's your fitness goal?",
