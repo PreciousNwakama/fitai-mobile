@@ -218,22 +218,15 @@
     },
     "goal": {
       "title": "Jaki jest Twój cel fitness?",
-      "subtitle": "Wybierz ?cie?k?, kt?ra najlepiej pasuje do Twojego obecnego celu. Mo?esz j? p??niej zmieni?.",
+      "subtitle": "Dostosujemy treningi i plany posiłków specjalnie dla Ciebie.",
       "loseFat": "Stracić tłuszcz",
-      "loseFatDesc": "Spalaj kalorie i wysmuklaj sylwetk?",
+      "loseFatDesc": "Spalić kalorie",
       "buildMuscle": "Buduj mięśnie",
-      "buildMuscleDesc": "Si?a i hipertrofia",
+      "buildMuscleDesc": "Zyskaj siłę",
       "maintain": "Utrzymuj",
-      "maintainDesc": "Pozosta? w formie i zdrowiu",
+      "maintainDesc": "Bądź w dobrej formie",
       "improveEndurance": "Popraw wytrzymałość",
-      "improveEnduranceDesc": "Cardio i wytrzyma?o??",
-      "recommendationLabel": "Rekomendacja AI",
-      "recommendations": {
-        "loseFat": "Przy celu redukcji tkanki t?uszczowej FitAI priorytetowo potraktuje trening metaboliczny i posi?ki z kontrol? kalorii.",
-        "buildMuscle": "Przy celu budowy mi??ni FitAI priorytetowo potraktuje progresywne przeci??enie i wskaz?wki ?ywieniowe bogate w bia?ko.",
-        "maintain": "Przy celu utrzymania formy FitAI priorytetowo potraktuje zr?wnowa?one nawyki i trening funkcjonalny.",
-        "improveEndurance": "Przy celu wytrzyma?o?ci FitAI priorytetowo potraktuje zdrowie sercowo-naczyniowe i cykle treningowe buduj?ce kondycj?."
-      }
+      "improveEnduranceDesc": "Lepsze kardio"
     },
     "errors": {
       "completePersonal": "Proszę podać imię i nazwisko, wiek, płeć, wzrost i wagę.",

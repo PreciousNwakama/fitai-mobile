@@ -218,22 +218,15 @@
     },
     "goal": {
       "title": "Qual è il tuo obiettivo di fitness?",
-      "subtitle": "Scegli il percorso pi? adatto al tuo obiettivo attuale. Potrai cambiarlo pi? avanti.",
+      "subtitle": "Personalizzeremo allenamenti e pasti per te.",
       "loseFat": "Perdere grasso",
-      "loseFatDesc": "Brucia calorie e definisci",
+      "loseFatDesc": "Bruciare calorie",
       "buildMuscle": "Aumentare massa",
-      "buildMuscleDesc": "Forza e ipertrofia",
+      "buildMuscleDesc": "Aumentare forza",
       "maintain": "Mantenere",
-      "maintainDesc": "Resta in forma e in salute",
+      "maintainDesc": "Restare in forma",
       "improveEndurance": "Migliorare resistenza",
-      "improveEnduranceDesc": "Cardio e resistenza",
-      "recommendationLabel": "Raccomandazione AI",
-      "recommendations": {
-        "loseFat": "Con l?obiettivo Perdere grasso, FitAI dar? priorit? al condizionamento metabolico e a pasti attenti alle calorie.",
-        "buildMuscle": "Con l?obiettivo Aumentare muscolo, FitAI dar? priorit? al sovraccarico progressivo e a una guida nutrizionale ricca di proteine.",
-        "maintain": "Con l?obiettivo Mantenere, FitAI dar? priorit? ad abitudini equilibrate e movimento funzionale.",
-        "improveEndurance": "Con l?obiettivo Resistenza, FitAI dar? priorit? alla salute cardiovascolare e a cicli di allenamento ad alta resistenza."
-      }
+      "improveEnduranceDesc": "Cardio migliore"
     },
     "errors": {
       "completePersonal": "Completa nome, eta, genere, altezza e peso.",
