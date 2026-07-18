@@ -35,45 +35,60 @@ type FoodDetailModalProps = {
   form: FuelFoodForm;
   saving: boolean;
   canSave: boolean;
+  tone?: "default" | "light";
   onClose: () => void;
   onChange: (nextForm: Partial<FuelFoodForm>) => void;
   onSave: () => void;
 };
 
-export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose, onChange, onSave }: FoodDetailModalProps) {
+const lightColors = {
+  background: "#FCF8FF",
+  panel: "rgba(255,255,255,0.94)",
+  border: "rgba(0,0,0,0.06)",
+  input: "rgba(255,255,255,0.64)",
+  text: "#1A1A2E",
+  muted: "rgba(26,26,46,0.58)",
+  primary: "#6B38D4",
+  primarySoft: "rgba(107,56,212,0.1)",
+  teal: "#006A61",
+  tealSoft: "rgba(0,106,97,0.1)"
+};
+
+export function FoodDetailModal({ visible, mode, form, saving, canSave, tone = "default", onClose, onChange, onSave }: FoodDetailModalProps) {
   const { t } = useTranslation();
   const { theme } = useFitAITheme();
+  const isLight = tone === "light";
   const imageUrl = form.imageUrl || FoodImageService.getEmojiFallback(form.foodName || "food");
 
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={[styles.panel, { backgroundColor: theme.colors.background, borderColor: theme.glass.borderColor }]}>
+      <View style={[styles.backdrop, isLight && styles.backdropLight]}>
+        <View style={[styles.panel, { backgroundColor: isLight ? lightColors.panel : theme.colors.background, borderColor: isLight ? lightColors.border : theme.glass.borderColor }]}>
           <View style={styles.header}>
             <View style={styles.heading}>
-              <Text style={[styles.eyebrow, { color: theme.colors.primary }]}>{mode === "edit" ? t("fuel.editFood") : mode === "manual" ? t("fuel.quickAdd", { defaultValue: "Quick Add" }) : t("modal.foodDetail")}</Text>
-              <Text numberOfLines={1} style={[styles.title, { color: theme.colors.onSurface }]}>{form.foodName || t("fuel.foodItem", { defaultValue: "Food item" })}</Text>
+              <Text style={[styles.eyebrow, { color: isLight ? lightColors.teal : theme.colors.primary }]}>{mode === "edit" ? t("fuel.editFood") : mode === "manual" ? t("fuel.quickAdd", { defaultValue: "Quick Add" }) : t("modal.foodDetail")}</Text>
+              <Text numberOfLines={1} style={[styles.title, { color: isLight ? lightColors.text : theme.colors.onSurface }]}>{form.foodName || t("fuel.foodItem", { defaultValue: "Food item" })}</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={onClose} style={[styles.closeButton, { backgroundColor: theme.glass.backgroundColor, borderColor: theme.glass.borderColor }]}>
-              <X color={theme.colors.onSurface} size={20} />
+            <Pressable accessibilityRole="button" onPress={onClose} style={[styles.closeButton, { backgroundColor: isLight ? lightColors.input : theme.glass.backgroundColor, borderColor: isLight ? lightColors.border : theme.glass.borderColor }]}>
+              <X color={isLight ? lightColors.text : theme.colors.onSurface} size={20} />
             </Pressable>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-            <Image source={{ uri: imageUrl }} style={styles.heroImage} contentFit="cover" />
-            {form.nutritionBenefits ? <Text style={[styles.benefit, { color: theme.colors.onSurfaceVariant }]}>{form.nutritionBenefits}</Text> : null}
+            <Image source={{ uri: imageUrl }} style={[styles.heroImage, isLight && styles.heroImageLight]} contentFit="cover" />
+            {form.nutritionBenefits ? <Text style={[styles.benefit, { color: isLight ? lightColors.muted : theme.colors.onSurfaceVariant }]}>{form.nutritionBenefits}</Text> : null}
             {form.ingredients?.length ? (
               <View style={styles.ingredientWrap}>
                 {form.ingredients.slice(0, 8).map((ingredient) => (
-                  <View key={ingredient} style={[styles.ingredientPill, { backgroundColor: theme.colors.surfaceContainerLow, borderColor: theme.colors.outlineVariant }]}>
-                    <Text style={[styles.ingredientText, { color: theme.colors.onSurfaceVariant }]}>{ingredient}</Text>
+                  <View key={ingredient} style={[styles.ingredientPill, { backgroundColor: isLight ? lightColors.tealSoft : theme.colors.surfaceContainerLow, borderColor: isLight ? lightColors.border : theme.colors.outlineVariant }]}>
+                    <Text style={[styles.ingredientText, { color: isLight ? lightColors.teal : theme.colors.onSurfaceVariant }]}>{ingredient}</Text>
                   </View>
                 ))}
               </View>
             ) : null}
 
-            <TextInput placeholder={t("fuel.foodName", { defaultValue: "Food name" })} placeholderTextColor={theme.colors.onSurfaceVariant} value={form.foodName} onChangeText={(foodName) => onChange({ foodName })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
-            <TextInput placeholder={t("fuel.brandOptional", { defaultValue: "Brand optional" })} placeholderTextColor={theme.colors.onSurfaceVariant} value={form.brand} onChangeText={(brand) => onChange({ brand })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
+            <TextInput placeholder={t("fuel.foodName", { defaultValue: "Food name" })} placeholderTextColor={isLight ? lightColors.muted : theme.colors.onSurfaceVariant} value={form.foodName} onChangeText={(foodName) => onChange({ foodName })} style={[styles.textInput, { color: isLight ? lightColors.text : theme.colors.onSurface, borderColor: isLight ? lightColors.border : theme.colors.outlineVariant, backgroundColor: isLight ? lightColors.input : theme.colors.surfaceContainerLowest }]} />
+            <TextInput placeholder={t("fuel.brandOptional", { defaultValue: "Brand optional" })} placeholderTextColor={isLight ? lightColors.muted : theme.colors.onSurfaceVariant} value={form.brand} onChangeText={(brand) => onChange({ brand })} style={[styles.textInput, { color: isLight ? lightColors.text : theme.colors.onSurface, borderColor: isLight ? lightColors.border : theme.colors.outlineVariant, backgroundColor: isLight ? lightColors.input : theme.colors.surfaceContainerLowest }]} />
 
             <View style={styles.mealPicker}>
               {mealTypes.map((mealType) => (
@@ -84,28 +99,28 @@ export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose,
                   style={({ pressed }) => [
                     styles.mealChip,
                     {
-                      borderColor: form.mealType === mealType ? theme.colors.primary : theme.colors.outlineVariant,
-                      backgroundColor: form.mealType === mealType ? `${theme.colors.primary}22` : theme.colors.surfaceContainerLowest
+                      borderColor: form.mealType === mealType ? (isLight ? lightColors.primary : theme.colors.primary) : (isLight ? lightColors.border : theme.colors.outlineVariant),
+                      backgroundColor: form.mealType === mealType ? (isLight ? lightColors.primarySoft : `${theme.colors.primary}22`) : (isLight ? lightColors.input : theme.colors.surfaceContainerLowest)
                     },
                     pressed && styles.pressed
                   ]}
                 >
-                  <Text style={[styles.mealChipText, { color: form.mealType === mealType ? theme.colors.primary : theme.colors.onSurfaceVariant }]}>{t(`fuel.${mealType.toLowerCase()}`, { defaultValue: mealType })}</Text>
+                  <Text style={[styles.mealChipText, { color: form.mealType === mealType ? (isLight ? lightColors.primary : theme.colors.primary) : (isLight ? lightColors.muted : theme.colors.onSurfaceVariant) }]}>{t(`fuel.${mealType.toLowerCase()}`, { defaultValue: mealType })}</Text>
                 </Pressable>
               ))}
             </View>
 
             <View style={styles.twoColumn}>
-              <FormInput label={t("fuel.quantity", { defaultValue: "Quantity" })} value={form.servingQuantity} onChangeText={(servingQuantity) => onChange({ servingQuantity })} />
-              <FormInput label={t("fuel.weightG", { defaultValue: "Weight g" })} value={form.servingWeightG} onChangeText={(servingWeightG) => onChange({ servingWeightG })} />
+              <FormInput tone={tone} label={t("fuel.quantity", { defaultValue: "Quantity" })} value={form.servingQuantity} onChangeText={(servingQuantity) => onChange({ servingQuantity })} />
+              <FormInput tone={tone} label={t("fuel.weightG", { defaultValue: "Weight g" })} value={form.servingWeightG} onChangeText={(servingWeightG) => onChange({ servingWeightG })} />
             </View>
-            <TextInput placeholder={t("fuel.servingLabelPlaceholder", { defaultValue: "Serving label, e.g. 1 cup" })} placeholderTextColor={theme.colors.onSurfaceVariant} value={form.servingLabel} onChangeText={(servingLabel) => onChange({ servingLabel })} style={[styles.textInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]} />
+            <TextInput placeholder={t("fuel.servingLabelPlaceholder", { defaultValue: "Serving label, e.g. 1 cup" })} placeholderTextColor={isLight ? lightColors.muted : theme.colors.onSurfaceVariant} value={form.servingLabel} onChangeText={(servingLabel) => onChange({ servingLabel })} style={[styles.textInput, { color: isLight ? lightColors.text : theme.colors.onSurface, borderColor: isLight ? lightColors.border : theme.colors.outlineVariant, backgroundColor: isLight ? lightColors.input : theme.colors.surfaceContainerLowest }]} />
 
             <View style={styles.twoColumn}>
-              <FormInput label={t("fuel.calories")} value={form.calories} onChangeText={(calories) => onChange({ calories })} />
-              <FormInput label={t("fuel.proteinG", { defaultValue: "Protein g" })} value={form.proteinG} onChangeText={(proteinG) => onChange({ proteinG })} />
-              <FormInput label={t("fuel.carbsG", { defaultValue: "Carbs g" })} value={form.carbsG} onChangeText={(carbsG) => onChange({ carbsG })} />
-              <FormInput label={t("fuel.fatG", { defaultValue: "Fat g" })} value={form.fatG} onChangeText={(fatG) => onChange({ fatG })} />
+              <FormInput tone={tone} label={t("fuel.calories")} value={form.calories} onChangeText={(calories) => onChange({ calories })} />
+              <FormInput tone={tone} label={t("fuel.proteinG", { defaultValue: "Protein g" })} value={form.proteinG} onChangeText={(proteinG) => onChange({ proteinG })} />
+              <FormInput tone={tone} label={t("fuel.carbsG", { defaultValue: "Carbs g" })} value={form.carbsG} onChangeText={(carbsG) => onChange({ carbsG })} />
+              <FormInput tone={tone} label={t("fuel.fatG", { defaultValue: "Fat g" })} value={form.fatG} onChangeText={(fatG) => onChange({ fatG })} />
             </View>
 
             <Pressable
@@ -115,20 +130,20 @@ export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose,
               style={({ pressed }) => [
                 styles.favoriteToggle,
                 {
-                  borderColor: form.isFavorite ? theme.colors.tertiary : theme.colors.outlineVariant,
-                  backgroundColor: form.isFavorite ? `${theme.colors.tertiary}22` : theme.colors.surfaceContainerLowest
+                  borderColor: form.isFavorite ? theme.colors.tertiary : (isLight ? lightColors.border : theme.colors.outlineVariant),
+                  backgroundColor: form.isFavorite ? `${theme.colors.tertiary}22` : (isLight ? lightColors.input : theme.colors.surfaceContainerLowest)
                 },
                 pressed && styles.pressed
               ]}
             >
               <Heart color={theme.colors.tertiary} fill={form.isFavorite ? theme.colors.tertiary : "transparent"} size={20} />
-              <Text style={[styles.favoriteText, { color: form.isFavorite ? theme.colors.tertiary : theme.colors.onSurfaceVariant }]}>{t("modal.saveFavorite")}</Text>
+              <Text style={[styles.favoriteText, { color: form.isFavorite ? theme.colors.tertiary : (isLight ? lightColors.muted : theme.colors.onSurfaceVariant) }]}>{t("modal.saveFavorite")}</Text>
             </Pressable>
 
             <PrimaryButton disabled={!canSave || saving} onPress={onSave}>
               {saving ? t("common.saving", { defaultValue: "Saving..." }) : mode === "edit" ? t("fuel.updateFood", { defaultValue: "Update Food" }) : t("today.logFood")}
             </PrimaryButton>
-            <SecondaryButton disabled={saving} onPress={onClose}>{t("common.cancel")}</SecondaryButton>
+            <SecondaryButton disabled={saving} onPress={onClose} style={isLight ? styles.secondaryButtonLight : undefined}>{t("common.cancel")}</SecondaryButton>
           </ScrollView>
         </View>
       </View>
@@ -136,19 +151,20 @@ export function FoodDetailModal({ visible, mode, form, saving, canSave, onClose,
   );
 }
 
-function FormInput({ label, value, onChangeText }: { label: string; value: string; onChangeText: (value: string) => void }) {
+function FormInput({ label, value, tone = "default", onChangeText }: { label: string; value: string; tone?: "default" | "light"; onChangeText: (value: string) => void }) {
   const { theme } = useFitAITheme();
+  const isLight = tone === "light";
 
   return (
     <View style={styles.formInputWrap}>
-      <Text style={[styles.inputLabel, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
+      <Text style={[styles.inputLabel, { color: isLight ? lightColors.muted : theme.colors.onSurfaceVariant }]}>{label}</Text>
       <TextInput
         keyboardType="numeric"
         placeholder="0"
-        placeholderTextColor={theme.colors.onSurfaceVariant}
+        placeholderTextColor={isLight ? lightColors.muted : theme.colors.onSurfaceVariant}
         value={value}
         onChangeText={(next) => onChangeText(next.replace(/[^0-9.]/g, ""))}
-        style={[styles.numberInput, { color: theme.colors.onSurface, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surfaceContainerLowest }]}
+        style={[styles.numberInput, { color: isLight ? lightColors.text : theme.colors.onSurface, borderColor: isLight ? lightColors.border : theme.colors.outlineVariant, backgroundColor: isLight ? lightColors.input : theme.colors.surfaceContainerLowest }]}
       />
     </View>
   );
@@ -159,6 +175,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-end",
     backgroundColor: "rgba(0,0,0,0.54)"
+  },
+  backdropLight: {
+    backgroundColor: "rgba(26,26,46,0.24)"
   },
   panel: {
     maxHeight: "92%",
@@ -195,6 +214,9 @@ const styles = StyleSheet.create({
     aspectRatio: 1.7,
     borderRadius: 24,
     backgroundColor: "#172331"
+  },
+  heroImageLight: {
+    backgroundColor: "#F1ECE7"
   },
   eyebrow: {
     fontSize: 12,
@@ -287,6 +309,10 @@ const styles = StyleSheet.create({
   favoriteText: {
     fontSize: 14,
     fontWeight: "900"
+  },
+  secondaryButtonLight: {
+    borderColor: lightColors.border,
+    backgroundColor: lightColors.input
   },
   pressed: {
     opacity: 0.78,

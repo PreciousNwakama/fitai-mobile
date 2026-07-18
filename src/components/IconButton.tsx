@@ -10,10 +10,12 @@ type IconButtonProps = {
   label: string;
   onPress?: () => void;
   color?: string;
+  tone?: "default" | "light";
 };
 
-export function IconButton({ icon: Icon, label, onPress, color }: IconButtonProps) {
+export function IconButton({ icon: Icon, label, onPress, color, tone = "default" }: IconButtonProps) {
   const { theme: activeTheme } = useFitAITheme();
+  const isLight = tone === "light";
   const iconColor = color ?? activeTheme.colors.onSurface;
 
   return (
@@ -27,8 +29,8 @@ export function IconButton({ icon: Icon, label, onPress, color }: IconButtonProp
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: activeTheme.glass.backgroundColor,
-          borderColor: activeTheme.glass.borderColor
+          backgroundColor: isLight ? "rgba(255,255,255,0.64)" : activeTheme.glass.backgroundColor,
+          borderColor: isLight ? "rgba(0,0,0,0.06)" : activeTheme.glass.borderColor
         },
         activeTheme.shadows.subtle,
         pressed && styles.pressed
