@@ -17,6 +17,7 @@ export type CommunityPost = {
   authorName: string;
   authorInitials: string;
   category: Exclude<CommunityCategory, "All">;
+  categories?: Array<Exclude<CommunityCategory, "All">>;
   title: string;
   body: string;
   createdAt: string;
@@ -124,19 +125,22 @@ export async function saveCommunityPosts(posts: CommunityPost[]) {
 
 export async function createCommunityPost(input: {
   authorName: string;
-  category: Exclude<CommunityCategory, "All">;
+  category?: Exclude<CommunityCategory, "All">;
+  categories?: Array<Exclude<CommunityCategory, "All">>;
   title: string;
   body: string;
   imageUris?: string[];
 }) {
+  const selectedCategories = normalizePostCategories(input.categories?.length ? input.categories : input.category ? [input.category] : ["Motivation"]);
+  const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
     const { error } = await supabase.from("community_posts").insert({
       user_id: user.id,
       content: `${input.title.trim()}\n\n${input.body.trim()}`,
       media_urls: input.imageUris?.length ? input.imageUris.slice(0, 5) : null,
-      category: toDbCategory(input.category),
-      post_type: toDbPostType(input.category),
+      category: toDbCategory(primaryCategory),
+      post_type: toDbPostType(primaryCategory),
       likes_count: 0,
       comments_count: 0,
       updated_at: new Date().toISOString()
@@ -153,7 +157,8 @@ export async function createCommunityPost(input: {
     userId: user?.id,
     authorName: input.authorName,
     authorInitials: buildInitials(input.authorName),
-    category: input.category,
+    category: primaryCategory,
+    categories: selectedCategories,
     title: input.title,
     body: input.body,
     createdAt: new Date().toISOString(),
@@ -161,7 +166,7 @@ export async function createCommunityPost(input: {
     comments: [],
     saved: false,
     liked: false,
-    accentColor: getCategoryAccent(input.category),
+    accentColor: getCategoryAccent(primaryCategory),
     imageUrl: input.imageUris?.[0]
   };
   const nextPosts = [nextPost, ...currentPosts];
@@ -385,6 +390,7 @@ async function loadRemoteCommunityPosts() {
       authorName,
       authorInitials: buildInitials(authorName),
       category,
+      categories: [category],
       title,
       body,
       createdAt: (post.created_at as string | null) ?? new Date().toISOString(),
@@ -456,6 +462,11 @@ function fromDbCategory(category: string | null): Exclude<CommunityCategory, "Al
     default:
       return "Motivation";
   }
+}
+
+function normalizePostCategories(categories: Array<Exclude<CommunityCategory, "All">>) {
+  const uniqueCategories = categories.filter((category, index, source) => source.indexOf(category) === index);
+  return uniqueCategories.length ? uniqueCategories : ["Motivation" as const];
 }
 
 function toDbPostType(category: Exclude<CommunityCategory, "All">) {

@@ -11,9 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../data/auth";
 import {
   addCommunityComment,
-  communityCategories,
   createCommunityPost,
-  filterCommunityPosts,
   formatCommunityTime,
   loadCommunityPosts,
   toggleCommunityLike,
@@ -55,7 +53,6 @@ const feedTabs: Array<{ id: FeedTab; labelKey: string; defaultLabel: string }> =
   { id: "myPosts", labelKey: "community.tabs.myPosts", defaultLabel: "My Posts" }
 ];
 
-const feedCategories: Array<Exclude<CommunityCategory, "General">> = ["All", "Recipes", "Workouts", "Nutrition", "Motivation"];
 const postCategories: Array<Exclude<CommunityCategory, "All">> = ["Recipes", "Workouts", "Nutrition", "Motivation", "General"];
 const postIdeas = ["High-protein recipe", "Workout win", "Meal prep tip", "Motivation note"];
 
@@ -75,7 +72,6 @@ export function CommunityScreen() {
   const { profile } = useProfile();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [activeTab, setActiveTab] = useState<FeedTab>("posts");
-  const [selectedCategory, setSelectedCategory] = useState<CommunityCategory>("All");
   const [selectedQuoteCategory, setSelectedQuoteCategory] = useState<"all" | QuoteCategory>("all");
   const [likedQuoteIds, setLikedQuoteIds] = useState<number[]>([]);
   const [savedQuoteIds, setSavedQuoteIds] = useState<number[]>([]);
@@ -88,8 +84,7 @@ export function CommunityScreen() {
   const [status, setStatus] = useState("");
 
   const authorName = profile.fullName || user?.email?.split("@")[0] || "FitAI Member";
-  const filteredPosts = useMemo(() => filterCommunityPosts(posts, selectedCategory), [posts, selectedCategory]);
-  const postsWithQuotes = useMemo(() => buildPostsWithInlineQuotes(filteredPosts, QUOTES), [filteredPosts]);
+  const postsWithQuotes = useMemo(() => buildPostsWithInlineQuotes(posts, QUOTES), [posts]);
   const filteredQuotes = useMemo(
     () => selectedQuoteCategory === "all" ? QUOTES.slice(0, 24) : QUOTES.filter((quote) => quote.category === selectedQuoteCategory).slice(0, 24),
     [selectedQuoteCategory]
@@ -203,17 +198,16 @@ export function CommunityScreen() {
     setCommentDrafts((current) => ({ ...current, [postId]: "" }));
   }
 
-  async function handleCreatePost(input: { title: string; body: string; category: Exclude<CommunityCategory, "All">; images: string[] }) {
+  async function handleCreatePost(input: { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; images: string[] }) {
     const nextPosts = await createCommunityPost({
       authorName,
       title: input.title,
       body: input.body,
-      category: input.category,
+      categories: input.categories,
       imageUris: input.images
     });
 
     setPosts(shuffleCommunityPosts(nextPosts));
-    setSelectedCategory("All");
     setActiveTab("posts");
     setComposerOpen(false);
     setStatus(t("community.posted", { defaultValue: "Posted to the community." }));
@@ -285,25 +279,6 @@ export function CommunityScreen() {
               onSave={() => handleQuoteSave(quoteOfDay.id)}
               onShare={() => handleShareQuote(quoteOfDay)}
             />
-            <View style={styles.filterGrid}>
-              {feedCategories.map((category) => {
-                const selected = selectedCategory === category;
-                return (
-                  <Pressable
-                    key={category}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => {
-                      HapticService.selection();
-                      setSelectedCategory(category);
-                    }}
-                    style={({ pressed }) => [styles.filterPill, selected && styles.filterPillActive, pressed && styles.pressed]}
-                  >
-                    <Text style={[styles.filterText, selected && styles.filterTextActive]}>{t(categoryKeys[category], { defaultValue: category })}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
             {postsWithQuotes.length ? postsWithQuotes.map((item) => item.type === "post" ? (
               <CommunityPostCard
                 key={item.id}
@@ -432,7 +407,8 @@ function CommunityPostCard({
   onMore: () => void;
 }) {
   const { t } = useTranslation();
-  const category = t(categoryKeys[post.category], { defaultValue: post.category });
+  const categories = post.categories?.length ? post.categories : [post.category];
+  const category = categories.map((item) => t(categoryKeys[item], { defaultValue: item })).join(" + ");
   const latestComment = post.comments.at(-1);
   const quotePost = post.category === "Motivation";
 
@@ -662,12 +638,12 @@ function CreatePostModal({
   visible: boolean;
   authorName: string;
   onClose: () => void;
-  onCreate: (input: { title: string; body: string; category: Exclude<CommunityCategory, "All">; images: string[] }) => Promise<void>;
+  onCreate: (input: { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; images: string[] }) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [category, setCategory] = useState<Exclude<CommunityCategory, "All">>("Motivation");
+  const [categories, setCategories] = useState<Array<Exclude<CommunityCategory, "All">>>(["Motivation"]);
   const [images, setImages] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -693,6 +669,17 @@ function CreatePostModal({
     setBody((current) => current || `Sharing a quick ${idea.toLowerCase()} with the FitAI community.`);
   }
 
+  function toggleCategory(category: Exclude<CommunityCategory, "All">) {
+    setCategories((current) => {
+      if (current.includes(category)) {
+        const nextCategories = current.filter((item) => item !== category);
+        return nextCategories.length ? nextCategories : current;
+      }
+
+      return [...current, category];
+    });
+  }
+
   async function submit() {
     if (!title.trim() || !body.trim()) {
       return;
@@ -703,12 +690,12 @@ function CreatePostModal({
       await onCreate({
         title: title.trim(),
         body: body.trim(),
-        category,
+        categories,
         images
       });
       setTitle("");
       setBody("");
-      setCategory("Motivation");
+      setCategories(["Motivation"]);
       setImages([]);
     } finally {
       setSaving(false);
@@ -731,9 +718,9 @@ function CreatePostModal({
 
           <View style={styles.modalCategoryGrid}>
             {postCategories.map((item) => {
-              const selected = category === item;
+              const selected = categories.includes(item);
               return (
-                <Pressable key={item} accessibilityRole="button" onPress={() => setCategory(item)} style={[styles.modalCategoryPill, selected && styles.modalCategoryPillActive]}>
+                <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleCategory(item)} style={[styles.modalCategoryPill, selected && styles.modalCategoryPillActive]}>
                   <Text style={[styles.modalCategoryText, selected && styles.modalCategoryTextActive]}>{t(categoryKeys[item], { defaultValue: item })}</Text>
                 </Pressable>
               );
