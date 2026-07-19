@@ -91,7 +91,23 @@ type FeatureStat = {
   value: string;
 };
 
+type SettingsTone = "blue" | "green" | "purple" | "orange" | "red" | "gray";
+
 const reminderTimeOptions = ["06:30", "07:30", "09:00", "12:30", "18:00", "21:00"];
+const settingsLightColors = {
+  background: "#F0F4F8",
+  card: "#FFFFFF",
+  primary: "#0A1E3D",
+  primaryLight: "#1A365D",
+  accent: "#3B82F6",
+  purple: "#8B5CF6",
+  success: "#10B981",
+  warning: "#F59E0B",
+  danger: "#EF4444",
+  textSecondary: "#64748B",
+  textMuted: "#94A3B8",
+  border: "rgba(10,30,61,0.06)"
+};
 const communityTabs: Array<{ id: "posts" | "motivation" | "saved" | "myPosts"; label: string; icon: string }> = [
   { id: "posts", label: "Posts", icon: "✍️" },
   { id: "motivation", label: "Motivation", icon: "💡" },
@@ -1920,37 +1936,48 @@ export function SettingsScreen() {
     <AppScreen scroll={false} contentStyle={styles.settingsContainer}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.settingsScrollContent}>
         <View style={styles.settingsHeader}>
-          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.settingsBackButton, pressed && styles.settingsPressed]}>
-            <ChevronLeft color="#e7e0ee" size={25} />
+          <View style={styles.settingsHeaderLeft}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.settingsBackButton, pressed && styles.settingsPressed]}>
+              <ChevronLeft color={settingsLightColors.textSecondary} size={24} />
+            </Pressable>
+            <Text style={styles.settingsHeaderTitle}>{t("settings.title")}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.settingsBackButton, pressed && styles.settingsPressed]}>
+            <Bell color={settingsLightColors.textSecondary} size={20} />
           </Pressable>
-          <Text style={styles.settingsHeaderTitle}>{t("settings.title")}</Text>
         </View>
 
         {loadingPreferences ? (
           <View style={styles.settingsLoadingCard}>
-            <ActivityIndicator color="#6c3ce1" />
+            <ActivityIndicator color={settingsLightColors.accent} />
             <Text style={styles.settingsStatusText}>{t("common.loadingPreferences")}</Text>
           </View>
         ) : null}
 
         {settingsStatus ? (
           <View style={styles.settingsNoticeCard}>
-            <Sparkles color="#cebdff" size={17} />
+            <Sparkles color={settingsLightColors.accent} size={17} />
             <Text style={styles.settingsStatusText}>{settingsStatus}</Text>
           </View>
         ) : null}
 
         <SettingsSection title={t("settings.sections.preferences")}>
-          <SettingsToggleItem icon={isDark ? Moon : Sun} label={t("settings.darkMode")} value={isDark} onValueChange={() => void toggleTheme()} />
+          <SettingsToggleItem tone="blue" icon={isDark ? Moon : Sun} label={t("settings.darkMode")} subtitle={t("settings.darkModeSubtitle", { defaultValue: "Switch to dark theme" })} value={isDark} onValueChange={() => void toggleTheme()} />
           <SettingsLanguagePicker
+            tone="purple"
             label={t("settings.language")}
             value={preferences.language}
             onSelect={(language) => setPreference("language", language)}
           />
           <View style={styles.settingsPreferenceItem}>
             <View style={styles.settingsPreferenceLeft}>
-              <Scale color="#cebdff" size={20} />
-              <Text style={styles.settingsPreferenceLabel}>{t("settings.units")}</Text>
+              <View style={[styles.settingsIconWrap, styles.settingsIconGreen]}>
+                <Scale color={settingsLightColors.success} size={20} />
+              </View>
+              <View style={styles.settingsPreferenceCopy}>
+                <Text style={styles.settingsPreferenceLabel}>{t("settings.units")}</Text>
+                <Text style={styles.settingsPreferenceSubtitle}>{t("settings.unitsSubtitle", { defaultValue: "Metric or Imperial" })}</Text>
+              </View>
             </View>
             <View style={styles.settingsUnitToggle}>
               {unitOptions.map((units) => (
@@ -1966,32 +1993,35 @@ export function SettingsScreen() {
               ))}
             </View>
           </View>
-          <SettingsToggleItem icon={Bell} label={t("settings.dailyStepRecap")} subtitle={t("settings.dailyStepRecapSubtitle")} value={preferences.dailyStepReminders} onValueChange={(value) => setPreference("dailyStepReminders", value)} />
+          <SettingsToggleItem tone="orange" icon={Bell} label={t("settings.dailyStepRecap")} subtitle={t("settings.dailyStepRecapSubtitle")} value={preferences.dailyStepReminders} onValueChange={(value) => setPreference("dailyStepReminders", value)} />
         </SettingsSection>
 
         <SettingsSection title={t("settings.sections.notifications")}>
-          <SettingsToggleItem icon={Dumbbell} label={t("settings.workoutReminders")} subtitle={t("settings.workoutRemindersSubtitle", { time: formatReminderTimeLabel(preferences.workoutReminderTime) })} value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
+          <SettingsToggleItem tone="purple" icon={Dumbbell} label={t("settings.workoutReminders")} subtitle={t("settings.workoutRemindersSubtitle", { time: formatReminderTimeLabel(preferences.workoutReminderTime) })} value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
           <SettingsPickerItem
+            tone="gray"
             icon={Clock3}
             label={t("settings.workoutReminderTime")}
             value={preferences.workoutReminderTime}
             options={reminderTimeOptions}
             onSelect={(time) => setPreference("workoutReminderTime", time)}
           />
-          <SettingsToggleItem icon={Salad} label={t("settings.mealReminders")} subtitle={t("settings.mealRemindersSubtitle", { time: formatReminderTimeLabel(preferences.mealReminderTime) })} value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
+          <SettingsToggleItem tone="green" icon={Salad} label={t("settings.mealReminders")} subtitle={t("settings.mealRemindersSubtitle", { time: formatReminderTimeLabel(preferences.mealReminderTime) })} value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
           <SettingsPickerItem
+            tone="gray"
             icon={Clock3}
             label={t("settings.mealReminderTime")}
             value={preferences.mealReminderTime}
             options={reminderTimeOptions}
             onSelect={(time) => setPreference("mealReminderTime", time)}
           />
-          <SettingsMenuItem icon={Bell} label={reminderStatus?.supported ? t("settings.syncLocalReminders") : t("settings.browserPreviewMode")} subtitle={reminderStatus?.message ?? t("settings.checkingReminderSupport")} disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailyStepReminders && !preferences.workoutReminders && !preferences.mealReminders)} onPress={handleSyncReminders} rightText={syncingReminders ? t("common.syncing") : undefined} />
-          <SettingsMenuItem icon={ShieldAlert} label={t("settings.cancelScheduledReminders")} disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders} />
+          <SettingsMenuItem tone="blue" icon={Bell} label={reminderStatus?.supported ? t("settings.syncLocalReminders") : t("settings.browserPreviewMode")} subtitle={reminderStatus?.message ?? t("settings.checkingReminderSupport")} disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailyStepReminders && !preferences.workoutReminders && !preferences.mealReminders)} onPress={handleSyncReminders} rightText={syncingReminders ? t("common.syncing") : undefined} />
+          <SettingsMenuItem tone="red" icon={ShieldAlert} label={t("settings.cancelScheduledReminders")} disabled={!reminderStatus?.supported || syncingReminders} onPress={handleCancelReminders} />
         </SettingsSection>
 
         <SettingsSection title={t("voice.section", { defaultValue: "Voice" })}>
           <SettingsMenuItem
+            tone="purple"
             icon={Volume2}
             label={t("voice.settings", { defaultValue: "Voice settings" })}
             subtitle={t("voice.settingsSubtitle", {
@@ -2003,27 +2033,27 @@ export function SettingsScreen() {
         </SettingsSection>
 
         <SettingsSection title={t("settings.sections.healthData")}>
-          <SettingsToggleItem icon={HeartPulse} label={t("settings.healthConnect")} subtitle={healthSyncStatus?.message ?? t("settings.healthConnectSubtitle")} value={preferences.healthKitEnabled || preferences.healthConnectEnabled} onValueChange={(value) => setPreference(Platform.OS === "ios" ? "healthKitEnabled" : "healthConnectEnabled", value)} />
-          <SettingsMenuItem icon={HeartPulse} label={t("settings.stepTracking")} subtitle={`${healthSyncStatus?.source ?? "Manual"} ${t("settings.healthSync")}`} onPress={handleSyncPreviewHealth} rightText={syncingHealth ? t("common.syncing") : t("common.sync")} />
-          <SettingsMenuItem icon={FileText} label={t("settings.manualEntry")} subtitle={t("settings.manualEntrySubtitle")} onPress={handleResetHealthPreview} rightText={t("common.reset")} />
+          <SettingsToggleItem tone="green" icon={HeartPulse} label={t("settings.healthConnect")} subtitle={healthSyncStatus?.message ?? t("settings.healthConnectSubtitle")} value={preferences.healthKitEnabled || preferences.healthConnectEnabled} onValueChange={(value) => setPreference(Platform.OS === "ios" ? "healthKitEnabled" : "healthConnectEnabled", value)} />
+          <SettingsMenuItem tone="blue" icon={HeartPulse} label={t("settings.stepTracking")} subtitle={`${healthSyncStatus?.source ?? "Manual"} ${t("settings.healthSync")}`} onPress={handleSyncPreviewHealth} rightText={syncingHealth ? t("common.syncing") : t("common.sync")} />
+          <SettingsMenuItem tone="purple" icon={FileText} label={t("settings.manualEntry")} subtitle={t("settings.manualEntrySubtitle")} onPress={handleResetHealthPreview} rightText={t("common.reset")} />
         </SettingsSection>
 
         <SettingsSection title={t("settings.sections.account")}>
-          <SettingsMenuItem icon={CircleUserRound} label={t("settings.profile")} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
-          <SettingsMenuItem icon={LockKeyhole} label={t("settings.changePassword")} onPress={() => setSettingsStatus(t("settings.passwordResetNotice"))} />
-          <SettingsMenuItem icon={Mail} label={t("settings.emailPreferences")} onPress={() => setSettingsStatus(t("settings.emailPreferenceNotice"))} />
-          <SettingsMenuItem icon={Trash2} label={t("settings.deleteAccount")} danger onPress={() => setDeleteModalVisible(true)} />
+          <SettingsMenuItem tone="blue" icon={CircleUserRound} label={t("settings.profile")} subtitle={t("settings.profileSubtitle", { defaultValue: "Name, photo, and fitness details" })} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
+          <SettingsMenuItem tone="orange" icon={LockKeyhole} label={t("settings.changePassword")} subtitle={t("settings.changePasswordSubtitle", { defaultValue: "Update your password" })} onPress={() => setSettingsStatus(t("settings.passwordResetNotice"))} />
+          <SettingsMenuItem tone="purple" icon={Mail} label={t("settings.emailPreferences")} subtitle={t("settings.emailPreferencesSubtitle", { defaultValue: "Newsletters and updates" })} onPress={() => setSettingsStatus(t("settings.emailPreferenceNotice"))} />
+          <SettingsMenuItem tone="red" icon={Trash2} label={t("settings.deleteAccount")} subtitle={t("settings.deleteAccountSubtitle", { defaultValue: "Permanently delete your data" })} danger onPress={() => setDeleteModalVisible(true)} />
         </SettingsSection>
 
         <SettingsSection title={t("settings.sections.support")}>
-          <SettingsMenuItem icon={HelpCircle} label={t("settings.helpCenter")} onPress={() => setSettingsStatus(t("settings.helpCenterNotice"))} />
-          <SettingsMenuItem icon={Mail} label={t("settings.contactUs")} onPress={() => Linking.openURL("mailto:support@fitai.app")} />
-          <SettingsMenuItem icon={ShieldAlert} label={t("settings.privacyPolicy")} onPress={() => setSettingsStatus(t("settings.privacyPolicyNotice"))} />
-          <SettingsMenuItem icon={FileText} label={t("settings.termsOfService")} onPress={() => setSettingsStatus(t("settings.termsNotice"))} />
+          <SettingsMenuItem tone="gray" icon={HelpCircle} label={t("settings.helpCenter")} subtitle={t("settings.helpCenterSubtitle", { defaultValue: "FAQs and guides" })} onPress={() => setSettingsStatus(t("settings.helpCenterNotice"))} />
+          <SettingsMenuItem tone="blue" icon={Mail} label={t("settings.contactUs")} subtitle={t("settings.contactUsSubtitle", { defaultValue: "Get help from our team" })} onPress={() => Linking.openURL("mailto:support@fitai.app")} />
+          <SettingsMenuItem tone="purple" icon={ShieldAlert} label={t("settings.privacyPolicy")} subtitle={t("settings.privacyPolicySubtitle", { defaultValue: "How we handle your data" })} onPress={() => setSettingsStatus(t("settings.privacyPolicyNotice"))} />
+          <SettingsMenuItem tone="gray" icon={FileText} label={t("settings.termsOfService")} subtitle={t("settings.termsOfServiceSubtitle", { defaultValue: "Terms and conditions" })} onPress={() => setSettingsStatus(t("settings.termsNotice"))} />
         </SettingsSection>
 
         <Pressable accessibilityRole="button" onPress={() => setSignOutModalVisible(true)} style={({ pressed }) => [styles.settingsSignOutButton, pressed && styles.settingsPressed]}>
-          <LogOut color="#ff6b6b" size={20} />
+          <LogOut color={settingsLightColors.danger} size={20} />
           <Text style={styles.settingsSignOutText}>{t("settings.signOut")}</Text>
         </Pressable>
 
@@ -2098,12 +2128,14 @@ function SettingsSection({ title, children }: { title: string; children: ReactNo
 }
 
 function SettingsToggleItem({
+  tone = "blue",
   icon: Icon,
   label,
   subtitle,
   value,
   onValueChange
 }: {
+  tone?: SettingsTone;
   icon: LucideIcon;
   label: string;
   subtitle?: string;
@@ -2113,7 +2145,9 @@ function SettingsToggleItem({
   return (
     <View style={styles.settingsPreferenceItem}>
       <View style={styles.settingsPreferenceLeft}>
-        <Icon color="#cebdff" size={20} />
+        <View style={[styles.settingsIconWrap, getSettingsToneStyle(tone)]}>
+          <Icon color={getSettingsToneColor(tone)} size={20} />
+        </View>
         <View style={styles.settingsPreferenceCopy}>
           <Text style={styles.settingsPreferenceLabel}>{label}</Text>
           {subtitle ? <Text style={styles.settingsPreferenceSubtitle}>{subtitle}</Text> : null}
@@ -2122,7 +2156,7 @@ function SettingsToggleItem({
       <Switch
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ false: "rgba(255,255,255,0.2)", true: "#6c3ce1" }}
+        trackColor={{ false: "#CBD5E1", true: settingsLightColors.accent }}
         thumbColor="#ffffff"
       />
     </View>
@@ -2130,26 +2164,34 @@ function SettingsToggleItem({
 }
 
 function SettingsLanguagePicker({
+  tone = "purple",
   label,
   value,
   onSelect
 }: {
+  tone?: SettingsTone;
   label: string;
   value: AppLanguage;
   onSelect: (value: AppLanguage) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
 
   return (
     <View>
       <Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={({ pressed }) => [styles.settingsPreferenceItem, pressed && styles.settingsPressed]}>
         <View style={styles.settingsPreferenceLeft}>
-          <Globe2 color="#cebdff" size={20} />
-          <Text style={styles.settingsPreferenceLabel}>{label}</Text>
+          <View style={[styles.settingsIconWrap, getSettingsToneStyle(tone)]}>
+            <Globe2 color={getSettingsToneColor(tone)} size={20} />
+          </View>
+          <View style={styles.settingsPreferenceCopy}>
+            <Text style={styles.settingsPreferenceLabel}>{label}</Text>
+            <Text style={styles.settingsPreferenceSubtitle}>{t("settings.languageSubtitle", { defaultValue: "Choose your preferred language" })}</Text>
+          </View>
         </View>
         <View style={styles.settingsPreferenceRight}>
           <Text style={styles.settingsPreferenceValue}>{value}</Text>
-          <ChevronRight color="rgba(255,255,255,0.3)" size={18} />
+          <ChevronRight color={settingsLightColors.textSecondary} size={18} />
         </View>
       </Pressable>
       {open ? (
@@ -2185,12 +2227,14 @@ function SettingsLanguagePicker({
 }
 
 function SettingsPickerItem<T extends string>({
+  tone = "gray",
   icon: Icon,
   label,
   value,
   options,
   onSelect
 }: {
+  tone?: SettingsTone;
   icon: LucideIcon;
   label: string;
   value: T;
@@ -2203,12 +2247,14 @@ function SettingsPickerItem<T extends string>({
     <View>
       <Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={({ pressed }) => [styles.settingsPreferenceItem, pressed && styles.settingsPressed]}>
         <View style={styles.settingsPreferenceLeft}>
-          <Icon color="#cebdff" size={20} />
+          <View style={[styles.settingsIconWrap, getSettingsToneStyle(tone)]}>
+            <Icon color={getSettingsToneColor(tone)} size={20} />
+          </View>
           <Text style={styles.settingsPreferenceLabel}>{label}</Text>
         </View>
         <View style={styles.settingsPreferenceRight}>
           <Text style={styles.settingsPreferenceValue}>{value}</Text>
-          <ChevronRight color="rgba(255,255,255,0.3)" size={18} />
+          <ChevronRight color={settingsLightColors.textSecondary} size={18} />
         </View>
       </Pressable>
       {open ? (
@@ -2234,6 +2280,7 @@ function SettingsPickerItem<T extends string>({
 }
 
 function SettingsMenuItem({
+  tone = "blue",
   icon: Icon,
   label,
   subtitle,
@@ -2242,6 +2289,7 @@ function SettingsMenuItem({
   disabled,
   onPress
 }: {
+  tone?: SettingsTone;
   icon: LucideIcon;
   label: string;
   subtitle?: string;
@@ -2258,15 +2306,53 @@ function SettingsMenuItem({
       style={({ pressed }) => [styles.settingsMenuItem, danger && styles.settingsMenuItemDanger, disabled && styles.settingsDisabled, pressed && styles.settingsPressed]}
     >
       <View style={styles.settingsMenuLeft}>
-        <Icon color={danger ? "#ff6b6b" : "#cebdff"} size={20} />
+        <View style={[styles.settingsIconWrap, getSettingsToneStyle(danger ? "red" : tone)]}>
+          <Icon color={danger ? settingsLightColors.danger : getSettingsToneColor(tone)} size={20} />
+        </View>
         <View style={styles.settingsPreferenceCopy}>
           <Text style={[styles.settingsMenuLabel, danger && styles.settingsMenuLabelDanger]}>{label}</Text>
           {subtitle ? <Text style={styles.settingsPreferenceSubtitle}>{subtitle}</Text> : null}
         </View>
       </View>
-      {rightText ? <Text style={styles.settingsMenuRightText}>{rightText}</Text> : <ChevronRight color="rgba(255,255,255,0.3)" size={18} />}
+      {rightText ? <Text style={styles.settingsMenuRightText}>{rightText}</Text> : <ChevronRight color={danger ? settingsLightColors.danger : settingsLightColors.textSecondary} size={18} />}
     </Pressable>
   );
+}
+
+function getSettingsToneStyle(tone: SettingsTone) {
+  switch (tone) {
+    case "green":
+      return styles.settingsIconGreen;
+    case "purple":
+      return styles.settingsIconPurple;
+    case "orange":
+      return styles.settingsIconOrange;
+    case "red":
+      return styles.settingsIconRed;
+    case "gray":
+      return styles.settingsIconGray;
+    case "blue":
+    default:
+      return styles.settingsIconBlue;
+  }
+}
+
+function getSettingsToneColor(tone: SettingsTone) {
+  switch (tone) {
+    case "green":
+      return settingsLightColors.success;
+    case "purple":
+      return settingsLightColors.purple;
+    case "orange":
+      return settingsLightColors.warning;
+    case "red":
+      return settingsLightColors.danger;
+    case "gray":
+      return settingsLightColors.textSecondary;
+    case "blue":
+    default:
+      return settingsLightColors.accent;
+  }
 }
 
 function SettingsConfirmModal({
@@ -4203,19 +4289,28 @@ const styles = StyleSheet.create({
   },
   settingsContainer: {
     flex: 1,
-    backgroundColor: "#0a0a1a",
+    backgroundColor: settingsLightColors.background,
     paddingHorizontal: 0
   },
   settingsScrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    paddingHorizontal: 20,
+    paddingTop: 14,
     paddingBottom: 112
   },
   settingsHeader: {
-    minHeight: 56,
+    minHeight: 50,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 12
+    justifyContent: "space-between",
+    marginBottom: 18
+  },
+  settingsHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
   },
   settingsBackButton: {
     width: 40,
@@ -4223,13 +4318,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    marginLeft: -8
+    backgroundColor: "rgba(255,255,255,0.86)",
+    borderWidth: 1,
+    borderColor: settingsLightColors.border,
+    shadowColor: settingsLightColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 4
   },
   settingsHeaderTitle: {
-    color: "#e7e0ee",
-    fontSize: 24,
+    color: settingsLightColors.primary,
+    fontSize: 20,
     fontWeight: "800",
-    marginLeft: 8
+    letterSpacing: -0.3
   },
   settingsLoadingCard: {
     minHeight: 86,
@@ -4238,9 +4340,14 @@ const styles = StyleSheet.create({
     gap: 10,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    marginBottom: 16
+    borderColor: settingsLightColors.border,
+    backgroundColor: settingsLightColors.card,
+    marginBottom: 16,
+    shadowColor: settingsLightColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4
   },
   settingsNoticeCard: {
     flexDirection: "row",
@@ -4249,13 +4356,13 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.2)",
-    backgroundColor: "rgba(206,189,255,0.08)",
+    borderColor: "rgba(59,130,246,0.16)",
+    backgroundColor: "rgba(59,130,246,0.08)",
     marginBottom: 16
   },
   settingsStatusText: {
     flex: 1,
-    color: "#cbc3d7",
+    color: settingsLightColors.textSecondary,
     fontSize: 14,
     lineHeight: 20
   },
@@ -4263,9 +4370,9 @@ const styles = StyleSheet.create({
     marginBottom: 24
   },
   settingsSectionTitle: {
-    color: "#cbc3d7",
-    fontSize: 12,
-    fontWeight: "800",
+    color: settingsLightColors.textSecondary,
+    fontSize: 11,
+    fontWeight: "700",
     letterSpacing: 0.5,
     marginBottom: 8,
     paddingLeft: 4,
@@ -4275,8 +4382,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: settingsLightColors.border,
+    backgroundColor: settingsLightColors.card,
+    shadowColor: settingsLightColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4
   },
   settingsPreferenceItem: {
     minHeight: 58,
@@ -4285,9 +4397,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(255,255,255,0.06)"
+    borderBottomColor: "rgba(10,30,61,0.05)"
   },
   settingsPreferenceLeft: {
     flex: 1,
@@ -4299,12 +4411,12 @@ const styles = StyleSheet.create({
     flex: 1
   },
   settingsPreferenceLabel: {
-    color: "#e7e0ee",
-    fontSize: 16,
+    color: settingsLightColors.primary,
+    fontSize: 14,
     fontWeight: "700"
   },
   settingsPreferenceSubtitle: {
-    color: "rgba(255,255,255,0.46)",
+    color: settingsLightColors.textSecondary,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 2
@@ -4315,28 +4427,54 @@ const styles = StyleSheet.create({
     gap: 4
   },
   settingsPreferenceValue: {
-    color: "#cbc3d7",
-    fontSize: 14,
-    fontWeight: "700"
+    color: settingsLightColors.textSecondary,
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  settingsIconWrap: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    flexShrink: 0
+  },
+  settingsIconBlue: {
+    backgroundColor: "rgba(59,130,246,0.1)"
+  },
+  settingsIconGreen: {
+    backgroundColor: "rgba(16,185,129,0.1)"
+  },
+  settingsIconPurple: {
+    backgroundColor: "rgba(139,92,246,0.1)"
+  },
+  settingsIconOrange: {
+    backgroundColor: "rgba(245,158,11,0.1)"
+  },
+  settingsIconRed: {
+    backgroundColor: "rgba(239,68,68,0.1)"
+  },
+  settingsIconGray: {
+    backgroundColor: "rgba(100,116,139,0.08)"
   },
   settingsUnitToggle: {
     flexDirection: "row",
-    padding: 2,
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    padding: 3,
+    borderRadius: 999,
+    backgroundColor: "rgba(241,245,249,0.8)"
   },
   settingsUnitButton: {
     minWidth: 64,
     alignItems: "center",
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 6
+    borderRadius: 999
   },
   settingsUnitButtonActive: {
-    backgroundColor: "#6c3ce1"
+    backgroundColor: settingsLightColors.primary
   },
   settingsUnitText: {
-    color: "rgba(255,255,255,0.55)",
+    color: settingsLightColors.textSecondary,
     fontSize: 12,
     fontWeight: "800"
   },
@@ -4355,12 +4493,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: settingsLightColors.border,
+    backgroundColor: "rgba(241,245,249,0.8)"
   },
   settingsOptionPillActive: {
-    borderColor: "#6c3ce1",
-    backgroundColor: "#6c3ce1"
+    borderColor: settingsLightColors.primary,
+    backgroundColor: settingsLightColors.primary
   },
   settingsLanguageOption: {
     width: "100%",
@@ -4371,13 +4509,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: settingsLightColors.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: "rgba(241,245,249,0.8)"
   },
   settingsLanguageOptionActive: {
-    borderColor: "rgba(206,189,255,0.55)",
-    backgroundColor: "rgba(108,60,225,0.18)"
+    borderColor: "rgba(59,130,246,0.3)",
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   settingsLanguageCopy: {
     flex: 1
@@ -4388,20 +4526,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.24)",
+    borderColor: "#CBD5E1",
     borderRadius: 11
   },
   settingsRadioSelected: {
-    borderColor: "#cebdff"
+    borderColor: settingsLightColors.accent
   },
   settingsRadioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#cebdff"
+    backgroundColor: settingsLightColors.accent
   },
   settingsOptionText: {
-    color: "#cbc3d7",
+    color: settingsLightColors.textSecondary,
     fontSize: 12,
     fontWeight: "800"
   },
@@ -4415,12 +4553,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(255,255,255,0.06)"
+    borderBottomColor: "rgba(10,30,61,0.05)"
   },
   settingsMenuItemDanger: {
-    backgroundColor: "rgba(255,107,107,0.05)"
+    backgroundColor: "rgba(239,68,68,0.035)"
   },
   settingsMenuLeft: {
     flex: 1,
@@ -4429,15 +4567,15 @@ const styles = StyleSheet.create({
     gap: 12
   },
   settingsMenuLabel: {
-    color: "#e7e0ee",
-    fontSize: 16,
+    color: settingsLightColors.primary,
+    fontSize: 14,
     fontWeight: "700"
   },
   settingsMenuLabelDanger: {
-    color: "#ff6b6b"
+    color: settingsLightColors.danger
   },
   settingsMenuRightText: {
-    color: "#cebdff",
+    color: settingsLightColors.accent,
     fontSize: 12,
     fontWeight: "900",
     textTransform: "uppercase"
@@ -4454,28 +4592,33 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,107,107,0.2)",
-    backgroundColor: "rgba(255,107,107,0.1)",
-    marginTop: 8
+    borderColor: settingsLightColors.border,
+    backgroundColor: settingsLightColors.card,
+    marginTop: 8,
+    shadowColor: settingsLightColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4
   },
   settingsSignOutText: {
-    color: "#ff6b6b",
-    fontSize: 18,
-    fontWeight: "900"
+    color: settingsLightColors.danger,
+    fontSize: 14,
+    fontWeight: "800"
   },
   settingsVersionContainer: {
     alignItems: "center",
     paddingTop: 18
   },
   settingsVersionText: {
-    color: "rgba(255,255,255,0.42)",
+    color: settingsLightColors.textMuted,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,
     textTransform: "uppercase"
   },
   settingsVersionSubtext: {
-    color: "rgba(255,255,255,0.24)",
+    color: "rgba(100,116,139,0.5)",
     fontSize: 10,
     letterSpacing: 1,
     marginTop: 4,
@@ -4488,7 +4631,7 @@ const styles = StyleSheet.create({
     marginTop: 12
   },
   settingsResetText: {
-    color: "#cebdff",
+    color: settingsLightColors.accent,
     fontSize: 13,
     fontWeight: "900",
     textTransform: "uppercase"
@@ -4498,7 +4641,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "rgba(10,10,26,0.68)"
+    backgroundColor: "rgba(10,30,61,0.28)"
   },
   settingsModalCard: {
     width: "100%",
@@ -4506,16 +4649,16 @@ const styles = StyleSheet.create({
     padding: 22,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "#211e28"
+    borderColor: settingsLightColors.border,
+    backgroundColor: settingsLightColors.card
   },
   settingsModalTitle: {
-    color: "#ff6b6b",
+    color: settingsLightColors.primary,
     fontSize: 24,
     fontWeight: "900"
   },
   settingsModalText: {
-    color: "#cbc3d7",
+    color: settingsLightColors.textSecondary,
     fontSize: 15,
     lineHeight: 22,
     marginTop: 10
@@ -4529,7 +4672,7 @@ const styles = StyleSheet.create({
     flex: 1
   },
   settingsModalDangerButton: {
-    backgroundColor: "#ff6b6b"
+    backgroundColor: settingsLightColors.danger
   },
   settingsPressed: {
     opacity: 0.78,
