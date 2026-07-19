@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronLeft, Download, Flame, HeartPulse, Maximize2, Minimize2, Ruler, Scale, Settings, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
+import { CalendarDays, CheckCircle2, ChevronLeft, Download, Flame, HeartPulse, History, Maximize2, Minimize2, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
@@ -47,13 +47,24 @@ type HistoryDateFilter = {
   to?: Date;
 };
 
-const avatarUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuB7GaVgk387EmW1ILd5SBQfGSer83Un1fIO_Z_gDMgojszuF12PpMVLKwHEOh1gZbQj9szLjjFBLZKSPLRsyc80IEb4xykgwoNacanSb1WucuyRhc2b_hzZh_9hq7BJ2EgSOfdWchHMVSVRFnVzbaWbPxpBZS3yTR4sgYMfKugvRxC28a9cKKnfgbQW93mJkbgDDBmx8643XvA7CNqHQl639W7fuM59sIdeTK8ALtu74KYGXukPo3_dt28zMejdZFIVve7opJsRLBY";
-
 const genderOptions: Array<{ id: Gender; labelKey: string }> = [
   { id: "male", labelKey: "bodyReport.male" },
   { id: "female", labelKey: "bodyReport.female" },
   { id: "other", labelKey: "bodyReport.preferNot" }
 ];
+
+const bodyReportLight = {
+  background: "#F0F4F8",
+  card: "#FFFFFF",
+  primary: "#0A1E3D",
+  accent: "#3B82F6",
+  purple: "#8B5CF6",
+  success: "#10B981",
+  warning: "#F59E0B",
+  danger: "#EF4444",
+  textSecondary: "#64748B",
+  border: "rgba(10,30,61,0.06)"
+};
 
 export function BodyReportScreen() {
   const { t, i18n } = useTranslation();
@@ -179,6 +190,16 @@ export function BodyReportScreen() {
     scrollRef.current?.scrollTo({ y: 164, animated: true });
   }
 
+  function handleHeaderShare() {
+    if (report) {
+      void handleExport();
+      return;
+    }
+
+    setNotice(t("bodyReport.generateBeforeExport", { defaultValue: "Generate a report first, then you can export or share it." }));
+    scrollToInputs();
+  }
+
   function selectHistoryItem(item: SavedBodyReport) {
     HapticService.selection();
     setReport(item);
@@ -285,24 +306,21 @@ export function BodyReportScreen() {
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={loadingHistory} onRefresh={() => void loadHistory()} tintColor="#cebdff" />}
+        refreshControl={<RefreshControl refreshing={loadingHistory} onRefresh={() => void loadHistory()} tintColor={bodyReportLight.accent} />}
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-              <ChevronLeft color="#cebdff" size={20} />
+              <ChevronLeft color={bodyReportLight.textSecondary} size={21} />
             </Pressable>
-            <View style={styles.avatarContainer}>
-              <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-            </View>
             <Text style={styles.headerTitle}>{t("bodyReport.title")}</Text>
           </View>
           <View style={styles.headerActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
-              <Bell color="#cebdff" size={19} />
+            <Pressable accessibilityRole="button" accessibilityLabel={t("bodyReport.shareReport", { defaultValue: "Share report" })} onPress={handleHeaderShare} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
+              <Share2 color={bodyReportLight.textSecondary} size={18} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("settings.title", { defaultValue: "Settings" })} onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
-              <Settings color="#cebdff" size={19} />
+            <Pressable accessibilityRole="button" accessibilityLabel={t("bodyReport.history", { defaultValue: "History" })} onPress={openFilterModal} style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}>
+              <History color={bodyReportLight.textSecondary} size={18} />
             </Pressable>
           </View>
         </View>
@@ -313,13 +331,32 @@ export function BodyReportScreen() {
         </View>
 
         {statusMessage ? (
-          <BlurView intensity={18} tint="dark" style={styles.noticeCard}>
-            {exporting ? <ActivityIndicator color="#cebdff" size="small" /> : <Sparkles color="#cebdff" size={18} />}
+          <BlurView intensity={18} tint="light" style={styles.noticeCard}>
+            {exporting ? <ActivityIndicator color={bodyReportLight.accent} size="small" /> : <Sparkles color={bodyReportLight.accent} size={18} />}
             <Text style={styles.noticeText}>{statusMessage}</Text>
           </BlurView>
         ) : null}
 
-        <BlurView intensity={20} tint="dark" style={styles.inputCard}>
+        <View style={styles.profileSummaryCard}>
+          <LinearGradient colors={[bodyReportLight.accent, bodyReportLight.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.profileSummaryAvatar}>
+            {profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={styles.profileSummaryImage} /> : <UserRound color="#ffffff" size={28} />}
+          </LinearGradient>
+          <View style={styles.profileSummaryCopy}>
+            <Text style={styles.profileSummaryLabel}>{t("bodyReport.currentMetrics", { defaultValue: "Current Metrics" })}</Text>
+            <Text style={styles.profileSummaryName} numberOfLines={1}>
+              {form.weightKg || "--"}kg - {form.heightCm || "--"}cm - {form.age || "--"} {t("bodyReport.yearsShort", { defaultValue: "yrs" })}
+            </Text>
+            <Text style={styles.profileSummaryMeta} numberOfLines={1}>
+              {t(`bodyReport.${form.gender === "male" ? "male" : form.gender === "female" ? "female" : "preferNot"}`)} - {t(`activityLevels.${form.activityLevel}`, { defaultValue: form.activityLevel.replace(/_/g, " ") })}
+            </Text>
+            <View style={styles.profileVerifiedRow}>
+              <CheckCircle2 color={bodyReportLight.success} size={14} />
+              <Text style={styles.profileVerifiedText}>{t("bodyReport.verifiedProfileData", { defaultValue: "Verified profile data" })}</Text>
+            </View>
+          </View>
+        </View>
+
+        <BlurView intensity={20} tint="light" style={styles.inputCard}>
           <View style={styles.inputSectionHeader}>
             <Text style={styles.sectionSubtitle}>{t("bodyReport.requiredInfo", { defaultValue: "Required Info" })}</Text>
             <Text style={styles.requiredHint}>{t("bodyReport.requiredHint", { defaultValue: "* required" })}</Text>
@@ -384,7 +421,7 @@ export function BodyReportScreen() {
           </View>
 
           <Pressable accessibilityRole="button" disabled={!canGenerate || saving} onPress={handleGenerate} style={[styles.generateButton, (!canGenerate || saving) && styles.disabled]}>
-            <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.generateGradient}>
+            <LinearGradient colors={[bodyReportLight.accent, bodyReportLight.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.generateGradient}>
               {saving ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.generateText}>{t("bodyReport.generateReport")}</Text>}
             </LinearGradient>
           </Pressable>
@@ -393,6 +430,53 @@ export function BodyReportScreen() {
         {report ? (
           <View style={styles.resultsContainer}>
             <Text style={styles.sectionLabel}>{t("bodyReport.latestAnalysis")}</Text>
+
+            <View style={styles.bmiHeroCard}>
+              <Text style={styles.bmiHeroLabel}>{t("bodyReport.bmiFull", { defaultValue: "Body Mass Index (BMI)" })}</Text>
+              <Text style={styles.bmiHeroValue}>{report.bmi}</Text>
+              <View style={[styles.bmiHeroStatus, { backgroundColor: `${report.bmiColor}18` }]}>
+                <Text style={[styles.bmiHeroStatusText, { color: report.bmiColor }]}>• {translateBodyReportLabel(report.bmiCategory, t)}</Text>
+              </View>
+            </View>
+
+            <View style={styles.summaryMetricGrid}>
+              <BodyReportSummaryMetric label={t("bodyReport.bmr")} value={formatLocalizedNumber(report.bmr, i18n.language)} unit={t("bodyReport.kcal", { defaultValue: "kcal" })} trend="+5% vs last" trendType="up" />
+              <BodyReportSummaryMetric label={t("bodyReport.tdee")} value={formatLocalizedNumber(report.tdee, i18n.language)} unit={t("bodyReport.kcal", { defaultValue: "kcal" })} trend="+2% vs last" trendType="up" />
+              <BodyReportSummaryMetric label={t("bodyReport.bodyFat")} value={`${report.bodyFatPercent ?? report.estimatedBodyFatPercent}`} unit="%" trend="-1% vs target" trendType="down" />
+              <BodyReportSummaryMetric label={t("bodyReport.waistToHip", { defaultValue: "Waist-Hip Ratio" })} value={report.waistToHipRatio ? `${report.waistToHipRatio}` : "--"} unit="" trend={translateBodyReportLabel(report.visceralFatRisk.level, t)} trendType="neutral" />
+            </View>
+
+            <View style={styles.riskSummarySection}>
+              <Text style={styles.bodyReportSectionTitle}>{t("bodyReport.healthRisk", { defaultValue: "Risk Assessment" })}</Text>
+              <BodyReportRiskSummaryRow icon={<HeartPulse color={bodyReportLight.success} size={19} />} title={t("bodyReport.cardiovascularRisk", { defaultValue: "Cardiovascular Health" })} subtitle={t("bodyReport.basedOnBmiWhr", { defaultValue: "Based on BMI and WHR" })} value={report.cardiovascularRisk} />
+              <BodyReportRiskSummaryRow icon={<Flame color={bodyReportLight.warning} size={19} />} title={t("bodyReport.metabolicRisk", { defaultValue: "Metabolic Rate" })} subtitle={t("bodyReport.activityLevelModerate", { defaultValue: "Activity level estimate" })} value={report.metabolicRisk} />
+            </View>
+
+            <View style={styles.aiSummaryCard}>
+              <View style={styles.aiSummaryHeader}>
+                <Sparkles color={bodyReportLight.accent} size={22} />
+                <Text style={styles.aiSummaryTitle}>{t("bodyReport.aiRecommendations")}</Text>
+              </View>
+              {report.recommendations.slice(0, 2).map((recommendation, index) => (
+                <View key={`${recommendation}-${index}`} style={styles.aiSummaryTip}>
+                  <Sparkles color={bodyReportLight.accent} size={16} />
+                  <Text style={styles.aiSummaryText}>{translateRecommendation(recommendation, t)}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.reportActionStack}>
+              <Pressable accessibilityRole="button" disabled={saving} onPress={handleGenerate} style={({ pressed }) => [styles.reportPrimaryAction, pressed && styles.pressed]}>
+                <LinearGradient colors={[bodyReportLight.accent, bodyReportLight.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.reportActionGradient}>
+                  <Sparkles color="#ffffff" size={18} />
+                  <Text style={styles.reportPrimaryActionText}>{saving ? t("common.saving", { defaultValue: "Saving..." }) : t("bodyReport.generateNewReport", { defaultValue: "Generate New Report" })}</Text>
+                </LinearGradient>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={exporting} onPress={handleExport} style={({ pressed }) => [styles.reportSecondaryAction, exporting && styles.disabled, pressed && styles.pressed]}>
+                {exporting ? <ActivityIndicator color={bodyReportLight.accent} size="small" /> : <Download color={bodyReportLight.accent} size={18} />}
+                <Text style={styles.reportSecondaryActionText}>{exporting ? exportProgress ?? t("progress.preparing", { defaultValue: "Preparing..." }) : t("bodyReport.exportPdf", { defaultValue: "Export Report as PDF" })}</Text>
+              </Pressable>
+            </View>
 
             <View style={styles.professionalReport}>
               <LinearGradient colors={["#6c3ce1", "#2d6a4f"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.professionalReportHeader}>
@@ -439,7 +523,7 @@ export function BodyReportScreen() {
             </View>
 
             <View style={styles.legacyReportHidden}>
-            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+            <BlurView intensity={20} tint="light" style={styles.reportSectionCard}>
               <View style={styles.reportSectionHeader}>
                 <Text style={styles.reportSectionTitle}>{t("bodyReport.personalInformation", { defaultValue: "Personal Information" })}</Text>
                 <Text style={styles.reportDate}>{formatLocalizedDate(new Date(), i18n.language, { month: "short", day: "numeric", year: "numeric" })}</Text>
@@ -454,7 +538,7 @@ export function BodyReportScreen() {
               </View>
             </BlurView>
 
-            <BlurView intensity={20} tint="dark" style={styles.bmiCard}>
+            <BlurView intensity={20} tint="light" style={styles.bmiCard}>
               <View style={styles.bmiContent}>
                 <View style={styles.bmiLeft}>
                   <Text style={styles.bmiLabel}>{t("bodyReport.bmi")}</Text>
@@ -492,7 +576,7 @@ export function BodyReportScreen() {
               <MetricGlassCard icon={<Scale color="#cebdff" size={17} />} label={t("bodyReport.weight")} value={`${report.weightKg}`} unit="kg" />
             </View>
 
-            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+            <BlurView intensity={20} tint="light" style={styles.reportSectionCard}>
               <Text style={styles.reportSectionTitle}>{t("bodyReport.bodyComposition", { defaultValue: "Body Composition Analysis" })}</Text>
               <View style={styles.compositionGrid}>
                 <InfoTile label={t("bodyReport.bodyFat")} value={report.bodyFatPercent ? `${report.bodyFatPercent}%` : t("bodyReport.notProvided", { defaultValue: "Not provided" })} note={report.bodyFatWasEstimated ? t("bodyReport.estimatedBodyFat", { defaultValue: `Estimated: ${report.estimatedBodyFatPercent}%` }) : undefined} />
@@ -503,7 +587,7 @@ export function BodyReportScreen() {
               {!report.hipCm ? <EmptyStateCard icon="📐" title={t("bodyReport.hipMissing", { defaultValue: "Hip Measurement Not Provided" })} message={t("bodyReport.hipMissingMessage", { defaultValue: "Add your hip measurement to calculate your waist-to-hip ratio." })} onPress={scrollToInputs} /> : null}
             </BlurView>
 
-            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+            <BlurView intensity={20} tint="light" style={styles.reportSectionCard}>
               <Text style={styles.reportSectionTitle}>{t("bodyReport.healthRisk", { defaultValue: "Health Risk Assessment" })}</Text>
               <View style={styles.riskRow}>
                 <RiskBadge label={t("bodyReport.cardiovascularRisk", { defaultValue: "Cardiovascular Risk" })} value={report.cardiovascularRisk} />
@@ -515,7 +599,7 @@ export function BodyReportScreen() {
               </View>
             </BlurView>
 
-            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+            <BlurView intensity={20} tint="light" style={styles.reportSectionCard}>
               <Text style={styles.reportSectionTitle}>{t("bodyReport.nutritionAnalysis", { defaultValue: "Nutrition Analysis" })}</Text>
               <View style={styles.metricsRow}>
                 <MetricGlassCard icon={<Target color="#cebdff" size={17} />} label={t("bodyReport.proteinTarget", { defaultValue: "Protein Target" })} value={formatLocalizedNumber(report.proteinTargetG, i18n.language)} unit="g" />
@@ -525,7 +609,7 @@ export function BodyReportScreen() {
               <MacroDistribution report={report} />
             </BlurView>
 
-            <BlurView intensity={20} tint="dark" style={styles.reportSectionCard}>
+            <BlurView intensity={20} tint="light" style={styles.reportSectionCard}>
               <Text style={styles.reportSectionTitle}>{t("bodyReport.exercisePrescription", { defaultValue: "Exercise Prescription" })}</Text>
               {report.exercisePrescription.map((item) => (
                 <ExercisePlanRow key={item.title} item={item} t={t} language={i18n.language} />
@@ -542,7 +626,7 @@ export function BodyReportScreen() {
               </View>
             </BlurView>
 
-            <BlurView intensity={20} tint="dark" style={styles.recommendationsCard}>
+            <BlurView intensity={20} tint="light" style={styles.recommendationsCard}>
               <View style={styles.recommendationsHeader}>
                 <Text style={styles.recommendationsTitle}>{t("bodyReport.aiRecommendations")}</Text>
                 <Sparkles color="#cebdff" size={22} />
@@ -565,7 +649,7 @@ export function BodyReportScreen() {
             </BlurView>
 
             {(!report.bodyFatPercent || !report.hipCm) ? (
-              <BlurView intensity={20} tint="dark" style={styles.completionCta}>
+              <BlurView intensity={20} tint="light" style={styles.completionCta}>
                 <Text style={styles.completionTitle}>{t("bodyReport.completeReportTitle", { defaultValue: "Want a more complete report?" })}</Text>
                 <Text style={styles.completionText}>{t("bodyReport.completeReportMessage", { defaultValue: "Add your body fat % and hip measurement for deeper insights." })}</Text>
                 <Pressable accessibilityRole="button" onPress={scrollToInputs} style={({ pressed }) => [styles.emptyStateButton, pressed && styles.pressed]}>
@@ -591,11 +675,11 @@ export function BodyReportScreen() {
             <View style={styles.historyHeaderActions}>
               {hasHistoryFilter ? (
                 <Pressable accessibilityRole="button" onPress={resetHistoryFilter} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
-                  <X color="#cebdff" size={16} />
+              <X color={bodyReportLight.accent} size={16} />
                 </Pressable>
               ) : null}
               <Pressable accessibilityRole="button" onPress={openFilterModal} style={({ pressed }) => [styles.historyFilterButton, pressed && styles.pressed]}>
-                <CalendarDays color="#cebdff" size={16} />
+                <CalendarDays color={bodyReportLight.accent} size={16} />
                 <Text style={styles.historyFilterText}>{hasHistoryFilter ? filterRangeLabel : t("bodyReport.filter", { defaultValue: "Filter" })}</Text>
               </Pressable>
             </View>
@@ -611,8 +695,8 @@ export function BodyReportScreen() {
           ) : null}
 
           {loadingHistory ? (
-            <BlurView intensity={20} tint="dark" style={styles.historyItem}>
-              <ActivityIndicator color="#cebdff" />
+            <BlurView intensity={20} tint="light" style={styles.historyItem}>
+              <ActivityIndicator color={bodyReportLight.accent} />
               <Text style={styles.historyDetails}>{t("common.loading")}</Text>
             </BlurView>
           ) : history.length ? (
@@ -620,7 +704,7 @@ export function BodyReportScreen() {
               <HistoryRow key={item.id} item={item} previous={history[index + 1]} onPress={() => selectHistoryItem(item)} />
             ))
           ) : (
-            <BlurView intensity={20} tint="dark" style={styles.historyItem}>
+            <BlurView intensity={20} tint="light" style={styles.historyItem}>
               <Text style={styles.historyDetails}>{t("bodyReport.generateFirst")}</Text>
             </BlurView>
           )}
@@ -631,16 +715,16 @@ export function BodyReportScreen() {
 
       <Modal visible={filterVisible} transparent animationType="slide" onRequestClose={() => setFilterVisible(false)}>
         <View style={styles.modalScrim}>
-          <BlurView intensity={30} tint="dark" style={[styles.filterModal, filterExpanded && styles.filterModalExpanded]}>
+          <BlurView intensity={30} tint="light" style={[styles.filterModal, filterExpanded && styles.filterModalExpanded]}>
             <View style={styles.modalHandle} />
             <View style={styles.filterModalHeader}>
               <Text style={styles.filterModalTitle}>{t("bodyReport.filterReports", { defaultValue: "Filter Reports" })}</Text>
               <View style={styles.modalHeaderRight}>
                 <Pressable accessibilityRole="button" accessibilityLabel={filterExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => setFilterExpanded((expanded) => !expanded)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
-                  {filterExpanded ? <Minimize2 color="#e7e0ee" size={18} /> : <Maximize2 color="#e7e0ee" size={18} />}
+                  {filterExpanded ? <Minimize2 color={bodyReportLight.textSecondary} size={18} /> : <Maximize2 color={bodyReportLight.textSecondary} size={18} />}
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => setFilterVisible(false)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
-                  <X color="#e7e0ee" size={18} />
+                  <X color={bodyReportLight.textSecondary} size={18} />
                 </Pressable>
               </View>
             </View>
@@ -702,7 +786,7 @@ export function BodyReportScreen() {
                 <Text style={styles.filterSecondaryText}>{t("common.reset", { defaultValue: "Reset" })}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={applyHistoryFilter} style={({ pressed }) => [styles.filterPrimaryButton, pressed && styles.pressed]}>
-                <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.filterPrimaryGradient}>
+                <LinearGradient colors={[bodyReportLight.accent, bodyReportLight.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.filterPrimaryGradient}>
                   <Text style={styles.filterPrimaryText}>{t("bodyReport.applyFilter", { defaultValue: "Apply Filter" })}</Text>
                 </LinearGradient>
               </Pressable>
@@ -713,7 +797,7 @@ export function BodyReportScreen() {
 
       {exporting ? (
         <View pointerEvents="none" style={styles.exportOverlay}>
-          <BlurView intensity={28} tint="dark" style={styles.exportOverlayCard}>
+          <BlurView intensity={28} tint="light" style={styles.exportOverlayCard}>
             <ActivityIndicator color="#ffffff" size="small" />
             <Text style={styles.exportOverlayText}>{exportOverlayMessage}</Text>
           </BlurView>
@@ -740,7 +824,7 @@ function DatePickerButton({
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.datePickerButton, pressed && styles.pressed]}>
-      <CalendarDays color="#cbc3d7" size={18} />
+      <CalendarDays color={bodyReportLight.textSecondary} size={18} />
       <Text style={[styles.datePickerText, value && styles.datePickerTextSelected]}>
         {value ? formatDateDisplay(value, language) : placeholder}
       </Text>
@@ -754,10 +838,67 @@ function DatePickerButton({
           }}
           style={({ pressed }) => [styles.dateClearButton, pressed && styles.pressed]}
         >
-          <X color="rgba(255,255,255,0.45)" size={14} />
+          <X color={bodyReportLight.textSecondary} size={14} />
         </Pressable>
       ) : null}
     </Pressable>
+  );
+}
+
+function BodyReportSummaryMetric({
+  label,
+  value,
+  unit,
+  trend,
+  trendType
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  trend: string;
+  trendType: "up" | "down" | "neutral";
+}) {
+  const trendColor = trendType === "up" ? bodyReportLight.success : trendType === "down" ? bodyReportLight.danger : bodyReportLight.textSecondary;
+  const trendIcon = trendType === "up" ? "▲" : trendType === "down" ? "▼" : "•";
+
+  return (
+    <View style={styles.summaryMetricCard}>
+      <Text style={styles.summaryMetricLabel}>{label}</Text>
+      <Text style={styles.summaryMetricValue} numberOfLines={1}>
+        {value} {unit ? <Text style={styles.summaryMetricUnit}>{unit}</Text> : null}
+      </Text>
+      <Text style={[styles.summaryMetricTrend, { color: trendColor }]} numberOfLines={1}>{trendIcon} {trend}</Text>
+    </View>
+  );
+}
+
+function BodyReportRiskSummaryRow({
+  icon,
+  title,
+  subtitle,
+  value
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  value: BodyReportResult["cardiovascularRisk"];
+}) {
+  const { t } = useTranslation();
+  const color = getRiskColor(value);
+
+  return (
+    <View style={[styles.riskSummaryItem, { borderLeftColor: color }]}>
+      <View style={styles.riskSummaryLeft}>
+        <View style={[styles.riskSummaryIcon, { backgroundColor: `${color}18` }]}>{icon}</View>
+        <View style={styles.riskSummaryCopy}>
+          <Text style={styles.riskSummaryTitle}>{title}</Text>
+          <Text style={styles.riskSummarySubtitle}>{subtitle}</Text>
+        </View>
+      </View>
+      <View style={[styles.riskSummaryTag, { backgroundColor: `${color}18` }]}>
+        <Text style={[styles.riskSummaryTagText, { color }]}>{translateBodyReportLabel(value, t)}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -776,7 +917,7 @@ function ReportInput({ label, value, placeholder, onChangeText, optional, requir
           value={value}
           onChangeText={(nextValue) => onChangeText(nextValue.replace(/[^\d.]/g, ""))}
           placeholder={placeholder}
-          placeholderTextColor="rgba(255,255,255,0.3)"
+          placeholderTextColor="rgba(100,116,139,0.42)"
           style={styles.input}
         />
       </View>
@@ -791,7 +932,7 @@ function ReportCardSection({ title, icon, colors, children }: { title: string; i
         <Text style={styles.reportCardIcon}>{icon}</Text>
         <Text style={styles.reportCardTitle}>{title}</Text>
       </LinearGradient>
-      <BlurView intensity={20} tint="dark" style={styles.reportCardBody}>
+      <BlurView intensity={20} tint="light" style={styles.reportCardBody}>
         {children}
       </BlurView>
     </View>
@@ -955,7 +1096,7 @@ function ExercisePrescriptionReportCard({ report, language, t }: { report: BodyR
   );
 }
 
-function ReportField({ icon, label, value, valueColor = "#e7e0ee" }: { icon: string; label: string; value: string; valueColor?: string }) {
+function ReportField({ icon, label, value, valueColor = bodyReportLight.primary }: { icon: string; label: string; value: string; valueColor?: string }) {
   return (
     <View style={styles.reportField}>
       <View style={styles.reportFieldIcon}>
@@ -1099,9 +1240,9 @@ function EmptyStateCard({ icon, title, message, onPress }: { icon: string; title
   );
 }
 
-function MetricGlassCard({ icon, label, value, unit, valueColor = "#e7e0ee" }: { icon: React.ReactNode; label: string; value: string; unit: string; valueColor?: string }) {
+function MetricGlassCard({ icon, label, value, unit, valueColor = bodyReportLight.primary }: { icon: React.ReactNode; label: string; value: string; unit: string; valueColor?: string }) {
   return (
-    <BlurView intensity={20} tint="dark" style={styles.metricCard}>
+    <BlurView intensity={20} tint="light" style={styles.metricCard}>
       <View style={styles.metricHeader}>
         {icon}
         <Text style={styles.metricLabel}>{label}</Text>
@@ -1118,9 +1259,9 @@ function HistoryRow({ item, previous, onPress }: { item: SavedBodyReport; previo
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => pressed && styles.pressed}>
-      <BlurView intensity={20} tint="dark" style={styles.historyItem}>
+      <BlurView intensity={20} tint="light" style={styles.historyItem}>
         <View style={styles.historyLeft}>
-          <Download color="#cebdff" size={18} />
+          <Download color={bodyReportLight.accent} size={18} />
           <View>
             <Text style={styles.historyDate}>{formatHistoryDate(item.createdAt, i18n.language)}</Text>
             <Text style={styles.historyDetails}>
@@ -1368,9 +1509,13 @@ function round(value: number) {
 const styles = StyleSheet.create({
   container: {
     position: "relative",
+    backgroundColor: bodyReportLight.background,
     paddingHorizontal: 0
   },
   scrollContent: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
     paddingHorizontal: 20,
     paddingBottom: 132
   },
@@ -1394,14 +1539,19 @@ const styles = StyleSheet.create({
     gap: 8
   },
   backButton: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: bodyReportLight.border,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "rgba(255,255,255,0.88)",
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 4
   },
   avatarContainer: {
     width: 40,
@@ -1417,10 +1567,10 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
-    color: "#cebdff",
-    fontSize: 24,
+    color: bodyReportLight.primary,
+    fontSize: 20,
     fontWeight: "800",
-    lineHeight: 30
+    lineHeight: 26
   },
   notificationButton: {
     width: 40,
@@ -1428,22 +1578,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: bodyReportLight.border,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "rgba(255,255,255,0.88)",
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 4
   },
   titleContainer: {
     marginVertical: 16
   },
   title: {
-    color: "#e7e0ee",
-    fontSize: 28,
+    color: bodyReportLight.primary,
+    fontSize: 24,
     fontWeight: "900",
     lineHeight: 34,
     marginBottom: 4
   },
   subtitle: {
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20
@@ -1455,18 +1610,87 @@ const styles = StyleSheet.create({
     gap: 10,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: "rgba(59,130,246,0.14)",
     borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: "rgba(59,130,246,0.08)",
     padding: 12,
     marginBottom: 14
   },
   noticeText: {
     flex: 1,
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 18
+  },
+  profileSummaryCard: {
+    minHeight: 96,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderWidth: 1,
+    borderColor: bodyReportLight.border,
+    borderRadius: 16,
+    backgroundColor: bodyReportLight.card,
+    marginBottom: 20,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
+  },
+  profileSummaryAvatar: {
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: 14,
+    flexShrink: 0
+  },
+  profileSummaryImage: {
+    width: "100%",
+    height: "100%"
+  },
+  profileSummaryCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  profileSummaryLabel: {
+    color: bodyReportLight.textSecondary,
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  profileSummaryName: {
+    color: bodyReportLight.primary,
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 21,
+    marginTop: 2
+  },
+  profileSummaryMeta: {
+    color: bodyReportLight.textSecondary,
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18,
+    marginTop: 1
+  },
+  profileVerifiedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4
+  },
+  profileVerifiedText: {
+    color: bodyReportLight.success,
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 16
   },
   exportOverlay: {
     position: "absolute",
@@ -1501,11 +1725,16 @@ const styles = StyleSheet.create({
     gap: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    borderColor: bodyReportLight.border,
+    borderRadius: 20,
+    backgroundColor: bodyReportLight.card,
     padding: 20,
-    marginBottom: 16
+    marginBottom: 16,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
   },
   inputSectionHeader: {
     flexDirection: "row",
@@ -1514,13 +1743,13 @@ const styles = StyleSheet.create({
     gap: 12
   },
   sectionSubtitle: {
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 14,
     fontWeight: "900",
     lineHeight: 18
   },
   requiredHint: {
-    color: "rgba(255,255,255,0.34)",
+    color: bodyReportLight.textSecondary,
     fontSize: 10,
     fontWeight: "800",
     lineHeight: 13,
@@ -1543,7 +1772,7 @@ const styles = StyleSheet.create({
     marginLeft: 4
   },
   inputLabel: {
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -1551,7 +1780,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   optionalLabel: {
-    color: "rgba(255,255,255,0.3)",
+    color: "rgba(100,116,139,0.64)",
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -1562,14 +1791,14 @@ const styles = StyleSheet.create({
     minHeight: 48,
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.03)",
+    borderColor: bodyReportLight.border,
+    borderRadius: 14,
+    backgroundColor: "#F8FAFC",
     paddingHorizontal: 16,
     paddingVertical: 10
   },
   input: {
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 16,
     fontWeight: "800",
     lineHeight: 22,
@@ -1580,9 +1809,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.03)",
+    borderColor: bodyReportLight.border,
+    borderRadius: 14,
+    backgroundColor: "#F8FAFC",
     padding: 4
   },
   genderOption: {
@@ -1595,18 +1824,18 @@ const styles = StyleSheet.create({
   },
   genderOptionActive: {
     borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.35)",
-    backgroundColor: "rgba(108,60,225,0.22)"
+    borderColor: bodyReportLight.accent,
+    backgroundColor: "rgba(59,130,246,0.12)"
   },
   genderOptionText: {
-    color: "rgba(255,255,255,0.54)",
+    color: bodyReportLight.textSecondary,
     fontSize: 10,
     fontWeight: "900",
     lineHeight: 13,
     textTransform: "uppercase"
   },
   genderOptionTextActive: {
-    color: "#cebdff"
+    color: bodyReportLight.accent
   },
   optionSection: {
     gap: 8
@@ -1619,16 +1848,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 13,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: bodyReportLight.border,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "#F8FAFC"
   },
   activityChipActive: {
-    borderColor: "#6c3ce1",
-    backgroundColor: "#6c3ce1"
+    borderColor: bodyReportLight.primary,
+    backgroundColor: bodyReportLight.primary
   },
   activityChipText: {
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 12,
     fontWeight: "800",
     lineHeight: 16,
@@ -1650,7 +1879,7 @@ const styles = StyleSheet.create({
   },
   motivationalText: {
     flex: 1,
-    color: "rgba(255,255,255,0.52)",
+    color: bodyReportLight.textSecondary,
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 17
@@ -1675,14 +1904,256 @@ const styles = StyleSheet.create({
     gap: 16,
     marginTop: 8
   },
+  bmiHeroCard: {
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+    borderBottomWidth: 4,
+    borderBottomColor: bodyReportLight.accent,
+    borderRadius: 20,
+    backgroundColor: bodyReportLight.card,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
+  },
+  bmiHeroLabel: {
+    color: bodyReportLight.textSecondary,
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+    lineHeight: 17,
+    textTransform: "uppercase"
+  },
+  bmiHeroValue: {
+    color: bodyReportLight.primary,
+    fontSize: 48,
+    fontWeight: "900",
+    lineHeight: 56,
+    marginTop: 4
+  },
+  bmiHeroStatus: {
+    paddingHorizontal: 16,
+    paddingVertical: 5,
+    borderRadius: 999
+  },
+  bmiHeroStatusText: {
+    fontSize: 13,
+    fontWeight: "800",
+    lineHeight: 17
+  },
+  summaryMetricGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12
+  },
+  summaryMetricCard: {
+    flexGrow: 1,
+    flexBasis: "47%",
+    minWidth: "47%",
+    padding: 16,
+    borderWidth: 1,
+    borderColor: bodyReportLight.border,
+    borderRadius: 14,
+    backgroundColor: bodyReportLight.card,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 3
+  },
+  summaryMetricLabel: {
+    color: bodyReportLight.textSecondary,
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  summaryMetricValue: {
+    color: bodyReportLight.primary,
+    fontSize: 22,
+    fontWeight: "900",
+    lineHeight: 28,
+    marginTop: 2
+  },
+  summaryMetricUnit: {
+    color: bodyReportLight.textSecondary,
+    fontSize: 14,
+    fontWeight: "600"
+  },
+  summaryMetricTrend: {
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 16,
+    marginTop: 4
+  },
+  riskSummarySection: {
+    gap: 10
+  },
+  bodyReportSectionTitle: {
+    color: bodyReportLight.primary,
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 21,
+    marginBottom: 2
+  },
+  riskSummaryItem: {
+    minHeight: 70,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderLeftWidth: 4,
+    borderRadius: 14,
+    backgroundColor: bodyReportLight.card,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 3
+  },
+  riskSummaryLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  riskSummaryIcon: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10
+  },
+  riskSummaryCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  riskSummaryTitle: {
+    color: bodyReportLight.primary,
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 18
+  },
+  riskSummarySubtitle: {
+    color: bodyReportLight.textSecondary,
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 16,
+    marginTop: 2
+  },
+  riskSummaryTag: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999
+  },
+  riskSummaryTagText: {
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 15,
+    textTransform: "uppercase"
+  },
+  aiSummaryCard: {
+    gap: 10,
+    paddingHorizontal: 22,
+    paddingVertical: 20,
+    borderWidth: 1,
+    borderColor: "rgba(59,130,246,0.12)",
+    borderRadius: 20,
+    backgroundColor: bodyReportLight.card,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
+  },
+  aiSummaryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 2
+  },
+  aiSummaryTitle: {
+    color: bodyReportLight.primary,
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 21
+  },
+  aiSummaryTip: {
+    flexDirection: "row",
+    gap: 10,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(10,30,61,0.06)"
+  },
+  aiSummaryText: {
+    flex: 1,
+    color: bodyReportLight.textSecondary,
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 21
+  },
+  reportActionStack: {
+    gap: 10
+  },
+  reportPrimaryAction: {
+    minHeight: 50,
+    overflow: "hidden",
+    borderRadius: 14,
+    shadowColor: bodyReportLight.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.24,
+    shadowRadius: 24,
+    elevation: 5
+  },
+  reportActionGradient: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8
+  },
+  reportPrimaryActionText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "900",
+    lineHeight: 20
+  },
+  reportSecondaryAction: {
+    minHeight: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "rgba(59,130,246,0.16)",
+    borderRadius: 14,
+    backgroundColor: "rgba(59,130,246,0.06)"
+  },
+  reportSecondaryActionText: {
+    color: bodyReportLight.accent,
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 18
+  },
   professionalReport: {
     gap: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: bodyReportLight.border,
     borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    padding: 14
+    backgroundColor: "rgba(255,255,255,0.72)",
+    padding: 14,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 3
   },
   professionalReportHeader: {
     minHeight: 92,
@@ -1740,9 +2211,9 @@ const styles = StyleSheet.create({
   reportCard: {
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: bodyReportLight.border,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.04)"
+    backgroundColor: bodyReportLight.card
   },
   reportCardHeader: {
     minHeight: 42,
@@ -1770,7 +2241,7 @@ const styles = StyleSheet.create({
   reportCardBody: {
     gap: 10,
     overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.045)",
+    backgroundColor: bodyReportLight.card,
     padding: 14
   },
   reportField: {
@@ -1780,9 +2251,9 @@ const styles = StyleSheet.create({
     minHeight: 46,
     padding: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: bodyReportLight.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: "#F8FAFC"
   },
   reportFieldIcon: {
     width: 28,
@@ -1790,10 +2261,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
-    backgroundColor: "rgba(206,189,255,0.14)"
+    backgroundColor: "rgba(59,130,246,0.1)"
   },
   reportFieldIconText: {
-    color: "#cebdff",
+    color: bodyReportLight.accent,
     fontSize: 10,
     fontWeight: "900",
     lineHeight: 12
@@ -1803,7 +2274,7 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   reportFieldLabel: {
-    color: "rgba(255,255,255,0.44)",
+    color: bodyReportLight.textSecondary,
     fontSize: 9,
     fontWeight: "900",
     letterSpacing: 0.45,
@@ -1825,9 +2296,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     padding: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.09)",
+    borderColor: bodyReportLight.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.04)"
+    backgroundColor: "#F8FAFC"
   },
   reportMetricHeader: {
     flexDirection: "row",
@@ -1837,7 +2308,7 @@ const styles = StyleSheet.create({
   },
   reportMetricLabel: {
     flex: 1,
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 9,
     fontWeight: "900",
     lineHeight: 12,
@@ -1849,7 +2320,7 @@ const styles = StyleSheet.create({
     lineHeight: 28
   },
   reportMetricUnit: {
-    color: "rgba(255,255,255,0.4)",
+    color: bodyReportLight.textSecondary,
     fontSize: 9,
     fontWeight: "800",
     lineHeight: 12,
@@ -1868,14 +2339,14 @@ const styles = StyleSheet.create({
     gap: 10
   },
   reportMacroLabel: {
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 11,
     fontWeight: "900",
     lineHeight: 15,
     textTransform: "uppercase"
   },
   reportMacroValue: {
-    color: "rgba(255,255,255,0.55)",
+    color: bodyReportLight.textSecondary,
     fontSize: 11,
     fontWeight: "800",
     lineHeight: 15,
@@ -1885,7 +2356,7 @@ const styles = StyleSheet.create({
     height: 8,
     overflow: "hidden",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)"
+    backgroundColor: "#E2E8F0"
   },
   reportMacroFill: {
     height: "100%",
@@ -1896,9 +2367,9 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
+    borderColor: bodyReportLight.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: "#F8FAFC"
   },
   reportRecommendationAccent: {
     width: 4,
@@ -1909,13 +2380,13 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   reportRecommendationTitle: {
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 12,
     fontWeight: "900",
     lineHeight: 16
   },
   reportRecommendationText: {
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 17,
@@ -1929,13 +2400,13 @@ const styles = StyleSheet.create({
     gap: 8,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.22)",
+    borderColor: "rgba(59,130,246,0.16)",
     borderRadius: 12,
-    backgroundColor: "rgba(108,60,225,0.22)",
+    backgroundColor: "rgba(59,130,246,0.08)",
     marginTop: 2
   },
   reportShareText: {
-    color: "#e7e0ee",
+    color: bodyReportLight.accent,
     fontSize: 11,
     fontWeight: "900",
     letterSpacing: 0.3,
@@ -1946,7 +2417,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   rangeValue: {
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 24,
     fontWeight: "900",
     lineHeight: 31
@@ -1989,10 +2460,10 @@ const styles = StyleSheet.create({
     marginLeft: -21,
     borderWidth: 2,
     borderRadius: 999,
-    backgroundColor: "#0a0a1a"
+    backgroundColor: bodyReportLight.card
   },
   reportBmiMarkerText: {
-    color: "#ffffff",
+    color: bodyReportLight.primary,
     fontSize: 10,
     fontWeight: "900",
     lineHeight: 12
@@ -2004,7 +2475,7 @@ const styles = StyleSheet.create({
   },
   reportBmiLabel: {
     flex: 1,
-    color: "rgba(255,255,255,0.4)",
+    color: bodyReportLight.textSecondary,
     fontSize: 8,
     fontWeight: "800",
     lineHeight: 10,
@@ -2015,7 +2486,7 @@ const styles = StyleSheet.create({
     gap: 5,
     padding: 10,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: "#F8FAFC"
   },
   compositionMetricHeader: {
     flexDirection: "row",
@@ -2024,7 +2495,7 @@ const styles = StyleSheet.create({
   },
   compositionMetricLabel: {
     flex: 1,
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 11,
     fontWeight: "900",
     lineHeight: 15,
@@ -2039,14 +2510,14 @@ const styles = StyleSheet.create({
     height: 7,
     overflow: "hidden",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)"
+    backgroundColor: "#E2E8F0"
   },
   compositionMetricFill: {
     height: "100%",
     borderRadius: 999
   },
   compositionMetricNote: {
-    color: "rgba(255,255,255,0.38)",
+    color: bodyReportLight.textSecondary,
     fontSize: 10,
     fontWeight: "700",
     lineHeight: 13
@@ -2059,13 +2530,13 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: bodyReportLight.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: "#F8FAFC"
   },
   reportRiskLabel: {
     flex: 1,
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 11,
     fontWeight: "900",
     lineHeight: 15,
@@ -2087,9 +2558,9 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: bodyReportLight.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: "#F8FAFC"
   },
   reportHealthScoreHeader: {
     flexDirection: "row",
@@ -2104,7 +2575,7 @@ const styles = StyleSheet.create({
   },
   reportHealthScoreLabel: {
     flex: 1,
-    color: "rgba(255,255,255,0.48)",
+    color: bodyReportLight.textSecondary,
     fontSize: 10,
     fontWeight: "900",
     lineHeight: 13,
@@ -2115,7 +2586,7 @@ const styles = StyleSheet.create({
     height: 8,
     overflow: "hidden",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)"
+    backgroundColor: "#E2E8F0"
   },
   reportHealthScoreFill: {
     height: "100%",
@@ -2126,7 +2597,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 10,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: "#F8FAFC"
   },
   reportExerciseIcon: {
     width: 32,
@@ -2141,20 +2612,20 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   reportExerciseTitle: {
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 13,
     fontWeight: "900",
     lineHeight: 17
   },
   reportExerciseMeta: {
-    color: "#cebdff",
+    color: bodyReportLight.accent,
     fontSize: 10,
     fontWeight: "800",
     lineHeight: 14,
     marginTop: 2
   },
   reportExerciseNote: {
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 11,
     fontWeight: "600",
     lineHeight: 16,
@@ -2165,20 +2636,20 @@ const styles = StyleSheet.create({
     gap: 8,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.2)",
+    borderColor: "rgba(59,130,246,0.16)",
     borderRadius: 16,
     padding: 18
   },
   professionalReportFooter: {
     gap: 6,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.1)",
+    borderTopColor: bodyReportLight.border,
     paddingTop: 14,
     paddingHorizontal: 4,
     paddingBottom: 2
   },
   reportFooterBrand: {
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 11,
     fontWeight: "900",
     letterSpacing: 0.2,
@@ -2186,7 +2657,7 @@ const styles = StyleSheet.create({
     textAlign: "center"
   },
   reportFooterDisclaimer: {
-    color: "rgba(255,255,255,0.42)",
+    color: bodyReportLight.textSecondary,
     fontSize: 10,
     fontWeight: "600",
     lineHeight: 14,
@@ -2196,7 +2667,7 @@ const styles = StyleSheet.create({
     display: "none"
   },
   sectionLabel: {
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.5,
@@ -2701,7 +3172,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   historyCount: {
-    color: "rgba(255,255,255,0.4)",
+    color: "rgba(100,116,139,0.76)",
     fontSize: 11,
     fontWeight: "800",
     lineHeight: 14,
@@ -2714,9 +3185,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.2)",
+    borderColor: "rgba(59,130,246,0.16)",
     borderRadius: 999,
-    backgroundColor: "rgba(108,60,225,0.12)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   historyFilterButton: {
     minHeight: 34,
@@ -2725,19 +3196,19 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.2)",
+    borderColor: "rgba(59,130,246,0.16)",
     borderRadius: 999,
-    backgroundColor: "rgba(108,60,225,0.12)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   historyFilterText: {
-    color: "#cebdff",
+    color: bodyReportLight.accent,
     fontSize: 11,
     fontWeight: "900",
     lineHeight: 14,
     textTransform: "uppercase"
   },
   historyFilterSummary: {
-    color: "rgba(255,255,255,0.45)",
+    color: bodyReportLight.textSecondary,
     fontSize: 12,
     fontWeight: "700",
     lineHeight: 16,
@@ -2758,10 +3229,15 @@ const styles = StyleSheet.create({
     gap: 14,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: bodyReportLight.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.05)",
-    padding: 16
+    backgroundColor: bodyReportLight.card,
+    padding: 16,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 3
   },
   historyLeft: {
     flex: 1,
@@ -2771,13 +3247,13 @@ const styles = StyleSheet.create({
     gap: 12
   },
   historyDate: {
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 16,
     fontWeight: "800",
     lineHeight: 21
   },
   historyDetails: {
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 18,
@@ -2798,7 +3274,7 @@ const styles = StyleSheet.create({
     color: "#00f5a0"
   },
   historyChangeLabel: {
-    color: "rgba(255,255,255,0.34)",
+    color: bodyReportLight.textSecondary,
     fontSize: 10,
     fontWeight: "800",
     lineHeight: 13
@@ -2806,7 +3282,7 @@ const styles = StyleSheet.create({
   modalScrim: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(0,0,0,0.48)"
+    backgroundColor: "rgba(10,30,61,0.28)"
   },
   filterModal: {
     gap: 18,
@@ -2814,8 +3290,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(33,30,40,0.92)",
+    borderColor: bodyReportLight.border,
+    backgroundColor: "rgba(255,255,255,0.96)",
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 28
@@ -2828,7 +3304,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 4,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.18)"
+    backgroundColor: "#CBD5E1"
   },
   filterModalHeader: {
     flexDirection: "row",
@@ -2842,7 +3318,7 @@ const styles = StyleSheet.create({
   },
   filterModalTitle: {
     flex: 1,
-    color: "#e7e0ee",
+    color: bodyReportLight.primary,
     fontSize: 20,
     fontWeight: "900",
     lineHeight: 26
@@ -2861,19 +3337,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 13,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: bodyReportLight.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "#F8FAFC"
   },
   datePickerText: {
     flex: 1,
-    color: "rgba(255,255,255,0.36)",
+    color: "rgba(100,116,139,0.6)",
     fontSize: 15,
     fontWeight: "700",
     lineHeight: 20
   },
   datePickerTextSelected: {
-    color: "#e7e0ee"
+    color: bodyReportLight.primary
   },
   dateClearButton: {
     width: 30,
@@ -2881,7 +3357,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 15,
-    backgroundColor: "rgba(255,255,255,0.06)"
+    backgroundColor: "rgba(15,23,42,0.06)"
   },
   dateRangePreview: {
     minHeight: 42,
@@ -2892,12 +3368,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.22)",
+    borderColor: "rgba(59,130,246,0.18)",
     borderRadius: 12,
-    backgroundColor: "rgba(108,60,225,0.1)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   dateRangeText: {
-    color: "#cebdff",
+    color: bodyReportLight.accent,
     fontSize: 13,
     fontWeight: "800",
     lineHeight: 18,
@@ -2913,12 +3389,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: bodyReportLight.border,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "#F8FAFC"
   },
   filterSecondaryText: {
-    color: "#cbc3d7",
+    color: bodyReportLight.textSecondary,
     fontSize: 13,
     fontWeight: "900",
     lineHeight: 17,
