@@ -1,11 +1,12 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Building2, Clock3, Dumbbell, Flame, House, Play, Search, Settings, Sparkles, Video } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bell, Building2, ChevronRight, Dumbbell, Heart, House, Play, Search, Settings, SlidersHorizontal, Sparkles, Zap } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   FlatList,
   Image,
   Pressable,
@@ -15,7 +16,9 @@ import {
   Text,
   TextInput,
   View,
-  type ListRenderItemInfo
+  type ListRenderItemInfo,
+  type StyleProp,
+  type ViewStyle
 } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -26,6 +29,22 @@ import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
 
 const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80";
+const workoutHeroImageUrl = "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1100&q=82";
+
+const moveColors = {
+  background: "#F0F4F8",
+  card: "#FFFFFF",
+  cardSoft: "#F8FAFC",
+  primary: "#0A1E3D",
+  primaryLight: "#1A365D",
+  accent: "#3B82F6",
+  purple: "#8B5CF6",
+  success: "#10B981",
+  warning: "#F59E0B",
+  danger: "#EF4444",
+  muted: "#64748B",
+  border: "#E8EDF5"
+};
 
 type WorkoutTypeFilter = DatasetWorkoutType | "all";
 
@@ -118,13 +137,18 @@ export function MoveScreen() {
         numColumns={2}
         columnWrapperStyle={styles.gridRow}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#cebdff" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={moveColors.accent} />}
         ListHeaderComponent={(
           <View style={styles.headerContent}>
             <View style={styles.topBar}>
-              <View>
-                <Text style={styles.screenTitle}>{t("move.title", { defaultValue: "Move" })}</Text>
-                <Text style={styles.screenSubtitle}>{filteredSubtitle}</Text>
+              <View style={styles.headerBrand}>
+                <LinearGradient colors={[moveColors.accent, moveColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logoIcon}>
+                  <Dumbbell color="#ffffff" size={19} />
+                </LinearGradient>
+                <View>
+                  <Text style={styles.screenTitle}>{t("move.title", { defaultValue: "Move" })}</Text>
+                  <Text style={styles.screenSubtitle}>{filteredSubtitle}</Text>
+                </View>
               </View>
               <View style={styles.headerActions}>
                 <IconButton icon={Bell} onPress={() => navigation.navigate("Notifications")} />
@@ -132,19 +156,25 @@ export function MoveScreen() {
               </View>
             </View>
 
+            <View style={styles.statsRow}>
+              <MoveStat icon="🔥" value={workoutOfTheDay ? String(getEstimatedCalories(workoutOfTheDay)) : "486"} label={t("move.calories", { defaultValue: "Calories" })} />
+              <MoveStat icon="💪" value={workoutOfTheDay ? String(getDurationMinutes(workoutOfTheDay)) : "45"} label={t("move.minActive", { defaultValue: "Min Active" })} />
+              <MoveStat icon="🏃" value={formatCompactCount(exercises.length)} label={t("move.exercises", { defaultValue: "Exercises" })} />
+            </View>
+
             <WorkoutOfTheDayCard exercise={workoutOfTheDay} onStart={() => workoutOfTheDay && openExercise(workoutOfTheDay)} />
 
             <View style={styles.searchShell}>
-              <Search color="rgba(255,255,255,0.5)" size={18} />
+              <Search color={moveColors.muted} size={22} />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder={t("move.searchExercises", { defaultValue: "Search exercises..." })}
-                placeholderTextColor="rgba(255,255,255,0.38)"
+                placeholder={t("move.searchExercises", { defaultValue: "Search exercises, routines..." })}
+                placeholderTextColor={moveColors.muted}
                 style={styles.searchInput}
                 returnKeyType="search"
               />
-              <Video color="rgba(255,255,255,0.35)" size={18} />
+              <SlidersHorizontal color={moveColors.muted} size={20} />
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
@@ -163,15 +193,15 @@ export function MoveScreen() {
             </ScrollView>
 
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{t("move.exerciseLibrary", { defaultValue: "Exercise Library" })}</Text>
+              <Text style={styles.sectionTitle}>{t("move.recommended", { defaultValue: "Recommended" })}</Text>
               <Text style={styles.sectionCount}>{t("move.exerciseCount", { count: exercises.length, defaultValue: `${exercises.length} exercises` })}</Text>
             </View>
 
             {error ? (
-              <BlurView intensity={20} tint="dark" style={styles.errorCard}>
+              <View style={styles.errorCard}>
                 <Text style={styles.errorTitle}>{t("move.loadError", { defaultValue: "Could not load exercises" })}</Text>
                 <Text style={styles.errorText}>{error}</Text>
-              </BlurView>
+              </View>
             ) : null}
           </View>
         )}
@@ -179,12 +209,12 @@ export function MoveScreen() {
           <View style={styles.emptyState}>
             {loading ? (
               <>
-                <ActivityIndicator color="#cebdff" />
+                <ActivityIndicator color={moveColors.accent} />
                 <Text style={styles.emptyText}>{t("move.loadingExercises", { defaultValue: "Loading exercises..." })}</Text>
               </>
             ) : (
               <>
-                <Sparkles color="#cebdff" size={26} />
+                <Sparkles color={moveColors.accent} size={26} />
                 <Text style={styles.emptyTitle}>{t("move.noExercises", { defaultValue: "No exercises found" })}</Text>
                 <Text style={styles.emptyText}>{t("move.tryFilters", { defaultValue: "Try another search or filter." })}</Text>
               </>
@@ -197,20 +227,101 @@ export function MoveScreen() {
   );
 }
 
+function MoveStat({ icon, value, label }: { icon: string; value: string; label: string }) {
+  return (
+    <View style={styles.statCard}>
+      <Text style={styles.statIcon}>{icon}</Text>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function PulseDot() {
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 1500,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 1500,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        })
+      ])
+    );
+
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
+
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] });
+  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.48] });
+
+  return <Animated.View style={[styles.pulseDot, { opacity, transform: [{ scale }] }]} />;
+}
+
+function AnimatedGlassPanel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const sheenProgress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sheenProgress, {
+          toValue: 1,
+          duration: 5600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        }),
+        Animated.delay(1400),
+        Animated.timing(sheenProgress, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true
+        })
+      ])
+    );
+
+    animation.start();
+    return () => animation.stop();
+  }, [sheenProgress]);
+
+  const translateX = sheenProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-190, 260]
+  });
+
+  return (
+    <View style={[styles.glassPanel, style]}>
+      <Animated.View pointerEvents="none" style={[styles.glassSheen, { transform: [{ translateX }, { rotate: "14deg" }] }]}>
+        <LinearGradient colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.54)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.glassSheenGradient} />
+      </Animated.View>
+      {children}
+    </View>
+  );
+}
+
 function WorkoutOfTheDayCard({ exercise, onStart }: { exercise?: DatasetExercise; onStart: () => void }) {
   const { t } = useTranslation();
-  const mediaUrl = exercise?.gifUrl || exercise?.imageUrl || fallbackImageUrl;
+  const mediaUrl = exercise?.imageUrl || workoutHeroImageUrl;
   const exerciseCount = exercise ? getWorkoutExerciseCount(exercise) : 4;
-  const duration = exercise ? getDurationMinutes(exercise) : 24;
+  const duration = exercise ? getDurationMinutes(exercise) : 45;
 
   return (
     <Pressable accessibilityRole="button" disabled={!exercise} onPress={onStart} style={({ pressed }) => [pressed && styles.pressed]}>
-      <BlurView intensity={24} tint="dark" style={styles.featuredCard}>
+      <View style={styles.featuredCard}>
         <Image source={{ uri: mediaUrl }} style={styles.featuredImage} />
-        <LinearGradient colors={["rgba(10,10,26,0.12)", "rgba(10,10,26,0.92)"]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={["rgba(10,30,61,0.06)", "rgba(10,30,61,0.88)"]} style={StyleSheet.absoluteFill} />
         <View style={styles.featuredContent}>
           <View style={styles.featuredBadge}>
-            <Flame color="#ffb3b0" size={14} fill="#ffb3b0" />
+            <PulseDot />
             <Text style={styles.featuredBadgeText}>{t("move.workoutOfTheDay", { defaultValue: "Workout of the Day" })}</Text>
           </View>
           <Text numberOfLines={1} style={styles.featuredTitle}>{exercise?.name ?? t("move.loadingWorkout", { defaultValue: "Loading workout" })}</Text>
@@ -218,13 +329,13 @@ function WorkoutOfTheDayCard({ exercise, onStart }: { exercise?: DatasetExercise
             {duration} {t("common.min", { defaultValue: "Min" })} - {formatLabel(exercise?.difficulty ?? "intermediate")} - {exerciseCount} {t("move.exercises", { defaultValue: "Exercises" })}
           </Text>
           <View style={styles.featuredButton}>
-            <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.featuredButtonGradient}>
+            <LinearGradient colors={[moveColors.accent, moveColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.featuredButtonGradient}>
               <Play color="#ffffff" size={17} fill="#ffffff" />
               <Text style={styles.featuredButtonText}>{t("move.startNow", { defaultValue: "Start Now" })}</Text>
             </LinearGradient>
           </View>
         </View>
-      </BlurView>
+      </View>
     </Pressable>
   );
 }
@@ -239,9 +350,12 @@ function ExerciseGridCard({ exercise, onPress }: { exercise: DatasetExercise; on
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.exerciseCardPressable, pressed && styles.cardPressed]}>
-      <BlurView intensity={22} tint="dark" style={styles.exerciseCard}>
+      <AnimatedGlassPanel style={styles.exerciseCard}>
         <View style={styles.exerciseImageShell}>
           <Image source={{ uri: mediaUrl }} style={styles.exerciseImage} />
+          <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.favoriteButton, pressed && styles.pressed]}>
+            <Heart color={moveColors.danger} size={16} />
+          </Pressable>
         </View>
         <View style={styles.exerciseInfo}>
           <Text numberOfLines={2} style={styles.exerciseName}>{exercise.name}</Text>
@@ -251,12 +365,12 @@ function ExerciseGridCard({ exercise, onPress }: { exercise: DatasetExercise; on
               <Text style={[styles.levelBadgeText, { color: difficultyColor.text }]}>{formatLabel(exercise.difficulty)}</Text>
             </View>
             <View style={styles.durationRow}>
-              <Clock3 color="rgba(255,255,255,0.42)" size={11} />
+              <ChevronRight color={moveColors.muted} size={17} />
               <Text style={styles.durationText}>{duration}m - {calories} cal</Text>
             </View>
           </View>
         </View>
-      </BlurView>
+      </AnimatedGlassPanel>
     </Pressable>
   );
 }
@@ -264,7 +378,7 @@ function ExerciseGridCard({ exercise, onPress }: { exercise: DatasetExercise; on
 function FilterPill({ label, icon: Icon, selected, onPress }: { label: string; icon?: typeof House; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.filterPill, selected && styles.filterPillActive, pressed && styles.pressed]}>
-      {Icon ? <Icon color={selected ? "#ffffff" : "#cbc3d7"} size={15} /> : null}
+      {Icon ? <Icon color={selected ? "#ffffff" : moveColors.muted} size={15} /> : null}
       <Text style={[styles.filterText, selected && styles.filterTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -273,7 +387,7 @@ function FilterPill({ label, icon: Icon, selected, onPress }: { label: string; i
 function IconButton({ icon: Icon, onPress }: { icon: typeof Bell; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-      <Icon color="#cbc3d7" size={19} />
+      <Icon color={moveColors.muted} size={19} />
     </Pressable>
   );
 }
@@ -294,27 +408,35 @@ function getEstimatedCalories(exercise: DatasetExercise) {
   return base + (exercise.name.length % 5) * 10;
 }
 
+function formatCompactCount(count: number) {
+  if (count >= 1000) {
+    return `${(count / 1000).toFixed(1)}k`;
+  }
+
+  return String(count);
+}
+
 function getDifficultyColor(difficulty: DatasetDifficulty) {
   if (difficulty === "advanced") {
     return {
-      text: "#cebdff",
-      border: "rgba(108,60,225,0.45)",
-      background: "rgba(108,60,225,0.18)"
+      text: moveColors.purple,
+      border: "rgba(139,92,246,0.2)",
+      background: "rgba(139,92,246,0.1)"
     };
   }
 
   if (difficulty === "intermediate") {
     return {
-      text: "#47d6ff",
-      border: "rgba(71,214,255,0.38)",
-      background: "rgba(71,214,255,0.12)"
+      text: moveColors.accent,
+      border: "rgba(59,130,246,0.2)",
+      background: "rgba(59,130,246,0.1)"
     };
   }
 
   return {
-    text: "#34d399",
-    border: "rgba(52,211,153,0.38)",
-    background: "rgba(52,211,153,0.12)"
+    text: moveColors.success,
+    border: "rgba(16,185,129,0.2)",
+    background: "rgba(16,185,129,0.1)"
   };
 }
 
@@ -335,54 +457,106 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     paddingHorizontal: 16,
-    backgroundColor: "#0a0a1a"
+    backgroundColor: moveColors.background
   },
   headerContent: {
-    paddingTop: 6,
+    paddingTop: 8,
     paddingBottom: 14
   },
   topBar: {
-    minHeight: 52,
+    minHeight: 60,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 16
+    marginBottom: 18
+  },
+  headerBrand: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  logoIcon: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13
   },
   screenTitle: {
-    color: "#ffffff",
-    fontSize: 28,
+    color: moveColors.primary,
+    fontSize: 23,
     fontWeight: "900",
-    lineHeight: 34
+    lineHeight: 29
   },
   screenSubtitle: {
-    color: "rgba(255,255,255,0.55)",
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 18,
+    color: moveColors.muted,
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 17,
     textTransform: "uppercase"
   },
   headerActions: {
     flexDirection: "row",
-    gap: 8
+    gap: 10
   },
   iconButton: {
     width: 40,
     height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "rgba(59,130,246,0.08)"
+  },
+  statsRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 20
+  },
+  statCard: {
+    flex: 1,
+    minHeight: 92,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 14,
+    borderRadius: 16,
+    backgroundColor: moveColors.card,
+    shadowColor: moveColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 5
+  },
+  statIcon: {
+    fontSize: 25,
+    marginBottom: 3
+  },
+  statValue: {
+    color: moveColors.primary,
+    fontSize: 20,
+    fontWeight: "900",
+    lineHeight: 25
+  },
+  statLabel: {
+    marginTop: 2,
+    color: moveColors.muted,
+    fontSize: 11,
+    fontWeight: "700",
+    textAlign: "center"
   },
   featuredCard: {
-    height: 210,
+    height: 248,
     overflow: "hidden",
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 24,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    marginBottom: 20,
+    borderRadius: 20,
+    backgroundColor: moveColors.card,
+    shadowColor: moveColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 30,
+    elevation: 8
   },
   featuredImage: {
     width: "100%",
@@ -391,9 +565,9 @@ const styles = StyleSheet.create({
   },
   featuredContent: {
     position: "absolute",
-    right: 18,
-    bottom: 18,
-    left: 18
+    right: 20,
+    bottom: 20,
+    left: 20
   },
   featuredBadge: {
     alignSelf: "flex-start",
@@ -401,19 +575,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     marginBottom: 9,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
+    paddingHorizontal: 14,
+    paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(10,10,26,0.62)"
+    backgroundColor: "rgba(255,255,255,0.9)"
+  },
+  pulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: moveColors.success
   },
   featuredBadgeText: {
-    color: "#ffb3b0",
-    fontSize: 10,
+    color: moveColors.accent,
+    fontSize: 11,
     fontWeight: "900",
-    letterSpacing: 0.8,
-    lineHeight: 13,
+    letterSpacing: 0.5,
+    lineHeight: 14,
     textTransform: "uppercase"
   },
   featuredTitle: {
@@ -431,11 +609,11 @@ const styles = StyleSheet.create({
     lineHeight: 20
   },
   featuredButton: {
-    width: 154,
-    height: 46,
+    width: "100%",
+    height: 48,
     overflow: "hidden",
     borderRadius: 14,
-    shadowColor: "#6c3ce1",
+    shadowColor: moveColors.accent,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35,
     shadowRadius: 18,
@@ -455,20 +633,23 @@ const styles = StyleSheet.create({
     lineHeight: 20
   },
   searchShell: {
-    height: 50,
+    height: 54,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 12,
-    paddingHorizontal: 15,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    gap: 12,
+    marginBottom: 16,
+    paddingHorizontal: 16,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.055)"
+    backgroundColor: moveColors.card,
+    shadowColor: moveColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 5
   },
   searchInput: {
     flex: 1,
-    color: "#ffffff",
+    color: moveColors.primary,
     fontSize: 15,
     fontWeight: "700",
     padding: 0
@@ -483,18 +664,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
-    paddingHorizontal: 15,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    paddingHorizontal: 17,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.045)"
+    backgroundColor: moveColors.card,
+    shadowColor: moveColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4
   },
   filterPillActive: {
-    borderColor: "#6c3ce1",
-    backgroundColor: "#6c3ce1"
+    backgroundColor: moveColors.primary,
+    shadowOpacity: 0.18
   },
   filterText: {
-    color: "#cbc3d7",
+    color: moveColors.muted,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.3,
@@ -511,10 +695,10 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   sectionTitle: {
-    color: "#ffffff",
-    fontSize: 20,
+    color: moveColors.primary,
+    fontSize: 18,
     fontWeight: "900",
-    lineHeight: 26
+    lineHeight: 24
   },
   sectionCount: {
     minWidth: 34,
@@ -522,44 +706,63 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    color: "#cebdff",
+    color: moveColors.accent,
     fontSize: 12,
     fontWeight: "900",
     lineHeight: 15,
     textAlign: "center",
-    backgroundColor: "rgba(108,60,225,0.18)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   gridRow: {
     justifyContent: "space-between"
   },
   exerciseCardPressable: {
-    width: "48.4%",
-    marginBottom: 12
+    width: "48.25%",
+    marginBottom: 14
+  },
+  glassPanel: {
+    overflow: "hidden",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    shadowColor: moveColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 5
+  },
+  glassSheen: {
+    position: "absolute",
+    top: -30,
+    bottom: -30,
+    width: 90,
+    opacity: 0.58
+  },
+  glassSheenGradient: {
+    flex: 1
   },
   exerciseCard: {
-    height: 198,
-    overflow: "hidden",
-    padding: 8,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    elevation: 4
+    height: 222
   },
   exerciseImageShell: {
-    height: 112,
+    height: 132,
     overflow: "hidden",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: moveColors.border
   },
   exerciseImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "contain"
+    resizeMode: "cover"
+  },
+  favoriteButton: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.88)"
   },
   levelBadge: {
     alignSelf: "flex-start",
@@ -577,22 +780,22 @@ const styles = StyleSheet.create({
   },
   exerciseInfo: {
     flex: 1,
-    paddingHorizontal: 4,
-    paddingTop: 10,
-    paddingBottom: 2
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 14
   },
   exerciseName: {
-    color: "#ffffff",
+    color: moveColors.primary,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     lineHeight: 18
   },
   exerciseMeta: {
-    color: "rgba(255,255,255,0.58)",
+    color: moveColors.muted,
     marginTop: 4,
     fontSize: 10,
     fontWeight: "800",
-    letterSpacing: 0.45,
+    letterSpacing: 0,
     lineHeight: 14,
     textTransform: "uppercase"
   },
@@ -609,7 +812,7 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   durationText: {
-    color: "rgba(255,255,255,0.48)",
+    color: moveColors.muted,
     fontSize: 10,
     fontWeight: "800",
     lineHeight: 13
@@ -622,14 +825,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28
   },
   emptyTitle: {
-    color: "#ffffff",
+    color: moveColors.primary,
     fontSize: 18,
     fontWeight: "900",
     lineHeight: 24,
     textAlign: "center"
   },
   emptyText: {
-    color: "rgba(255,255,255,0.58)",
+    color: moveColors.muted,
     fontSize: 14,
     fontWeight: "700",
     lineHeight: 20,
@@ -643,16 +846,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,107,107,0.22)",
     borderRadius: 16,
-    backgroundColor: "rgba(255,107,107,0.08)"
+    backgroundColor: "rgba(239,68,68,0.08)"
   },
   errorTitle: {
-    color: "#ffb3b0",
+    color: moveColors.danger,
     fontSize: 14,
     fontWeight: "900",
     lineHeight: 19
   },
   errorText: {
-    color: "rgba(255,255,255,0.62)",
+    color: moveColors.muted,
     fontSize: 12,
     fontWeight: "700",
     lineHeight: 17
