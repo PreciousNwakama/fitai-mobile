@@ -1,5 +1,7 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CalendarDays, ChevronLeft, Ruler, Scale, Sparkles, UserRound } from "lucide-react-native";
+import { CalendarDays, ChevronLeft, Ruler, Scale, ShieldCheck, Sparkles, UserRound } from "lucide-react-native";
+import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import {
@@ -12,9 +14,10 @@ import {
   View,
   type KeyboardTypeOptions
 } from "react-native";
+import Animated, { FadeInUp } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
-import { AppScreen, Card, PrimaryButton, SecondaryButton } from "../components";
+import { AppScreen, PrimaryButton } from "../components";
 import {
   activityLevels,
   fitnessGoals,
@@ -39,11 +42,23 @@ type HeightUnit = "cm" | "ft";
 type WeightUnit = "kg" | "lb";
 
 const steps: Step[] = ["personal", "goal", "activity"];
+const personalLightColors = {
+  background: "#F5F0EB",
+  card: "rgba(255,255,255,0.72)",
+  cardBorder: "rgba(255,255,255,0.3)",
+  input: "rgba(255,255,255,0.4)",
+  inputBorder: "rgba(123,116,134,0.15)",
+  textPrimary: "#1A1A2E",
+  textSecondary: "#494454",
+  textMuted: "rgba(26,26,46,0.42)",
+  primary: "#6B38D4",
+  primaryContainer: "#8455EF",
+  inactiveDot: "#CBC3D7"
+};
 const genderChoices: Array<{ id: GenderChoice; labelKey: string; fallback: string }> = [
   { id: "male", labelKey: "onboarding.personalInfo.male", fallback: "Male" },
   { id: "female", labelKey: "onboarding.personalInfo.female", fallback: "Female" },
-  { id: "non_binary", labelKey: "onboarding.personalInfo.nonBinaryShort", fallback: "NB" },
-  { id: "skip", labelKey: "common.skip", fallback: "Skip" }
+  { id: "non_binary", labelKey: "onboarding.personalInfo.other", fallback: "Other" }
 ];
 
 const activityVisuals: Record<ActivityLevelId, { icon: string; description: string }> = {
@@ -223,6 +238,11 @@ export function OnboardingShellScreen({ navigation }: Props) {
     setStepIndex((current) => Math.min(current + 1, steps.length - 1));
   }
 
+  function skipPersonal() {
+    setMessage("");
+    setStepIndex(1);
+  }
+
   function back() {
     setMessage("");
 
@@ -235,10 +255,21 @@ export function OnboardingShellScreen({ navigation }: Props) {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.keyboardView}>
-      <AppScreen contentStyle={styles.screen}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.keyboardView, currentStep === "personal" && styles.personalKeyboardView]}>
+      <AppScreen contentStyle={[styles.screen, currentStep === "personal" && styles.personalScreen]}>
         <View style={styles.topBar}>
-          {currentStep === "goal" ? (
+          {currentStep === "personal" ? (
+            <>
+              <View style={styles.personalProgressDots}>
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <View key={index} style={[styles.personalProgressDot, index === 0 ? styles.personalProgressDotActive : styles.personalProgressDotInactive]} />
+                ))}
+              </View>
+              <Pressable accessibilityRole="button" disabled={savingDraft} onPress={skipPersonal} style={({ pressed }) => [styles.personalSkipButton, pressed && styles.pressed]}>
+                <Text style={styles.personalSkipText}>{t("common.skip")}</Text>
+              </Pressable>
+            </>
+          ) : currentStep === "goal" ? (
             <>
               <View style={styles.goalProgressDots}>
                 {Array.from({ length: 4 }).map((_, index) => (
@@ -282,10 +313,10 @@ export function OnboardingShellScreen({ navigation }: Props) {
           </View>
         ) : null}
 
-        <View style={styles.header}>
-          <Text style={styles.eyebrow}>{t("onboarding.profileSetup", { defaultValue: "Profile setup" })}</Text>
-          <Text style={styles.title}>{getStepTitle(t, currentStep)}</Text>
-          <Text style={styles.subtitle}>{getStepSubtitle(t, currentStep)}</Text>
+        <View style={[styles.header, currentStep === "personal" && styles.personalHeader]}>
+          <Text style={[styles.eyebrow, currentStep === "personal" && styles.personalEyebrow]}>{t("onboarding.profileSetup", { defaultValue: "Profile setup" })}</Text>
+          <Text style={[styles.title, currentStep === "personal" && styles.personalTitle]}>{getStepTitle(t, currentStep)}</Text>
+          <Text style={[styles.subtitle, currentStep === "personal" && styles.personalSubtitle]}>{getStepSubtitle(t, currentStep)}</Text>
         </View>
 
       {currentStep === "personal" ? (
@@ -317,7 +348,6 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
       {message || error ? <Text style={styles.message}>{message || error}</Text> : null}
 
-      {currentStep === "personal" ? <PersonalInfoDecoration /> : null}
       {currentStep === "goal" ? <GoalFloatingOrb /> : null}
 
       {currentStep === "activity" ? (
@@ -326,18 +356,17 @@ export function OnboardingShellScreen({ navigation }: Props) {
             {saving ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continueArrow", { defaultValue: "Continue ->" })}
           </PrimaryButton>
         </View>
-      ) : currentStep === "goal" ? (
+        ) : currentStep === "goal" ? (
         <View style={styles.goalActionContainer}>
           <PrimaryButton disabled={!fitnessGoal || savingDraft} onPress={() => void next()} style={styles.goalContinueButton}>
             {savingDraft ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continue")}
           </PrimaryButton>
         </View>
       ) : (
-        <View style={styles.actions}>
-          <SecondaryButton disabled={saving || savingDraft} onPress={back}>
-            {stepIndex === 0 ? t("common.back") : t("common.previous", { defaultValue: "Previous" })}
-          </SecondaryButton>
-          <PrimaryButton disabled={savingDraft} onPress={() => void next()}>{savingDraft ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continueArrow", { defaultValue: "Continue ->" })}</PrimaryButton>
+        <View style={styles.personalActionContainer}>
+          <PersonalContinueButton disabled={!personalInput || savingDraft} onPress={() => void next()}>
+            {savingDraft ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continue")}
+          </PersonalContinueButton>
         </View>
       )}
       {currentStep === "personal" ? (
@@ -384,43 +413,62 @@ function PersonalInfoStep({
   const { t } = useTranslation();
 
   return (
-    <View style={styles.personalForm}>
-      <FormField label={t("onboarding.personalInfo.fullName")} icon={<UserRound color="rgba(206,189,255,0.72)" size={18} />} value={fullName} onChangeText={onFullNameChange} placeholder={t("onboarding.personalInfo.placeholderName")} />
-      <View style={styles.personalRow}>
-        <FormField label={t("onboarding.personalInfo.age")} icon={<CalendarDays color="rgba(206,189,255,0.72)" size={18} />} value={age} onChangeText={(value) => onAgeChange(cleanNumber(value))} placeholder={t("onboarding.personalInfo.placeholderAge")} keyboardType="number-pad" />
-        <View style={styles.genderGroup}>
-          <Text style={styles.fieldLabel}>{t("onboarding.personalInfo.gender")}</Text>
-          <Card style={styles.genderCard}>
-            {genderChoices.map((option) => (
-              <ChoicePill
-                key={option.id}
-                label={t(option.labelKey, { defaultValue: option.fallback })}
-                selected={genderChoice === option.id}
-                onPress={() => onGenderChoiceChange(option.id)}
-              />
-            ))}
-          </Card>
+    <BlurView intensity={24} tint="light" style={styles.personalGlassCard}>
+      <View style={styles.personalForm}>
+        <Animated.View entering={FadeInUp.delay(40).springify()} style={styles.animatedField}>
+          <FormField label={t("onboarding.personalInfo.fullName")} icon={<UserRound color={personalLightColors.primary} size={18} />} value={fullName} onChangeText={onFullNameChange} placeholder={t("onboarding.personalInfo.placeholderName")} />
+        </Animated.View>
+        <View style={styles.personalRow}>
+          <Animated.View entering={FadeInUp.delay(90).springify()} style={styles.personalHalfField}>
+            <FormField label={t("onboarding.personalInfo.age")} icon={<CalendarDays color={personalLightColors.primary} size={18} />} value={age} onChangeText={(value) => onAgeChange(cleanNumber(value))} placeholder={t("onboarding.personalInfo.placeholderAge")} keyboardType="number-pad" />
+          </Animated.View>
+          <Animated.View entering={FadeInUp.delay(140).springify()} style={styles.genderGroup}>
+            <Text style={styles.fieldLabel}>{t("onboarding.personalInfo.gender")}</Text>
+            <View style={styles.genderCard}>
+              {genderChoices.map((option) => (
+                <ChoicePill
+                  key={option.id}
+                  label={t(option.labelKey, { defaultValue: option.fallback })}
+                  selected={genderChoice === option.id}
+                  onPress={() => onGenderChoiceChange(option.id)}
+                />
+              ))}
+            </View>
+          </Animated.View>
         </View>
+        <Animated.View entering={FadeInUp.delay(190).springify()} style={styles.animatedField}>
+          <FormField
+            label={t("onboarding.personalInfo.height")}
+            icon={<Ruler color={personalLightColors.primary} size={18} />}
+            value={heightCm}
+            onChangeText={(value) => onHeightChange(cleanDecimal(value))}
+            placeholder={heightUnit === "cm" ? t("onboarding.personalInfo.placeholderHeight") : "5.9"}
+            keyboardType="decimal-pad"
+            unitToggle={<UnitToggle current={heightUnit} options={["cm", "ft"]} onSelect={onHeightUnitChange} />}
+          />
+        </Animated.View>
+        <Animated.View entering={FadeInUp.delay(240).springify()} style={styles.animatedField}>
+          <FormField
+            label={t("onboarding.personalInfo.weight")}
+            icon={<Scale color={personalLightColors.primary} size={18} />}
+            value={weightKg}
+            onChangeText={(value) => onWeightChange(cleanDecimal(value))}
+            placeholder={weightUnit === "kg" ? t("onboarding.personalInfo.placeholderWeight") : "165"}
+            keyboardType="decimal-pad"
+            unitToggle={<UnitToggle current={weightUnit} options={["kg", "lb"]} onSelect={onWeightUnitChange} />}
+          />
+        </Animated.View>
+        <Animated.View entering={FadeInUp.delay(290).springify()} style={styles.secureProfile}>
+          <View style={styles.secureProfileIcon}>
+            <ShieldCheck color={personalLightColors.primary} size={18} />
+          </View>
+          <View style={styles.secureProfileCopy}>
+            <Text style={styles.secureProfileTitle}>{t("onboarding.personalInfo.secureTitle", { defaultValue: "Secure profile" })}</Text>
+            <Text style={styles.secureProfileText}>{t("onboarding.personalInfo.secureText", { defaultValue: "Your details stay private and only shape your FitAI recommendations." })}</Text>
+          </View>
+        </Animated.View>
       </View>
-      <FormField
-        label={t("onboarding.personalInfo.height")}
-        icon={<Ruler color="rgba(206,189,255,0.72)" size={18} />}
-        value={heightCm}
-        onChangeText={(value) => onHeightChange(cleanDecimal(value))}
-        placeholder={heightUnit === "cm" ? t("onboarding.personalInfo.placeholderHeight") : "5.9"}
-        keyboardType="decimal-pad"
-        unitToggle={<UnitToggle current={heightUnit} options={["cm", "ft"]} onSelect={onHeightUnitChange} />}
-      />
-      <FormField
-        label={t("onboarding.personalInfo.weight")}
-        icon={<Scale color="rgba(206,189,255,0.72)" size={18} />}
-        value={weightKg}
-        onChangeText={(value) => onWeightChange(cleanDecimal(value))}
-        placeholder={weightUnit === "kg" ? t("onboarding.personalInfo.placeholderWeight") : "165"}
-        keyboardType="decimal-pad"
-        unitToggle={<UnitToggle current={weightUnit} options={["kg", "lb"]} onSelect={onWeightUnitChange} />}
-      />
-    </View>
+    </BlurView>
   );
 }
 
@@ -510,7 +558,7 @@ function FormField({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={`${theme.colors.onSurfaceVariant}88`}
+          placeholderTextColor={personalLightColors.textMuted}
           keyboardType={keyboardType}
           style={styles.input}
         />
@@ -541,6 +589,30 @@ function ChoicePill({ label, selected, onPress }: { label: string; selected: boo
       style={({ pressed }) => [styles.choicePill, selected && styles.choicePillSelected, pressed && styles.pressed]}
     >
       <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function PersonalContinueButton({
+  children,
+  disabled,
+  onPress
+}: {
+  children: ReactNode;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const textChild = typeof children === "string" || typeof children === "number";
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.personalContinueButton, disabled && styles.personalContinueButtonDisabled, pressed && !disabled && styles.pressed]}
+    >
+      <LinearGradient colors={[personalLightColors.primary, personalLightColors.primaryContainer]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      {textChild ? <Text style={styles.personalContinueText}>{children}</Text> : children}
     </Pressable>
   );
 }
@@ -620,17 +692,6 @@ function ActivityOption({
         {selected ? <View style={styles.activityRadioDot} /> : null}
       </View>
     </Pressable>
-  );
-}
-
-function PersonalInfoDecoration() {
-  return (
-    <View style={styles.aiDecoration}>
-      <View style={styles.aiRing} />
-      <View style={styles.aiOrb}>
-        <Sparkles color="#cebdff" size={22} />
-      </View>
-    </View>
   );
 }
 
@@ -789,17 +850,61 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#0a0a1a"
   },
+  personalKeyboardView: {
+    backgroundColor: personalLightColors.background
+  },
   screen: {
     flexGrow: 1,
     gap: 16,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl
   },
+  personalScreen: {
+    backgroundColor: personalLightColors.background,
+    gap: 20,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 24
+  },
   topBar: {
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between"
+  },
+  personalProgressDots: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  personalProgressDot: {
+    height: 8,
+    borderRadius: 4
+  },
+  personalProgressDotActive: {
+    width: 28,
+    backgroundColor: personalLightColors.primary,
+    shadowColor: personalLightColors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    elevation: 3
+  },
+  personalProgressDotInactive: {
+    width: 8,
+    backgroundColor: personalLightColors.inactiveDot
+  },
+  personalSkipButton: {
+    paddingHorizontal: 8,
+    paddingVertical: 6
+  },
+  personalSkipText: {
+    color: personalLightColors.textSecondary,
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: theme.typography.labelSm.lineHeight,
+    textTransform: "uppercase"
   },
   backButton: {
     width: 40,
@@ -924,6 +1029,10 @@ const styles = StyleSheet.create({
     gap: 5,
     marginBottom: theme.spacing.sm
   },
+  personalHeader: {
+    gap: 6,
+    marginBottom: 2
+  },
   eyebrow: {
     color: theme.colors.primary,
     fontSize: theme.typography.labelSm.fontSize,
@@ -931,16 +1040,30 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelSm.lineHeight,
     textTransform: "uppercase"
   },
+  personalEyebrow: {
+    color: personalLightColors.primary
+  },
   title: {
     color: theme.colors.onSurface,
     fontSize: theme.typography.headlineLgMobile.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.headlineLgMobile.lineHeight
   },
+  personalTitle: {
+    color: personalLightColors.textPrimary,
+    fontSize: 28,
+    fontWeight: "900",
+    lineHeight: 34
+  },
   subtitle: {
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.bodyMd.fontSize,
     lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  personalSubtitle: {
+    color: personalLightColors.textSecondary,
+    fontSize: 16,
+    lineHeight: 24
   },
   formCard: {
     gap: theme.spacing.md
@@ -970,34 +1093,58 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md
   },
   personalForm: {
-    gap: 16
+    gap: 18
+  },
+  personalGlassCard: {
+    overflow: "hidden",
+    padding: 24,
+    borderWidth: 1,
+    borderColor: personalLightColors.cardBorder,
+    borderRadius: 28,
+    backgroundColor: personalLightColors.card,
+    shadowColor: "rgba(26,26,46,0.22)",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.1,
+    shadowRadius: 30,
+    elevation: 4
+  },
+  animatedField: {
+    width: "100%"
   },
   personalRow: {
     flexDirection: "row",
-    gap: 16
+    gap: 14
+  },
+  personalHalfField: {
+    flex: 0.82,
+    minWidth: 110
   },
   field: {
-    minWidth: "45%",
     flex: 1,
-    gap: 5
+    gap: 7
   },
   fieldLabel: {
-    color: theme.colors.onSurfaceVariant,
+    color: personalLightColors.textSecondary,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelSm.lineHeight,
     textTransform: "uppercase"
   },
   inputWrap: {
-    minHeight: 52,
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: personalLightColors.inputBorder,
     borderRadius: theme.radii.lg,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    paddingHorizontal: theme.spacing.md
+    backgroundColor: personalLightColors.input,
+    paddingHorizontal: theme.spacing.md,
+    shadowColor: personalLightColors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 1
   },
   inputIcon: {
     marginRight: 12,
@@ -1005,25 +1152,28 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: theme.colors.onSurface,
-    fontSize: theme.typography.bodyMd.fontSize,
+    color: personalLightColors.textPrimary,
+    fontSize: 16,
     fontWeight: "700",
-    lineHeight: theme.typography.bodyMd.lineHeight
+    lineHeight: 22
   },
   genderGroup: {
     flex: 1,
-    gap: 5
+    minWidth: 170,
+    gap: 7
   },
   genderCard: {
-    minHeight: 52,
+    minHeight: 56,
     flexDirection: "row",
     gap: 4,
     padding: 4,
+    borderWidth: 1,
+    borderColor: personalLightColors.inputBorder,
     borderRadius: theme.radii.lg,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    backgroundColor: personalLightColors.input
   },
   choicePill: {
-    minHeight: 42,
+    minHeight: 46,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -1034,19 +1184,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.sm
   },
   choicePillSelected: {
-    borderColor: "rgba(206,189,255,0.4)",
-    backgroundColor: "rgba(206,189,255,0.2)"
+    borderColor: personalLightColors.primary,
+    backgroundColor: personalLightColors.primary
   },
   choiceText: {
-    color: "rgba(255,255,255,0.55)",
-    fontSize: 10,
+    color: personalLightColors.textSecondary,
+    fontSize: 11,
     fontWeight: "900",
-    letterSpacing: 0.5,
+    letterSpacing: 0,
     lineHeight: 14,
     textTransform: "uppercase"
   },
   choiceTextSelected: {
-    color: "#cebdff"
+    color: "#ffffff"
   },
   unitToggle: {
     flexDirection: "row",
@@ -1055,7 +1205,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     paddingLeft: 12,
     borderLeftWidth: 1,
-    borderLeftColor: "rgba(255,255,255,0.12)"
+    borderLeftColor: "rgba(123,116,134,0.16)"
   },
   unitButton: {
     minWidth: 24,
@@ -1064,13 +1214,48 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   unitText: {
-    color: "rgba(255,255,255,0.35)",
+    color: personalLightColors.textMuted,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "900",
     textTransform: "uppercase"
   },
   unitTextActive: {
-    color: "#cebdff"
+    color: personalLightColors.primary
+  },
+  secureProfile: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 2,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.12)",
+    borderRadius: theme.radii.lg,
+    backgroundColor: "rgba(107,56,212,0.07)"
+  },
+  secureProfileIcon: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(107,56,212,0.12)"
+  },
+  secureProfileCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2
+  },
+  secureProfileTitle: {
+    color: personalLightColors.textPrimary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  secureProfileText: {
+    color: personalLightColors.textSecondary,
+    fontSize: theme.typography.labelMd.fontSize,
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   goalsGrid: {
     flexDirection: "row",
@@ -1238,6 +1423,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: theme.spacing.sm
   },
+  personalActionContainer: {
+    marginTop: "auto",
+    paddingTop: 4
+  },
+  personalContinueButton: {
+    minHeight: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: theme.radii.lg,
+    shadowColor: personalLightColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    elevation: 6
+  },
+  personalContinueButtonDisabled: {
+    opacity: 0.48
+  },
+  personalContinueText: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 22
+  },
   goalActionContainer: {
     marginTop: "auto",
     paddingTop: 16
@@ -1265,30 +1475,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 12,
     elevation: 6
-  },
-  aiDecoration: {
-    height: 116,
-    alignItems: "center",
-    justifyContent: "center",
-    opacity: 0.52
-  },
-  aiOrb: {
-    width: 52,
-    height: 52,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.32)",
-    borderRadius: theme.radii.full,
-    backgroundColor: "rgba(255,255,255,0.055)"
-  },
-  aiRing: {
-    position: "absolute",
-    width: 96,
-    height: 96,
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.22)",
-    borderRadius: theme.radii.full
   },
   goalOrb: {
     position: "absolute",
@@ -1321,13 +1507,13 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)"
   },
   termsText: {
-    color: "rgba(255,255,255,0.42)",
+    color: "rgba(26,26,46,0.46)",
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight,
     textAlign: "center"
   },
   termsLink: {
-    color: "#cebdff",
+    color: personalLightColors.primary,
     fontWeight: "800"
   },
   message: {
