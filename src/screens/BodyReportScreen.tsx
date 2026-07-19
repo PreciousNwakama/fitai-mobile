@@ -1083,9 +1083,11 @@ function ExercisePrescriptionReportCard({ report, language, t }: { report: BodyR
             <Flame color="#fbbf24" size={16} />
           </View>
           <View style={styles.reportExerciseCopy}>
-            <Text style={styles.reportExerciseTitle}>{translateExerciseTitle(item.title, t)}</Text>
-            <Text style={styles.reportExerciseMeta}>{translateExerciseFrequency(item.frequency, t)} - ~{formatLocalizedNumber(item.caloriesBurned, language)} {t("bodyReport.kcalSession", { defaultValue: "kcal/session" })}</Text>
-            <Text style={styles.reportExerciseNote}>{translateExerciseNote(item.note, t)}</Text>
+            <Text style={styles.reportExerciseTitle} numberOfLines={2}>{translateExerciseTitle(item.title, t)}</Text>
+            <Text style={styles.reportExerciseMeta} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
+              {translateExerciseFrequency(item.frequency, t)} - ~{formatLocalizedNumber(item.caloriesBurned, language)} {t("bodyReport.kcalSession", { defaultValue: "kcal/session" })}
+            </Text>
+            <Text style={styles.reportExerciseNote} numberOfLines={2}>{translateExerciseNote(item.note, t)}</Text>
           </View>
         </View>
       ))}
@@ -1122,10 +1124,10 @@ function ReportMetricCard({ icon, label, value, unit, valueColor }: { icon: Reac
     <View style={styles.reportMetricCard}>
       <View style={styles.reportMetricHeader}>
         {icon}
-        <Text style={styles.reportMetricLabel}>{label}</Text>
+        <Text style={styles.reportMetricLabel} numberOfLines={2}>{label}</Text>
       </View>
-      <Text style={[styles.reportMetricValue, { color: valueColor }]}>{value}</Text>
-      <Text style={styles.reportMetricUnit}>{unit}</Text>
+      <Text style={[styles.reportMetricValue, { color: valueColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76}>{value}</Text>
+      <Text style={styles.reportMetricUnit} numberOfLines={2}>{unit}</Text>
     </View>
   );
 }
@@ -1165,9 +1167,9 @@ function ReportRiskRow({ label, value }: { label: string; value: BodyReportResul
 
   return (
     <View style={styles.reportRiskRow}>
-      <Text style={styles.reportRiskLabel}>{label}</Text>
+      <Text style={styles.reportRiskLabel} numberOfLines={2}>{label}</Text>
       <View style={[styles.reportRiskBadge, { backgroundColor: `${color}24`, borderColor: `${color}66` }]}>
-        <Text style={[styles.reportRiskBadgeText, { color }]}>{translateBodyReportLabel(value, t)}</Text>
+        <Text style={[styles.reportRiskBadgeText, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{translateBodyReportLabel(value, t)}</Text>
       </View>
     </View>
   );
@@ -2217,13 +2219,10 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   reportTwoColumnRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
     gap: 14
   },
   reportColumn: {
-    flex: 1,
-    minWidth: 0,
+    width: "100%",
     gap: 14
   },
   reportCard: {
@@ -2234,12 +2233,12 @@ const styles = StyleSheet.create({
     backgroundColor: bodyReportLight.card
   },
   reportCardHeader: {
-    minHeight: 42,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
-    gap: 9,
-    paddingHorizontal: 14,
-    paddingVertical: 10
+    gap: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 9
   },
   reportCardIcon: {
     color: "#ffffff",
@@ -2251,16 +2250,16 @@ const styles = StyleSheet.create({
   reportCardTitle: {
     flex: 1,
     color: "#ffffff",
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "900",
-    letterSpacing: 0.6,
-    lineHeight: 16
+    letterSpacing: 0.45,
+    lineHeight: 15
   },
   reportCardBody: {
     gap: 10,
     overflow: "hidden",
     backgroundColor: bodyReportLight.card,
-    padding: 14
+    padding: 16
   },
   reportField: {
     flexDirection: "row",
@@ -2312,7 +2311,9 @@ const styles = StyleSheet.create({
   reportMetricCard: {
     flex: 1,
     minWidth: 0,
-    padding: 12,
+    minHeight: 122,
+    justifyContent: "center",
+    padding: 14,
     borderWidth: 1,
     borderColor: bodyReportLight.border,
     borderRadius: 12,
@@ -2327,21 +2328,22 @@ const styles = StyleSheet.create({
   reportMetricLabel: {
     flex: 1,
     color: bodyReportLight.textSecondary,
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: "900",
-    lineHeight: 12,
+    lineHeight: 11,
     textTransform: "uppercase"
   },
   reportMetricValue: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "900",
-    lineHeight: 28
+    lineHeight: 25,
+    marginTop: 2
   },
   reportMetricUnit: {
     color: bodyReportLight.textSecondary,
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: "800",
-    lineHeight: 12,
+    lineHeight: 11,
     marginTop: 1,
     textTransform: "uppercase"
   },
@@ -2541,12 +2543,13 @@ const styles = StyleSheet.create({
     lineHeight: 13
   },
   reportRiskRow: {
-    minHeight: 46,
+    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
-    padding: 10,
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
     borderWidth: 1,
     borderColor: bodyReportLight.border,
     borderRadius: 12,
@@ -2554,14 +2557,17 @@ const styles = StyleSheet.create({
   },
   reportRiskLabel: {
     flex: 1,
+    minWidth: 0,
     color: bodyReportLight.textSecondary,
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: "900",
-    lineHeight: 15,
+    lineHeight: 14,
     textTransform: "uppercase"
   },
   reportRiskBadge: {
-    paddingHorizontal: 10,
+    minWidth: 74,
+    alignItems: "center",
+    paddingHorizontal: 9,
     paddingVertical: 5,
     borderWidth: 1,
     borderRadius: 999
@@ -2612,14 +2618,15 @@ const styles = StyleSheet.create({
   },
   reportExerciseRow: {
     flexDirection: "row",
-    gap: 10,
-    padding: 10,
+    alignItems: "center",
+    gap: 11,
+    padding: 12,
     borderRadius: 12,
     backgroundColor: "#F8FAFC"
   },
   reportExerciseIcon: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
@@ -2631,22 +2638,22 @@ const styles = StyleSheet.create({
   },
   reportExerciseTitle: {
     color: bodyReportLight.primary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "900",
-    lineHeight: 17
+    lineHeight: 18
   },
   reportExerciseMeta: {
     color: bodyReportLight.accent,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
-    lineHeight: 14,
+    lineHeight: 15,
     marginTop: 2
   },
   reportExerciseNote: {
     color: bodyReportLight.textSecondary,
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: "600",
-    lineHeight: 16,
+    lineHeight: 17,
     marginTop: 4
   },
   reportCompletionCta: {
