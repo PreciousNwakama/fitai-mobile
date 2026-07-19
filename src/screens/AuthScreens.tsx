@@ -22,6 +22,7 @@ export function SignInScreen({ navigation }: SignInProps) {
   const auth = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState(auth.configMessage);
   const [submitting, setSubmitting] = useState(false);
 
@@ -43,31 +44,78 @@ export function SignInScreen({ navigation }: SignInProps) {
   }
 
   return (
-    <AuthFormLayout
-      eyebrow={t("auth.welcomeBack", { defaultValue: "Welcome back" })}
-      title={t("auth.signInTitle", { defaultValue: "Sign in to FitAI" })}
-      subtitle={t("auth.signInSubtitle", { defaultValue: "Continue your nutrition, movement, and coaching journey." })}
-      message={message}
-      footer={
-        <View style={styles.footerActions}>
-          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ForgotPassword")}>
-            <Text style={styles.linkText}>{t("auth.forgotPassword")}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SignUp")}>
-            <Text style={styles.linkText}>{t("auth.createAccount", { defaultValue: "Create account" })}</Text>
-          </Pressable>
-        </View>
-      }
-    >
-      <Card style={styles.formCard}>
-        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.email")} value={email} onChangeText={setEmail} placeholder={t("auth.emailPlaceholder", { defaultValue: "you@example.com" })} autoCapitalize="none" keyboardType="email-address" />
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.password")} value={password} onChangeText={setPassword} placeholder={t("auth.passwordPlaceholder", { defaultValue: "Your password" })} secureTextEntry />
-        <PrimaryButton disabled={!email.trim() || !password || submitting} onPress={submit}>
-          {submitting ? t("auth.signingIn", { defaultValue: "Signing in..." }) : t("auth.signIn")}
-        </PrimaryButton>
-        <SocialAuthButtons onMessage={setAuthMessage} />
-      </Card>
-    </AuthFormLayout>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.signupRoot}>
+      <SafeAreaView style={styles.signupSafe}>
+        <ScrollView contentContainerStyle={styles.signupScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.signupCard}>
+            <View style={styles.signinSecureRow}>
+              <View style={styles.signupSecureTag}>
+                <ShieldCheck color="#1f3a7a" size={12} />
+                <Text style={styles.signupSecureText}>{t("auth.secureAccess", { defaultValue: "Secure access" })}</Text>
+              </View>
+            </View>
+
+            <View style={styles.signupBrand}>
+              <View style={styles.signupBrandIcon}>
+                <Dumbbell color="#3b7cff" size={24} />
+              </View>
+              <Text style={styles.signupBrandText}>FitAI</Text>
+            </View>
+
+            <View style={styles.signupSubhead}>
+              <Text style={styles.signupSubheadTitle}>{t("auth.welcomeBack", { defaultValue: "Welcome Back" })}</Text>
+              <Text style={styles.signupSubheadText}>{t("auth.signInSubtitle", { defaultValue: "Continue your nutrition, movement, and coaching journey." })}</Text>
+            </View>
+
+            <View style={styles.signupForm}>
+              <LightAuthInput
+                icon={<Mail color="#4a5a7a" size={16} />}
+                label={t("auth.email")}
+                value={email}
+                onChangeText={setEmail}
+                placeholder={t("auth.emailPlaceholder", { defaultValue: "you@example.com" })}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+              <LightAuthInput
+                icon={<LockKeyhole color="#4a5a7a" size={16} />}
+                label={t("auth.password")}
+                value={password}
+                onChangeText={setPassword}
+                placeholder={t("auth.passwordPlaceholder", { defaultValue: "Your password" })}
+                secureTextEntry={!passwordVisible}
+                rightElement={
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("auth.togglePassword", { defaultValue: "Toggle password visibility" })} onPress={() => setPasswordVisible((visible) => !visible)} hitSlop={10}>
+                    {passwordVisible ? <Eye color="#a3b3d6" size={18} /> : <EyeOff color="#a3b3d6" size={18} />}
+                  </Pressable>
+                }
+              />
+
+              <View style={styles.signinForgotRow}>
+                <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ForgotPassword")}>
+                  <Text style={styles.signupInlineLink}>{t("auth.forgotPassword")}</Text>
+                </Pressable>
+              </View>
+
+              <Pressable accessibilityRole="button" disabled={!email.trim() || !password || submitting} onPress={submit} style={({ pressed }) => [styles.signupPrimaryButton, pressed && email.trim() && password && !submitting && styles.signupPrimaryPressed, (!email.trim() || !password || submitting) && styles.signupButtonDisabled]}>
+                <Text style={styles.signupPrimaryText}>{submitting ? t("auth.signingIn", { defaultValue: "Signing in..." }) : t("auth.signIn")}</Text>
+                <ArrowRight color="#ffffff" size={16} />
+              </Pressable>
+            </View>
+
+            <LightSocialAuthButtons onMessage={setAuthMessage} />
+
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SignUp")} style={styles.signupLoginLink}>
+              <Text style={styles.signupLoginText}>
+                {t("auth.noAccountPrompt", { defaultValue: "Don't have an account?" })} <Text style={styles.signupLoginHighlight}>{t("auth.signUp", { defaultValue: "Sign Up" })}</Text>
+              </Text>
+            </Pressable>
+
+            {message ? <Text style={styles.signupMessage}>{message}</Text> : null}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -649,6 +697,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 22
   },
+  signinSecureRow: {
+    alignItems: "flex-start",
+    marginBottom: 22
+  },
   signupBackButton: {
     width: 36,
     height: 36,
@@ -716,6 +768,14 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     letterSpacing: -0.2,
     lineHeight: 21
+  },
+  signupSubheadTitle: {
+    color: "#0b1a33",
+    fontSize: 22,
+    fontWeight: "800",
+    letterSpacing: -0.4,
+    lineHeight: 28,
+    marginBottom: 3
   },
   signupForm: {
     gap: 16
@@ -792,6 +852,18 @@ const styles = StyleSheet.create({
   signupPrimaryPressed: {
     backgroundColor: "#0f1d3a",
     transform: [{ scale: 0.99 }]
+  },
+  signinForgotRow: {
+    alignItems: "flex-end",
+    marginTop: -4
+  },
+  signupInlineLink: {
+    color: "#1a2b4f",
+    fontSize: 13,
+    fontWeight: "800",
+    lineHeight: 18,
+    textDecorationColor: "#b7c7e9",
+    textDecorationLine: "underline"
   },
   signupSocialWrap: {
     gap: 18,
