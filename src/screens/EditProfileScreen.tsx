@@ -1,10 +1,12 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
-import { BlurView } from "expo-blur";
+import { decode } from "base64-arraybuffer";
+import * as FileSystem from "expo-file-system/legacy";
+import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { ChevronLeft } from "lucide-react-native";
+import { Camera, Check, CheckCircle2, ChevronLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
@@ -24,17 +26,39 @@ type EditProfileForm = {
   activityLevel: ActivityLevelId;
 };
 
+const colors = {
+  background: "#F0F4F8",
+  card: "#FFFFFF",
+  primary: "#0A1E3D",
+  primaryLight: "#1A365D",
+  accent: "#3B82F6",
+  purple: "#8B5CF6",
+  success: "#10B981",
+  border: "#E2E8F0",
+  input: "rgba(241,245,249,0.34)",
+  textSecondary: "#64748B",
+  textMuted: "#94A3B8"
+};
+
 export function EditProfileScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile, loading, refreshProfile, updateCachedProfile } = useProfile();
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
   const [form, setForm] = useState<EditProfileForm>(() => createForm(profile));
 
   useEffect(() => {
     setForm(createForm(profile));
   }, [profile]);
+
+  useEffect(() => {
+    if (!uploadingAvatar) {
+      setAvatarUrl(profile.avatarUrl ? appendAvatarCacheBust(profile.avatarUrl) : undefined);
+    }
+  }, [profile.avatarUrl, uploadingAvatar]);
 
   function returnToProfile() {
     if (navigation.canGoBack()) {
@@ -43,6 +67,82 @@ export function EditProfileScreen() {
     }
 
     navigation.navigate("Main", { screen: "Profile" });
+  }
+
+  async function handleAvatarPress() {
+    if (!user) {
+      Alert.alert(t("auth.signIn", { defaultValue: "Sign in" }), t("profile.signInToUploadAvatar", { defaultValue: "Please sign in to upload a profile photo." }));
+      return;
+    }
+
+    if (!supabase) {
+      Alert.alert(t("settings.syncUnavailable", { defaultValue: "Sync unavailable" }), t("profile.avatarSupabaseRequired", { defaultValue: "Supabase must be configured before profile photos can upload." }));
+      return;
+    }
+
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(t("profile.photoPermissionTitle", { defaultValue: "Permission needed" }), t("profile.photoPermissionMessage", { defaultValue: "Please allow photo access to change your profile picture." }));
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.82
+    });
+
+    if (result.canceled || !result.assets[0]?.uri) {
+      return;
+    }
+
+    const nextLocalAvatarUri = result.assets[0].uri;
+    const previousAvatarUrl = avatarUrl;
+    setAvatarUrl(nextLocalAvatarUri);
+    setUploadingAvatar(true);
+
+    try {
+      const uploadedAvatarUrl = await uploadAvatar(nextLocalAvatarUri, user.id);
+      updateCachedProfile({ avatarUrl: uploadedAvatarUrl });
+      setAvatarUrl(appendAvatarCacheBust(uploadedAvatarUrl));
+      void refreshProfile({ silent: true });
+    } catch (uploadError) {
+      setAvatarUrl(previousAvatarUrl);
+      Alert.alert(t("common.error", { defaultValue: "Error" }), uploadError instanceof Error ? uploadError.message : t("profile.avatarUploadFailed", { defaultValue: "Failed to upload avatar. Please try again." }));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
+  async function uploadAvatar(uri: string, userId: string) {
+    if (!supabase) {
+      throw new Error(t("profile.avatarSupabaseRequired", { defaultValue: "Supabase must be configured before profile photos can upload." }));
+    }
+
+    const extension = getImageExtension(uri);
+    const fileBody = decode(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }));
+    const filePath = `${userId}/avatar.${extension}`;
+
+    const { error: uploadError } = await supabase.storage.from("avatars").upload(filePath, fileBody, {
+      cacheControl: "3600",
+      contentType: getImageMimeType(extension),
+      upsert: true
+    });
+
+    if (uploadError) {
+      throw uploadError;
+    }
+
+    const { data } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const nextAvatarUrl = data.publicUrl;
+
+    const { error: updateError } = await supabase.from("profiles").update({ avatar_url: nextAvatarUrl, updated_at: new Date().toISOString() }).eq("id", userId);
+    if (updateError) {
+      throw updateError;
+    }
+
+    return nextAvatarUrl;
   }
 
   async function handleSave() {
@@ -115,13 +215,7 @@ export function EditProfileScreen() {
         units: profile.units ?? "metric"
       });
       void refreshProfile({ silent: true });
-      if (navigation.canGoBack()) {
-        navigation.goBack();
-      } else if ("pop" in navigation && typeof navigation.pop === "function") {
-        navigation.pop();
-      } else {
-        navigation.navigate("Main", { screen: "Profile" });
-      }
+      returnToProfile();
     } catch (error) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), error instanceof Error ? error.message : t("profile.profileSaveFailed", { defaultValue: "Failed to save profile. Please try again." }));
     } finally {
@@ -129,11 +223,13 @@ export function EditProfileScreen() {
     }
   }
 
+  const avatarInitial = (form.fullName || profile.email || user?.email || "F").trim().slice(0, 1).toUpperCase();
+
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#6c3ce1" />
+          <ActivityIndicator size="large" color={colors.accent} />
           <Text style={styles.loadingText}>{t("profile.loading", { defaultValue: "Loading profile..." })}</Text>
         </View>
       </SafeAreaView>
@@ -143,33 +239,58 @@ export function EditProfileScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={12} onPress={returnToProfile} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-          <ChevronLeft color="#cebdff" size={24} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{t("profile.editProfileInfo", { defaultValue: "Edit Profile Info" })}</Text>
-        <Pressable accessibilityRole="button" disabled={saving} onPress={handleSave} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed, saving && styles.disabled]}>
-          <LinearGradient colors={["#6c3ce1", "#4a00e0"]} style={styles.saveGradient}>
-            <Text style={styles.saveButtonText}>{saving ? t("common.saving", { defaultValue: "Saving..." }) : t("common.save", { defaultValue: "Save" })}</Text>
-          </LinearGradient>
+        <View style={styles.headerLeft}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.back", { defaultValue: "Back" })} hitSlop={12} onPress={returnToProfile} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
+            <ChevronLeft color={colors.textSecondary} size={24} strokeWidth={2.8} />
+          </Pressable>
+          <Text style={styles.headerTitle}>{t("profile.editProfile", { defaultValue: "Edit Profile" })}</Text>
+        </View>
+        <Pressable accessibilityRole="button" disabled={saving} onPress={handleSave} style={({ pressed }) => [styles.headerSaveButton, pressed && styles.pressed, saving && styles.disabled]}>
+          <Text style={styles.headerSaveText}>{saving ? t("common.saving", { defaultValue: "Saving..." }) : t("common.save", { defaultValue: "Save" })}</Text>
         </Pressable>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <BlurView intensity={22} tint="dark" style={styles.formCard}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <View style={styles.profileCard}>
+          <View style={styles.avatarSection}>
+            <Pressable accessibilityRole="button" disabled={uploadingAvatar} onPress={handleAvatarPress} style={({ pressed }) => [styles.avatarPressable, pressed && styles.pressed, uploadingAvatar && styles.disabled]}>
+              <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.avatarBorder}>
+                <View style={styles.avatar}>
+                  {avatarUrl ? <Image source={{ uri: avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatarInitial}>{avatarInitial}</Text>}
+                </View>
+              </LinearGradient>
+              <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.avatarEditButton}>
+                {uploadingAvatar ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Camera color="#FFFFFF" size={15} strokeWidth={2.7} />}
+              </LinearGradient>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={uploadingAvatar} onPress={handleAvatarPress} style={({ pressed }) => [pressed && styles.pressed]}>
+              <Text style={styles.changePhotoText}>{uploadingAvatar ? t("profile.uploadingAvatar", { defaultValue: "Uploading photo..." }) : t("profile.changeProfilePhoto", { defaultValue: "Change Profile Photo" })}</Text>
+            </Pressable>
+          </View>
+
           <Field label={t("profile.fullName", { defaultValue: "Full Name" })} value={form.fullName} placeholder={t("profile.fullNamePlaceholder", { defaultValue: "Enter your full name" })} onChangeText={(fullName) => setForm((current) => ({ ...current, fullName }))} />
           <Field label={t("profile.age", { defaultValue: "Age" })} value={form.age} placeholder="25" keyboardType="numeric" onChangeText={(age) => setForm((current) => ({ ...current, age }))} />
 
-          <Selector label={t("profile.gender")} options={genderOptions.map((option) => ({ id: option.id, label: t(getGenderTranslationKey(option.id), { defaultValue: option.label }) }))} value={form.gender} onChange={(gender) => setForm((current) => ({ ...current, gender }))} />
+          <PillSelector label={t("profile.gender", { defaultValue: "Gender" })} variant="gender" options={genderOptions.map((option) => ({ id: option.id, label: t(getGenderTranslationKey(option.id), { defaultValue: option.label }) }))} value={form.gender} onChange={(gender) => setForm((current) => ({ ...current, gender }))} />
 
           <View style={styles.row}>
-            <Field label={t("profile.heightCm", { defaultValue: "Height (cm)" })} value={form.heightCm} placeholder="180" keyboardType="numeric" onChangeText={(heightCm) => setForm((current) => ({ ...current, heightCm }))} style={styles.halfField} />
-            <Field label={t("profile.weightKg", { defaultValue: "Weight (kg)" })} value={form.weightKg} placeholder="75" keyboardType="numeric" onChangeText={(weightKg) => setForm((current) => ({ ...current, weightKg }))} style={styles.halfField} />
+            <Field label={t("profile.height", { defaultValue: "Height" })} value={form.heightCm} placeholder="180" unit="CM" keyboardType="numeric" onChangeText={(heightCm) => setForm((current) => ({ ...current, heightCm }))} style={styles.halfField} />
+            <Field label={t("profile.weight", { defaultValue: "Weight" })} value={form.weightKg} placeholder="75" unit="KG" keyboardType="numeric" onChangeText={(weightKg) => setForm((current) => ({ ...current, weightKg }))} style={styles.halfField} />
           </View>
 
-          <Selector label={t("profile.fitnessGoal", { defaultValue: "Fitness Goal" })} options={fitnessGoals.map((goal) => ({ id: goal.id, label: t(getGoalTranslationKey(goal.id), { defaultValue: goal.label }) }))} value={form.fitnessGoal} onChange={(fitnessGoal) => setForm((current) => ({ ...current, fitnessGoal }))} />
-          <Selector label={t("profile.activityLevel", { defaultValue: "Activity Level" })} options={activityLevels.map((level) => ({ id: level.id, label: t(`activityLevels.${level.id}`, { defaultValue: level.label }) }))} value={form.activityLevel} onChange={(activityLevel) => setForm((current) => ({ ...current, activityLevel }))} />
-        </BlurView>
+          <PillSelector label={t("profile.fitnessGoal", { defaultValue: "Fitness Goal" })} variant="tag" options={fitnessGoals.map((goal) => ({ id: goal.id, label: t(getGoalTranslationKey(goal.id), { defaultValue: goal.label }) }))} value={form.fitnessGoal} onChange={(fitnessGoal) => setForm((current) => ({ ...current, fitnessGoal }))} />
+          <ActivitySelector value={form.activityLevel} onChange={(activityLevel) => setForm((current) => ({ ...current, activityLevel }))} />
+        </View>
       </ScrollView>
+
+      <View style={styles.bottomSave}>
+        <Pressable accessibilityRole="button" disabled={saving} onPress={handleSave} style={({ pressed }) => [styles.bottomSaveButton, pressed && styles.bottomSavePressed, saving && styles.disabled]}>
+          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomSaveGradient}>
+            {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Check color="#FFFFFF" size={18} strokeWidth={3} />}
+            <Text style={styles.bottomSaveText}>{saving ? t("common.saving", { defaultValue: "Saving..." }) : t("profile.saveProfile", { defaultValue: "Save Profile" })}</Text>
+          </LinearGradient>
+        </Pressable>
+      </View>
     </SafeAreaView>
   );
 }
@@ -179,6 +300,7 @@ function Field({
   value,
   placeholder,
   keyboardType,
+  unit,
   onChangeText,
   style
 }: {
@@ -186,31 +308,71 @@ function Field({
   value: string;
   placeholder: string;
   keyboardType?: "default" | "numeric";
+  unit?: string;
   onChangeText: (value: string) => void;
   style?: object;
 }) {
   return (
     <View style={[styles.field, style]}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput value={value} onChangeText={onChangeText} keyboardType={keyboardType} placeholder={placeholder} placeholderTextColor="rgba(255,255,255,0.32)" style={styles.fieldInput} />
+      <View style={styles.inputWrap}>
+        <TextInput value={value} onChangeText={onChangeText} keyboardType={keyboardType} placeholder={placeholder} placeholderTextColor={colors.textMuted} style={[styles.fieldInput, unit && styles.fieldInputWithUnit]} />
+        {unit ? <Text style={styles.unitText}>{unit}</Text> : null}
+      </View>
     </View>
   );
 }
 
-function Selector<T extends string>({ label, options, value, onChange }: { label: string; options: Array<{ id: T; label: string }>; value: T; onChange: (value: T) => void }) {
+function PillSelector<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  variant
+}: {
+  label: string;
+  options: Array<{ id: T; label: string }>;
+  value: T;
+  onChange: (value: T) => void;
+  variant: "gender" | "tag";
+}) {
   return (
-    <View style={styles.selectorContainer}>
+    <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.selectorScroll}>
+      <View style={variant === "gender" ? styles.genderPills : styles.goalTags}>
         {options.map((option) => {
           const selected = option.id === value;
           return (
-            <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onChange(option.id)} style={({ pressed }) => [styles.selectorPill, selected && styles.selectorPillActive, pressed && styles.pressed]}>
-              <Text style={[styles.selectorPillText, selected && styles.selectorPillTextActive]}>{option.label}</Text>
+            <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onChange(option.id)} style={({ pressed }) => [variant === "gender" ? styles.genderPill : styles.goalTag, selected && styles.selectionActive, pressed && styles.pressed]}>
+              <Text style={[variant === "gender" ? styles.genderPillText : styles.goalTagText, selected && styles.selectionActiveText]} numberOfLines={1}>{option.label}</Text>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
+    </View>
+  );
+}
+
+function ActivitySelector({ value, onChange }: { value: ActivityLevelId; onChange: (value: ActivityLevelId) => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{t("profile.activityLevel", { defaultValue: "Activity Level" })}</Text>
+      <View style={styles.activityOptions}>
+        {activityLevels.map((level) => {
+          const selected = level.id === value;
+          return (
+            <Pressable key={level.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onChange(level.id)} style={({ pressed }) => [styles.activityOption, selected && styles.activityOptionActive, pressed && styles.pressed]}>
+              <View style={styles.activityCopy}>
+                <Text style={styles.activityTitle}>{t(`activityLevels.${level.id}`, { defaultValue: level.label })}</Text>
+                <Text style={styles.activitySub} numberOfLines={2}>{t(`activityDescriptions.${level.id}`, { defaultValue: level.description })}</Text>
+              </View>
+              <CheckCircle2 color={selected ? colors.accent : "transparent"} size={22} strokeWidth={2.6} />
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -242,10 +404,36 @@ function getGoalTranslationKey(goal: FitnessGoalId) {
   return keys[goal];
 }
 
+function appendAvatarCacheBust(url: string) {
+  const separator = url.includes("?") ? "&" : "?";
+  return `${url}${separator}v=${Date.now()}`;
+}
+
+function getImageExtension(uri: string) {
+  const extension = uri.split("?")[0]?.split(".").pop()?.toLowerCase();
+  if (extension === "png" || extension === "webp" || extension === "heic" || extension === "heif") {
+    return extension;
+  }
+  return "jpg";
+}
+
+function getImageMimeType(extension: string) {
+  if (extension === "png") {
+    return "image/png";
+  }
+  if (extension === "webp") {
+    return "image/webp";
+  }
+  if (extension === "heic" || extension === "heif") {
+    return "image/heic";
+  }
+  return "image/jpeg";
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0a0a1a"
+    backgroundColor: colors.background
   },
   loadingContainer: {
     flex: 1,
@@ -253,19 +441,29 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   loadingText: {
-    color: "rgba(255,255,255,0.56)",
+    color: colors.textSecondary,
     marginTop: 12,
-    fontSize: 16
+    fontSize: 15,
+    fontWeight: "600"
   },
   header: {
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 14,
     paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 14
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)",
+    backgroundColor: "rgba(255,255,255,0.92)"
+  },
+  headerLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
   },
   backButton: {
     width: 40,
@@ -273,65 +471,147 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   headerTitle: {
     flex: 1,
-    color: "#e7e0ee",
+    color: colors.primary,
     fontSize: 20,
     fontWeight: "800",
-    textAlign: "center"
+    letterSpacing: -0.3,
+    lineHeight: 25
   },
-  saveButton: {
-    minWidth: 76,
-    height: 40,
-    overflow: "hidden",
-    borderRadius: 12
-  },
-  saveGradient: {
-    flex: 1,
+  headerSaveButton: {
+    minWidth: 54,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 16
+    paddingVertical: 8,
+    borderRadius: 999
   },
-  saveButtonText: {
-    color: "#ffffff",
+  headerSaveText: {
+    color: colors.accent,
     fontSize: 14,
     fontWeight: "800"
   },
   scrollContent: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
     paddingHorizontal: 20,
-    paddingBottom: 48
+    paddingTop: 20,
+    paddingBottom: 120
   },
-  formCard: {
-    overflow: "hidden",
+  profileCard: {
     gap: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    paddingHorizontal: 18,
+    paddingTop: 24,
+    paddingBottom: 20,
     borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: colors.card,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
+  },
+  avatarSection: {
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 4
+  },
+  avatarPressable: {
+    position: "relative"
+  },
+  avatarBorder: {
+    width: 92,
+    height: 92,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 46,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 5
+  },
+  avatar: {
+    width: 84,
+    height: 84,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: 4,
+    borderColor: "#FFFFFF",
+    borderRadius: 42,
+    backgroundColor: colors.primary
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%"
+  },
+  avatarInitial: {
+    color: "#FFFFFF",
+    fontSize: 32,
+    fontWeight: "900"
+  },
+  avatarEditButton: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    borderRadius: 15,
+    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 4
+  },
+  changePhotoText: {
+    color: colors.accent,
+    fontSize: 13,
+    fontWeight: "800"
   },
   field: {
-    gap: 6
+    gap: 7
   },
   fieldLabel: {
-    color: "#cbc3d7",
+    color: colors.textSecondary,
+    paddingLeft: 4,
     fontSize: 12,
     fontWeight: "800",
-    letterSpacing: 0.5,
-    textTransform: "uppercase"
+    lineHeight: 16
+  },
+  inputWrap: {
+    position: "relative",
+    justifyContent: "center"
   },
   fieldInput: {
     minHeight: 48,
-    color: "#e7e0ee",
+    color: colors.primary,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.04)",
-    fontSize: 16
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 14,
+    backgroundColor: colors.input,
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 19
+  },
+  fieldInputWithUnit: {
+    paddingRight: 48
+  },
+  unitText: {
+    position: "absolute",
+    right: 14,
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "900"
   },
   row: {
     flexDirection: "row",
@@ -340,38 +620,140 @@ const styles = StyleSheet.create({
   halfField: {
     flex: 1
   },
-  selectorContainer: {
+  genderPills: {
+    flexDirection: "row",
     gap: 8
   },
-  selectorScroll: {
-    gap: 8
-  },
-  selectorPill: {
-    minHeight: 38,
+  genderPill: {
+    flex: 1,
+    minHeight: 42,
+    alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderWidth: 1.5,
+    borderColor: colors.border,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: colors.input
   },
-  selectorPillActive: {
-    borderColor: "#6c3ce1",
-    backgroundColor: "#6c3ce1"
-  },
-  selectorPillText: {
-    color: "#cbc3d7",
+  genderPillText: {
+    color: colors.textSecondary,
     fontSize: 13,
     fontWeight: "800"
   },
-  selectorPillTextActive: {
-    color: "#ffffff"
+  goalTags: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  goalTag: {
+    minHeight: 38,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 999,
+    backgroundColor: colors.input
+  },
+  goalTagText: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontWeight: "800"
+  },
+  selectionActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 3
+  },
+  selectionActiveText: {
+    color: "#FFFFFF"
+  },
+  activityOptions: {
+    gap: 8
+  },
+  activityOption: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 14,
+    backgroundColor: colors.input
+  },
+  activityOptionActive: {
+    borderColor: colors.accent,
+    backgroundColor: "rgba(59,130,246,0.05)"
+  },
+  activityCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  activityTitle: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 19
+  },
+  activitySub: {
+    color: colors.textSecondary,
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 16
+  },
+  bottomSave: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 24,
+    backgroundColor: "rgba(240,244,248,0.94)"
+  },
+  bottomSaveButton: {
+    width: "100%",
+    maxWidth: 380,
+    height: 56,
+    overflow: "hidden",
+    borderRadius: 14,
+    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 24,
+    elevation: 8
+  },
+  bottomSavePressed: {
+    transform: [{ scale: 0.965 }]
+  },
+  bottomSaveGradient: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8
+  },
+  bottomSaveText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 21
   },
   disabled: {
-    opacity: 0.5
+    opacity: 0.58
   },
   pressed: {
-    transform: [{ scale: 0.98 }]
+    opacity: 0.78,
+    transform: [{ scale: 0.985 }]
   }
 });
