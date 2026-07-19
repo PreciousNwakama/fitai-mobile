@@ -1,9 +1,10 @@
 import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Apple, ArrowLeft, Eye, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react-native";
+import { Apple, ArrowLeft, ArrowRight, CheckCircle2, Dumbbell, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppScreen, Card, IconButton, ListRow, PrimaryButton, SecondaryButton } from "../components";
 import { type SocialAuthProvider, useAuth } from "../data/auth";
@@ -77,6 +78,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState(auth.configMessage);
   const [submitting, setSubmitting] = useState(false);
   const canSubmit = Boolean(fullName.trim() && email.trim() && password.length >= 6 && confirmPassword.length >= 6 && !submitting);
@@ -105,29 +107,96 @@ export function SignUpScreen({ navigation }: SignUpProps) {
   }
 
   return (
-    <AuthFormLayout
-      eyebrow={t("auth.startSecure", { defaultValue: "Start secure" })}
-      title={t("auth.signUpTitle", { defaultValue: "Create your FitAI account" })}
-      subtitle={t("auth.signUpSubtitle", { defaultValue: "Your profile personalizes calories, workouts, reports, and coaching." })}
-      message={message}
-      onBack={() => navigation.goBack()}
-      footer={
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SignIn")}>
-          <Text style={styles.linkText}>{t("auth.hasAccount")}</Text>
-        </Pressable>
-      }
-    >
-      <Card style={styles.formCard}>
-        <AuthInput icon={<UserRound color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.fullName")} value={fullName} onChangeText={setFullName} placeholder={t("auth.namePlaceholder", { defaultValue: "Your name" })} autoCapitalize="words" />
-        <AuthInput icon={<Mail color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.email")} value={email} onChangeText={setEmail} placeholder={t("auth.emailPlaceholder", { defaultValue: "you@example.com" })} autoCapitalize="none" keyboardType="email-address" />
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.password")} value={password} onChangeText={setPassword} placeholder={t("auth.minimumPassword", { defaultValue: "Minimum 6 characters" })} secureTextEntry />
-        <AuthInput icon={<LockKeyhole color={theme.colors.onSurfaceVariant} size={20} />} label={t("auth.confirmPassword")} value={confirmPassword} onChangeText={setConfirmPassword} placeholder={t("auth.repeatPassword", { defaultValue: "Repeat password" })} secureTextEntry />
-        <PrimaryButton disabled={!canSubmit} onPress={submit}>
-          {submitting ? t("auth.creating", { defaultValue: "Creating..." }) : t("auth.createAccount", { defaultValue: "Create Account" })}
-        </PrimaryButton>
-        <SocialAuthButtons onMessage={setAuthMessage} />
-      </Card>
-    </AuthFormLayout>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.signupRoot}>
+      <SafeAreaView style={styles.signupSafe}>
+        <ScrollView contentContainerStyle={styles.signupScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.signupCard}>
+            <View style={styles.signupTopRow}>
+              <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.signupBackButton, pressed && styles.signupPressed]}>
+                <ArrowLeft color="#1a2b4f" size={18} />
+              </Pressable>
+              <View style={styles.signupSecureTag}>
+                <ShieldCheck color="#1f3a7a" size={12} />
+                <Text style={styles.signupSecureText}>{t("auth.startSecure", { defaultValue: "Start secure" })}</Text>
+              </View>
+            </View>
+
+            <View style={styles.signupBrand}>
+              <View style={styles.signupBrandIcon}>
+                <Dumbbell color="#3b7cff" size={24} />
+              </View>
+              <Text style={styles.signupBrandText}>FitAI</Text>
+            </View>
+
+            <View style={styles.signupSubhead}>
+              <Text style={styles.signupSubheadText}>{t("auth.signUpSubtitle", { defaultValue: "Your profile personalizes calories, workouts, reports, and coaching." })}</Text>
+            </View>
+
+            <View style={styles.signupForm}>
+              <LightAuthInput
+                icon={<UserRound color="#4a5a7a" size={16} />}
+                label={t("auth.fullName")}
+                value={fullName}
+                onChangeText={setFullName}
+                placeholder={t("auth.namePlaceholder", { defaultValue: "Your name" })}
+                autoCapitalize="words"
+              />
+              <LightAuthInput
+                icon={<Mail color="#4a5a7a" size={16} />}
+                label={t("auth.email")}
+                value={email}
+                onChangeText={setEmail}
+                placeholder={t("auth.emailPlaceholder", { defaultValue: "you@example.com" })}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+              <LightAuthInput
+                icon={<LockKeyhole color="#4a5a7a" size={16} />}
+                label={t("auth.password")}
+                value={password}
+                onChangeText={setPassword}
+                placeholder={t("auth.minimumPassword", { defaultValue: "Minimum 6 characters" })}
+                secureTextEntry={!passwordVisible}
+                rightElement={
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("auth.togglePassword", { defaultValue: "Toggle password visibility" })} onPress={() => setPasswordVisible((visible) => !visible)} hitSlop={10}>
+                    {passwordVisible ? <Eye color="#a3b3d6" size={18} /> : <EyeOff color="#a3b3d6" size={18} />}
+                  </Pressable>
+                }
+                hint={t("auth.minimumPasswordHint", { defaultValue: "at least 6 characters" })}
+              />
+              <LightAuthInput
+                icon={<CheckCircle2 color="#4a5a7a" size={16} />}
+                label={t("auth.confirmPassword")}
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                placeholder={t("auth.repeatPassword", { defaultValue: "Repeat password" })}
+                secureTextEntry={!passwordVisible}
+              />
+
+              <Pressable accessibilityRole="button" disabled={!canSubmit} onPress={submit} style={({ pressed }) => [styles.signupPrimaryButton, pressed && canSubmit && styles.signupPrimaryPressed, !canSubmit && styles.signupButtonDisabled]}>
+                <Text style={styles.signupPrimaryText}>{submitting ? t("auth.creating", { defaultValue: "Creating..." }) : t("auth.createAccount", { defaultValue: "Create Account" })}</Text>
+                <ArrowRight color="#ffffff" size={16} />
+              </Pressable>
+            </View>
+
+            <LightSocialAuthButtons onMessage={setAuthMessage} />
+
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SignIn")} style={styles.signupLoginLink}>
+              <Text style={styles.signupLoginText}>
+                {t("welcome.loginPrompt", { defaultValue: "Already have an account?" })} <Text style={styles.signupLoginHighlight}>{t("welcome.login", { defaultValue: "Log In" })}</Text>
+              </Text>
+            </Pressable>
+
+            {message ? <Text style={styles.signupMessage}>{message}</Text> : null}
+
+            <View style={styles.signupTrustNote}>
+              <CheckCircle2 color="#7b9be0" size={12} />
+              <Text style={styles.signupTrustText}>{t("auth.secureLightFit", { defaultValue: "secure - light - fit" })}</Text>
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -351,6 +420,120 @@ function AuthInput({
   );
 }
 
+function LightAuthInput({
+  icon,
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  secureTextEntry,
+  autoCapitalize,
+  keyboardType,
+  rightElement,
+  hint
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+  secureTextEntry?: boolean;
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  keyboardType?: "default" | "email-address";
+  rightElement?: ReactNode;
+  hint?: string;
+}) {
+  return (
+    <View style={styles.signupInputGroup}>
+      <View style={styles.signupInputLabelRow}>
+        {icon}
+        <Text style={styles.signupInputLabel}>{label}</Text>
+      </View>
+      <View style={styles.signupInputWrap}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#b2bedb"
+          secureTextEntry={secureTextEntry}
+          autoCapitalize={autoCapitalize}
+          keyboardType={keyboardType}
+          style={styles.signupInput}
+        />
+        {rightElement ? <View style={styles.signupInputRight}>{rightElement}</View> : null}
+      </View>
+      {hint ? <Text style={styles.signupHint}>- {hint}</Text> : null}
+    </View>
+  );
+}
+
+function LightSocialAuthButtons({ onMessage }: { onMessage: (message: string) => void }) {
+  const { t } = useTranslation();
+  const auth = useAuth();
+  const [providerSubmitting, setProviderSubmitting] = useState<SocialAuthProvider | undefined>();
+
+  async function submit(provider: SocialAuthProvider) {
+    setProviderSubmitting(provider);
+    onMessage("");
+
+    try {
+      await auth.signInWithProvider(provider);
+    } catch (error) {
+      onMessage(getErrorMessage(t, error));
+    } finally {
+      setProviderSubmitting(undefined);
+    }
+  }
+
+  return (
+    <View style={styles.signupSocialWrap}>
+      <View style={styles.signupDivider}>
+        <View style={styles.signupDividerLine} />
+        <Text style={styles.signupDividerText}>{t("auth.orContinueWith", { defaultValue: "or continue with" })}</Text>
+        <View style={styles.signupDividerLine} />
+      </View>
+      <View style={styles.signupSocialRow}>
+        <LightSocialButton
+          icon={<Text style={styles.signupGoogleGlyph}>G</Text>}
+          label={providerSubmitting === "google" ? t("common.opening", { defaultValue: "Opening..." }) : t("auth.google", { defaultValue: "Google" })}
+          disabled={Boolean(providerSubmitting)}
+          onPress={() => submit("google")}
+        />
+        <LightSocialButton
+          icon={<Apple color="#1e1e1e" size={19} />}
+          label={providerSubmitting === "apple" ? t("common.opening", { defaultValue: "Opening..." }) : t("auth.apple", { defaultValue: "Apple" })}
+          disabled={Boolean(providerSubmitting)}
+          onPress={() => submit("apple")}
+        />
+      </View>
+    </View>
+  );
+}
+
+function LightSocialButton({
+  icon,
+  label,
+  disabled,
+  onPress
+}: {
+  icon: ReactNode;
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.signupSocialButton, pressed && !disabled && styles.signupPressed, disabled && styles.socialDisabled]}
+    >
+      {icon}
+      <Text style={styles.signupSocialText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function SocialAuthButtons({ onMessage }: { onMessage: (message: string) => void }) {
   const { t } = useTranslation();
   const auth = useAuth();
@@ -429,6 +612,289 @@ function getErrorMessage(t: ReturnType<typeof useTranslation>["t"], error: unkno
 }
 
 const styles = StyleSheet.create({
+  signupRoot: {
+    flex: 1,
+    backgroundColor: "#f9fafc"
+  },
+  signupSafe: {
+    flex: 1,
+    backgroundColor: "#f9fafc"
+  },
+  signupScroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 28
+  },
+  signupCard: {
+    width: "100%",
+    maxWidth: 420,
+    alignSelf: "center",
+    paddingHorizontal: 28,
+    paddingTop: 30,
+    paddingBottom: 24,
+    borderWidth: 1,
+    borderColor: "rgba(230,235,245,0.72)",
+    borderRadius: 40,
+    backgroundColor: "#ffffff",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.08,
+    shadowRadius: 40,
+    elevation: 8
+  },
+  signupTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 22
+  },
+  signupBackButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#e5ecf9",
+    borderRadius: 18,
+    backgroundColor: "#f6f9ff"
+  },
+  signupSecureTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "#d6e2fc",
+    borderRadius: 999,
+    backgroundColor: "#e9f0fe"
+  },
+  signupSecureText: {
+    color: "#1f3a7a",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    lineHeight: 12,
+    textTransform: "uppercase"
+  },
+  signupBrand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 22
+  },
+  signupBrandIcon: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: "#eef4ff"
+  },
+  signupBrandText: {
+    color: "#0b1a33",
+    fontSize: 28,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+    lineHeight: 34
+  },
+  signupSubhead: {
+    paddingVertical: 13,
+    paddingLeft: 14,
+    paddingRight: 16,
+    marginBottom: 24,
+    borderLeftWidth: 4,
+    borderLeftColor: "#3b7cff",
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 12,
+    backgroundColor: "#f8faff"
+  },
+  signupSubheadText: {
+    color: "#5b6987",
+    fontSize: 14,
+    fontWeight: "400",
+    letterSpacing: -0.2,
+    lineHeight: 21
+  },
+  signupForm: {
+    gap: 16
+  },
+  signupInputGroup: {
+    gap: 6
+  },
+  signupInputLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    paddingLeft: 2
+  },
+  signupInputLabel: {
+    color: "#4a5a7a",
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  signupInputWrap: {
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: "#e9edf5",
+    borderRadius: 24,
+    backgroundColor: "#fbfdff"
+  },
+  signupInput: {
+    flex: 1,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    color: "#141e33",
+    fontSize: 15,
+    fontWeight: "500",
+    lineHeight: 20
+  },
+  signupInputRight: {
+    paddingRight: 18
+  },
+  signupHint: {
+    paddingLeft: 12,
+    color: "#8b9bbd",
+    fontSize: 11,
+    lineHeight: 14
+  },
+  signupPrimaryButton: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 2,
+    borderRadius: 40,
+    backgroundColor: "#1a2b4f",
+    shadowColor: "#1a2b4f",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
+    elevation: 5
+  },
+  signupPrimaryText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "800",
+    letterSpacing: 0.2,
+    lineHeight: 20
+  },
+  signupButtonDisabled: {
+    opacity: 0.48
+  },
+  signupPrimaryPressed: {
+    backgroundColor: "#0f1d3a",
+    transform: [{ scale: 0.99 }]
+  },
+  signupSocialWrap: {
+    gap: 18,
+    marginTop: 24
+  },
+  signupDivider: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  signupDividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: "#e2e8f2"
+  },
+  signupDividerText: {
+    color: "#8b9bbd",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    lineHeight: 12,
+    textTransform: "uppercase"
+  },
+  signupSocialRow: {
+    flexDirection: "row",
+    gap: 12
+  },
+  signupSocialButton: {
+    minHeight: 46,
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1.5,
+    borderColor: "#e5ecf9",
+    borderRadius: 40,
+    backgroundColor: "#f6f9ff"
+  },
+  signupSocialText: {
+    color: "#1a2b4f",
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 18
+  },
+  signupGoogleGlyph: {
+    width: 22,
+    height: 22,
+    overflow: "hidden",
+    color: "#db4437",
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 22,
+    textAlign: "center",
+    borderRadius: 11,
+    backgroundColor: "#ffffff"
+  },
+  signupPressed: {
+    opacity: 0.78,
+    transform: [{ scale: 0.98 }]
+  },
+  signupLoginLink: {
+    alignItems: "center",
+    marginTop: 22
+  },
+  signupLoginText: {
+    color: "#54658a",
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center"
+  },
+  signupLoginHighlight: {
+    color: "#1a2b4f",
+    fontWeight: "900",
+    textDecorationLine: "underline",
+    textDecorationColor: "#b7c7e9"
+  },
+  signupMessage: {
+    marginTop: 16,
+    color: "#5b6987",
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center"
+  },
+  signupTrustNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 22,
+    paddingTop: 18,
+    borderTopWidth: 1,
+    borderTopColor: "#f0f4fe"
+  },
+  signupTrustText: {
+    color: "#b1c0dd",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    lineHeight: 12,
+    textTransform: "uppercase"
+  },
   screen: {
     flexGrow: 1,
     justifyContent: "center",

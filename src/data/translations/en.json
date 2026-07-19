@@ -101,7 +101,9 @@
     "passwordsDoNotMatch": "Passwords do not match.",
     "namePlaceholder": "Your name",
     "minimumPassword": "Minimum 6 characters",
+    "minimumPasswordHint": "at least 6 characters",
     "repeatPassword": "Repeat password",
+    "togglePassword": "Toggle password visibility",
     "creating": "Creating...",
     "accountRecovery": "Account recovery",
     "resetPasswordTitle": "Reset your password",
@@ -129,6 +131,7 @@
     "orContinueWith": "or continue with",
     "google": "Google",
     "apple": "Apple",
+    "secureLightFit": "secure - light - fit",
     "failed": "Authentication failed.",
     "rateLimit": "Supabase email limit reached. Please wait a few minutes before requesting another email.",
     "signInRequired": "Sign in required"
