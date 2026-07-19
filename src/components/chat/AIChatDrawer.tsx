@@ -206,7 +206,7 @@ export function AIChatDrawer({
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20} style={styles.modalRoot}>
         <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
-          <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={34} tint="dark" style={StyleSheet.absoluteFill} />
           <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
         </Animated.View>
 
@@ -218,7 +218,7 @@ export function AIChatDrawer({
             sheetStyle
           ]}
         >
-          <BlurView intensity={42} tint="dark" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={36} tint="light" style={StyleSheet.absoluteFill} />
 
           <View style={styles.drawerHeader}>
             <View {...panResponder.panHandlers} style={styles.drawerHandleHitSlop}>
@@ -226,7 +226,7 @@ export function AIChatDrawer({
             </View>
             <View style={styles.headerContent}>
               <View style={styles.headerLeft}>
-                <LinearGradient colors={["#6c3ce1", "#4a00e0"]} style={styles.headerAvatar}>
+                <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.headerAvatar}>
                   <Sparkles color="#ffffff" size={18} />
                 </LinearGradient>
                 <View style={styles.headerCopy}>
@@ -247,7 +247,7 @@ export function AIChatDrawer({
                   }}
                   style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
                 >
-                  <Volume2 color={voiceEnabled ? "#e7e0ee" : "rgba(255,255,255,0.38)"} size={19} />
+                  <Volume2 color={voiceEnabled ? "#64748B" : "rgba(100,116,139,0.38)"} size={19} />
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -255,7 +255,7 @@ export function AIChatDrawer({
                   onPress={handleToggleExpanded}
                   style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
                 >
-                  {isExpanded ? <Minimize2 color="#e7e0ee" size={20} /> : <Maximize2 color="#e7e0ee" size={20} />}
+                  {isExpanded ? <Minimize2 color="#64748B" size={20} /> : <Maximize2 color="#64748B" size={20} />}
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -272,10 +272,10 @@ export function AIChatDrawer({
                   }}
                   style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
                 >
-                  <MoreHorizontal color="#e7e0ee" size={22} />
+                  <MoreHorizontal color="#64748B" size={22} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}>
-                  <X color="#e7e0ee" size={19} />
+                  <X color="#64748B" size={19} />
                 </Pressable>
               </View>
             </View>
@@ -301,12 +301,12 @@ export function AIChatDrawer({
                 ) : (
                   <>
                     <Pressable accessibilityRole="button" onPress={handleHistoryPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
-                      <History color="#cebdff" size={17} />
+                      <History color="#3B82F6" size={17} />
                       <Text style={styles.menuItemText}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
                     </Pressable>
                     <View style={styles.menuDivider} />
                     <Pressable accessibilityRole="button" onPress={handleClearPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
-                      <Trash2 color="#ffb3b0" size={17} />
+                      <Trash2 color="#EF4444" size={17} />
                       <Text style={[styles.menuItemText, styles.menuItemDangerText]}>{t("chat.clearTitle", { defaultValue: "Clear Chat" })}</Text>
                     </Pressable>
                   </>
@@ -333,7 +333,7 @@ export function AIChatDrawer({
           {isListening || isSpeaking || voiceTranscript ? (
             <View style={styles.voiceStatus}>
               <View style={styles.voiceStatusLeft}>
-                {isSpeaking ? <Volume2 color="#9ff5df" size={17} /> : <Mic color="#9ff5df" size={17} />}
+                {isSpeaking ? <Volume2 color="#10B981" size={17} /> : <Mic color="#10B981" size={17} />}
                 <View style={styles.voiceStatusCopy}>
                   <Text style={styles.voiceStatusTitle}>
                     {isSpeaking
@@ -356,7 +356,7 @@ export function AIChatDrawer({
           <ScrollView ref={scrollRef} style={styles.messagesArea} contentContainerStyle={styles.messagesContainer} showsVerticalScrollIndicator={false}>
             {loading ? (
               <View style={styles.loadingRow}>
-                <ActivityIndicator color="#cebdff" />
+                <ActivityIndicator color="#3B82F6" />
                 <Text style={styles.loadingText}>{t("chat.loadingHistory", { defaultValue: "Loading coach history..." })}</Text>
               </View>
             ) : messages.length ? (
@@ -419,10 +419,10 @@ function ChatHistoryPanel({
 
   return (
     <View style={styles.historyOverlay}>
-      <BlurView intensity={44} tint="dark" style={StyleSheet.absoluteFill} />
+      <BlurView intensity={38} tint="light" style={StyleSheet.absoluteFill} />
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={[StyleSheet.absoluteFill, styles.historyScrim]} />
       <View style={styles.historySheet}>
-        <BlurView intensity={36} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={30} tint="light" style={StyleSheet.absoluteFill} />
         <View style={styles.historyHandle} />
         <View style={styles.historyHeader}>
           <View>
@@ -430,13 +430,13 @@ function ChatHistoryPanel({
             <Text style={styles.historySubtitle}>{t("chat.historySubtitle", { defaultValue: "Load a saved conversation by date." })}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.historyCloseButton, pressed && styles.pressed]}>
-            <X color="#e7e0ee" size={18} />
+            <X color="#64748B" size={18} />
           </Pressable>
         </View>
 
         {loading ? (
           <View style={styles.historyState}>
-            <ActivityIndicator color="#cebdff" />
+            <ActivityIndicator color="#3B82F6" />
             <Text style={styles.historyStateText}>{t("chat.loadingHistory", { defaultValue: "Loading coach history..." })}</Text>
           </View>
         ) : sessions.length ? (
@@ -452,7 +452,7 @@ function ChatHistoryPanel({
                 style={({ pressed }) => [styles.historySession, pressed && styles.pressed]}
               >
                 <View style={styles.historySessionIcon}>
-                  <MessageCircle color="#cebdff" size={18} />
+                  <MessageCircle color="#3B82F6" size={18} />
                 </View>
                 <View style={styles.historySessionCopy}>
                   <Text style={styles.historySessionTitle}>{session.title}</Text>
@@ -461,13 +461,13 @@ function ChatHistoryPanel({
                     {session.subtitle} · {t("chat.messageCount", { count: session.count, defaultValue: "{{count}} msgs" })}
                   </Text>
                 </View>
-                <ChevronRight color="rgba(255,255,255,0.38)" size={18} />
+                <ChevronRight color="rgba(100,116,139,0.5)" size={18} />
               </Pressable>
             ))}
           </ScrollView>
         ) : (
           <View style={styles.historyState}>
-            <MessageCircle color="#cebdff" size={34} />
+            <MessageCircle color="#3B82F6" size={34} />
             <Text style={styles.historyEmptyTitle}>{t("chat.historyEmptyTitle", { defaultValue: "No chat history yet" })}</Text>
             <Text style={styles.historyStateText}>{t("chat.historyEmpty", { defaultValue: "Past conversations will appear here once you start chatting." })}</Text>
           </View>
@@ -498,9 +498,9 @@ function MessageRow({ message, index }: { message: ChatMessage; index: number })
       {!isUser ? <CoachAvatar /> : null}
       <View style={[styles.messageBubble, isUser ? styles.messageBubbleUser : styles.messageBubbleAI]}>
         {isUser ? (
-          <LinearGradient colors={["#6c3ce1", "#4a00e0"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={StyleSheet.absoluteFill} />
         ) : (
-          <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={18} tint="light" style={StyleSheet.absoluteFill} />
         )}
         <Text style={[styles.messageText, isUser ? styles.messageTextUser : styles.messageTextAI]}>{message.content}</Text>
         <Text style={[styles.messageTime, isUser ? styles.messageTimeUser : styles.messageTimeAI]}>{formatTime(message.createdAt)}</Text>
@@ -513,7 +513,7 @@ function MessageRow({ message, index }: { message: ChatMessage; index: number })
 function CoachAvatar() {
   return (
     <View style={styles.avatarContainer}>
-      <LinearGradient colors={["#6c3ce1", "#4a00e0"]} style={styles.avatarGradient}>
+      <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.avatarGradient}>
         <Sparkles color="#ffffff" size={14} />
       </LinearGradient>
     </View>
@@ -535,7 +535,7 @@ function TypingIndicator() {
     <View style={styles.messageWrapperAI}>
       <CoachAvatar />
       <View style={[styles.messageBubble, styles.messageBubbleAI, styles.typingBubble]}>
-        <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={18} tint="light" style={StyleSheet.absoluteFill} />
         <View style={styles.typingDots}>
           {[0, 1, 2].map((index) => (
             <TypingDot key={index} delay={index * 150} />
@@ -627,7 +627,7 @@ function ChatComposer({
 
   return (
     <View style={styles.inputContainer}>
-      <BlurView intensity={18} tint="dark" style={styles.inputRow}>
+      <BlurView intensity={18} tint="light" style={styles.inputRow}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={isListening ? t("voice.stopListening", { defaultValue: "Stop listening" }) : t("chat.voiceInput", { defaultValue: "Voice input" })}
@@ -638,7 +638,7 @@ function ChatComposer({
           style={({ pressed }) => [styles.micButton, isListening && styles.micButtonActive, !voiceEnabled && styles.disabled, pressed && styles.pressed]}
         >
           <Animated.View style={[styles.micWave, waveStyle]} />
-          <Mic color={isListening ? "#ffffff" : "#cbc3d7"} size={20} />
+          <Mic color={isListening ? "#ffffff" : "#94A3B8"} size={20} />
         </Pressable>
         <TextInput
           multiline
@@ -646,7 +646,7 @@ function ChatComposer({
           onChangeText={onChangeText}
           onSubmitEditing={onSend}
           placeholder={t("chat.placeholder")}
-          placeholderTextColor="rgba(255,255,255,0.42)"
+          placeholderTextColor="#94A3B8"
           style={styles.input}
         />
         <Pressable
@@ -660,7 +660,7 @@ function ChatComposer({
           }}
           style={({ pressed }) => [styles.sendButton, !canSend && styles.disabled, pressed && styles.pressed]}
         >
-          <LinearGradient colors={["#6c3ce1", "#4a00e0"]} style={styles.sendGradient}>
+          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.sendGradient}>
             {sending ? <ActivityIndicator color="#ffffff" size="small" /> : <Send color="#ffffff" size={18} />}
           </LinearGradient>
         </Pressable>
@@ -684,19 +684,19 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end"
   },
   scrim: {
-    backgroundColor: "rgba(0,0,0,0.4)"
+    backgroundColor: "rgba(10,30,61,0.58)"
   },
   drawer: {
     overflow: "hidden",
-    borderTopLeftRadius: 40,
-    borderTopRightRadius: 40,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    backgroundColor: "rgba(33,30,40,0.7)",
-    shadowColor: "#000",
+    borderColor: "rgba(10,30,61,0.06)",
+    backgroundColor: "rgba(255,255,255,0.95)",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 32,
+    shadowOpacity: 0.18,
+    shadowRadius: 34,
     elevation: 20
   },
   drawerExpanded: {
@@ -705,9 +705,12 @@ const styles = StyleSheet.create({
   },
   drawerHeader: {
     alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)",
+    backgroundColor: "rgba(255,255,255,0.74)",
     paddingTop: 12,
-    paddingBottom: 8,
-    paddingHorizontal: 24
+    paddingBottom: 12,
+    paddingHorizontal: 20
   },
   drawerHandleHitSlop: {
     width: "100%",
@@ -720,7 +723,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.2)"
+    backgroundColor: "rgba(100,116,139,0.24)"
   },
   headerContent: {
     width: "100%",
@@ -736,21 +739,23 @@ const styles = StyleSheet.create({
     gap: 12
   },
   headerAvatar: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20
+    borderWidth: 2,
+    borderColor: "#ffffff",
+    borderRadius: 22
   },
   headerCopy: {
     flex: 1,
     minWidth: 0
   },
   headerTitle: {
-    color: "#e7e0ee",
-    fontSize: 24,
+    color: "#0A1E3D",
+    fontSize: 16,
     fontWeight: "800",
-    lineHeight: 30
+    lineHeight: 21
   },
   headerStatus: {
     flexDirection: "row",
@@ -761,27 +766,25 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#47d6ff"
+    backgroundColor: "#10B981"
   },
   headerStatusText: {
-    color: "#cbc3d7",
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 1,
-    lineHeight: 14,
-    textTransform: "uppercase"
+    color: "#10B981",
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 16
   },
   headerActions: {
     flexDirection: "row",
     gap: 6
   },
   headerIconButton: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderRadius: 18,
+    backgroundColor: "rgba(59,130,246,0.06)"
   },
   menuPopover: {
     position: "absolute",
@@ -791,12 +794,12 @@ const styles = StyleSheet.create({
     minWidth: 184,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: "rgba(10,30,61,0.08)",
     borderRadius: 18,
-    backgroundColor: "rgba(33,30,40,0.96)",
-    shadowColor: "#000",
+    backgroundColor: "rgba(255,255,255,0.98)",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.14,
     shadowRadius: 18,
     elevation: 14
   },
@@ -809,30 +812,30 @@ const styles = StyleSheet.create({
     paddingVertical: 12
   },
   menuItemText: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     fontSize: 15,
     fontWeight: "800",
     lineHeight: 20
   },
   menuItemDangerText: {
-    color: "#ffb3b0"
+    color: "#EF4444"
   },
   menuDivider: {
     height: 1,
-    backgroundColor: "rgba(255,255,255,0.08)"
+    backgroundColor: "rgba(10,30,61,0.06)"
   },
   clearConfirm: {
     gap: 10,
     padding: 14
   },
   clearConfirmTitle: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     fontSize: 15,
     fontWeight: "900",
     lineHeight: 20
   },
   clearConfirmText: {
-    color: "rgba(255,255,255,0.62)",
+    color: "#64748B",
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 17
@@ -848,12 +851,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: "rgba(10,30,61,0.08)",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "#F8FAFC"
   },
   clearCancelText: {
-    color: "#cbc3d7",
+    color: "#64748B",
     fontSize: 12,
     fontWeight: "800",
     lineHeight: 16
@@ -863,10 +866,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: "rgba(255,107,107,0.18)"
+    backgroundColor: "rgba(239,68,68,0.12)"
   },
   clearConfirmButtonText: {
-    color: "#ffb3b0",
+    color: "#EF4444",
     fontSize: 12,
     fontWeight: "900",
     lineHeight: 16
@@ -881,7 +884,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end"
   },
   historyScrim: {
-    backgroundColor: "rgba(0,0,0,0.36)"
+    backgroundColor: "rgba(10,30,61,0.28)"
   },
   historySheet: {
     maxHeight: "78%",
@@ -893,8 +896,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(33,30,40,0.94)"
+    borderColor: "rgba(10,30,61,0.06)",
+    backgroundColor: "rgba(255,255,255,0.96)"
   },
   historyHandle: {
     width: 48,
@@ -902,7 +905,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: 16,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.22)"
+    backgroundColor: "rgba(100,116,139,0.24)"
   },
   historyHeader: {
     flexDirection: "row",
@@ -912,13 +915,13 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   historyTitle: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     fontSize: 22,
     fontWeight: "900",
     lineHeight: 28
   },
   historySubtitle: {
-    color: "rgba(255,255,255,0.52)",
+    color: "#64748B",
     fontSize: 13,
     fontWeight: "600",
     lineHeight: 18
@@ -929,7 +932,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.06)"
+    backgroundColor: "rgba(59,130,246,0.06)"
   },
   historyList: {
     flex: 1
@@ -945,9 +948,9 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: "rgba(10,30,61,0.06)",
     borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "#FFFFFF"
   },
   historySessionIcon: {
     width: 40,
@@ -955,27 +958,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    backgroundColor: "rgba(108,60,225,0.16)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   historySessionCopy: {
     flex: 1,
     minWidth: 0
   },
   historySessionTitle: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     fontSize: 15,
     fontWeight: "900",
     lineHeight: 20
   },
   historySessionPreview: {
-    color: "rgba(255,255,255,0.62)",
+    color: "#64748B",
     fontSize: 13,
     fontWeight: "600",
     lineHeight: 18,
     marginTop: 2
   },
   historySessionMeta: {
-    color: "rgba(255,255,255,0.36)",
+    color: "rgba(100,116,139,0.66)",
     fontSize: 11,
     fontWeight: "800",
     lineHeight: 15,
@@ -990,21 +993,22 @@ const styles = StyleSheet.create({
     padding: 24
   },
   historyStateText: {
-    color: "rgba(255,255,255,0.54)",
+    color: "#64748B",
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20,
     textAlign: "center"
   },
   historyEmptyTitle: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     fontSize: 17,
     fontWeight: "900",
     lineHeight: 22
   },
   chipsContainer: {
     maxHeight: 48,
-    paddingHorizontal: 24,
+    backgroundColor: "rgba(255,255,255,0.42)",
+    paddingHorizontal: 20,
     paddingVertical: 8
   },
   chipsContent: {
@@ -1018,31 +1022,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
+    borderColor: "rgba(10,30,61,0.06)",
     borderRadius: 999,
-    backgroundColor: "rgba(43,40,50,0.82)"
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2
   },
   chipIcon: {
     fontSize: 16,
     lineHeight: 20
   },
   chipText: {
-    color: "#e7e0ee",
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 18,
+    color: "#0A1E3D",
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 16,
     textTransform: "capitalize"
   },
   notice: {
-    marginHorizontal: 24,
+    marginHorizontal: 20,
     padding: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,179,176,0.24)",
+    borderColor: "rgba(239,68,68,0.18)",
     borderRadius: 14,
-    backgroundColor: "rgba(255,179,176,0.12)"
+    backgroundColor: "rgba(239,68,68,0.08)"
   },
   noticeText: {
-    color: "#ffb3b0",
+    color: "#EF4444",
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 18
@@ -1053,14 +1062,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    marginHorizontal: 24,
+    marginHorizontal: 20,
     marginTop: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: "rgba(13,148,136,0.28)",
+    borderColor: "rgba(16,185,129,0.2)",
     borderRadius: 16,
-    backgroundColor: "rgba(13,148,136,0.12)"
+    backgroundColor: "rgba(16,185,129,0.08)"
   },
   voiceStatusLeft: {
     flex: 1,
@@ -1074,7 +1083,7 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   voiceStatusTitle: {
-    color: "#9ff5df",
+    color: "#10B981",
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.6,
@@ -1082,7 +1091,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   voiceTranscript: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     marginTop: 2,
     fontSize: 13,
     fontWeight: "600",
@@ -1094,16 +1103,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 17,
-    backgroundColor: "#0d9488"
+    backgroundColor: "#10B981"
   },
   messagesArea: {
     flex: 1
   },
   messagesContainer: {
     flexGrow: 1,
-    gap: 18,
+    gap: 16,
     paddingHorizontal: 20,
-    paddingVertical: 20
+    paddingVertical: 16
   },
   loadingRow: {
     minHeight: 120,
@@ -1112,7 +1121,7 @@ const styles = StyleSheet.create({
     gap: 10
   },
   loadingText: {
-    color: "#cbc3d7",
+    color: "#64748B",
     fontSize: 14,
     fontWeight: "700",
     lineHeight: 20
@@ -1120,18 +1129,18 @@ const styles = StyleSheet.create({
   emptyPanel: {
     padding: 18,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: "rgba(10,30,61,0.06)",
     borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "#FFFFFF"
   },
   emptyTitle: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     fontSize: 15,
     fontWeight: "900",
     lineHeight: 21
   },
   emptyText: {
-    color: "#cbc3d7",
+    color: "#64748B",
     marginTop: 4,
     fontSize: 14,
     fontWeight: "600",
@@ -1154,6 +1163,8 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "rgba(59,130,246,0.1)",
     borderRadius: 16
   },
   avatarGradient: {
@@ -1171,35 +1182,40 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#6c3ce1"
+    backgroundColor: "#0A1E3D"
   },
   messageBubble: {
     maxWidth: "100%",
     overflow: "hidden",
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderRadius: 20
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 16,
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2
   },
   messageBubbleUser: {
-    borderTopRightRadius: 6,
-    backgroundColor: "#6c3ce1"
+    borderBottomRightRadius: 5,
+    backgroundColor: "#3B82F6"
   },
   messageBubbleAI: {
-    borderTopLeftRadius: 6,
+    borderBottomLeftRadius: 5,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: "rgba(10,30,61,0.06)",
+    backgroundColor: "rgba(255,255,255,0.86)"
   },
   messageText: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "500",
-    lineHeight: 24
+    lineHeight: 22
   },
   messageTextUser: {
     color: "#ffffff"
   },
   messageTextAI: {
-    color: "#e7e0ee"
+    color: "#0A1E3D"
   },
   messageTime: {
     marginTop: 6,
@@ -1212,7 +1228,7 @@ const styles = StyleSheet.create({
     textAlign: "right"
   },
   messageTimeAI: {
-    color: "rgba(255,255,255,0.42)"
+    color: "rgba(100,116,139,0.62)"
   },
   typingBubble: {
     paddingHorizontal: 20,
@@ -1224,14 +1240,14 @@ const styles = StyleSheet.create({
     gap: 5
   },
   typingDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "rgba(206,189,255,0.72)"
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#94A3B8"
   },
   suggestionsContainer: {
     maxHeight: 50,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingVertical: 8
   },
   suggestionsContent: {
@@ -1242,23 +1258,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.4)",
+    borderWidth: 1.5,
+    borderColor: "rgba(59,130,246,0.2)",
     borderRadius: 999,
-    backgroundColor: "rgba(108,60,225,0.08)"
+    backgroundColor: "rgba(255,255,255,0.38)"
   },
   suggestionText: {
-    color: "#cebdff",
-    fontSize: 14,
+    color: "#3B82F6",
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 18
+    lineHeight: 16
   },
   inputContainer: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.05)",
-    backgroundColor: "rgba(33,30,40,0.5)"
+    borderTopColor: "rgba(10,30,61,0.04)",
+    backgroundColor: "rgba(255,255,255,0.8)"
   },
   inputRow: {
     minHeight: 50,
@@ -1266,10 +1282,10 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: 8,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1.5,
+    borderColor: "rgba(10,30,61,0.06)",
     borderRadius: 999,
-    backgroundColor: "rgba(43,40,50,0.82)",
+    backgroundColor: "rgba(241,245,249,0.62)",
     paddingHorizontal: 8,
     paddingVertical: 5
   },
@@ -1282,28 +1298,34 @@ const styles = StyleSheet.create({
     borderRadius: 20
   },
   micButtonActive: {
-    backgroundColor: "#0d9488"
+    backgroundColor: "#10B981"
   },
   micWave: {
     position: "absolute",
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#cebdff"
+    backgroundColor: "#10B981"
   },
   input: {
     flex: 1,
     maxHeight: 100,
-    color: "#e7e0ee",
-    fontSize: 16,
-    lineHeight: 22,
+    color: "#0A1E3D",
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 20,
     paddingVertical: 8
   },
   sendButton: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     overflow: "hidden",
-    borderRadius: 20
+    borderRadius: 21,
+    shadowColor: "#3B82F6",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 4
   },
   sendGradient: {
     flex: 1,
@@ -1311,11 +1333,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   disclaimer: {
-    color: "rgba(255,255,255,0.46)",
-    paddingHorizontal: 24,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 16,
+    color: "#94A3B8",
+    paddingHorizontal: 20,
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.45,
+    lineHeight: 13,
     textAlign: "center"
   },
   disabled: {
