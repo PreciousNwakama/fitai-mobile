@@ -26,6 +26,23 @@ import { formatLocalizedNumber } from "../utils/localeFormat";
 const avatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuDL1Q7AC5rj-LNtl4Wo-hOek-NVHoUn6gZ6mvLO9chlLmDeVNeOekTbzmQNVY1QDdRnQPklPa0FjEa18f3ekFxOl7X9RFyildcOoEWCKW6cc0Q0Q8fGNDNfAEwE-MhKSVNccb17Ecxs0mgvqWtIQyFO3pe0-g6G6Y_1L26d4ImQ63NvKZ-tUHMbfqKgc8zScC2wGUDDElrn6ldS5rtM1twMvhK0JdmhVGwbfe9QFZJI2UrRKvRjF1ZBren23KOA0gq85VnTP8b0QYA";
 
+const progressColors = {
+  background: "#F0F4F8",
+  card: "#FFFFFF",
+  cardSoft: "rgba(255,255,255,0.72)",
+  border: "rgba(10,30,61,0.08)",
+  primary: "#0A1E3D",
+  primarySoft: "#1A365D",
+  accent: "#3B82F6",
+  purple: "#8B5CF6",
+  success: "#10B981",
+  warning: "#F59E0B",
+  danger: "#EF4444",
+  secondaryText: "#64748B",
+  mutedText: "#94A3B8",
+  chartLine: "rgba(10,30,61,0.07)"
+};
+
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -48,7 +65,7 @@ export function ProgressScreen() {
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState<string | undefined>();
 
-  const chartWidth = Math.max(310, width - 72);
+  const chartWidth = Math.min(380, Math.max(310, width - 72));
   const compactChartLabels = useMemo(() => buildCompactChartLabels(analytics, t), [analytics, t]);
   const maxSteps = useMemo(() => Math.max(1, ...(analytics?.series.map((day) => day.steps) ?? [1])), [analytics]);
   const dateRange = useMemo(() => buildDateRangeLabel(analytics), [analytics]);
@@ -111,7 +128,7 @@ export function ProgressScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#cebdff" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={progressColors.accent} />}
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -130,7 +147,7 @@ export function ProgressScreen() {
               onPress={() => navigation.navigate("Notifications")}
               style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}
             >
-              <Bell color="#cebdff" size={18} />
+              <Bell color={progressColors.primary} size={18} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -138,12 +155,12 @@ export function ProgressScreen() {
               onPress={() => navigation.navigate("Settings")}
               style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}
             >
-              <Settings color="#cebdff" size={18} />
+              <Settings color={progressColors.primary} size={18} />
             </Pressable>
           </View>
         </View>
 
-        <BlurView intensity={20} tint="dark" style={styles.pillsContainer}>
+        <BlurView intensity={24} tint="light" style={styles.pillsContainer}>
           {ranges.map((item) => {
             const selected = item.id === range;
 
@@ -162,15 +179,15 @@ export function ProgressScreen() {
         </BlurView>
 
         {notice ? (
-          <BlurView intensity={18} tint="dark" style={styles.noticeCard}>
-            <CalendarRange color="#47d6ff" size={18} />
+          <BlurView intensity={18} tint="light" style={styles.noticeCard}>
+            <CalendarRange color={progressColors.accent} size={18} />
             <Text style={styles.noticeText}>{notice}</Text>
           </BlurView>
         ) : null}
 
         {loading && !analytics ? (
-          <BlurView intensity={20} tint="dark" style={styles.loadingCard}>
-            <ActivityIndicator color="#cebdff" />
+          <BlurView intensity={20} tint="light" style={styles.loadingCard}>
+            <ActivityIndicator color={progressColors.accent} />
             <Text style={styles.noticeText}>{t("common.loading")}</Text>
           </BlurView>
         ) : null}
@@ -179,32 +196,32 @@ export function ProgressScreen() {
           <>
             <View style={styles.statsRow}>
               <StatCard
-                icon={<Footprints color="#cebdff" size={18} />}
+                icon={<Footprints color={progressColors.accent} size={18} />}
                 label={t("progress.totalSteps")}
                 value={formatLocalizedNumber(analytics.summary.totalSteps, i18n.language)}
                 subtext={t("progress.avg", { steps: formatLocalizedNumber(Math.round(analytics.summary.totalSteps / analytics.days), i18n.language), defaultValue: `Avg: ${Math.round(analytics.summary.totalSteps / analytics.days).toLocaleString()}/day` })}
                 change={analytics.summary.stepChangePercent}
-                color="#cebdff"
+                color={progressColors.primary}
               />
               <StatCard
-                icon={<Flame color="#ff6b6b" size={18} />}
+                icon={<Flame color={progressColors.success} size={18} />}
                 label={t("progress.caloriesBurned")}
                 value={formatLocalizedNumber(analytics.summary.totalCaloriesBurned, i18n.language)}
                 subtext={t("progress.activeEnergy", { defaultValue: "Active energy" })}
                 change={analytics.summary.calorieChangePercent}
-                color="#ff6b6b"
+                color={progressColors.primary}
               />
               <StatCard
-                icon={<Dumbbell color="#47d6ff" size={18} />}
+                icon={<Dumbbell color={progressColors.purple} size={18} />}
                 label={t("progress.workouts", { defaultValue: t("progress.workoutsCompleted") })}
                 value={formatLocalizedNumber(analytics.summary.workoutsCompleted, i18n.language)}
                 subtext={t("progress.thisWeek", { period: t(`progress.${range}`), defaultValue: `This ${range}` })}
                 change={analytics.summary.workoutChangePercent}
-                color="#47d6ff"
+                color={progressColors.primary}
               />
             </View>
 
-            <BlurView intensity={20} tint="dark" style={styles.chartCard}>
+            <BlurView intensity={22} tint="light" style={styles.chartCard}>
               <View style={styles.chartHeader}>
                 <View>
                   <Text style={styles.chartTitle}>{t("progress.stepTrends", { defaultValue: t("progress.stepsTrend") })}</Text>
@@ -215,7 +232,7 @@ export function ProgressScreen() {
             </BlurView>
 
             <View style={styles.chartsRow}>
-              <BlurView intensity={20} tint="dark" style={styles.calorieChartCard}>
+              <BlurView intensity={22} tint="light" style={styles.calorieChartCard}>
                 <View style={styles.chartHeader}>
                   <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
                   <Text style={styles.chartDateRange}>{dateRange}</Text>
@@ -228,20 +245,20 @@ export function ProgressScreen() {
                 />
               </BlurView>
 
-              <BlurView intensity={20} tint="dark" style={styles.goalCard}>
+              <BlurView intensity={22} tint="light" style={styles.goalCard}>
                 <Text style={styles.chartTitle}>{t("progress.goalProgress", { defaultValue: "Goal Progress" })}</Text>
                 <View style={styles.goalRings}>
-                  <GoalRing label={t("progress.stepsGoal", { defaultValue: t("today.steps") })} value={analytics.progress.stepGoalPercent} colors={["#00f5a0", "#47d6ff"]} gradientId="stepsGoalGradient" />
-                  <GoalRing label={t("progress.caloriesGoal", { defaultValue: t("today.calories") })} value={analytics.progress.calorieGoalPercent} colors={["#ff6b6b", "#ff8e53"]} gradientId="calorieGoalGradient" />
-                  <GoalRing label={t("progress.workoutsGoal", { defaultValue: t("progress.workoutsCompleted") })} value={analytics.progress.workoutGoalPercent} colors={["#6c3ce1", "#cebdff"]} gradientId="workoutGoalGradient" />
+                  <GoalRing label={t("progress.stepsGoal", { defaultValue: t("today.steps") })} value={analytics.progress.stepGoalPercent} colors={[progressColors.accent, progressColors.purple]} gradientId="stepsGoalGradient" />
+                  <GoalRing label={t("progress.caloriesGoal", { defaultValue: t("today.calories") })} value={analytics.progress.calorieGoalPercent} colors={[progressColors.success, progressColors.accent]} gradientId="calorieGoalGradient" />
+                  <GoalRing label={t("progress.workoutsGoal", { defaultValue: t("progress.workoutsCompleted") })} value={analytics.progress.workoutGoalPercent} colors={[progressColors.purple, progressColors.primarySoft]} gradientId="workoutGoalGradient" />
                 </View>
               </BlurView>
             </View>
 
-            <BlurView intensity={20} tint="dark" style={styles.insightCard}>
+            <LinearGradient colors={[progressColors.accent, progressColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.insightCard}>
               <View style={styles.insightHeader}>
-                <TrendingUp color="#cebdff" size={20} />
-                <Text style={styles.chartTitle}>{t("progress.insights", { defaultValue: "FitAI Insights" })}</Text>
+                <TrendingUp color="#ffffff" size={20} />
+                <Text style={styles.insightTitle}>{t("progress.insights", { defaultValue: "FitAI Insights" })}</Text>
               </View>
               {analytics.insights.map((insight, index) => (
                 <View key={insight} style={styles.insightRow}>
@@ -251,10 +268,10 @@ export function ProgressScreen() {
                   <Text style={styles.insightText}>{insight}</Text>
                 </View>
               ))}
-            </BlurView>
+            </LinearGradient>
 
             <Pressable accessibilityRole="button" disabled={exporting} onPress={handleExport} style={({ pressed }) => [styles.exportButton, pressed && styles.pressed]}>
-              <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.exportGradient}>
+              <LinearGradient colors={[progressColors.accent, progressColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.exportGradient}>
                 <FileDown color="#ffffff" size={21} />
                 <Text style={styles.exportText}>{exporting ? t("progress.preparing", { defaultValue: "Preparing..." }) : t("progress.exportReport")}</Text>
               </LinearGradient>
@@ -288,7 +305,7 @@ function StatCard({
   const isPositive = change >= 0;
 
   return (
-    <BlurView intensity={20} tint="dark" style={styles.statCard}>
+    <BlurView intensity={22} tint="light" style={styles.statCard}>
       <View style={styles.statCardHeader}>
         {icon}
         <View style={[styles.statChange, isPositive ? styles.statChangePositive : styles.statChangeNegative]}>
@@ -336,27 +353,27 @@ function AnimatedStepChart({ values, labels, maxValue }: { values: number[]; lab
       <Svg height={168} width="100%" viewBox="0 0 400 168">
         <Defs>
           <SvgLinearGradient id="stepAreaGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#cebdff" stopOpacity={0.48} />
-            <Stop offset="58%" stopColor="#6c3ce1" stopOpacity={0.16} />
-            <Stop offset="100%" stopColor="#6c3ce1" stopOpacity={0} />
+            <Stop offset="0%" stopColor={progressColors.accent} stopOpacity={0.3} />
+            <Stop offset="58%" stopColor={progressColors.purple} stopOpacity={0.12} />
+            <Stop offset="100%" stopColor={progressColors.purple} stopOpacity={0} />
           </SvgLinearGradient>
           <SvgLinearGradient id="stepStrokeGradient" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0%" stopColor="#8f65ff" />
-            <Stop offset="50%" stopColor="#cebdff" />
-            <Stop offset="100%" stopColor="#cebdff" />
+            <Stop offset="0%" stopColor={progressColors.accent} />
+            <Stop offset="50%" stopColor="#60A5FA" />
+            <Stop offset="100%" stopColor={progressColors.purple} />
           </SvgLinearGradient>
         </Defs>
         {[34, 66, 98, 130].map((y) => (
-          <Path key={y} d={`M0,${y} H400`} stroke="rgba(255,255,255,0.045)" strokeWidth={1} />
+          <Path key={y} d={`M0,${y} H400`} stroke={progressColors.chartLine} strokeWidth={1} />
         ))}
         <AnimatedPath animatedProps={animatedAreaProps} fill="url(#stepAreaGradient)" />
         <AnimatedPath animatedProps={animatedLineProps} d={linePath} fill="none" stroke="url(#stepStrokeGradient)" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={520} />
         {chartValues.map((value, index) => {
           const point = buildPoint(value, index, chartValues.length, maxValue, 400, 118, 18);
-          return <Circle key={`step-dot-${index}`} cx={point.x} cy={point.y} r={3.2} fill="#cebdff" opacity={0.72} />;
+          return <Circle key={`step-dot-${index}`} cx={point.x} cy={point.y} r={3.2} fill={progressColors.accent} opacity={0.8} />;
         })}
         {labels.map((label, index) => (
-          <SvgText key={`${label}-${index}`} x={(index / Math.max(labels.length - 1, 1)) * 400} y={156} fill="rgba(255,255,255,0.36)" fontSize={10} fontWeight="700" textAnchor="middle">
+          <SvgText key={`${label}-${index}`} x={(index / Math.max(labels.length - 1, 1)) * 400} y={156} fill={progressColors.secondaryText} fontSize={10} fontWeight="700" textAnchor="middle">
             {label || " "}
           </SvgText>
         ))}
@@ -416,58 +433,58 @@ function AnimatedCalorieChart({ width, consumed, burned, labels }: { width: numb
       <Svg height={158} width="100%" viewBox="0 0 400 158">
         <Defs>
           <SvgLinearGradient id="consumedStrokeGradient" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0%" stopColor="#47d6ff" />
-            <Stop offset="100%" stopColor="#00f5a0" />
+            <Stop offset="0%" stopColor={progressColors.accent} />
+            <Stop offset="100%" stopColor={progressColors.purple} />
           </SvgLinearGradient>
           <SvgLinearGradient id="burnedStrokeGradient" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0%" stopColor="#ff6b6b" />
-            <Stop offset="100%" stopColor="#ff8e53" />
+            <Stop offset="0%" stopColor={progressColors.success} />
+            <Stop offset="100%" stopColor={progressColors.accent} />
           </SvgLinearGradient>
           <SvgLinearGradient id="consumedAreaGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#47d6ff" stopOpacity={0.34} />
-            <Stop offset="60%" stopColor="#00f5a0" stopOpacity={0.11} />
-            <Stop offset="100%" stopColor="#00f5a0" stopOpacity={0} />
+            <Stop offset="0%" stopColor={progressColors.accent} stopOpacity={0.24} />
+            <Stop offset="60%" stopColor={progressColors.purple} stopOpacity={0.08} />
+            <Stop offset="100%" stopColor={progressColors.purple} stopOpacity={0} />
           </SvgLinearGradient>
           <SvgLinearGradient id="burnedAreaGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#ff6b6b" stopOpacity={0.28} />
-            <Stop offset="70%" stopColor="#ff8e53" stopOpacity={0.09} />
-            <Stop offset="100%" stopColor="#ff8e53" stopOpacity={0} />
+            <Stop offset="0%" stopColor={progressColors.success} stopOpacity={0.22} />
+            <Stop offset="70%" stopColor={progressColors.accent} stopOpacity={0.08} />
+            <Stop offset="100%" stopColor={progressColors.accent} stopOpacity={0} />
           </SvgLinearGradient>
         </Defs>
         {[32, 64, 96, 128].map((y) => (
-          <Path key={y} d={`M0,${y} H400`} stroke="rgba(255,255,255,0.04)" strokeWidth={1} />
+          <Path key={y} d={`M0,${y} H400`} stroke={progressColors.chartLine} strokeWidth={1} />
         ))}
         <AnimatedPath animatedProps={consumedAreaProps} fill="url(#consumedAreaGradient)" />
         <AnimatedPath animatedProps={burnedAreaProps} fill="url(#burnedAreaGradient)" />
-        <AnimatedPath d={consumedPath} fill="none" stroke="#47d6ff" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" opacity={0.12} />
-        <AnimatedPath d={burnedPath} fill="none" stroke="#ff6b6b" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" opacity={0.1} />
+        <AnimatedPath d={consumedPath} fill="none" stroke={progressColors.accent} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" opacity={0.12} />
+        <AnimatedPath d={burnedPath} fill="none" stroke={progressColors.success} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" opacity={0.1} />
         <AnimatedPath animatedProps={consumedProps} d={consumedPath} fill="none" stroke="url(#consumedStrokeGradient)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={560} />
         <AnimatedPath animatedProps={burnedProps} d={burnedPath} fill="none" stroke="url(#burnedStrokeGradient)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="7 7" />
         {consumed.map((value, index) => {
           const point = buildPoint(value, index, consumed.length, maxValue, 400, 104, 20);
           return (
-            <Circle key={`consumed-dot-${index}`} cx={point.x} cy={point.y} r={index === consumed.length - 1 ? 4 : 2.6} fill="#47d6ff" stroke="rgba(10,10,26,0.92)" strokeWidth={1.6} />
+            <Circle key={`consumed-dot-${index}`} cx={point.x} cy={point.y} r={index === consumed.length - 1 ? 4 : 2.6} fill={progressColors.accent} stroke="#FFFFFF" strokeWidth={1.6} />
           );
         })}
         {burned.map((value, index) => {
           const point = buildPoint(value, index, burned.length, maxValue, 400, 104, 20);
           return (
-            <Circle key={`burned-dot-${index}`} cx={point.x} cy={point.y} r={index === burned.length - 1 ? 4 : 2.6} fill="#ff6b6b" stroke="rgba(10,10,26,0.92)" strokeWidth={1.6} />
+            <Circle key={`burned-dot-${index}`} cx={point.x} cy={point.y} r={index === burned.length - 1 ? 4 : 2.6} fill={progressColors.success} stroke="#FFFFFF" strokeWidth={1.6} />
           );
         })}
         {labels.map((label, index) => (
-          <SvgText key={`${label}-${index}`} x={(index / Math.max(labels.length - 1, 1)) * 400} y={148} fill="rgba(255,255,255,0.36)" fontSize={10} fontWeight="700" textAnchor="middle">
+          <SvgText key={`${label}-${index}`} x={(index / Math.max(labels.length - 1, 1)) * 400} y={148} fill={progressColors.secondaryText} fontSize={10} fontWeight="700" textAnchor="middle">
             {label || " "}
           </SvgText>
         ))}
       </Svg>
       <View style={styles.calorieLegend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: "#47d6ff" }]} />
+          <View style={[styles.legendDot, { backgroundColor: progressColors.accent }]} />
           <Text style={styles.legendText}>{t("today.consumed", { defaultValue: "Consumed" })}</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: "#ff6b6b" }]} />
+          <View style={[styles.legendDot, { backgroundColor: progressColors.success }]} />
           <Text style={styles.legendText}>{t("today.burned", { defaultValue: "Burned" })}</Text>
         </View>
       </View>
@@ -505,7 +522,7 @@ function GoalRing({ label, value, colors, gradientId }: { label: string; value: 
               <Stop offset="100%" stopColor={colors[1]} />
             </SvgLinearGradient>
           </Defs>
-          <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={strokeWidth} />
+          <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#E8EDF5" strokeWidth={strokeWidth} />
           <AnimatedCircle
             animatedProps={animatedProps}
             cx={size / 2}
@@ -610,18 +627,21 @@ function getErrorMessage(error: unknown, fallback: string) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0a0a1a"
+    backgroundColor: progressColors.background
   },
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 118
+    paddingBottom: 118,
+    width: "100%",
+    maxWidth: 430,
+    alignSelf: "center"
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 14
+    marginBottom: 16
   },
   headerLeft: {
     flexDirection: "row",
@@ -639,33 +659,44 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)"
+    borderColor: "rgba(255,255,255,0.9)",
+    backgroundColor: "#FFFFFF",
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 3
   },
   avatar: {
     width: "100%",
     height: "100%"
   },
   headerTitle: {
-    color: "#cebdff",
-    fontSize: 25,
-    fontWeight: "700"
+    color: progressColors.primary,
+    fontSize: 28,
+    fontWeight: "900"
   },
   headerSubtitle: {
-    color: "rgba(203,195,215,0.72)",
+    color: progressColors.secondaryText,
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.5
   },
   notificationButton: {
-    width: 42,
-    height: 42,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 21,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: progressColors.border,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 4
   },
   pillsContainer: {
     alignSelf: "center",
@@ -674,9 +705,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    marginBottom: 16
+    borderColor: progressColors.border,
+    backgroundColor: progressColors.cardSoft,
+    marginBottom: 16,
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.08,
+    shadowRadius: 26,
+    elevation: 5
   },
   pill: {
     minWidth: 94,
@@ -686,10 +722,10 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   pillActive: {
-    backgroundColor: "#6c3ce1"
+    backgroundColor: progressColors.primary
   },
   pillText: {
-    color: "#cbc3d7",
+    color: progressColors.secondaryText,
     fontSize: 12,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -706,13 +742,18 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(71,214,255,0.18)",
-    backgroundColor: "rgba(71,214,255,0.08)",
-    marginBottom: 16
+    borderColor: "rgba(59,130,246,0.16)",
+    backgroundColor: "rgba(59,130,246,0.08)",
+    marginBottom: 16,
+    shadowColor: progressColors.accent,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 4
   },
   noticeText: {
     flex: 1,
-    color: "#cbc3d7",
+    color: progressColors.secondaryText,
     fontSize: 14,
     lineHeight: 20
   },
@@ -724,8 +765,13 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: progressColors.border,
+    backgroundColor: progressColors.cardSoft,
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 5
   },
   statsRow: {
     flexDirection: "row",
@@ -739,8 +785,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: progressColors.border,
+    backgroundColor: progressColors.cardSoft,
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4
   },
   statCardHeader: {
     minHeight: 22,
@@ -751,7 +802,7 @@ const styles = StyleSheet.create({
   },
   statCardLabel: {
     marginTop: 8,
-    color: "rgba(255,255,255,0.52)",
+    color: progressColors.secondaryText,
     fontSize: 10,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -760,11 +811,11 @@ const styles = StyleSheet.create({
   statCardValue: {
     marginTop: 4,
     fontSize: 22,
-    fontWeight: "800"
+    fontWeight: "900"
   },
   statCardSubtext: {
     marginTop: 2,
-    color: "rgba(255,255,255,0.42)",
+    color: progressColors.mutedText,
     fontSize: 10,
     fontWeight: "600"
   },
@@ -774,29 +825,34 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   statChangePositive: {
-    backgroundColor: "rgba(71,214,255,0.12)"
+    backgroundColor: "rgba(16,185,129,0.12)"
   },
   statChangeNegative: {
-    backgroundColor: "rgba(255,107,107,0.12)"
+    backgroundColor: "rgba(239,68,68,0.12)"
   },
   statChangeText: {
     fontSize: 9,
     fontWeight: "900"
   },
   statChangeTextPositive: {
-    color: "#47d6ff"
+    color: progressColors.success
   },
   statChangeTextNegative: {
-    color: "#ff6b6b"
+    color: progressColors.danger
   },
   chartCard: {
     padding: 16,
-    borderRadius: 18,
+    borderRadius: 20,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    marginBottom: 16
+    borderColor: progressColors.border,
+    backgroundColor: progressColors.cardSoft,
+    marginBottom: 16,
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.08,
+    shadowRadius: 28,
+    elevation: 5
   },
   chartHeader: {
     flexDirection: "row",
@@ -805,13 +861,13 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   chartTitle: {
-    color: "#e7e0ee",
+    color: progressColors.primary,
     fontSize: 18,
-    fontWeight: "800"
+    fontWeight: "900"
   },
   chartDateRange: {
     maxWidth: "48%",
-    color: "rgba(255,255,255,0.38)",
+    color: progressColors.secondaryText,
     fontSize: 12,
     fontWeight: "700",
     textAlign: "right"
@@ -826,11 +882,16 @@ const styles = StyleSheet.create({
   },
   calorieChartCard: {
     padding: 16,
-    borderRadius: 18,
+    borderRadius: 20,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: progressColors.border,
+    backgroundColor: progressColors.cardSoft,
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.08,
+    shadowRadius: 28,
+    elevation: 5
   },
   calorieSvgChart: {
     marginTop: 8,
@@ -855,7 +916,7 @@ const styles = StyleSheet.create({
     borderRadius: 4
   },
   legendText: {
-    color: "rgba(255,255,255,0.54)",
+    color: progressColors.secondaryText,
     fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase",
@@ -863,11 +924,16 @@ const styles = StyleSheet.create({
   },
   goalCard: {
     padding: 16,
-    borderRadius: 18,
+    borderRadius: 20,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: progressColors.border,
+    backgroundColor: progressColors.cardSoft,
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.08,
+    shadowRadius: 28,
+    elevation: 5
   },
   goalRings: {
     flexDirection: "row",
@@ -887,9 +953,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 39,
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.42,
-    shadowRadius: 16,
-    elevation: 8
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    elevation: 5
   },
   goalRingCenter: {
     position: "absolute",
@@ -901,12 +967,12 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   goalRingPercent: {
-    color: "#e7e0ee",
+    color: progressColors.primary,
     fontSize: 16,
     fontWeight: "900"
   },
   goalRingLabel: {
-    color: "rgba(255,255,255,0.46)",
+    color: progressColors.secondaryText,
     fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase",
@@ -914,12 +980,16 @@ const styles = StyleSheet.create({
   },
   insightCard: {
     padding: 16,
-    borderRadius: 18,
+    borderRadius: 20,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    marginBottom: 16
+    borderColor: "rgba(255,255,255,0.5)",
+    marginBottom: 16,
+    shadowColor: progressColors.purple,
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.18,
+    shadowRadius: 30,
+    elevation: 7
   },
   insightHeader: {
     flexDirection: "row",
@@ -927,13 +997,18 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 14
   },
+  insightTitle: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "900"
+  },
   insightRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 12,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: "rgba(255,255,255,0.16)",
     marginTop: 8
   },
   insightNumber: {
@@ -942,13 +1017,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#6c3ce1"
+    backgroundColor: "rgba(10,30,61,0.22)"
   },
   insightNumberWarm: {
-    backgroundColor: "#ff6b6b"
+    backgroundColor: "rgba(255,255,255,0.18)"
   },
   insightNumberCool: {
-    backgroundColor: "#47d6ff"
+    backgroundColor: "rgba(255,255,255,0.18)"
   },
   insightNumberText: {
     color: "#ffffff",
@@ -957,17 +1032,17 @@ const styles = StyleSheet.create({
   },
   insightText: {
     flex: 1,
-    color: "#cbc3d7",
+    color: "rgba(255,255,255,0.9)",
     fontSize: 14,
     lineHeight: 20
   },
   exportButton: {
     height: 56,
     overflow: "hidden",
-    borderRadius: 14,
-    shadowColor: "#6c3ce1",
+    borderRadius: 18,
+    shadowColor: progressColors.accent,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.36,
+    shadowOpacity: 0.24,
     shadowRadius: 18,
     elevation: 8
   },
