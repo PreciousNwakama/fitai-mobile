@@ -23,7 +23,7 @@ import { generateLocalizedDailyInsight, getMotivationalQuoteCount, getMotivation
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const todayColors = {
-  background: "#FCF8FF",
+  background: "#F5F0EB",
   card: "rgba(255,255,255,0.4)",
   cardBorder: "rgba(255,255,255,0.3)",
   textPrimary: "#1A1A2E",
@@ -33,8 +33,8 @@ const todayColors = {
   primaryDark: "#5516BE",
   secondary: "#006A61",
   tertiary: "#006387",
-  ringStart: "#86F2E4",
-  ringEnd: "#7BD0FF",
+  ringStart: "#4338CA",
+  ringEnd: "#7C3AED",
   coral: "#EA7A66"
 };
 
@@ -148,10 +148,6 @@ export function TodayScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View pointerEvents="none" style={styles.backgroundWash}>
-        <View style={[styles.backgroundGlow, styles.backgroundGlowPurple]} />
-        <View style={[styles.backgroundGlow, styles.backgroundGlowTeal]} />
-      </View>
       <Animated.ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -181,7 +177,6 @@ export function TodayScreen() {
             </View>
           </View>
           <View style={styles.headerActions}>
-            {loading ? <ActivityIndicator color={todayColors.primary} /> : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })}
@@ -566,31 +561,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: todayColors.background
   },
-  backgroundWash: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    overflow: "hidden",
-    backgroundColor: todayColors.background
-  },
-  backgroundGlow: {
-    position: "absolute",
-    width: 260,
-    height: 260,
-    borderRadius: 999
-  },
-  backgroundGlowPurple: {
-    top: -88,
-    left: -72,
-    backgroundColor: "rgba(107,56,212,0.12)"
-  },
-  backgroundGlowTeal: {
-    top: 24,
-    right: -110,
-    backgroundColor: "rgba(134,242,228,0.28)"
-  },
   scrollContent: {
     gap: theme.spacing.lg,
     paddingHorizontal: theme.spacing.containerPadding,
@@ -712,11 +682,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
-    shadowColor: "rgba(26,26,46,0.28)",
-    shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.12,
-    shadowRadius: 34,
-    elevation: 5
+    shadowColor: todayColors.ringStart,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.15,
+    shadowRadius: 28,
+    elevation: 4
   },
   ringInner: {
     position: "absolute",
