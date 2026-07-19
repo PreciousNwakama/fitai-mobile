@@ -533,7 +533,7 @@ export function BodyReportScreen() {
             </View>
 
             <View style={styles.professionalReport}>
-              <LinearGradient colors={["#6c3ce1", "#2d6a4f"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.professionalReportHeader}>
+              <LinearGradient colors={[bodyReportLight.primary, bodyReportLight.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.professionalReportHeader}>
                 <View style={styles.reportLogo}>
                   <Text style={styles.reportLogoText}>FitAI</Text>
                 </View>
@@ -955,7 +955,7 @@ function BodyReportSummaryMetric({
   trendType: "up" | "down" | "neutral";
 }) {
   const trendColor = trendType === "up" ? bodyReportLight.success : trendType === "down" ? bodyReportLight.danger : bodyReportLight.textSecondary;
-  const trendIcon = trendType === "up" ? "▲" : trendType === "down" ? "▼" : "•";
+  const trendIcon = trendType === "up" ? "↑" : trendType === "down" ? "↓" : "•";
 
   return (
     <View style={styles.summaryMetricCard}>
