@@ -31,9 +31,9 @@ export function VoiceSettingsModal({ visible, settings, languageLabel, onChange,
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <BlurView intensity={38} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={36} tint="light" style={StyleSheet.absoluteFill} />
         <View style={styles.card}>
-          <LinearGradient colors={["rgba(108,60,225,0.18)", "rgba(13,148,136,0.08)"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(255,255,255,0.96)", "rgba(239,246,255,0.92)"]} style={StyleSheet.absoluteFill} />
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <View style={styles.iconWrap}>
@@ -49,30 +49,30 @@ export function VoiceSettingsModal({ visible, settings, languageLabel, onChange,
               </View>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
-              <X color="#e7e0ee" size={18} />
+              <X color="#64748B" size={18} />
             </Pressable>
           </View>
 
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
-              <Mic color="#cebdff" size={19} />
+              <Mic color="#3B82F6" size={19} />
               <View style={styles.settingCopy}>
                 <Text style={styles.settingTitle}>{t("voice.enableVoice", { defaultValue: "Voice chat" })}</Text>
                 <Text style={styles.settingSubtitle}>{t("voice.enableVoiceSubtitle", { defaultValue: "Speak questions to FitAI." })}</Text>
               </View>
             </View>
-            <Switch value={settings.enabled} onValueChange={(enabled) => onChange({ enabled })} trackColor={{ false: "rgba(255,255,255,0.2)", true: "#6c3ce1" }} thumbColor="#ffffff" />
+            <Switch value={settings.enabled} onValueChange={(enabled) => onChange({ enabled })} trackColor={{ false: "rgba(100,116,139,0.22)", true: "#3B82F6" }} thumbColor="#ffffff" />
           </View>
 
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
-              <Volume2 color="#cebdff" size={19} />
+              <Volume2 color="#3B82F6" size={19} />
               <View style={styles.settingCopy}>
                 <Text style={styles.settingTitle}>{t("voice.autoPlay", { defaultValue: "Read AI responses aloud" })}</Text>
                 <Text style={styles.settingSubtitle}>{t("voice.autoPlaySubtitle", { defaultValue: "Automatically play coach replies." })}</Text>
               </View>
             </View>
-            <Switch value={settings.autoPlay} onValueChange={(autoPlay) => onChange({ autoPlay })} trackColor={{ false: "rgba(255,255,255,0.2)", true: "#6c3ce1" }} thumbColor="#ffffff" />
+            <Switch value={settings.autoPlay} onValueChange={(autoPlay) => onChange({ autoPlay })} trackColor={{ false: "rgba(100,116,139,0.22)", true: "#3B82F6" }} thumbColor="#ffffff" />
           </View>
 
           <View style={styles.controlBlock}>
@@ -91,7 +91,7 @@ export function VoiceSettingsModal({ visible, settings, languageLabel, onChange,
 
           <View style={styles.controlBlock}>
             <View style={styles.controlHeader}>
-              <Gauge color="#cebdff" size={17} />
+              <Gauge color="#3B82F6" size={17} />
               <Text style={styles.controlLabel}>{t("voice.speed", { defaultValue: "Speed" })}</Text>
             </View>
             <View style={styles.segmented}>
@@ -130,17 +130,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 22,
-    backgroundColor: "rgba(10,10,26,0.62)"
+    backgroundColor: "rgba(10,30,61,0.34)"
   },
   card: {
     width: "100%",
     maxWidth: 430,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: "rgba(10,30,61,0.06)",
     borderRadius: 26,
-    backgroundColor: "rgba(33,30,40,0.96)",
-    padding: 20
+    backgroundColor: "rgba(255,255,255,0.96)",
+    padding: 20,
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.16,
+    shadowRadius: 42,
+    elevation: 10
   },
   header: {
     flexDirection: "row",
@@ -160,19 +165,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 19,
-    backgroundColor: "#6c3ce1"
+    backgroundColor: "#3B82F6"
   },
   titleCopy: {
     flex: 1
   },
   title: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     fontSize: 22,
     fontWeight: "900",
     lineHeight: 28
   },
   subtitle: {
-    color: "#cbc3d7",
+    color: "#64748B",
     marginTop: 3,
     fontSize: 13,
     fontWeight: "600",
@@ -184,7 +189,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.06)"
+    backgroundColor: "rgba(59,130,246,0.06)"
   },
   settingRow: {
     minHeight: 60,
@@ -194,7 +199,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 11,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255,255,255,0.08)"
+    borderTopColor: "rgba(10,30,61,0.06)"
   },
   settingLeft: {
     flex: 1,
@@ -206,13 +211,13 @@ const styles = StyleSheet.create({
     flex: 1
   },
   settingTitle: {
-    color: "#e7e0ee",
+    color: "#0A1E3D",
     fontSize: 15,
     fontWeight: "800",
     lineHeight: 20
   },
   settingSubtitle: {
-    color: "rgba(255,255,255,0.5)",
+    color: "#64748B",
     marginTop: 2,
     fontSize: 12,
     fontWeight: "600",
@@ -228,7 +233,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   controlLabel: {
-    color: "#cbc3d7",
+    color: "#64748B",
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.6,
@@ -244,17 +249,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: "rgba(10,30,61,0.08)",
     borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: "#F8FAFC",
     paddingHorizontal: 8
   },
   segmentButtonActive: {
-    borderColor: "rgba(206,189,255,0.5)",
-    backgroundColor: "#6c3ce1"
+    borderColor: "rgba(59,130,246,0.34)",
+    backgroundColor: "#3B82F6"
   },
   segmentText: {
-    color: "#cbc3d7",
+    color: "#64748B",
     fontSize: 13,
     fontWeight: "800",
     lineHeight: 17
@@ -271,18 +276,18 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: "rgba(13,148,136,0.13)",
+    backgroundColor: "rgba(16,185,129,0.08)",
     borderWidth: 1,
-    borderColor: "rgba(13,148,136,0.24)"
+    borderColor: "rgba(16,185,129,0.2)"
   },
   languageLabel: {
-    color: "rgba(255,255,255,0.58)",
+    color: "#64748B",
     fontSize: 12,
     fontWeight: "800",
     textTransform: "uppercase"
   },
   languageValue: {
-    color: "#9ff5df",
+    color: "#10B981",
     fontSize: 13,
     fontWeight: "900"
   },

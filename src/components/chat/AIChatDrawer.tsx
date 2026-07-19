@@ -137,8 +137,7 @@ export function AIChatDrawer({
   };
 
   const handleClearPress = () => {
-    HapticService.selection();
-    setConfirmClearOpen(true);
+    handleConfirmClear();
   };
 
   const handleConfirmClear = () => {
@@ -705,6 +704,8 @@ const styles = StyleSheet.create({
   },
   drawerHeader: {
     alignItems: "center",
+    zIndex: 40,
+    elevation: 40,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(10,30,61,0.04)",
     backgroundColor: "rgba(255,255,255,0.74)",
@@ -788,9 +789,9 @@ const styles = StyleSheet.create({
   },
   menuPopover: {
     position: "absolute",
-    top: 68,
-    right: 24,
-    zIndex: 12,
+    top: 62,
+    right: 18,
+    zIndex: 100,
     minWidth: 184,
     overflow: "hidden",
     borderWidth: 1,
@@ -801,7 +802,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.14,
     shadowRadius: 18,
-    elevation: 14
+    elevation: 40
   },
   menuItem: {
     minHeight: 48,
@@ -1006,6 +1007,7 @@ const styles = StyleSheet.create({
     lineHeight: 22
   },
   chipsContainer: {
+    zIndex: 0,
     maxHeight: 48,
     backgroundColor: "rgba(255,255,255,0.42)",
     paddingHorizontal: 20,

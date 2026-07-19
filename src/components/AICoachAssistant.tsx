@@ -241,19 +241,19 @@ export function AICoachAssistant() {
       return;
     }
 
-    setLoading(true);
+    const welcomeMessage = createWelcomeMessage();
     setHistoryVisible(false);
     setHistorySessions([]);
+    setMessages([welcomeMessage]);
+    setDraft("");
+    setVoiceTranscript("");
     setNotice(undefined);
 
     try {
       await clearChatHistory(user.id);
       await AsyncStorage.setItem(getSessionStorageKey(user.id), getTodayKey());
-      setMessages([createWelcomeMessage()]);
     } catch (error) {
       setNotice(getErrorMessage(error, t("chat.clearFailed", { defaultValue: "Could not clear chat right now." })));
-    } finally {
-      setLoading(false);
     }
   }
 
