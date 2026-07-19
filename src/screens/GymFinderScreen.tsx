@@ -2,13 +2,13 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronLeft, LocateFixed, MapPin, Navigation, Search, Settings, SlidersHorizontal, Star } from "lucide-react-native";
+import { Bell, ChevronLeft, LocateFixed, Navigation, Search, Settings, SlidersHorizontal, Star } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import MapView, { Marker, Polyline, type LatLng, type Region } from "react-native-maps";
+import { Animated, Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
+import { GymFinderMapView, type GymFinderMapHandle } from "../components/gym/GymFinderMapView";
 import { getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import type { RootStackParamList } from "../navigation";
 import {
@@ -31,16 +31,10 @@ const gymImages = [
   "https://images.unsplash.com/photo-1556817411-31ae72fa3ea0?auto=format&fit=crop&w=900&q=80"
 ];
 
-const initialRegion: Region = {
-  ...defaultGymFinderLocation,
-  latitudeDelta: 0.075,
-  longitudeDelta: 0.075
-};
-
 export function GymFinderScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const mapRef = useRef<MapView | null>(null);
+  const mapRef = useRef<GymFinderMapHandle | null>(null);
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
   const [selectedGymId, setSelectedGymId] = useState<string | undefined>(getGymLocationsWithStatus()[0]?.id);
@@ -54,8 +48,6 @@ export function GymFinderScreen() {
   const sheetAnim = useRef(new Animated.Value(1)).current;
 
   const selectedGym = gyms.find((gym) => gym.id === selectedGymId) ?? gyms[0];
-  const hasRoute = routeCoordinates.length > 1;
-
   useEffect(() => {
     let mounted = true;
 
@@ -168,23 +160,12 @@ export function GymFinderScreen() {
   }
 
   function focusMapOnGym(gym: GymWithStatus) {
-    mapRef.current?.animateToRegion({
-      latitude: gym.coordinates.latitude,
-      longitude: gym.coordinates.longitude,
-      latitudeDelta: 0.025,
-      longitudeDelta: 0.025
-    }, 450);
+    mapRef.current?.focusOnGym(gym);
   }
 
-  function fitMapToCoordinates(coordinates: LatLng[]) {
+  function fitMapToCoordinates(coordinates: MapCoordinate[]) {
     mapRef.current?.fitToCoordinates(coordinates, {
-      animated: true,
-      edgePadding: {
-        top: 190,
-        right: 64,
-        bottom: sheetExpanded ? 380 : 160,
-        left: 64
-      }
+      bottomPadding: sheetExpanded ? 380 : 160
     });
   }
 
@@ -201,63 +182,16 @@ export function GymFinderScreen() {
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
       <View style={styles.mapContainer}>
-        {Platform.OS === "web" ? (
-          <View style={styles.webMapFallback}>
-            <Text style={styles.webMapTitle}>{t("gymFinder.mapView", { defaultValue: "Map view" })}</Text>
-            <Text style={styles.webMapText}>{t("gymFinder.phoneMapOnly", { defaultValue: "Native map preview is available in the phone development build." })}</Text>
-          </View>
-        ) : (
-          <MapView
-            ref={mapRef}
-            style={StyleSheet.absoluteFill}
-            initialRegion={initialRegion}
-            showsUserLocation={locationGranted}
-            showsMyLocationButton={false}
-            toolbarEnabled={false}
-            customMapStyle={lightMapStyle}
-          >
-            <Marker coordinate={currentLocation} anchor={{ x: 0.5, y: 0.5 }}>
-              <View style={styles.userLocationMarker}>
-                <View style={styles.userLocationPulse} />
-                <View style={styles.userLocationDot} />
-              </View>
-            </Marker>
-
-            {gyms.map((gym) => {
-              const selected = selectedGym?.id === gym.id;
-
-              return (
-                <Marker
-                  key={gym.id}
-                  coordinate={gym.coordinates}
-                  onPress={() => selectGym(gym)}
-                  anchor={{ x: 0.5, y: 1 }}
-                >
-                  <View style={styles.markerWrap}>
-                    {selected ? (
-                      <BlurView intensity={22} tint="light" style={styles.markerTooltip}>
-                        <Text numberOfLines={1} style={styles.markerTooltipText}>{getLocalizedGymName(t, gym)}</Text>
-                      </BlurView>
-                    ) : null}
-                    <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.markerPin}>
-                      <MapPin color="#ffffff" fill="#ffffff" size={17} strokeWidth={2.5} />
-                    </LinearGradient>
-                  </View>
-                </Marker>
-              );
-            })}
-
-            {hasRoute ? (
-              <Polyline
-                coordinates={routeCoordinates}
-                strokeColor="#3B82F6"
-                strokeWidth={5}
-                lineCap="round"
-                lineJoin="round"
-              />
-            ) : null}
-          </MapView>
-        )}
+        <GymFinderMapView
+          ref={mapRef}
+          currentLocation={currentLocation}
+          gyms={gyms}
+          locationGranted={locationGranted}
+          routeCoordinates={routeCoordinates}
+          selectedGym={selectedGym}
+          onSelectGym={selectGym}
+          getGymName={(gym) => getLocalizedGymName(t, gym)}
+        />
 
         <View style={styles.topControls}>
           <View style={styles.topRow}>
@@ -459,30 +393,6 @@ function getLocalizedGymStatus(t: ReturnType<typeof useTranslation>["t"], gym: G
     : t("gymFinder.opensAt", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) });
 }
 
-const lightMapStyle = [
-  {
-    featureType: "poi",
-    stylers: [{ visibility: "off" }]
-  },
-  {
-    featureType: "transit",
-    stylers: [{ visibility: "off" }]
-  },
-  {
-    featureType: "water",
-    stylers: [{ color: "#D7E8F7" }]
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#FFFFFF" }]
-  },
-  {
-    featureType: "landscape",
-    stylers: [{ color: "#EEF4FA" }]
-  }
-];
-
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 0,
@@ -493,93 +403,6 @@ const styles = StyleSheet.create({
     position: "relative",
     overflow: "hidden",
     backgroundColor: "#E8EEF6"
-  },
-  webMapFallback: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 32,
-    backgroundColor: "#E8EEF6"
-  },
-  webMapTitle: {
-    color: "#0A1E3D",
-    fontSize: 24,
-    fontWeight: "900",
-    lineHeight: 30
-  },
-  webMapText: {
-    color: "#64748B",
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20,
-    textAlign: "center"
-  },
-  userLocationMarker: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  userLocationPulse: {
-    position: "absolute",
-    width: 48,
-    height: 48,
-    borderWidth: 2,
-    borderColor: "rgba(59,130,246,0.2)",
-    borderRadius: 24,
-    backgroundColor: "rgba(59,130,246,0.12)"
-  },
-  userLocationDot: {
-    width: 18,
-    height: 18,
-    borderWidth: 3,
-    borderColor: "#ffffff",
-    borderRadius: 9,
-    backgroundColor: "#3B82F6",
-    shadowColor: "#3B82F6",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.34,
-    shadowRadius: 14,
-    elevation: 6
-  },
-  markerWrap: {
-    alignItems: "center"
-  },
-  markerTooltip: {
-    maxWidth: 136,
-    overflow: "hidden",
-    marginBottom: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.9)"
-  },
-  markerTooltipText: {
-    color: "#0A1E3D",
-    fontSize: 10,
-    fontWeight: "900",
-    lineHeight: 13
-  },
-  markerPin: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#ffffff",
-    borderRadius: 18,
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    elevation: 5
   },
   topControls: {
     position: "absolute",
