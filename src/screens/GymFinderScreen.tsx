@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronLeft, LocateFixed, Navigation, Search, Settings, SlidersHorizontal, Star } from "lucide-react-native";
+import { Bell, ChevronDown, ChevronLeft, ChevronUp, LocateFixed, Navigation, Search, Settings, SlidersHorizontal, Star, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -39,6 +39,7 @@ export function GymFinderScreen() {
   const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
   const [selectedGymId, setSelectedGymId] = useState<string | undefined>(getGymLocationsWithStatus()[0]?.id);
   const [sheetExpanded, setSheetExpanded] = useState(true);
+  const [sheetVisible, setSheetVisible] = useState(true);
   const [mapsStatus, setMapsStatus] = useState<string>();
   const [currentLocation, setCurrentLocation] = useState<MapCoordinate>(defaultGymFinderLocation);
   const [locationGranted, setLocationGranted] = useState(false);
@@ -114,11 +115,24 @@ export function GymFinderScreen() {
   function toggleSheet(forceExpanded?: boolean) {
     HapticService.selection();
     const nextExpanded = typeof forceExpanded === "boolean" ? forceExpanded : !sheetExpanded;
+    setSheetVisible(true);
     setSheetExpanded(nextExpanded);
     Animated.spring(sheetAnim, {
       toValue: nextExpanded ? 1 : 0,
       useNativeDriver: true,
       damping: 20,
+      mass: 1,
+      stiffness: 90
+    }).start();
+  }
+
+  function hideSheet() {
+    HapticService.selection();
+    setSheetVisible(false);
+    Animated.spring(sheetAnim, {
+      toValue: -1,
+      useNativeDriver: true,
+      damping: 21,
       mass: 1,
       stiffness: 90
     }).start();
@@ -165,7 +179,7 @@ export function GymFinderScreen() {
 
   function fitMapToCoordinates(coordinates: MapCoordinate[]) {
     mapRef.current?.fitToCoordinates(coordinates, {
-      bottomPadding: sheetExpanded ? 380 : 160
+      bottomPadding: !sheetVisible ? 100 : sheetExpanded ? 380 : 160
     });
   }
 
@@ -175,8 +189,8 @@ export function GymFinderScreen() {
   }
 
   const sheetTransform = sheetAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [height * 0.68, height * 0.24]
+    inputRange: [-1, 0, 1],
+    outputRange: [height * 0.96, height * 0.68, height * 0.24]
   });
 
   return (
@@ -243,7 +257,7 @@ export function GymFinderScreen() {
           </ScrollView>
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => toggleSheet()} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" onPress={() => sheetVisible ? toggleSheet() : toggleSheet(true)} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
           <BlurView intensity={22} tint="light" style={styles.filterButtonBlur}>
             <SlidersHorizontal color="#0A1E3D" size={23} strokeWidth={2.5} />
           </BlurView>
@@ -258,7 +272,7 @@ export function GymFinderScreen() {
 
       <Animated.View style={[styles.bottomSheet, { transform: [{ translateY: sheetTransform }] }]}>
         <BlurView intensity={32} tint="light" style={styles.bottomSheetBlur}>
-          <Pressable accessibilityRole="button" onPress={() => toggleSheet()} style={styles.sheetHandle}>
+          <View style={styles.sheetHandle}>
             <View style={styles.sheetHandleBar} />
             <View style={styles.sheetHeader}>
               <View style={styles.sheetTitleWrap}>
@@ -276,8 +290,30 @@ export function GymFinderScreen() {
                   {loadingResults ? t("common.loading", { defaultValue: "Loading" }) : t("gymFinder.results", { count: gyms.length, defaultValue: `${gyms.length} results` })}
                 </Text>
               </View>
+              <View style={styles.sheetActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={sheetExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })}
+                  onPress={() => toggleSheet()}
+                  style={({ pressed }) => [styles.sheetActionButton, pressed && styles.pressed]}
+                >
+                  {sheetExpanded ? (
+                    <ChevronDown color="#0A1E3D" size={18} strokeWidth={2.7} />
+                  ) : (
+                    <ChevronUp color="#0A1E3D" size={18} strokeWidth={2.7} />
+                  )}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.close", { defaultValue: "Close" })}
+                  onPress={hideSheet}
+                  style={({ pressed }) => [styles.sheetActionButton, styles.sheetCloseButton, pressed && styles.pressed]}
+                >
+                  <X color="#64748B" size={18} strokeWidth={2.7} />
+                </Pressable>
+              </View>
             </View>
-          </Pressable>
+          </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetContent}>
             {gyms.length ? (
@@ -601,7 +637,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 10,
     paddingHorizontal: 20
   },
   sheetTitleWrap: {
@@ -632,6 +668,24 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "900",
     lineHeight: 16
+  },
+  sheetActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  sheetActionButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.08)",
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.74)"
+  },
+  sheetCloseButton: {
+    backgroundColor: "rgba(248,250,252,0.86)"
   },
   sheetContent: {
     paddingHorizontal: 16,
