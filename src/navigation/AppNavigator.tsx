@@ -29,7 +29,7 @@ import { ActiveWorkoutScreen, WorkoutDetailScreen } from "../screens/WorkoutScre
 import { ExerciseDetailScreen } from "../screens/ExerciseDetailScreen";
 import { ExerciseLibraryScreen } from "../screens/ExerciseLibraryScreen";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
-import { theme } from "../theme";
+import { useFitAITheme } from "../theme/ThemeProvider";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
@@ -90,6 +90,7 @@ function AuthNavigator() {
 
 function MainTabNavigator() {
   const { t } = useTranslation();
+  const { theme, isDark } = useFitAITheme();
 
   return (
     <MainTabs.Navigator
@@ -106,12 +107,12 @@ function MainTabNavigator() {
           paddingTop: 8,
           paddingBottom: 12,
           borderTopWidth: 1,
-          borderTopColor: "rgba(255,255,255,0.08)",
+          borderTopColor: theme.glass.borderColor,
           borderRadius: 18,
-          backgroundColor: "rgba(20,18,27,0.92)",
-          shadowColor: "#000",
+          backgroundColor: isDark ? "rgba(20,18,27,0.92)" : "rgba(255,255,255,0.9)",
+          shadowColor: isDark ? "#000" : theme.colors.inverseSurface,
           shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.3,
+          shadowOpacity: isDark ? 0.3 : 0.12,
           shadowRadius: 20,
           elevation: 10
         },

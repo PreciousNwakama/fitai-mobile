@@ -93,7 +93,9 @@ type FeatureStat = {
 
 type SettingsTone = "blue" | "green" | "purple" | "orange" | "red" | "gray";
 
-const reminderTimeOptions = ["06:30", "07:30", "09:00", "12:30", "18:00", "21:00"];
+const reminderHourOptions = Array.from({ length: 12 }, (_, index) => (index + 1).toString());
+const reminderMinuteOptions = ["00", "15", "30", "45"];
+const reminderPeriodOptions = ["AM", "PM"] as const;
 const settingsLightColors = {
   background: "#F0F4F8",
   card: "#FFFFFF",
@@ -1760,7 +1762,7 @@ export function SettingsScreen() {
   const auth = useAuth();
   const { user } = auth;
   const { profile } = useProfile();
-  const { isDark, toggleTheme } = useFitAITheme();
+  const { isDark, setThemePreference } = useFitAITheme();
   const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
   const [reminderStatus, setReminderStatus] = useState<LocalReminderStatus>();
@@ -1962,7 +1964,16 @@ export function SettingsScreen() {
         ) : null}
 
         <SettingsSection title={t("settings.sections.preferences")}>
-          <SettingsToggleItem tone="blue" icon={isDark ? Moon : Sun} label={t("settings.darkMode")} subtitle={t("settings.darkModeSubtitle", { defaultValue: "Switch to dark theme" })} value={isDark} onValueChange={() => void toggleTheme()} />
+          <SettingsToggleItem
+            tone="blue"
+            icon={isDark ? Moon : Sun}
+            label={t("settings.darkMode")}
+            subtitle={t("settings.darkModeSubtitle", { defaultValue: "Off uses light theme across the app. On uses dark theme across the app." })}
+            value={isDark}
+            onValueChange={(value) => {
+              void setThemePreference(value ? "dark" : "light");
+            }}
+          />
           <SettingsLanguagePicker
             tone="purple"
             label={t("settings.language")}
@@ -1998,21 +2009,19 @@ export function SettingsScreen() {
 
         <SettingsSection title={t("settings.sections.notifications")}>
           <SettingsToggleItem tone="purple" icon={Dumbbell} label={t("settings.workoutReminders")} subtitle={t("settings.workoutRemindersSubtitle", { time: formatReminderTimeLabel(preferences.workoutReminderTime) })} value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
-          <SettingsPickerItem
+          <SettingsTimePickerItem
             tone="gray"
             icon={Clock3}
             label={t("settings.workoutReminderTime")}
             value={preferences.workoutReminderTime}
-            options={reminderTimeOptions}
             onSelect={(time) => setPreference("workoutReminderTime", time)}
           />
           <SettingsToggleItem tone="green" icon={Salad} label={t("settings.mealReminders")} subtitle={t("settings.mealRemindersSubtitle", { time: formatReminderTimeLabel(preferences.mealReminderTime) })} value={preferences.mealReminders} onValueChange={(value) => setPreference("mealReminders", value)} />
-          <SettingsPickerItem
+          <SettingsTimePickerItem
             tone="gray"
             icon={Clock3}
             label={t("settings.mealReminderTime")}
             value={preferences.mealReminderTime}
-            options={reminderTimeOptions}
             onSelect={(time) => setPreference("mealReminderTime", time)}
           />
           <SettingsMenuItem tone="blue" icon={Bell} label={reminderStatus?.supported ? t("settings.syncLocalReminders") : t("settings.browserPreviewMode")} subtitle={reminderStatus?.message ?? t("settings.checkingReminderSupport")} disabled={!reminderStatus?.supported || syncingReminders || (!preferences.dailyStepReminders && !preferences.workoutReminders && !preferences.mealReminders)} onPress={handleSyncReminders} rightText={syncingReminders ? t("common.syncing") : undefined} />
@@ -2116,6 +2125,32 @@ function formatReminderTimeLabel(value: string) {
   const period = hour >= 12 ? "PM" : "AM";
   const displayHour = hour % 12 || 12;
   return `${displayHour}:${minute.toString().padStart(2, "0")} ${period}`;
+}
+
+function parseReminderTimeParts(value: string) {
+  const [hourPart = "7", minutePart = "30"] = value.split(":");
+  const hour = Number.parseInt(hourPart, 10);
+  const minute = Number.parseInt(minutePart, 10);
+  const safeHour = Number.isFinite(hour) ? Math.min(Math.max(hour, 0), 23) : 7;
+  const safeMinute = Number.isFinite(minute) ? Math.min(Math.max(minute, 0), 59) : 30;
+  const roundedMinute = reminderMinuteOptions.reduce((closest, option) => {
+    const optionValue = Number.parseInt(option, 10);
+    const closestValue = Number.parseInt(closest, 10);
+    return Math.abs(optionValue - safeMinute) < Math.abs(closestValue - safeMinute) ? option : closest;
+  }, reminderMinuteOptions[0]);
+
+  return {
+    hour: (safeHour % 12 || 12).toString(),
+    minute: roundedMinute,
+    period: safeHour >= 12 ? "PM" as const : "AM" as const
+  };
+}
+
+function toReminderTimeValue(hourValue: string, minuteValue: string, period: "AM" | "PM") {
+  const parsedHour = Number.parseInt(hourValue, 10);
+  const safeHour = Number.isFinite(parsedHour) ? Math.min(Math.max(parsedHour, 1), 12) : 7;
+  const hour24 = period === "PM" ? (safeHour === 12 ? 12 : safeHour + 12) : safeHour === 12 ? 0 : safeHour;
+  return `${hour24.toString().padStart(2, "0")}:${minuteValue.padStart(2, "0")}`;
 }
 
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
@@ -2226,55 +2261,141 @@ function SettingsLanguagePicker({
   );
 }
 
-function SettingsPickerItem<T extends string>({
+function SettingsTimePickerItem({
   tone = "gray",
   icon: Icon,
   label,
   value,
-  options,
   onSelect
 }: {
   tone?: SettingsTone;
   icon: LucideIcon;
   label: string;
-  value: T;
-  options: T[];
-  onSelect: (value: T) => void;
+  value: string;
+  onSelect: (value: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
+  const [visible, setVisible] = useState(false);
+  const parsedValue = parseReminderTimeParts(value);
+  const [draftHour, setDraftHour] = useState(parsedValue.hour);
+  const [draftMinute, setDraftMinute] = useState(parsedValue.minute);
+  const [draftPeriod, setDraftPeriod] = useState<(typeof reminderPeriodOptions)[number]>(parsedValue.period);
+
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
+    const nextValue = parseReminderTimeParts(value);
+    setDraftHour(nextValue.hour);
+    setDraftMinute(nextValue.minute);
+    setDraftPeriod(nextValue.period);
+  }, [value, visible]);
+
+  function handleSave() {
+    onSelect(toReminderTimeValue(draftHour, draftMinute, draftPeriod));
+    setVisible(false);
+  }
 
   return (
     <View>
-      <Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={({ pressed }) => [styles.settingsPreferenceItem, pressed && styles.settingsPressed]}>
+      <Pressable accessibilityRole="button" onPress={() => setVisible(true)} style={({ pressed }) => [styles.settingsPreferenceItem, pressed && styles.settingsPressed]}>
         <View style={styles.settingsPreferenceLeft}>
           <View style={[styles.settingsIconWrap, getSettingsToneStyle(tone)]}>
             <Icon color={getSettingsToneColor(tone)} size={20} />
           </View>
-          <Text style={styles.settingsPreferenceLabel}>{label}</Text>
+          <View style={styles.settingsPreferenceCopy}>
+            <Text style={styles.settingsPreferenceLabel}>{label}</Text>
+            <Text style={styles.settingsPreferenceSubtitle}>{t("settings.tapToChooseTime", { defaultValue: "Tap to choose a reminder time" })}</Text>
+          </View>
         </View>
         <View style={styles.settingsPreferenceRight}>
-          <Text style={styles.settingsPreferenceValue}>{value}</Text>
+          <Text style={styles.settingsPreferenceValue}>{formatReminderTimeLabel(value)}</Text>
           <ChevronRight color={settingsLightColors.textSecondary} size={18} />
         </View>
       </Pressable>
-      {open ? (
-        <View style={styles.settingsOptionList}>
-          {options.map((option) => (
+
+      <Modal transparent animationType="slide" visible={visible} onRequestClose={() => setVisible(false)}>
+        <View style={styles.settingsTimeModalOverlay}>
+          <View style={styles.settingsTimeModalCard}>
+            <View style={styles.settingsTimeModalHandle} />
+            <View style={styles.settingsTimeModalHeader}>
+              <View>
+                <Text style={styles.settingsTimeModalTitle}>{label}</Text>
+                <Text style={styles.settingsTimeModalSubtitle}>{formatReminderTimeLabel(toReminderTimeValue(draftHour, draftMinute, draftPeriod))}</Text>
+              </View>
+              <Pressable accessibilityRole="button" onPress={() => setVisible(false)} style={({ pressed }) => [styles.settingsTimeCloseButton, pressed && styles.settingsPressed]}>
+                <X color={settingsLightColors.textSecondary} size={18} />
+              </Pressable>
+            </View>
+
+            <View style={styles.settingsTimePickerGrid}>
+              <SettingsTimePickerColumn
+                label={t("settings.hour", { defaultValue: "Hour" })}
+                options={reminderHourOptions}
+                selected={draftHour}
+                onSelect={setDraftHour}
+              />
+              <SettingsTimePickerColumn
+                label={t("settings.minute", { defaultValue: "Minute" })}
+                options={reminderMinuteOptions}
+                selected={draftMinute}
+                onSelect={setDraftMinute}
+              />
+              <SettingsTimePickerColumn
+                label={t("settings.period", { defaultValue: "Period" })}
+                options={[...reminderPeriodOptions]}
+                selected={draftPeriod}
+                onSelect={(period) => setDraftPeriod(period as (typeof reminderPeriodOptions)[number])}
+              />
+            </View>
+
+            <View style={styles.settingsTimeModalActions}>
+              <Pressable accessibilityRole="button" onPress={() => setVisible(false)} style={({ pressed }) => [styles.settingsTimeSecondaryButton, pressed && styles.settingsPressed]}>
+                <Text style={styles.settingsTimeSecondaryText}>{t("common.cancel", { defaultValue: "Cancel" })}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={handleSave} style={({ pressed }) => [styles.settingsTimePrimaryButton, pressed && styles.settingsPressed]}>
+                <Text style={styles.settingsTimePrimaryText}>{t("common.save", { defaultValue: "Save" })}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+function SettingsTimePickerColumn({
+  label,
+  options,
+  selected,
+  onSelect
+}: {
+  label: string;
+  options: string[];
+  selected: string;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <View style={styles.settingsTimeColumn}>
+      <Text style={styles.settingsTimeColumnLabel}>{label}</Text>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.settingsTimeColumnContent}>
+        {options.map((option) => {
+          const active = option === selected;
+
+          return (
             <Pressable
               key={option}
               accessibilityRole="button"
-              accessibilityState={{ selected: option === value }}
-              onPress={() => {
-                onSelect(option);
-                setOpen(false);
-              }}
-              style={({ pressed }) => [styles.settingsOptionPill, option === value && styles.settingsOptionPillActive, pressed && styles.settingsPressed]}
+              accessibilityState={{ selected: active }}
+              onPress={() => onSelect(option)}
+              style={({ pressed }) => [styles.settingsTimeOption, active && styles.settingsTimeOptionActive, pressed && styles.settingsPressed]}
             >
-              <Text style={[styles.settingsOptionText, option === value && styles.settingsOptionTextActive]}>{option}</Text>
+              <Text style={[styles.settingsTimeOptionText, active && styles.settingsTimeOptionTextActive]}>{option}</Text>
             </Pressable>
-          ))}
-        </View>
-      ) : null}
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
@@ -4673,6 +4794,151 @@ const styles = StyleSheet.create({
   },
   settingsModalDangerButton: {
     backgroundColor: settingsLightColors.danger
+  },
+  settingsTimeModalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(10,30,61,0.28)"
+  },
+  settingsTimeModalCard: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderColor: settingsLightColors.border,
+    backgroundColor: "rgba(255,255,255,0.96)",
+    shadowColor: settingsLightColors.primary,
+    shadowOffset: { width: 0, height: -12 },
+    shadowOpacity: 0.12,
+    shadowRadius: 28,
+    elevation: 12
+  },
+  settingsTimeModalHandle: {
+    width: 44,
+    height: 5,
+    alignSelf: "center",
+    borderRadius: 999,
+    backgroundColor: "#CBD5E1",
+    marginBottom: 18
+  },
+  settingsTimeModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+    marginBottom: 18
+  },
+  settingsTimeModalTitle: {
+    color: settingsLightColors.primary,
+    fontSize: 20,
+    fontWeight: "900",
+    letterSpacing: -0.3
+  },
+  settingsTimeModalSubtitle: {
+    color: settingsLightColors.accent,
+    fontSize: 13,
+    fontWeight: "800",
+    marginTop: 3
+  },
+  settingsTimeCloseButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: "rgba(241,245,249,0.9)",
+    borderWidth: 1,
+    borderColor: settingsLightColors.border
+  },
+  settingsTimePickerGrid: {
+    flexDirection: "row",
+    gap: 10
+  },
+  settingsTimeColumn: {
+    flex: 1,
+    minHeight: 202,
+    maxHeight: 230,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: settingsLightColors.border,
+    backgroundColor: "rgba(241,245,249,0.72)",
+    overflow: "hidden"
+  },
+  settingsTimeColumnLabel: {
+    color: settingsLightColors.textSecondary,
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    paddingHorizontal: 10,
+    paddingTop: 12,
+    paddingBottom: 8,
+    textAlign: "center",
+    textTransform: "uppercase"
+  },
+  settingsTimeColumnContent: {
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingBottom: 12
+  },
+  settingsTimeOption: {
+    minHeight: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12
+  },
+  settingsTimeOptionActive: {
+    backgroundColor: settingsLightColors.primary,
+    shadowColor: settingsLightColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 4
+  },
+  settingsTimeOptionText: {
+    color: settingsLightColors.textSecondary,
+    fontSize: 15,
+    fontWeight: "800"
+  },
+  settingsTimeOptionTextActive: {
+    color: "#ffffff"
+  },
+  settingsTimeModalActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 18
+  },
+  settingsTimeSecondaryButton: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: settingsLightColors.border,
+    backgroundColor: "rgba(241,245,249,0.85)"
+  },
+  settingsTimeSecondaryText: {
+    color: settingsLightColors.textSecondary,
+    fontSize: 14,
+    fontWeight: "900"
+  },
+  settingsTimePrimaryButton: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: settingsLightColors.primary
+  },
+  settingsTimePrimaryText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "900"
   },
   settingsPressed: {
     opacity: 0.78,
