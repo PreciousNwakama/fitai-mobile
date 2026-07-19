@@ -36,6 +36,5 @@ export type RootStackParamList = {
   NutritionAnalysis: undefined;
   WorkoutDetail: { routineId: string };
   ActiveWorkout: { routineId: string };
-  ExerciseLibrary: undefined;
   ExerciseDetail: { routineId?: string; exerciseId?: string; exerciseIndex?: number };
 };

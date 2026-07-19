@@ -27,7 +27,6 @@ import { TodayScreen } from "../screens/TodayScreen";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { ActiveWorkoutScreen, WorkoutDetailScreen } from "../screens/WorkoutScreens";
 import { ExerciseDetailScreen } from "../screens/ExerciseDetailScreen";
-import { ExerciseLibraryScreen } from "../screens/ExerciseLibraryScreen";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { useFitAITheme } from "../theme/ThemeProvider";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
@@ -233,7 +232,6 @@ export function AppNavigator() {
             <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} options={modalOptions} />
             <RootStack.Screen name="WorkoutDetail" component={WorkoutDetailScreen} options={modalOptions} />
             <RootStack.Screen name="ActiveWorkout" component={ActiveWorkoutScreen} options={modalOptions} />
-            <RootStack.Screen name="ExerciseLibrary" component={ExerciseLibraryScreen} options={modalOptions} />
             <RootStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} options={modalOptions} />
           </>
         )}
@@ -284,7 +282,6 @@ const linking: LinkingOptions<RootStackParamList> = {
       NutritionAnalysis: "nutrition-analysis",
       WorkoutDetail: "workouts/:routineId",
       ActiveWorkout: "workouts/:routineId/start",
-      ExerciseLibrary: "exercise-library",
       ExerciseDetail: "workouts/:routineId/exercises/:exerciseId"
     }
   }
