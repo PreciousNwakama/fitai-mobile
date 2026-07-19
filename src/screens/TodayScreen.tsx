@@ -23,14 +23,19 @@ import { generateLocalizedDailyInsight, getMotivationalQuoteCount, getMotivation
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const todayColors = {
-  primary: lightTheme.colors.primary,
-  secondary: lightTheme.colors.secondary,
-  tertiary: lightTheme.colors.tertiary,
-  success: lightTheme.colors.success,
-  warning: lightTheme.colors.warning,
-  error: lightTheme.colors.error,
-  warmCoral: "#EA7A66",
-  deepGreen: "#1B4332"
+  background: "#FCF8FF",
+  card: "rgba(255,255,255,0.4)",
+  cardBorder: "rgba(255,255,255,0.3)",
+  textPrimary: "#1A1A2E",
+  textSecondary: "#494454",
+  textMuted: "rgba(26,26,46,0.38)",
+  primary: "#6B38D4",
+  primaryDark: "#5516BE",
+  secondary: "#006A61",
+  tertiary: "#006387",
+  ringStart: "#86F2E4",
+  ringEnd: "#7BD0FF",
+  coral: "#EA7A66"
 };
 
 export function TodayScreen() {
@@ -123,14 +128,14 @@ export function TodayScreen() {
       label: t("today.calories"),
       value: today ? `${today.caloriesBurned}` : "--",
       unit: t("today.kcal"),
-      color: "#ffb3b0"
+      color: todayColors.coral
     },
     {
       icon: MapPin,
       label: t("today.distance"),
       value: today ? `${today.distanceKm}` : "--",
       unit: t("today.km"),
-      color: "#47d6ff"
+      color: todayColors.tertiary
     },
     {
       icon: Timer,
@@ -183,7 +188,7 @@ export function TodayScreen() {
               onPress={() => rootNavigation.navigate("Notifications")}
               style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
             >
-              <Bell color={lightTheme.colors.textPrimary} size={15} />
+              <Bell color={todayColors.textPrimary} size={15} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -191,7 +196,7 @@ export function TodayScreen() {
               onPress={() => rootNavigation.navigate("Settings")}
               style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
             >
-              <Settings color={lightTheme.colors.textPrimary} size={15} />
+              <Settings color={todayColors.textPrimary} size={15} />
             </Pressable>
           </View>
         </View>
@@ -208,7 +213,7 @@ export function TodayScreen() {
             progress={stepProgress}
             size={280}
             strokeWidth={12}
-            gradientColors={[todayColors.primary, "#A78BFA"]}
+            gradientColors={[todayColors.ringStart, todayColors.ringEnd]}
             value={today ? formatLocalizedNumber(today.steps, i18n.language) : "--"}
             label={today ? t("today.steps", { goal: formatLocalizedNumber(today.stepGoal, i18n.language) }) : t("today.stepsUnit", { defaultValue: "steps" })}
           />
@@ -223,8 +228,8 @@ export function TodayScreen() {
             <GlassPanel key={stat.label} style={[styles.statCard, stat.label === t("today.calories") && styles.caloriesStatCard]}>
               <Animated.View entering={FadeInUp.delay(index * 80).springify()} style={styles.statCardInner}>
                 <View style={styles.statLabelRow}>
-                <stat.icon color={stat.color} size={20} />
-                <Text style={styles.statLabel}>{stat.label}</Text>
+                  <stat.icon color={stat.color} size={20} />
+                  <Text style={styles.statLabel}>{stat.label}</Text>
                 </View>
                 <Text style={styles.statValue}>
                   {stat.value} <Text style={styles.statUnit}>{stat.unit}</Text>
@@ -248,18 +253,22 @@ export function TodayScreen() {
             <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.primary, "#A78BFA"]} />
             <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.tertiary, "#38BDF8"]} />
           </View>
+          <MiniEnergyChart
+            consumed={today?.caloriesConsumed ?? 0}
+            burned={today?.caloriesBurned ?? 0}
+          />
         </GlassPanel>
 
         <View style={styles.actionStack}>
           <DashboardAction
-            colors={[todayColors.warmCoral, "#C65D45"]}
+            colors={[todayColors.secondary, "#008777"]}
             icon={Utensils}
             title={t("today.logFood")}
             subtitle={t("today.logFoodSub")}
             onPress={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
           />
           <DashboardAction
-            colors={[todayColors.primary, "#5B21B6"]}
+            colors={[todayColors.primaryDark, todayColors.primary]}
             icon={Dumbbell}
             title={t("today.startWorkout")}
             subtitle={t("today.startWorkoutSub")}
@@ -293,7 +302,7 @@ export function TodayScreen() {
               <TextInput
                 keyboardType="number-pad"
                 placeholder={t("today.stepsUnit", { defaultValue: "Steps" })}
-                placeholderTextColor={lightTheme.colors.textMuted}
+                placeholderTextColor={todayColors.textMuted}
                 value={manualSteps}
                 onChangeText={(value) => setManualSteps(value.replace(/[^0-9]/g, ""))}
                 style={styles.manualInput}
@@ -312,7 +321,7 @@ export function TodayScreen() {
           </View>
           <View style={styles.inputRow}>
             <InputStat icon={<Utensils color={todayColors.primary} size={18} />} label={t("today.foodLogs", { defaultValue: "Food logs" })} value={`${today?.foodLogs.length ?? 0}`} />
-            <InputStat icon={<Bike color={todayColors.warmCoral} size={18} />} label={t("progress.workouts")} value={`${today?.workouts.length ?? 0}`} />
+            <InputStat icon={<Bike color={todayColors.coral} size={18} />} label={t("progress.workouts")} value={`${today?.workouts.length ?? 0}`} />
             <InputStat icon={<Dumbbell color={todayColors.tertiary} size={18} />} label={t("fuel.protein")} value={`${today?.macros.protein.current ?? 0}g`} />
           </View>
         </GlassPanel>
@@ -370,7 +379,7 @@ function PremiumStepRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={lightTheme.colors.backgroundSecondary}
+          stroke="rgba(73,68,84,0.12)"
           strokeWidth={strokeWidth}
           fill="transparent"
         />
@@ -450,6 +459,30 @@ function EnergyBar({ label, value, max, colors, unit }: { label: string; value: 
   );
 }
 
+function MiniEnergyChart({ consumed, burned }: { consumed: number; burned: number }) {
+  const max = Math.max(consumed, burned, 1);
+  const points = [
+    { label: "C", value: consumed * 0.55, color: "rgba(107,56,212,0.32)" },
+    { label: "B", value: burned * 0.68, color: "rgba(0,99,135,0.3)" },
+    { label: "C", value: consumed * 0.78, color: "rgba(107,56,212,0.45)" },
+    { label: "B", value: burned * 0.86, color: "rgba(0,99,135,0.44)" },
+    { label: "C", value: consumed, color: todayColors.primary },
+    { label: "B", value: burned, color: todayColors.tertiary }
+  ];
+
+  return (
+    <View style={styles.miniChart}>
+      {points.map((point, index) => (
+        <View key={`${point.label}-${index}`} style={styles.miniChartColumn}>
+          <View style={styles.miniChartTrack}>
+            <View style={[styles.miniChartBar, { height: `${Math.max((point.value / max) * 100, 8)}%`, backgroundColor: point.color }]} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function InputStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <View style={styles.inputStat}>
@@ -488,19 +521,19 @@ function translateGreeting(t: ReturnType<typeof useTranslation>["t"], greeting: 
 function getNetEnergyBadgeStyle(status?: TodayData["netEnergyStatus"]) {
   if (status === "deficit") {
     return {
-      backgroundColor: lightTheme.colors.primaryContainer,
-      borderColor: "rgba(124,58,237,0.14)"
+      backgroundColor: "rgba(107,56,212,0.1)",
+      borderColor: "rgba(107,56,212,0.18)"
     };
   }
   if (status === "surplus") {
     return {
-      backgroundColor: "rgba(248,113,113,0.1)",
-      borderColor: "rgba(248,113,113,0.2)"
+      backgroundColor: "rgba(234,122,102,0.12)",
+      borderColor: "rgba(234,122,102,0.22)"
     };
   }
   return {
-    backgroundColor: "rgba(52,211,153,0.12)",
-    borderColor: "rgba(52,211,153,0.2)"
+    backgroundColor: "rgba(134,242,228,0.18)",
+    borderColor: "rgba(0,106,97,0.16)"
   };
 }
 
@@ -509,7 +542,7 @@ function getNetEnergyTextColor(status?: TodayData["netEnergyStatus"]) {
     return todayColors.primary;
   }
   if (status === "surplus") {
-    return "#B45342";
+    return "#9F4E3E";
   }
   if (status === "balanced") {
     return todayColors.secondary;
@@ -520,7 +553,7 @@ function getNetEnergyTextColor(status?: TodayData["netEnergyStatus"]) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: lightTheme.colors.background
+    backgroundColor: todayColors.background
   },
   backgroundWash: {
     position: "absolute",
@@ -529,7 +562,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     overflow: "hidden",
-    backgroundColor: lightTheme.colors.background
+    backgroundColor: todayColors.background
   },
   backgroundGlow: {
     position: "absolute",
@@ -540,12 +573,12 @@ const styles = StyleSheet.create({
   backgroundGlowPurple: {
     top: -88,
     left: -72,
-    backgroundColor: "rgba(124,58,237,0.13)"
+    backgroundColor: "rgba(107,56,212,0.12)"
   },
   backgroundGlowTeal: {
     top: 24,
     right: -110,
-    backgroundColor: "rgba(0,106,97,0.12)"
+    backgroundColor: "rgba(134,242,228,0.28)"
   },
   scrollContent: {
     gap: theme.spacing.lg,
@@ -567,9 +600,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     padding: theme.spacing.lg,
     borderWidth: 1,
-    borderColor: lightTheme.colors.cardBorder,
+    borderColor: todayColors.cardBorder,
     borderRadius: lightTheme.borderRadius.xl,
-    backgroundColor: lightTheme.colors.cardBase,
+    backgroundColor: todayColors.card,
     shadowColor: "rgba(0,0,0,0.08)",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
@@ -577,7 +610,7 @@ const styles = StyleSheet.create({
     elevation: 2
   },
   loadingText: {
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelMd.lineHeight
@@ -596,8 +629,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radii.full,
     borderWidth: 1,
-    borderColor: "rgba(124,58,237,0.2)",
-    backgroundColor: lightTheme.colors.primaryContainer
+    borderColor: "rgba(107,56,212,0.18)",
+    backgroundColor: "rgba(107,56,212,0.1)"
   },
   avatarText: {
     color: todayColors.primary,
@@ -615,13 +648,13 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm
   },
   greeting: {
-    color: lightTheme.colors.textPrimary,
+    color: todayColors.textPrimary,
     fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineMd.lineHeight
   },
   date: {
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
@@ -631,7 +664,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: lightTheme.colors.cardBorder,
+    borderColor: todayColors.cardBorder,
     borderRadius: theme.radii.full,
     backgroundColor: "rgba(255,255,255,0.72)"
   },
@@ -640,8 +673,8 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
     borderRadius: lightTheme.borderRadius.xl,
     borderWidth: 1,
-    borderColor: lightTheme.colors.cardBorder,
-    backgroundColor: lightTheme.colors.cardBase,
+    borderColor: todayColors.cardBorder,
+    backgroundColor: todayColors.card,
     shadowColor: "rgba(0,0,0,0.08)",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.05,
@@ -687,7 +720,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.78)"
   },
   ringValue: {
-    color: lightTheme.colors.textPrimary,
+    color: todayColors.textPrimary,
     fontSize: 42,
     fontWeight: "900",
     letterSpacing: -1,
@@ -695,7 +728,7 @@ const styles = StyleSheet.create({
   },
   ringLabel: {
     marginTop: theme.spacing.sm,
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: 13,
     fontWeight: "800",
     lineHeight: 17,
@@ -745,27 +778,27 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs
   },
   statLabel: {
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelCapsSm.fontSize,
     lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900",
     textTransform: "uppercase"
   },
   statValue: {
-    color: lightTheme.colors.textPrimary,
+    color: todayColors.textPrimary,
     fontSize: theme.typography.headlineMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineMd.lineHeight
   },
   statUnit: {
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelCapsSm.fontSize,
     lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "700"
   },
   netEnergyCard: {
     gap: theme.spacing.lg,
-    backgroundColor: "rgba(255,255,255,0.7)"
+    backgroundColor: todayColors.card
   },
   netHeader: {
     flexDirection: "row",
@@ -774,7 +807,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md
   },
   sectionTitle: {
-    color: lightTheme.colors.textPrimary,
+    color: todayColors.textPrimary,
     fontSize: theme.typography.bodyLg.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.bodyLg.lineHeight
@@ -786,7 +819,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.full
   },
   netBadgeText: {
-    color: lightTheme.colors.textPrimary,
+    color: todayColors.textPrimary,
     fontSize: theme.typography.labelCapsSm.fontSize,
     lineHeight: theme.typography.labelCapsSm.lineHeight,
     fontWeight: "900"
@@ -803,12 +836,12 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md
   },
   energyLabel: {
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
   energyValue: {
-    color: lightTheme.colors.textPrimary,
+    color: todayColors.textPrimary,
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.labelMd.lineHeight
@@ -817,10 +850,37 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     height: 8,
     borderRadius: theme.radii.full,
-    backgroundColor: lightTheme.colors.backgroundSecondary
+    backgroundColor: "rgba(73,68,84,0.12)"
   },
   energyFill: {
     height: "100%",
+    borderRadius: theme.radii.full
+  },
+  miniChart: {
+    height: 74,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    borderRadius: theme.radii.lg,
+    backgroundColor: "rgba(255,255,255,0.34)"
+  },
+  miniChartColumn: {
+    flex: 1,
+    height: "100%",
+    justifyContent: "flex-end"
+  },
+  miniChartTrack: {
+    height: "100%",
+    justifyContent: "flex-end",
+    overflow: "hidden",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(73,68,84,0.08)"
+  },
+  miniChartBar: {
+    width: "100%",
+    minHeight: 6,
     borderRadius: theme.radii.full
   },
   actionStack: {
@@ -867,8 +927,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: theme.spacing.md,
-    borderColor: "rgba(124,58,237,0.1)",
-    backgroundColor: "rgba(124,58,237,0.06)"
+    borderColor: "rgba(107,56,212,0.1)",
+    backgroundColor: "rgba(107,56,212,0.06)"
   },
   aiIcon: {
     width: 48,
@@ -884,7 +944,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs
   },
   mutedText: {
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
@@ -921,7 +981,7 @@ const styles = StyleSheet.create({
   manualInput: {
     height: "100%",
     paddingHorizontal: theme.spacing.md,
-    color: lightTheme.colors.textPrimary,
+    color: todayColors.textPrimary,
     fontSize: theme.typography.bodyMd.fontSize,
     fontWeight: "800",
     lineHeight: theme.typography.bodyMd.lineHeight
@@ -933,7 +993,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radii.full,
     borderWidth: 1,
-    borderColor: "rgba(124,58,237,0.16)",
+    borderColor: "rgba(107,56,212,0.16)",
     backgroundColor: todayColors.primary
   },
   saveManualText: {
@@ -962,17 +1022,17 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     padding: theme.spacing.sm,
     borderWidth: 1,
-    borderColor: lightTheme.colors.cardBorder,
+    borderColor: todayColors.cardBorder,
     borderRadius: theme.radii.md,
     backgroundColor: "rgba(255,255,255,0.62)"
   },
   inputLabel: {
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: theme.typography.labelSm.fontSize,
     lineHeight: theme.typography.labelSm.lineHeight
   },
   inputValue: {
-    color: lightTheme.colors.textPrimary,
+    color: todayColors.textPrimary,
     fontSize: theme.typography.bodyMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.bodyMd.lineHeight
@@ -985,7 +1045,7 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(26,26,46,0.08)"
   },
   quoteText: {
-    color: lightTheme.colors.textSecondary,
+    color: todayColors.textSecondary,
     fontSize: theme.typography.bodyMd.fontSize,
     fontStyle: "italic",
     lineHeight: theme.typography.bodyMd.lineHeight,
