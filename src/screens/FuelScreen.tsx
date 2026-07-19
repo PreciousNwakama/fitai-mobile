@@ -1,9 +1,11 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Barcode, Bell, Bookmark, Camera, Droplets, Heart, Pencil, Plus, Search, Settings, Trash2, Utensils } from "lucide-react-native";
+import { Barcode, Bell, Bookmark, Camera, ChevronLeft, ChevronRight, Droplets, Heart, Minus, Pencil, Plus, Search, Settings, Trash2, Utensils, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from "react-native-svg";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -44,25 +46,29 @@ import { theme } from "../theme";
 import { formatLocalizedDate, formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
 
 const fuelColors = {
-  background: "#f9fafc",
+  background: "#F0F4F8",
   card: "#ffffff",
-  cardSoft: "#f8faff",
-  primary: "#1a2b4f",
-  primaryDark: "#0f1d3a",
-  accent: "#3b7cff",
+  cardSoft: "#F8FAFC",
+  primary: "#0A1E3D",
+  primaryDark: "#06152D",
+  primaryLight: "#1A365D",
+  accent: "#3B82F6",
   teal: "#006A61",
   tealDark: "#00554f",
   tealSoft: "#e8f7f5",
-  sky: "#3b7cff",
-  skySoft: "#eef4ff",
-  coral: "#ea7a66",
-  coralSoft: "#fff1ee",
-  purple: "#6B38D4",
-  purpleSoft: "#ede9fe",
-  text: "#0b1a33",
-  muted: "#5b6987",
-  label: "#4a5a7a",
-  border: "#e6ebf5",
+  sky: "#3B82F6",
+  skySoft: "#EFF6FF",
+  coral: "#EF4444",
+  coralSoft: "#FEF2F2",
+  purple: "#8B5CF6",
+  purpleSoft: "#F3E8FF",
+  success: "#10B981",
+  warning: "#F59E0B",
+  danger: "#EF4444",
+  text: "#0A1E3D",
+  muted: "#64748B",
+  label: "#64748B",
+  border: "#E8EDF5",
   input: "#fbfdff",
   inputBorder: "#e9edf5"
 };
@@ -442,6 +448,11 @@ export function FuelScreen() {
   }
 
   async function handleAddWater(amountMl = 250) {
+    if (amountMl < 0) {
+      setWaterIntakeMl((current) => Math.max(0, current + amountMl));
+      return;
+    }
+
     if (!user || !isConfigured || savingWater) {
       setError(!user ? t("fuel.signInToSaveWater", { defaultValue: "Sign in to save water intake." }) : undefined);
       return;
@@ -467,9 +478,14 @@ export function FuelScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={fuelColors.teal} />}
     >
       <View style={styles.fuelHeader}>
-        <View>
-          <Text style={styles.headerTitle}>{t("fuel.title")}</Text>
-          <Text style={styles.headerSubtitle}>{t("fuel.subtitle")}</Text>
+        <View style={styles.headerBrand}>
+          <LinearGradient colors={[fuelColors.accent, fuelColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logoIcon}>
+            <Zap color="#ffffff" fill="#ffffff" size={19} />
+          </LinearGradient>
+          <View>
+            <Text style={styles.headerTitle}>{t("fuel.title")}</Text>
+            <Text style={styles.headerSubtitle}>{t("fuel.subtitle")}</Text>
+          </View>
         </View>
         <View style={styles.headerActions}>
           {loading ? <ActivityIndicator color={fuelColors.teal} /> : null}
@@ -494,58 +510,53 @@ export function FuelScreen() {
 
       <View style={styles.dateRail}>
         <Pressable accessibilityRole="button" onPress={() => goToDateOffset(-1)} style={({ pressed }) => [styles.dateButton, pressed && styles.pressed]}>
-          <Text style={styles.dateMuted}>{t("fuel.yesterday")}</Text>
+          <ChevronLeft color={fuelColors.muted} size={18} />
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => setSelectedDate(new Date())} style={({ pressed }) => [styles.dateButtonActive, pressed && styles.pressed]}>
-          <Text style={styles.dateActive}>{selectedDatePrefix}, {selectedDateLabel}</Text>
-        </Pressable>
+        <View style={styles.dateChipGroup}>
+          <Pressable accessibilityRole="button" onPress={() => goToDateOffset(-1)} style={({ pressed }) => [styles.dayChip, pressed && styles.pressed]}>
+            <Text style={styles.dateMuted}>{t("fuel.yesterday")}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setSelectedDate(new Date())} style={({ pressed }) => [styles.dayChipActive, pressed && styles.pressed]}>
+            <Text style={styles.dateActive}>{selectedDatePrefix}, {selectedDateLabel}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => goToDateOffset(1)} style={({ pressed }) => [styles.dayChip, pressed && styles.pressed]}>
+            <Text style={styles.dateMuted}>{t("fuel.tomorrow")}</Text>
+          </Pressable>
+        </View>
         <Pressable accessibilityRole="button" onPress={() => goToDateOffset(1)} style={({ pressed }) => [styles.dateButton, pressed && styles.pressed]}>
-          <Text style={styles.dateMuted}>{t("fuel.tomorrow")}</Text>
+          <ChevronRight color={fuelColors.muted} size={18} />
         </Pressable>
       </View>
 
       <View style={styles.fuelSummaryCard}>
-        <View style={styles.summaryTop}>
-          <View>
-            <Text style={styles.overline}>{t("fuel.calorieIntake", { defaultValue: t("fuel.calories") })}</Text>
-            <Text style={styles.calorieHeadline}>
-              {formatLocalizedNumber(summary.calories, i18n.language)}
-              <Text style={styles.calorieGoal}>/{formatLocalizedNumber(calorieTarget, i18n.language)}</Text>
-            </Text>
-          </View>
-          <View style={styles.remainingPill}>
-            <Text style={styles.remainingText}>{t("fuel.remaining", { kcal: formatLocalizedNumber(remainingCalories, i18n.language) })}</Text>
+        <View style={styles.ringHeader}>
+          <Text style={styles.ringHeaderTitle}>{t("fuel.caloriesLeft", { defaultValue: "Calories Left" })}</Text>
+          <View style={styles.targetPill}>
+            <Text style={styles.targetText}>{t("fuel.goalWithValue", { value: formatLocalizedNumber(calorieTarget, i18n.language), defaultValue: `Goal: ${formatLocalizedNumber(calorieTarget, i18n.language)}` })}</Text>
           </View>
         </View>
 
-        <ProgressBar progress={summary.calories / calorieTarget} color={fuelColors.teal} height={12} />
-
-        <View style={styles.macroGrid}>
-          <MacroPill label={t("fuel.protein")} value={`${summary.protein}g`} goal={`${Math.round(macroTargets.protein)}g`} progress={summary.protein / macroTargets.protein} color={fuelColors.purple} />
-          <MacroPill label={t("fuel.carbs")} value={`${summary.carbs}g`} goal={`${Math.round(macroTargets.carbs)}g`} progress={summary.carbs / macroTargets.carbs} color={fuelColors.teal} />
-          <MacroPill label={t("fuel.fat")} value={`${summary.fat}g`} goal={`${Math.round(macroTargets.fat)}g`} progress={summary.fat / macroTargets.fat} color={fuelColors.coral} />
+        <View style={styles.ringWrapper}>
+          <CalorieProgressRing
+            consumed={summary.calories}
+            target={calorieTarget}
+            remaining={remainingCalories}
+            language={i18n.language}
+            kcalLabel={t("fuel.kcalLeft", { defaultValue: "kcal left" })}
+            overLabel={t("fuel.kcalOver", { defaultValue: "kcal over" })}
+          />
+          <View style={styles.ringStats}>
+            <MacroLine label={t("fuel.protein")} value={`${summary.protein}g`} progress={summary.protein / macroTargets.protein} color={fuelColors.success} />
+            <MacroLine label={t("fuel.carbs")} value={`${summary.carbs}g`} progress={summary.carbs / macroTargets.carbs} color={fuelColors.warning} />
+            <MacroLine label={t("fuel.fat")} value={`${summary.fat}g`} progress={summary.fat / macroTargets.fat} color={fuelColors.danger} />
+          </View>
         </View>
       </View>
 
-      <View style={styles.waterCard}>
-        <View style={styles.waterLeft}>
-          <View style={styles.waterIcon}>
-            <Droplets color={fuelColors.sky} size={22} />
-          </View>
-          <View>
-            <Text style={styles.overline}>{t("fuel.waterIntake", { defaultValue: t("fuel.water") })}</Text>
-            <Text style={styles.waterTitle}>
-              {formatWaterLiters(waterIntakeMl)}L <Text style={styles.waterGoalText}>/ {formatWaterLiters(waterGoalMl)}L</Text>
-            </Text>
-            <Text style={styles.waterProgressText}>{t("today.goalPercent", { percent: Math.round(waterProgress * 100) })}</Text>
-          </View>
-        </View>
-        <Pressable accessibilityRole="button" disabled={savingWater} onPress={() => void handleAddWater(250)} style={[styles.waterButton, savingWater && styles.disabledButton]}>
-          {savingWater ? <ActivityIndicator color={fuelColors.sky} size="small" /> : <Plus color={fuelColors.primary} size={20} />}
-        </Pressable>
-        <View style={styles.waterProgressTrack}>
-          <View style={[styles.waterProgressFill, { width: `${waterProgress * 100}%` }]} />
-        </View>
+      <View style={styles.quickActions}>
+        <QuickAction icon={Utensils} label={t("fuel.logMeal", { defaultValue: "Log Meal" })} onPress={openManualQuickAdd} />
+        <QuickAction icon={Barcode} label={t("fuel.scanFood", { defaultValue: "Scan Food" })} onPress={() => rootNavigation.navigate("FoodScanner")} />
+        <QuickAction icon={Droplets} label={t("fuel.addWater", { defaultValue: "Add Water" })} onPress={() => void handleAddWater(250)} loading={savingWater} />
       </View>
 
       {error ? (
@@ -646,6 +657,7 @@ export function FuelScreen() {
             onPress={() => setSelectedMeal(mealType)}
             style={[styles.mealCategoryPill, selectedMeal === mealType && styles.mealCategoryPillActive]}
           >
+            <Text style={styles.mealCategoryIcon}>{getMealIcon(mealType)}</Text>
             <Text style={[styles.mealCategoryText, selectedMeal === mealType && styles.mealCategoryTextActive]}>{translateMealType(t, mealType)}</Text>
           </Pressable>
         ))}
@@ -687,6 +699,36 @@ export function FuelScreen() {
         )}
       </View>
 
+      <View style={styles.waterCard}>
+        <View style={styles.waterLeft}>
+          <View style={styles.waterIcon}>
+            <Droplets color={fuelColors.accent} fill={fuelColors.accent} size={25} />
+          </View>
+          <View>
+            <Text style={styles.waterLabel}>{t("fuel.hydration", { defaultValue: "Hydration" })}</Text>
+            <Text style={styles.waterTitle}>
+              {formatWaterLiters(waterIntakeMl)} <Text style={styles.waterGoalText}>/ {formatWaterLiters(waterGoalMl)} L</Text>
+            </Text>
+          </View>
+        </View>
+        <View style={styles.hydrationControls}>
+          <Pressable accessibilityRole="button" disabled={savingWater} onPress={() => void handleAddWater(-250)} style={({ pressed }) => [styles.waterControlButton, pressed && styles.pressed]}>
+            <Minus color={fuelColors.muted} size={18} />
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={savingWater} onPress={() => void handleAddWater(250)} style={({ pressed }) => [styles.waterControlButtonPrimary, pressed && styles.pressed]}>
+            {savingWater ? <ActivityIndicator color="#ffffff" size="small" /> : <Plus color="#ffffff" size={20} />}
+          </Pressable>
+        </View>
+        <View style={styles.waterProgressTrack}>
+          <View style={[styles.waterProgressFill, { width: `${waterProgress * 100}%` }]} />
+        </View>
+      </View>
+
+      <LinearGradient colors={[fuelColors.accent, fuelColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.motivationCard}>
+        <Text style={styles.motivationQuote}>{t("fuel.motivationQuote", { defaultValue: "Small choices add up. Keep fueling the version of you that shows up." })}</Text>
+        <Text style={styles.motivationAuthor}>{t("fuel.motivationAuthor", { defaultValue: "- FitAI Coach" })}</Text>
+      </LinearGradient>
+
       <View style={styles.section}>
         <SectionHeader title={t("fuel.savedMeals", { defaultValue: "Saved Meals" })} actionLabel={savedMeals.length ? `${savedMeals.length}` : t("fuel.none", { defaultValue: "None" })} />
         <Card style={styles.savedMealsCard}>
@@ -719,6 +761,12 @@ export function FuelScreen() {
         onClose={() => setPhotoScannerVisible(false)}
         onLogFood={handlePhotoLog}
       />
+
+      <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.quickAdd", { defaultValue: "Quick Add" })} onPress={openManualQuickAdd} style={({ pressed }) => [styles.fab, pressed && styles.pressed]}>
+        <LinearGradient colors={[fuelColors.accent, fuelColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
+          <Plus color="#ffffff" size={30} />
+        </LinearGradient>
+      </Pressable>
     </AppScreen>
   );
 }
@@ -732,12 +780,114 @@ function SummaryStat({ label, value }: { label: string; value: string }) {
   );
 }
 
+function CalorieProgressRing({
+  consumed,
+  target,
+  remaining,
+  language,
+  kcalLabel,
+  overLabel
+}: {
+  consumed: number;
+  target: number;
+  remaining: number;
+  language: string;
+  kcalLabel: string;
+  overLabel: string;
+}) {
+  const size = 142;
+  const strokeWidth = 10;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const progress = Math.min(Math.max(consumed / Math.max(target, 1), 0), 1);
+  const dashOffset = circumference * (1 - progress);
+  const displayValue = Math.abs(Math.round(remaining));
+
+  return (
+    <View style={styles.calorieRingWrap}>
+      <View style={styles.calorieRingGlow} />
+      <Svg width={size} height={size} style={styles.calorieRingSvg}>
+        <Defs>
+          <SvgLinearGradient id="fuelCalorieRing" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={fuelColors.accent} />
+            <Stop offset="1" stopColor={fuelColors.purple} />
+          </SvgLinearGradient>
+        </Defs>
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke="#E8EDF5" strokeWidth={strokeWidth} fill="transparent" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke="url(#fuelCalorieRing)"
+          strokeWidth={strokeWidth}
+          fill="transparent"
+          strokeLinecap="round"
+          strokeDasharray={`${circumference} ${circumference}`}
+          strokeDashoffset={dashOffset}
+          rotation="-90"
+          origin={`${size / 2}, ${size / 2}`}
+        />
+      </Svg>
+      <View style={styles.calorieRingCenter}>
+        <Text style={styles.calorieRingNumber}>{formatLocalizedNumber(displayValue, language)}</Text>
+        <Text style={styles.calorieRingLabel}>{remaining >= 0 ? kcalLabel : overLabel}</Text>
+      </View>
+    </View>
+  );
+}
+
+function MacroLine({ label, value, progress, color }: { label: string; value: string; progress: number; color: string }) {
+  return (
+    <View style={styles.macroLine}>
+      <View style={styles.macroLineHeader}>
+        <View style={[styles.macroDot, { backgroundColor: color }]} />
+        <Text style={styles.macroLineLabel}>{label}</Text>
+        <Text style={styles.macroLineValue}>{value}</Text>
+      </View>
+      <View style={styles.macroLineTrack}>
+        <View style={[styles.macroLineFill, { width: `${Math.min(Math.max(progress, 0), 1) * 100}%`, backgroundColor: color }]} />
+      </View>
+    </View>
+  );
+}
+
+function QuickAction({
+  icon: Icon,
+  label,
+  loading,
+  onPress
+}: {
+  icon: typeof Utensils;
+  label: string;
+  loading?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" disabled={loading} onPress={onPress} style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}>
+      {loading ? <ActivityIndicator color={fuelColors.accent} size="small" /> : <Icon color={fuelColors.accent} size={26} />}
+      <Text style={styles.quickActionLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function FoodThumb({ imageUrl, fallbackIcon }: { imageUrl?: string; fallbackIcon?: "bookmark" | "utensils" }) {
+  return (
+    <View style={styles.foodThumb}>
+      {imageUrl ? (
+        <Image source={{ uri: imageUrl }} style={styles.foodThumbImage} contentFit="cover" transition={160} />
+      ) : fallbackIcon === "bookmark" ? (
+        <Bookmark color={fuelColors.primary} size={18} />
+      ) : (
+        <Utensils color={fuelColors.accent} size={19} />
+      )}
+    </View>
+  );
+}
+
 function FoodResultRow({ food, onPress }: { food: FoodSearchResult; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.foodRow, pressed && styles.pressed]}>
-      <View style={styles.foodIcon}>
-        <Utensils color={fuelColors.teal} size={19} />
-      </View>
+      <FoodThumb imageUrl={food.imageUrl} />
       <View style={styles.foodCopy}>
         <Text numberOfLines={1} style={styles.foodName}>{food.name}</Text>
         <Text numberOfLines={1} style={styles.foodMeta}>
@@ -755,9 +905,7 @@ function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => voi
   return (
     <View style={styles.logRow}>
       <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.logPressArea, pressed && styles.pressed]}>
-        <View style={styles.foodIcon}>
-          {log.isFavorite ? <Heart color={fuelColors.coral} fill={fuelColors.coral} size={18} /> : <Utensils color={fuelColors.teal} size={18} />}
-        </View>
+        <FoodThumb imageUrl={log.imageUrl} />
         <View style={styles.foodCopy}>
           <Text numberOfLines={1} style={styles.foodName}>{log.foodName}</Text>
           <Text numberOfLines={1} style={styles.foodMeta}>
@@ -777,9 +925,7 @@ function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => voi
 function SavedMealRow({ meal }: { meal: SavedMeal }) {
   return (
     <View style={styles.savedMealRow}>
-      <View style={styles.foodIcon}>
-        <Bookmark color={fuelColors.primary} size={18} />
-      </View>
+      <FoodThumb fallbackIcon="bookmark" />
       <View style={styles.foodCopy}>
         <Text style={styles.foodName}>{meal.name}</Text>
         <Text style={styles.foodMeta}>{meal.totalProtein}g protein - {meal.totalCarbs}g carbs - {meal.totalFat}g fat</Text>
@@ -1023,6 +1169,21 @@ function translateMealType(t: TFunction, mealType: MealType) {
   return t(`fuel.${mealType.toLowerCase()}`, { defaultValue: mealType });
 }
 
+function getMealIcon(mealType: MealType) {
+  switch (mealType) {
+    case "Breakfast":
+      return "☀️";
+    case "Lunch":
+      return "🥗";
+    case "Dinner":
+      return "🍽️";
+    case "Snack":
+      return "🍪";
+    default:
+      return "🍴";
+  }
+}
+
 function isSameLocalDay(left: Date, right: Date) {
   return left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate();
 }
@@ -1044,16 +1205,30 @@ function formatTime(value: string) {
 
 const styles = StyleSheet.create({
   screen: {
-    gap: theme.spacing.lg,
-    paddingBottom: 112,
+    gap: 20,
+    paddingBottom: 128,
     backgroundColor: fuelColors.background
   },
   fuelHeader: {
-    minHeight: 58,
+    minHeight: 62,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: theme.spacing.md
+  },
+  headerBrand: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  logoIcon: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13
   },
   headerSubtitle: {
     color: fuelColors.muted,
@@ -1064,8 +1239,8 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: fuelColors.text,
-    fontSize: theme.typography.headlineLgMobile.fontSize,
-    fontWeight: "900",
+    fontSize: 23,
+    fontWeight: "800",
     lineHeight: theme.typography.headlineLgMobile.lineHeight
   },
   headerActions: {
@@ -1074,14 +1249,19 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm
   },
   headerIcon: {
-    width: 42,
-    height: 42,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
     borderWidth: 1,
-    borderColor: fuelColors.border,
-    backgroundColor: fuelColors.card
+    borderColor: "rgba(10,30,61,0.05)",
+    backgroundColor: "rgba(255,255,255,0.9)",
+    shadowColor: fuelColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 3
   },
   dateRail: {
     flexDirection: "row",
@@ -1090,25 +1270,41 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     paddingVertical: theme.spacing.xs
   },
+  dateChipGroup: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 4
+  },
   dateButton: {
     minHeight: 36,
+    width: 36,
     paddingHorizontal: theme.spacing.md,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    borderWidth: 1,
-    borderColor: fuelColors.border,
-    backgroundColor: fuelColors.card
+    backgroundColor: fuelColors.card,
+    shadowColor: fuelColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 3
   },
-  dateButtonActive: {
-    minHeight: 38,
-    paddingHorizontal: theme.spacing.lg,
+  dayChip: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full
+  },
+  dayChipActive: {
+    minHeight: 34,
+    paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    borderWidth: 1,
-    borderColor: "#cfe8e5",
-    backgroundColor: fuelColors.tealSoft
+    backgroundColor: fuelColors.primary
   },
   dateMuted: {
     color: fuelColors.muted,
@@ -1118,24 +1314,147 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   dateActive: {
-    color: fuelColors.teal,
+    color: "#ffffff",
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelSm.lineHeight,
     textTransform: "uppercase"
   },
   fuelSummaryCard: {
-    gap: theme.spacing.md,
-    padding: theme.spacing.lg,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "rgba(230,235,245,0.72)",
+    gap: 18,
+    padding: 24,
+    borderRadius: 20,
     backgroundColor: fuelColors.card,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 20 },
+    shadowColor: fuelColors.primary,
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
-    shadowRadius: 40,
+    shadowRadius: 30,
     elevation: 8
+  },
+  ringHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  ringHeaderTitle: {
+    color: fuelColors.muted,
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    textTransform: "uppercase"
+  },
+  targetPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(59,130,246,0.08)"
+  },
+  targetText: {
+    color: fuelColors.muted,
+    fontSize: 12,
+    fontWeight: "700"
+  },
+  ringWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 24
+  },
+  calorieRingWrap: {
+    width: 142,
+    height: 142,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  calorieRingGlow: {
+    position: "absolute",
+    width: 116,
+    height: 116,
+    borderRadius: 58,
+    backgroundColor: "rgba(59,130,246,0.08)"
+  },
+  calorieRingSvg: {
+    position: "absolute"
+  },
+  calorieRingCenter: {
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  calorieRingNumber: {
+    color: fuelColors.primary,
+    fontSize: 32,
+    fontWeight: "900",
+    lineHeight: 36
+  },
+  calorieRingLabel: {
+    marginTop: 2,
+    color: fuelColors.muted,
+    fontSize: 11,
+    fontWeight: "700"
+  },
+  ringStats: {
+    flex: 1,
+    minWidth: 0,
+    gap: 10
+  },
+  macroLine: {
+    gap: 6
+  },
+  macroLineHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  macroDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4
+  },
+  macroLineLabel: {
+    flex: 1,
+    color: fuelColors.muted,
+    fontSize: 13,
+    fontWeight: "700"
+  },
+  macroLineValue: {
+    color: fuelColors.primary,
+    fontSize: 13,
+    fontWeight: "900"
+  },
+  macroLineTrack: {
+    height: 4,
+    overflow: "hidden",
+    borderRadius: 4,
+    backgroundColor: fuelColors.border
+  },
+  macroLineFill: {
+    height: "100%",
+    borderRadius: 4
+  },
+  quickActions: {
+    flexDirection: "row",
+    gap: 12
+  },
+  quickAction: {
+    minHeight: 88,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    backgroundColor: fuelColors.card,
+    shadowColor: fuelColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 5
+  },
+  quickActionLabel: {
+    color: fuelColors.muted,
+    fontSize: 12,
+    fontWeight: "800",
+    textAlign: "center"
   },
   summaryCard: {
     gap: theme.spacing.md,
@@ -1300,18 +1619,17 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelCapsSm.lineHeight
   },
   waterCard: {
-    minHeight: 82,
-    gap: theme.spacing.md,
-    padding: theme.spacing.md,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "rgba(230,235,245,0.72)",
+    minHeight: 104,
+    gap: 14,
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+    borderRadius: 20,
     backgroundColor: fuelColors.card,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.04,
-    shadowRadius: 24,
-    elevation: 3
+    shadowColor: fuelColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 7
   },
   waterLeft: {
     flexDirection: "row",
@@ -1319,51 +1637,62 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md
   },
   waterIcon: {
-    width: 50,
-    height: 50,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    borderWidth: 1,
-    borderColor: "#d6e2fc",
     backgroundColor: fuelColors.skySoft
+  },
+  waterLabel: {
+    color: fuelColors.muted,
+    fontSize: 13,
+    fontWeight: "800"
   },
   waterTitle: {
     color: fuelColors.text,
-    fontSize: theme.typography.headlineMd.fontSize,
+    fontSize: 24,
     fontWeight: "900",
-    lineHeight: theme.typography.headlineMd.lineHeight
+    lineHeight: 30
   },
   waterGoalText: {
     color: fuelColors.muted,
-    fontSize: theme.typography.labelMd.fontSize,
+    fontSize: 14,
     fontWeight: "700"
   },
-  waterProgressText: {
-    marginTop: 2,
-    color: fuelColors.sky,
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.labelSm.lineHeight
-  },
-  waterButton: {
+  hydrationControls: {
     position: "absolute",
-    right: theme.spacing.md,
-    top: theme.spacing.md,
-    width: 42,
-    height: 42,
+    right: 22,
+    top: 20,
+    flexDirection: "row",
+    gap: 8
+  },
+  waterControlButton: {
+    width: 38,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    borderWidth: 1,
-    borderColor: fuelColors.border,
-    backgroundColor: fuelColors.cardSoft
+    backgroundColor: "#F1F5F9"
+  },
+  waterControlButtonPrimary: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: fuelColors.accent,
+    shadowColor: fuelColors.accent,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    elevation: 5
   },
   disabledButton: {
     opacity: 0.62
   },
   waterProgressTrack: {
-    height: 5,
+    height: 6,
     overflow: "hidden",
     borderRadius: theme.radii.full,
     backgroundColor: "#e9edf5"
@@ -1371,7 +1700,7 @@ const styles = StyleSheet.create({
   waterProgressFill: {
     height: "100%",
     borderRadius: theme.radii.full,
-    backgroundColor: fuelColors.sky
+    backgroundColor: fuelColors.accent
   },
   searchCard: {
     gap: theme.spacing.md,
@@ -1463,10 +1792,31 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs
   },
   foodRow: {
-    minHeight: 68,
+    minHeight: 84,
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.md
+    gap: 14,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: fuelColors.card,
+    shadowColor: fuelColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 3
+  },
+  foodThumb: {
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: 14,
+    backgroundColor: fuelColors.border
+  },
+  foodThumbImage: {
+    width: "100%",
+    height: "100%"
   },
   foodIcon: {
     width: 42,
@@ -1482,20 +1832,20 @@ const styles = StyleSheet.create({
   },
   foodName: {
     color: fuelColors.text,
-    fontSize: theme.typography.bodyMd.fontSize,
+    fontSize: 15,
     fontWeight: "800",
-    lineHeight: theme.typography.bodyMd.lineHeight
+    lineHeight: 20
   },
   foodMeta: {
     color: fuelColors.muted,
-    fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight
+    fontSize: 12,
+    lineHeight: 17
   },
   foodCalories: {
-    color: fuelColors.teal,
-    fontSize: theme.typography.labelMd.fontSize,
+    color: fuelColors.primary,
+    fontSize: 15,
     fontWeight: "900",
-    lineHeight: theme.typography.labelMd.lineHeight
+    lineHeight: 20
   },
   barcodeCard: {
     gap: theme.spacing.md,
@@ -1586,6 +1936,9 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     lineHeight: theme.typography.labelSm.lineHeight,
     textTransform: "uppercase"
+  },
+  mealCategoryIcon: {
+    fontSize: 16
   },
   mealCategoryTextActive: {
     color: "#ffffff"
@@ -1744,6 +2097,47 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 24,
     elevation: 4
+  },
+  motivationCard: {
+    gap: 6,
+    paddingHorizontal: 22,
+    paddingVertical: 20,
+    borderRadius: 20,
+    shadowColor: fuelColors.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 28,
+    elevation: 7
+  },
+  motivationQuote: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 24
+  },
+  motivationAuthor: {
+    color: "rgba(255,255,255,0.82)",
+    fontSize: 12,
+    fontWeight: "700"
+  },
+  fab: {
+    position: "absolute",
+    right: 22,
+    bottom: 26,
+    width: 60,
+    height: 60,
+    overflow: "hidden",
+    borderRadius: 18,
+    shadowColor: fuelColors.accent,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.32,
+    shadowRadius: 26,
+    elevation: 10
+  },
+  fabGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
   },
   emptyText: {
     paddingVertical: theme.spacing.md,
