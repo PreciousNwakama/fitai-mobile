@@ -138,7 +138,7 @@
     "personalTitle": "Tell us about you",
     "personalSubtitle": "These required details power your calorie, macro, water, and workout recommendations.",
     "goalTitle": "What's your fitness goal?",
-    "goalSubtitle": "We'll tailor workouts and meal plans just for you.",
+    "goalSubtitle": "Select the path that best matches your current aspiration. You can change this later.",
     "activityTitle": "How active are you?",
     "activitySubtitle": "This helps us calculate your daily calorie needs accurately.",
     "fullName": "Full name",
@@ -220,7 +220,7 @@
     },
     "goal": {
       "title": "What's your fitness goal?",
-      "subtitle": "We'll tailor workouts and meal plans just for you.",
+      "subtitle": "Select the path that best matches your current aspiration. You can change this later.",
       "loseFat": "Lose Fat",
       "loseFatDesc": "Burn calories",
       "buildMuscle": "Build Muscle",
@@ -228,7 +228,14 @@
       "maintain": "Maintain",
       "maintainDesc": "Stay fit",
       "improveEndurance": "Improve Endurance",
-      "improveEnduranceDesc": "Better cardio"
+      "improveEnduranceDesc": "Better cardio",
+      "aiRecommendation": "AI Recommendation",
+      "recommendations": {
+        "loseFat": "FitAI will emphasize steady calorie targets, protein, daily steps, and sustainable fat-loss habits.",
+        "buildMuscle": "FitAI recommends progressive strength training, higher protein, and recovery-focused nutrition for lean muscle.",
+        "maintain": "FitAI will help you keep energy balanced with flexible meals, movement, and stable weekly routines.",
+        "improveEndurance": "FitAI will balance cardio progression, hydration, and recovery so endurance improves without burnout."
+      }
     },
     "errors": {
       "completePersonal": "Please complete full name, age, gender, height, and weight.",

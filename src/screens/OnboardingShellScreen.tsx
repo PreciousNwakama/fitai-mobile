@@ -1,5 +1,5 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Armchair, CalendarDays, ChevronLeft, Dumbbell, Footprints, Mountain, Ruler, Scale, ShieldCheck, Sparkles, UserRound, Zap } from "lucide-react-native";
+import { Armchair, CalendarDays, ChevronLeft, Dumbbell, Flame, Footprints, Mountain, Ruler, Scale, ShieldCheck, Sparkles, UserRound, Zap } from "lucide-react-native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
@@ -17,7 +17,7 @@ import {
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
-import { AppScreen, PrimaryButton } from "../components";
+import { AppScreen } from "../components";
 import {
   activityLevels,
   fitnessGoals,
@@ -41,6 +41,7 @@ type GenderChoice = "male" | "female" | "non_binary" | "skip";
 type HeightUnit = "cm" | "ft";
 type WeightUnit = "kg" | "lb";
 type ActivityIcon = typeof Armchair;
+type GoalIcon = typeof Dumbbell;
 
 const steps: Step[] = ["personal", "goal", "activity"];
 const personalLightColors = {
@@ -85,26 +86,26 @@ const activityVisuals: Record<ActivityLevelId, { Icon: ActivityIcon; description
   }
 };
 
-const goalVisuals: Record<FitnessGoalId, { icon: string; description: string; accentColor: string }> = {
+const goalVisuals: Record<FitnessGoalId, { Icon: GoalIcon; description: string; accentColor: string }> = {
   lose_fat: {
-    icon: "🔥",
+    Icon: Flame,
     description: "Burn calories",
-    accentColor: "#ffb3b0"
+    accentColor: "#FF7043"
   },
   build_muscle: {
-    icon: "💪",
+    Icon: Dumbbell,
     description: "Gain strength",
-    accentColor: "#cebdff"
+    accentColor: "#6B38D4"
   },
   maintain: {
-    icon: "⚖️",
+    Icon: Scale,
     description: "Stay fit",
-    accentColor: "#47d6ff"
+    accentColor: "#006387"
   },
   improve_endurance: {
-    icon: "❤️",
+    Icon: Footprints,
     description: "Better cardio",
-    accentColor: "#47d6ff"
+    accentColor: "#006A61"
   }
 };
 
@@ -121,12 +122,12 @@ export function OnboardingShellScreen({ navigation }: Props) {
   const [weightKg, setWeightKg] = useState(profile.weightKg?.toString() ?? "");
   const [heightUnit, setHeightUnit] = useState<HeightUnit>("cm");
   const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
-  const [fitnessGoal, setFitnessGoal] = useState<FitnessGoalId | undefined>(profile.fitnessGoal);
+  const [fitnessGoal, setFitnessGoal] = useState<FitnessGoalId | undefined>(profile.fitnessGoal ?? "build_muscle");
   const [activityLevel, setActivityLevel] = useState<ActivityLevelId | undefined>(profile.activityLevel ?? "moderately_active");
   const [savingDraft, setSavingDraft] = useState(false);
   const [message, setMessage] = useState("");
   const currentStep = steps[stepIndex];
-  const isLightOnboarding = currentStep === "personal" || currentStep === "activity";
+  const isLightOnboarding = currentStep === "personal" || currentStep === "goal" || currentStep === "activity";
   const personalInput = getPersonalInput({
     fullName,
     age,
@@ -259,7 +260,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.keyboardView, isLightOnboarding && styles.lightKeyboardView]}>
       <AppScreen contentStyle={[styles.screen, isLightOnboarding && styles.lightScreen]}>
-        {currentStep === "activity" ? (
+        {currentStep === "goal" || currentStep === "activity" ? (
           <View pointerEvents="none" style={styles.activityAtmosphere}>
             <View style={[styles.activityGlow, styles.activityGlowPurple]} />
             <View style={[styles.activityGlow, styles.activityGlowWarm]} />
@@ -322,7 +323,6 @@ export function OnboardingShellScreen({ navigation }: Props) {
         ) : null}
 
         <View style={[styles.header, isLightOnboarding && styles.lightHeader]}>
-          {currentStep === "goal" ? <Text style={styles.eyebrow}>{t("onboarding.profileSetup", { defaultValue: "Profile setup" })}</Text> : null}
           <Text style={[styles.title, isLightOnboarding && styles.lightTitle]}>{getStepTitle(t, currentStep)}</Text>
           <Text style={[styles.subtitle, isLightOnboarding && styles.lightSubtitle]}>{getStepSubtitle(t, currentStep)}</Text>
         </View>
@@ -356,8 +356,6 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
       {message || error ? <Text style={styles.message}>{message || error}</Text> : null}
 
-      {currentStep === "goal" ? <GoalFloatingOrb /> : null}
-
       {currentStep === "activity" ? (
         <View style={styles.activityActionContainer}>
           <PersonalContinueButton disabled={!parsedInput || saving} onPress={finish}>
@@ -366,9 +364,9 @@ export function OnboardingShellScreen({ navigation }: Props) {
         </View>
         ) : currentStep === "goal" ? (
         <View style={styles.goalActionContainer}>
-          <PrimaryButton disabled={!fitnessGoal || savingDraft} onPress={() => void next()} style={styles.goalContinueButton}>
+          <PersonalContinueButton disabled={!fitnessGoal || savingDraft} onPress={() => void next()}>
             {savingDraft ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continue")}
-          </PrimaryButton>
+          </PersonalContinueButton>
         </View>
       ) : (
         <View style={styles.personalActionContainer}>
@@ -488,25 +486,39 @@ function GoalSelectionStep({
   onSelectGoal: (goal: FitnessGoalId) => void;
 }) {
   const { t } = useTranslation();
+  const currentGoal = selectedGoal ?? "build_muscle";
+  const recommendation = getGoalRecommendation(t, currentGoal);
 
   return (
-    <View style={styles.goalsGrid}>
-      {fitnessGoals.map((goal) => {
-        const selected = selectedGoal === goal.id;
-        const visual = goalVisuals[goal.id];
+    <View style={styles.goalStepContent}>
+      <View style={styles.goalsGrid}>
+        {fitnessGoals.map((goal, index) => {
+          const selected = currentGoal === goal.id;
+          const visual = goalVisuals[goal.id];
 
-        return (
-          <GoalCard
-            key={goal.id}
-            title={t(getGoalLabelKey(goal.id), { defaultValue: goal.label })}
-            description={t(getGoalDescriptionKey(goal.id), { defaultValue: visual.description })}
-            selected={selected}
-            icon={visual.icon}
-            accentColor={visual.accentColor}
-            onPress={() => onSelectGoal(goal.id)}
-          />
-        );
-      })}
+          return (
+            <Animated.View key={goal.id} entering={FadeInUp.delay(index * 70).springify()} style={styles.goalGridItem}>
+              <GoalCard
+                title={t(getGoalLabelKey(goal.id), { defaultValue: goal.label })}
+                description={t(getGoalDescriptionKey(goal.id), { defaultValue: visual.description })}
+                selected={selected}
+                Icon={visual.Icon}
+                accentColor={visual.accentColor}
+                onPress={() => onSelectGoal(goal.id)}
+              />
+            </Animated.View>
+          );
+        })}
+      </View>
+      <Animated.View entering={FadeInUp.delay(310).springify()} style={styles.goalRecommendationCard}>
+        <View style={styles.goalRecommendationIcon}>
+          <Sparkles color="#ffffff" size={18} />
+        </View>
+        <View style={styles.goalRecommendationCopy}>
+          <Text style={styles.goalRecommendationTitle}>{t("onboarding.goal.aiRecommendation", { defaultValue: "AI Recommendation" })}</Text>
+          <Text style={styles.goalRecommendationText}>{recommendation}</Text>
+        </View>
+      </Animated.View>
     </View>
   );
 }
@@ -642,14 +654,14 @@ function GoalCard({
   title,
   description,
   selected,
-  icon,
+  Icon,
   accentColor,
   onPress
 }: {
   title: string;
   description: string;
   selected: boolean;
-  icon: string;
+  Icon: GoalIcon;
   accentColor: string;
   onPress: () => void;
 }) {
@@ -660,21 +672,13 @@ function GoalCard({
       onPress={onPress}
       style={({ pressed }) => [
         styles.goalCard,
-        selected && [
-          styles.goalCardSelected,
-          {
-            borderColor: accentColor,
-            shadowColor: accentColor,
-            shadowOpacity: 0.3,
-            shadowRadius: 20,
-            elevation: 8
-          }
-        ],
+        selected && styles.goalCardSelected,
         pressed && styles.pressed
       ]}
     >
-      <View style={[styles.goalIconContainer, { backgroundColor: `${accentColor}22` }]}>
-        <Text style={styles.goalIcon}>{icon}</Text>
+      <BlurView pointerEvents="none" intensity={18} tint="light" style={StyleSheet.absoluteFill} />
+      <View style={[styles.goalIconContainer, { backgroundColor: `${accentColor}18` }, selected && { backgroundColor: accentColor }]}>
+        <Icon color={selected ? "#ffffff" : accentColor} size={27} />
       </View>
       <Text style={styles.goalTitle}>{title}</Text>
       <Text style={styles.goalDescription}>{description}</Text>
@@ -713,17 +717,6 @@ function ActivityOption({
         {selected ? <View style={styles.activityRadioDot} /> : null}
       </View>
     </Pressable>
-  );
-}
-
-function GoalFloatingOrb() {
-  return (
-    <View pointerEvents="none" style={styles.goalOrb}>
-      <View style={styles.goalOrbGlow} />
-      <View style={styles.goalOrbButton}>
-        <Sparkles color="#cebdff" size={24} />
-      </View>
-    </View>
   );
 }
 
@@ -842,6 +835,17 @@ function getGoalDescriptionKey(goal: FitnessGoalId) {
     improve_endurance: "onboarding.goal.improveEnduranceDesc"
   };
   return keys[goal];
+}
+
+function getGoalRecommendation(t: ReturnType<typeof useTranslation>["t"], goal: FitnessGoalId) {
+  const recommendations: Record<FitnessGoalId, string> = {
+    lose_fat: t("onboarding.goal.recommendations.loseFat", { defaultValue: "FitAI will emphasize steady calorie targets, protein, daily steps, and sustainable fat-loss habits." }),
+    build_muscle: t("onboarding.goal.recommendations.buildMuscle", { defaultValue: "FitAI recommends progressive strength training, higher protein, and recovery-focused nutrition for lean muscle." }),
+    maintain: t("onboarding.goal.recommendations.maintain", { defaultValue: "FitAI will help you keep energy balanced with flexible meals, movement, and stable weekly routines." }),
+    improve_endurance: t("onboarding.goal.recommendations.improveEndurance", { defaultValue: "FitAI will balance cardio progression, hydration, and recovery so endurance improves without burnout." })
+  };
+
+  return recommendations[goal];
 }
 
 function getActivityLabelKey(activity: ActivityLevelId) {
@@ -1027,26 +1031,26 @@ const styles = StyleSheet.create({
     borderRadius: 4
   },
   goalProgressDotActive: {
-    width: 24,
-    backgroundColor: "#cebdff",
-    shadowColor: "#cebdff",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
+    width: 28,
+    backgroundColor: personalLightColors.primary,
+    shadowColor: personalLightColors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
     shadowRadius: 10,
-    elevation: 4
+    elevation: 3
   },
   goalProgressDotInactive: {
     width: 8,
-    backgroundColor: "rgba(255,255,255,0.12)"
+    backgroundColor: personalLightColors.inactiveDot
   },
   skipButton: {
     paddingHorizontal: 8,
-    paddingVertical: 4
+    paddingVertical: 6
   },
   skipText: {
-    color: "#cbc3d7",
+    color: personalLightColors.textSecondary,
     fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "800",
+    fontWeight: "900",
     letterSpacing: 0.5,
     lineHeight: theme.typography.labelSm.lineHeight,
     textTransform: "uppercase"
@@ -1327,50 +1331,94 @@ const styles = StyleSheet.create({
   goalsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 16,
-    marginBottom: 24
+    gap: 16
+  },
+  goalStepContent: {
+    gap: 16
+  },
+  goalGridItem: {
+    width: "47%"
   },
   goalCard: {
-    width: "47%",
+    overflow: "hidden",
+    width: "100%",
     aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: theme.radii.xl,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderColor: personalLightColors.cardBorder,
+    borderRadius: 24,
+    backgroundColor: personalLightColors.card,
+    shadowColor: "rgba(26,26,46,0.18)",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 2
   },
   goalCardSelected: {
     borderWidth: 2,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    transform: [{ scale: 1.03 }]
+    borderColor: personalLightColors.primary,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    shadowColor: personalLightColors.primary,
+    shadowOpacity: 0.12,
+    transform: [{ scale: 1.02 }]
   },
   goalIconContainer: {
-    width: 64,
-    height: 64,
+    width: 58,
+    height: 58,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
     borderRadius: theme.radii.full
   },
-  goalIcon: {
-    fontSize: 32,
-    lineHeight: 38
-  },
   goalTitle: {
-    color: "#e7e0ee",
-    fontSize: 18,
+    color: personalLightColors.textPrimary,
+    fontSize: 14,
     fontWeight: "800",
-    lineHeight: 24,
+    lineHeight: 19,
     marginBottom: 2,
     textAlign: "center"
   },
   goalDescription: {
-    color: "rgba(255,255,255,0.55)",
-    fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight,
+    color: personalLightColors.textSecondary,
+    fontSize: 11,
+    lineHeight: 15,
     textAlign: "center"
+  },
+  goalRecommendationCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.12)",
+    borderRadius: 22,
+    backgroundColor: "rgba(107,56,212,0.07)"
+  },
+  goalRecommendationIcon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: personalLightColors.primary
+  },
+  goalRecommendationCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3
+  },
+  goalRecommendationTitle: {
+    color: personalLightColors.textPrimary,
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelMd.lineHeight
+  },
+  goalRecommendationText: {
+    color: personalLightColors.textSecondary,
+    fontSize: 12,
+    lineHeight: 18
   },
   activityStepContent: {
     gap: 14
@@ -1563,16 +1611,6 @@ const styles = StyleSheet.create({
     marginTop: "auto",
     paddingTop: 16
   },
-  goalContinueButton: {
-    width: "100%",
-    minHeight: 56,
-    borderRadius: theme.radii.lg,
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8
-  },
   activityActionContainer: {
     marginTop: "auto",
     paddingTop: 16
@@ -1586,36 +1624,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 12,
     elevation: 6
-  },
-  goalOrb: {
-    position: "absolute",
-    right: 20,
-    bottom: 128,
-    zIndex: 50
-  },
-  goalOrbGlow: {
-    position: "absolute",
-    top: -8,
-    right: -8,
-    bottom: -8,
-    left: -8,
-    borderRadius: 36,
-    backgroundColor: "rgba(108,60,225,0.2)",
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 4
-  },
-  goalOrbButton: {
-    width: 56,
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.3)",
-    borderRadius: theme.radii.full,
-    backgroundColor: "rgba(255,255,255,0.05)"
   },
   termsText: {
     color: "rgba(26,26,46,0.46)",
