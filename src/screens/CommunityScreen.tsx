@@ -84,6 +84,7 @@ export function CommunityScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [tabMenuOpen, setTabMenuOpen] = useState(false);
   const [status, setStatus] = useState("");
 
   const authorName = profile.fullName || user?.email?.split("@")[0] || "FitAI Member";
@@ -227,9 +228,37 @@ export function CommunityScreen() {
           </Pressable>
           <Text style={styles.headerTitle}>{t("community.title", { defaultValue: "Community" })}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <Bell color="#64748B" size={21} strokeWidth={2.4} />
-        </Pressable>
+        <View style={styles.headerRight}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Bell color="#64748B" size={21} strokeWidth={2.4} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.more", { defaultValue: "More" })} onPress={() => setTabMenuOpen((open) => !open)} style={({ pressed }) => [styles.iconButton, tabMenuOpen && styles.iconButtonActive, pressed && styles.pressed]}>
+            <MoreHorizontal color={tabMenuOpen ? "#FFFFFF" : "#64748B"} size={22} strokeWidth={2.6} />
+          </Pressable>
+        </View>
+
+        {tabMenuOpen ? (
+          <View style={styles.sectionMenu}>
+            {feedTabs.map((tab) => {
+              const selected = activeTab === tab.id;
+              return (
+                <Pressable
+                  key={tab.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    HapticService.selection();
+                    setActiveTab(tab.id);
+                    setTabMenuOpen(false);
+                  }}
+                  style={({ pressed }) => [styles.sectionMenuItem, selected && styles.sectionMenuItemActive, pressed && styles.pressed]}
+                >
+                  <Text style={[styles.sectionMenuText, selected && styles.sectionMenuTextActive]}>{t(tab.labelKey, { defaultValue: tab.defaultLabel })}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </View>
 
       <ScrollView
@@ -237,26 +266,6 @@ export function CommunityScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadFeed("refresh")} tintColor="#3B82F6" />}
         contentContainerStyle={styles.content}
       >
-        <View style={styles.tabGrid}>
-          {feedTabs.map((tab) => {
-            const selected = activeTab === tab.id;
-            return (
-              <Pressable
-                key={tab.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  HapticService.selection();
-                  setActiveTab(tab.id);
-                }}
-                style={({ pressed }) => [styles.tabPill, selected && styles.tabPillActive, pressed && styles.pressed]}
-              >
-                <Text style={[styles.tabText, selected && styles.tabTextActive]}>{t(tab.labelKey, { defaultValue: tab.defaultLabel })}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
         {status ? <Text style={styles.statusText}>{status}</Text> : null}
 
         {loading ? (
@@ -821,6 +830,8 @@ const styles = StyleSheet.create({
   },
   header: {
     minHeight: 64,
+    position: "relative",
+    zIndex: 20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -846,6 +857,50 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "rgba(59,130,246,0.08)"
   },
+  iconButtonActive: {
+    backgroundColor: "#0A1E3D"
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  sectionMenu: {
+    position: "absolute",
+    top: 58,
+    right: 16,
+    zIndex: 30,
+    width: 174,
+    overflow: "hidden",
+    padding: 6,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.06)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.98)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.14,
+    shadowRadius: 28,
+    elevation: 10
+  },
+  sectionMenuItem: {
+    minHeight: 38,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderRadius: 13
+  },
+  sectionMenuItemActive: {
+    backgroundColor: "#0A1E3D"
+  },
+  sectionMenuText: {
+    color: "#64748B",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
+  },
+  sectionMenuTextActive: {
+    color: "#FFFFFF"
+  },
   headerTitle: {
     color: "#0A1E3D",
     fontSize: 20,
@@ -857,7 +912,7 @@ const styles = StyleSheet.create({
     maxWidth: 428,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 12,
     paddingBottom: 116
   },
   tabGrid: {
@@ -899,17 +954,17 @@ const styles = StyleSheet.create({
   filterGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 14
+    gap: 6,
+    marginBottom: 12
   },
   filterPill: {
-    minHeight: 34,
+    minHeight: 31,
     flexGrow: 1,
     flexBasis: "30%",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
     shadowColor: "#0A1E3D",
@@ -923,9 +978,9 @@ const styles = StyleSheet.create({
   },
   filterText: {
     color: "#64748B",
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "900",
-    lineHeight: 15,
+    lineHeight: 13,
     textAlign: "center"
   },
   filterTextActive: {

@@ -239,7 +239,7 @@ export function GymFinderScreen() {
             </Pressable>
           </BlurView>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
+          <View style={styles.categoryRow}>
             {gymCategories.map((category) => (
               <Pressable
                 key={category}
@@ -251,10 +251,10 @@ export function GymFinderScreen() {
                 }}
                 style={({ pressed }) => [styles.categoryPill, selectedCategory === category && styles.categoryPillActive, pressed && styles.pressed]}
               >
-                <Text style={[styles.categoryPillText, selectedCategory === category && styles.categoryPillTextActive]}>{getLocalizedGymCategory(t, category)}</Text>
+                <Text numberOfLines={1} style={[styles.categoryPillText, selectedCategory === category && styles.categoryPillTextActive]}>{getLocalizedGymCategory(t, category)}</Text>
               </Pressable>
             ))}
-          </ScrollView>
+          </View>
         </View>
 
         <Pressable accessibilityRole="button" onPress={() => sheetVisible ? toggleSheet() : toggleSheet(true)} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
@@ -528,13 +528,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#E0F2FE"
   },
   categoryRow: {
-    gap: 8,
-    paddingRight: 4
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "stretch"
   },
   categoryPill: {
-    minHeight: 36,
+    flex: 1,
+    minWidth: 0,
+    minHeight: 34,
+    alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 15,
+    paddingHorizontal: 6,
     paddingVertical: 8,
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.08)",
@@ -547,10 +552,11 @@ const styles = StyleSheet.create({
   },
   categoryPillText: {
     color: "#64748B",
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: "900",
-    letterSpacing: 0.35,
-    lineHeight: 16,
+    letterSpacing: 0.12,
+    lineHeight: 13,
+    textAlign: "center",
     textTransform: "uppercase"
   },
   categoryPillTextActive: {

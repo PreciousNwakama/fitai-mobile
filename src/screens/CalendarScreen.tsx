@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, Pencil, Plus, Trash2, Utensils } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, Droplets, Dumbbell, Flame, Footprints, Pencil, Plus, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Easing, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
@@ -79,6 +79,7 @@ export function CalendarScreen() {
   const [editingEventId, setEditingEventId] = useState<string>();
   const [draft, setDraft] = useState<DraftCalendarEvent>(defaultDraft);
   const [timePickerOpen, setTimePickerOpen] = useState(false);
+  const [eventDrawerExpanded, setEventDrawerExpanded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
   const [syncingCalendar, setSyncingCalendar] = useState(false);
@@ -222,6 +223,7 @@ export function CalendarScreen() {
     setEditingEventId(undefined);
     setDraft(defaultDraft);
     setTimePickerOpen(false);
+    setEventDrawerExpanded(false);
     setModalVisible(true);
   }
 
@@ -236,12 +238,14 @@ export function CalendarScreen() {
       notes: event.notes ?? event.description ?? ""
     });
     setTimePickerOpen(false);
+    setEventDrawerExpanded(false);
     setModalVisible(true);
   }
 
   function closeEventModal() {
     setModalVisible(false);
     setTimePickerOpen(false);
+    setEventDrawerExpanded(false);
     setEditingEventId(undefined);
     setDraft(defaultDraft);
   }
@@ -484,9 +488,19 @@ export function CalendarScreen() {
       <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={closeEventModal}>
         <View style={styles.modalOverlay}>
           <BlurView intensity={30} tint="light" style={styles.modalBackdrop}>
-            <View style={styles.modalContainer}>
+            <View style={[styles.modalContainer, eventDrawerExpanded && styles.modalContainerExpanded]}>
               <View style={styles.modalHandle} />
-              <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
+              <View style={styles.modalTitleRow}>
+                <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={eventDrawerExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })}
+                  onPress={() => setEventDrawerExpanded((expanded) => !expanded)}
+                  style={({ pressed }) => [styles.modalExpandButton, pressed && styles.pressed]}
+                >
+                  {eventDrawerExpanded ? <ChevronDown color="#6D3ADE" size={21} strokeWidth={2.6} /> : <ChevronUp color="#6D3ADE" size={21} strokeWidth={2.6} />}
+                </Pressable>
+              </View>
 
               <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalScrollContent}>
                 <View style={styles.modalField}>
@@ -1303,7 +1317,7 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: "100%",
     maxWidth: 390,
-    maxHeight: "78%",
+    maxHeight: "66%",
     alignSelf: "center",
     paddingHorizontal: 18,
     paddingTop: 18,
@@ -1319,6 +1333,9 @@ const styles = StyleSheet.create({
     shadowRadius: 30,
     elevation: 10
   },
+  modalContainerExpanded: {
+    maxHeight: "90%"
+  },
   modalHandle: {
     width: 44,
     height: 4,
@@ -1328,11 +1345,28 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(10,30,61,0.18)"
   },
   modalTitle: {
+    flex: 1,
+    minWidth: 0,
     color: calendarLight.primary,
-    marginBottom: 18,
     fontSize: 24,
     fontWeight: "900",
     lineHeight: 30
+  },
+  modalTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 18
+  },
+  modalExpandButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.18)",
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.52)"
   },
   modalScrollContent: {
     paddingBottom: 6

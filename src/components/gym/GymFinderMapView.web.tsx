@@ -39,8 +39,6 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
 
   return (
     <View style={styles.webMapFallback}>
-      <Text style={styles.webMapTitle}>Map preview</Text>
-      <Text style={styles.webMapText}>Native map tiles are available in the phone development build.</Text>
       <View style={styles.previewCanvas}>
         {gyms.slice(0, 6).map((gym, index) => {
           const selected = selectedGym?.id === gym.id;
@@ -81,27 +79,12 @@ const styles = StyleSheet.create({
     padding: 32,
     backgroundColor: "#E8EEF6"
   },
-  webMapTitle: {
-    color: "#0A1E3D",
-    fontSize: 24,
-    fontWeight: "900",
-    lineHeight: 30
-  },
-  webMapText: {
-    color: "#64748B",
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20,
-    textAlign: "center"
-  },
   previewCanvas: {
     position: "relative",
     width: "100%",
     maxWidth: 360,
     height: 220,
     overflow: "hidden",
-    marginTop: 22,
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.08)",
     borderRadius: 28,
