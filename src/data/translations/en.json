@@ -174,7 +174,7 @@
       "veryDescription": "Hard exercise 6-7 days/week",
       "extraDescription": "Very intense exercise or physical job",
       "title": "How active are you?",
-      "subtitle": "This helps us calculate your daily calorie needs accurately.",
+      "subtitle": "This helps us calculate your daily calorie burn more accurately.",
       "step": "Step 3 of 5",
       "complete": "60% Complete",
       "sedentaryDesc": "Little to no exercise, office job",
@@ -182,7 +182,15 @@
       "moderatelyActiveDesc": "Moderate exercise 3-5 days/week",
       "veryActiveDesc": "Hard exercise 6-7 days/week",
       "extraActiveDesc": "Very intense exercise or physical job",
-      "premium": "FITAI PREMIUM"
+      "premium": "FITAI PREMIUM",
+      "aiInsight": "FitAI Insight",
+      "insights": {
+        "sedentary": "FitAI will start gently with achievable movement goals and recovery-friendly calorie targets.",
+        "lightlyActive": "A light activity baseline helps FitAI balance easy movement days with steady nutrition guidance.",
+        "moderatelyActive": "This is a strong baseline. FitAI will plan around consistent training, steps, and balanced fueling.",
+        "veryActive": "FitAI will account for higher training volume so your calories and recovery stay aligned.",
+        "extraActive": "Your plan will prioritize fuel, hydration, and recovery to support demanding activity days."
+      }
     },
     "profileSetup": "Profile setup",
     "personalInfo": {
