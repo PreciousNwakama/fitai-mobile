@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitAI - Profile Setup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    :root {
+      --bg: #f9fafc;
+      --card: #ffffff;
+      --primary: #1a2b4f;
+      --primary-dark: #0f1d3a;
+      --accent: #3b7cff;
+      --accent-soft: #eef4ff;
+      --text: #1e1e2f;
+      --heading: #0b1a33;
+      --muted: #5b6987;
+      --label: #4a5a7a;
+      --placeholder: #b2bedb;
+      --line: #e2e8f2;
+      --input-bg: #fbfdff;
+      --input-border: #e9edf5;
+      --shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.08), 0 8px 24px -6px rgba(0, 0, 0, 0.02);
+      --radius-card: 40px;
+      --radius-pill: 40px;
+      --radius-input: 24px;
+      --ease: 180ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      max-height: calc(100vh - 3rem);
+      overflow: auto;
+      padding: 2.25rem 2rem 2rem;
+      border: 1px solid rgba(230, 235, 245, 0.5);
+      border-radius: var(--radius-card);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      animation: rise 420ms ease both;
+    }
+
+    .secure-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 1.4rem;
+      padding: 0.3rem 0.9rem;
+      border: 1px solid #d6e2fc;
+      border-radius: var(--radius-pill);
+      background: #e9f0fe;
+      color: #1f3a7a;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 18px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 1.45rem;
+    }
+
+    .brand h1 {
+      color: var(--heading);
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #1e2b4f 0%, #2c3d6b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subhead {
+      margin-bottom: 1.35rem;
+      padding: 0.85rem 1rem 0.85rem 0.9rem;
+      border-left: 4px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #f8faff;
+    }
+
+    .subhead h2 {
+      margin-bottom: 0.25rem;
+      color: var(--heading);
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.35px;
+    }
+
+    .subhead p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .step-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.55rem;
+      color: #5b6987;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .progress {
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      border-radius: 99px;
+      background: #e9edf5;
+    }
+
+    .progress-fill {
+      width: 33.333%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 260ms ease;
+    }
+
+    .step {
+      display: none;
+      animation: fade 220ms ease both;
+    }
+
+    .step.active {
+      display: grid;
+      gap: 1.1rem;
+    }
+
+    .input-group label,
+    .fieldset-title {
+      display: block;
+      margin-bottom: 0.4rem;
+      color: var(--label);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      border: 1.5px solid var(--input-border);
+      border-radius: var(--radius-input);
+      outline: none;
+      background: var(--input-bg);
+      color: #141e33;
+      font: 450 0.95rem/1.3 "Inter", sans-serif;
+      transition: border-color var(--ease), background var(--ease), box-shadow var(--ease);
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(59, 124, 255, 0.08);
+    }
+
+    input::placeholder {
+      color: var(--placeholder);
+    }
+
+    .checks {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem 1rem;
+      border: 1.5px solid var(--input-border);
+      border-radius: 24px;
+      background: #fbfdff;
+      color: #141e33;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .check-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+
+    .btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.9rem 1rem;
+      border-radius: var(--radius-pill);
+      font: 700 1rem "Inter", sans-serif;
+      cursor: pointer;
+      transition: background var(--ease), border-color var(--ease), transform var(--ease), box-shadow var(--ease);
+    }
+
+    .btn-primary {
+      border: 0;
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 8px 18px -6px rgba(26, 43, 79, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: scale(1.01);
+    }
+
+    .btn-secondary {
+      border: 1.5px solid #e5ecf9;
+      background: #f6f9ff;
+      color: var(--primary);
+    }
+
+    .btn-secondary:hover {
+      border-color: #bcc9e5;
+      background: #ffffff;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fade {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 1rem;
+      }
+
+      .card {
+        max-height: calc(100vh - 2rem);
+        padding: 2rem 1.5rem;
+        border-radius: 32px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <!-- Header -->
+    <div class="secure-tag">
+      <i class="fas fa-shield-alt"></i>
+      Profile setup
+    </div>
+
+    <section class="brand" aria-label="FitAI">
+      <div class="brand-icon"><i class="fas fa-dumbbell"></i></div>
+      <h1>FitAI</h1>
+    </section>
+
+    <section class="subhead">
+      <h2>Complete Your Profile</h2>
+      <p>Tell us about yourself so FitAI can personalize your plan.</p>
+    </section>
+
+    <!-- Progress -->
+    <section aria-label="Profile setup progress">
+      <div class="step-meta">
+        <span id="stepLabel">Step 1 of 3</span>
+        <span id="stepPercent">33% Complete</span>
+      </div>
+      <div class="progress">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <!-- Multi-step form -->
+    <form id="profileForm">
+      <section class="step active" data-step="0">
+        <div class="input-group">
+          <label for="name"><i class="far fa-user"></i> Full Name</label>
+          <input id="name" type="text" placeholder="Your name" required>
+        </div>
+        <div class="input-group">
+          <label for="age"><i class="far fa-calendar"></i> Age</label>
+          <input id="age" type="number" placeholder="29" min="13" required>
+        </div>
+        <div class="input-group">
+          <label for="gender"><i class="fas fa-venus-mars"></i> Gender</label>
+          <select id="gender" required>
+            <option value="">Choose one</option>
+            <option>Female</option>
+            <option>Male</option>
+            <option>Non-binary</option>
+            <option>Prefer not to say</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="step" data-step="1">
+        <div class="input-group">
+          <label for="weight"><i class="fas fa-weight-scale"></i> Weight</label>
+          <input id="weight" type="number" placeholder="75 kg" min="1" required>
+        </div>
+        <div class="input-group">
+          <label for="height"><i class="fas fa-ruler-vertical"></i> Height</label>
+          <input id="height" type="number" placeholder="180 cm" min="1" required>
+        </div>
+        <div class="input-group">
+          <label for="level"><i class="fas fa-signal"></i> Fitness Level</label>
+          <select id="level" required>
+            <option value="">Choose level</option>
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="step" data-step="2">
+        <p class="fieldset-title"><i class="fas fa-bullseye"></i> Goals</p>
+        <div class="checks">
+          <label class="check-row">Lose Weight <input type="checkbox" value="Lose Weight"></label>
+          <label class="check-row">Build Muscle <input type="checkbox" value="Build Muscle"></label>
+          <label class="check-row">Stay Fit <input type="checkbox" value="Stay Fit"></label>
+          <label class="check-row">Improve Endurance <input type="checkbox" value="Improve Endurance"></label>
+        </div>
+      </section>
+
+      <div class="button-row">
+        <button class="btn btn-secondary" id="backButton" type="button">Back</button>
+        <button class="btn btn-primary" id="nextButton" type="button">Next <i class="fas fa-arrow-right"></i></button>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    let step = 0;
+    const total = 3;
+    const steps = Array.from(document.querySelectorAll(".step"));
+    const backButton = document.getElementById("backButton");
+    const nextButton = document.getElementById("nextButton");
+    const progressFill = document.getElementById("progressFill");
+    const stepLabel = document.getElementById("stepLabel");
+    const stepPercent = document.getElementById("stepPercent");
+
+    function updateStep() {
+      steps.forEach((panel, index) => panel.classList.toggle("active", index === step));
+      const percent = Math.round(((step + 1) / total) * 100);
+      progressFill.style.width = `${percent}%`;
+      stepLabel.textContent = `Step ${step + 1} of ${total}`;
+      stepPercent.textContent = `${percent}% Complete`;
+      backButton.style.visibility = step === 0 ? "hidden" : "visible";
+      nextButton.innerHTML = step === total - 1 ? 'Finish <i class="fas fa-check"></i>' : 'Next <i class="fas fa-arrow-right"></i>';
+    }
+
+    backButton.addEventListener("click", () => {
+      if (step > 0) {
+        step -= 1;
+        updateStep();
+      }
+    });
+
+    nextButton.addEventListener("click", () => {
+      if (step < total - 1) {
+        step += 1;
+        updateStep();
+        return;
+      }
+
+      const selectedGoals = Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map((input) => input.value);
+      alert(`Profile complete (demo). Goals: ${selectedGoals.join(", ") || "none selected"}.`);
+    });
+
+    updateStep();
+  </script>
+</body>
+</html>

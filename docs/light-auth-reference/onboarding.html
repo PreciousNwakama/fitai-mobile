@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitAI - Onboarding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    :root {
+      --bg: #f9fafc;
+      --card: #ffffff;
+      --primary: #1a2b4f;
+      --primary-dark: #0f1d3a;
+      --accent: #3b7cff;
+      --accent-soft: #eef4ff;
+      --text: #1e1e2f;
+      --heading: #0b1a33;
+      --muted: #5b6987;
+      --line: #e2e8f2;
+      --shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.08), 0 8px 24px -6px rgba(0, 0, 0, 0.02);
+      --radius-card: 40px;
+      --radius-pill: 40px;
+      --ease: 180ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background:
+        radial-gradient(circle at 16% 12%, rgba(59, 124, 255, 0.08), transparent 32%),
+        radial-gradient(circle at 86% 78%, rgba(26, 43, 79, 0.06), transparent 30%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      min-height: 600px;
+      display: flex;
+      flex-direction: column;
+      padding: 2.25rem 2rem 2rem;
+      border: 1px solid rgba(230, 235, 245, 0.5);
+      border-radius: var(--radius-card);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      animation: rise 420ms ease both;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.8rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 1.2rem;
+    }
+
+    .brand h1 {
+      color: var(--heading);
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      background: linear-gradient(135deg, #1e2b4f 0%, #2c3d6b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .skip {
+      border: 0;
+      border-bottom: 1.5px dashed #b7c7e9;
+      background: transparent;
+      color: var(--primary);
+      font: 700 0.86rem "Inter", sans-serif;
+      cursor: pointer;
+    }
+
+    .slide {
+      flex: 1;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 1.35rem;
+      text-align: center;
+      transition: opacity 260ms ease, transform 260ms ease;
+    }
+
+    .slide.is-fading {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .hero-icon {
+      display: grid;
+      place-items: center;
+      width: 128px;
+      height: 128px;
+      border-radius: 42px;
+      background:
+        linear-gradient(145deg, #ffffff, #edf4ff),
+        var(--accent-soft);
+      color: var(--accent);
+      font-size: 3.6rem;
+      box-shadow: 0 20px 34px -22px rgba(59, 124, 255, 0.55);
+    }
+
+    .slide-title {
+      color: var(--heading);
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      line-height: 1.12;
+    }
+
+    .slide-copy {
+      max-width: 310px;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    .dots {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 1.2rem 0;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border: 0;
+      border-radius: 99px;
+      background: #c9d3e8;
+      cursor: pointer;
+      transition: width var(--ease), background var(--ease);
+    }
+
+    .dot.active {
+      width: 32px;
+      background: var(--accent);
+    }
+
+    .btn-primary {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      padding: 0.92rem 1rem;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: var(--primary);
+      color: #ffffff;
+      font: 700 1rem "Inter", sans-serif;
+      cursor: pointer;
+      box-shadow: 0 8px 18px -6px rgba(26, 43, 79, 0.2);
+      transition: background var(--ease), transform var(--ease), box-shadow var(--ease);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: scale(1.01);
+      box-shadow: 0 10px 24px -8px rgba(26, 43, 79, 0.3);
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 1rem;
+      }
+
+      .card {
+        min-height: 560px;
+        padding: 2rem 1.5rem;
+        border-radius: 32px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <!-- Header -->
+    <header class="top-row">
+      <section class="brand" aria-label="FitAI">
+        <div class="brand-icon"><i class="fas fa-dumbbell"></i></div>
+        <h1>FitAI</h1>
+      </section>
+      <button class="skip" type="button" id="skipButton">Skip</button>
+    </header>
+
+    <!-- Slide content -->
+    <section class="slide" id="slide">
+      <div class="hero-icon" id="slideIcon"><i class="fas fa-rocket"></i></div>
+      <h2 class="slide-title" id="slideTitle">Track Your Fitness</h2>
+      <p class="slide-copy" id="slideCopy">Bring steps, workouts, food logs, and body insights into one calm daily dashboard.</p>
+    </section>
+
+    <!-- Pagination -->
+    <nav class="dots" aria-label="Onboarding slides" id="dots"></nav>
+
+    <!-- Footer action -->
+    <button class="btn-primary" type="button" id="nextButton">
+      Continue
+      <i class="fas fa-arrow-right"></i>
+    </button>
+  </main>
+
+  <script>
+    const slides = [
+      {
+        icon: "fa-rocket",
+        title: "Track Your Fitness",
+        copy: "Bring steps, workouts, food logs, and body insights into one calm daily dashboard."
+      },
+      {
+        icon: "fa-bullseye",
+        title: "Set Goals",
+        copy: "Choose your focus and let FitAI personalize calories, workouts, and progress targets."
+      },
+      {
+        icon: "fa-trophy",
+        title: "Achieve More",
+        copy: "Use smart reminders, reports, and coaching to turn small daily wins into real momentum."
+      }
+    ];
+
+    let index = 0;
+    const slide = document.getElementById("slide");
+    const icon = document.getElementById("slideIcon").querySelector("i");
+    const title = document.getElementById("slideTitle");
+    const copy = document.getElementById("slideCopy");
+    const dots = document.getElementById("dots");
+    const nextButton = document.getElementById("nextButton");
+
+    function renderDots() {
+      dots.innerHTML = "";
+      slides.forEach((_, dotIndex) => {
+        const dot = document.createElement("button");
+        dot.className = `dot${dotIndex === index ? " active" : ""}`;
+        dot.type = "button";
+        dot.setAttribute("aria-label", `Go to slide ${dotIndex + 1}`);
+        dot.addEventListener("click", () => setSlide(dotIndex));
+        dots.appendChild(dot);
+      });
+    }
+
+    function setSlide(nextIndex) {
+      index = nextIndex;
+      slide.classList.add("is-fading");
+      window.setTimeout(() => {
+        const next = slides[index];
+        icon.className = `fas ${next.icon}`;
+        title.textContent = next.title;
+        copy.textContent = next.copy;
+        nextButton.innerHTML = index === slides.length - 1 ? 'Start <i class="fas fa-check"></i>' : 'Continue <i class="fas fa-arrow-right"></i>';
+        renderDots();
+        slide.classList.remove("is-fading");
+      }, 180);
+    }
+
+    nextButton.addEventListener("click", () => {
+      if (index === slides.length - 1) {
+        alert("Onboarding complete (demo).");
+        return;
+      }
+      setSlide(index + 1);
+    });
+
+    document.getElementById("skipButton").addEventListener("click", () => {
+      setSlide(slides.length - 1);
+    });
+
+    renderDots();
+  </script>
+</body>
+</html>
