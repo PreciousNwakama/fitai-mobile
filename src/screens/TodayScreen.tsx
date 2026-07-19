@@ -460,25 +460,36 @@ function EnergyBar({ label, value, max, colors, unit }: { label: string; value: 
 }
 
 function MiniEnergyChart({ consumed, burned }: { consumed: number; burned: number }) {
-  const max = Math.max(consumed, burned, 1);
-  const points = [
-    { label: "C", value: consumed * 0.55, color: "rgba(107,56,212,0.32)" },
-    { label: "B", value: burned * 0.68, color: "rgba(0,99,135,0.3)" },
-    { label: "C", value: consumed * 0.78, color: "rgba(107,56,212,0.45)" },
-    { label: "B", value: burned * 0.86, color: "rgba(0,99,135,0.44)" },
-    { label: "C", value: consumed, color: todayColors.primary },
-    { label: "B", value: burned, color: todayColors.tertiary }
-  ];
+  const { t } = useTranslation();
+  const largestValue = Math.max(consumed, burned, 1);
+  const balance = consumed - burned;
+  const markerPercent = Math.min(Math.max(((balance + largestValue) / (largestValue * 2)) * 100, 8), 92);
 
   return (
-    <View style={styles.miniChart}>
-      {points.map((point, index) => (
-        <View key={`${point.label}-${index}`} style={styles.miniChartColumn}>
-          <View style={styles.miniChartTrack}>
-            <View style={[styles.miniChartBar, { height: `${Math.max((point.value / max) * 100, 8)}%`, backgroundColor: point.color }]} />
-          </View>
+    <View style={styles.energyMeterCard}>
+      <View style={styles.energyMeterHeader}>
+        <View>
+          <Text style={styles.energyMeterLabel}>{t("today.consumed", { defaultValue: "Consumed" })}</Text>
+          <Text style={styles.energyMeterValue}>{formatLocalizedNumber(consumed)} kcal</Text>
         </View>
-      ))}
+        <View style={styles.energyMeterDivider} />
+        <View style={styles.energyMeterRight}>
+          <Text style={styles.energyMeterLabel}>{t("today.burned", { defaultValue: "Burned" })}</Text>
+          <Text style={styles.energyMeterValue}>{formatLocalizedNumber(burned)} kcal</Text>
+        </View>
+      </View>
+
+      <View style={styles.energyMeterTrack}>
+        <LinearGradient colors={["rgba(0,99,135,0.75)", "rgba(134,242,228,0.45)", "rgba(107,56,212,0.72)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+        <View style={styles.energyMeterCenterLine} />
+        <View style={[styles.energyMeterMarker, { left: `${markerPercent}%` }]} />
+      </View>
+
+      <View style={styles.energyMeterLegend}>
+        <Text style={styles.energyMeterLegendText}>{t("today.deficitShort", { defaultValue: "Deficit" })}</Text>
+        <Text style={styles.energyMeterLegendText}>{t("today.balanced", { defaultValue: "Balanced" })}</Text>
+        <Text style={styles.energyMeterLegendText}>{t("today.surplusShort", { defaultValue: "Surplus" })}</Text>
+      </View>
     </View>
   );
 }
@@ -856,32 +867,82 @@ const styles = StyleSheet.create({
     height: "100%",
     borderRadius: theme.radii.full
   },
-  miniChart: {
-    height: 74,
-    flexDirection: "row",
-    alignItems: "flex-end",
+  energyMeterCard: {
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.sm,
-    paddingTop: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: theme.radii.lg,
-    backgroundColor: "rgba(255,255,255,0.34)"
+    backgroundColor: "rgba(255,255,255,0.42)"
   },
-  miniChartColumn: {
-    flex: 1,
-    height: "100%",
-    justifyContent: "flex-end"
+  energyMeterHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
   },
-  miniChartTrack: {
-    height: "100%",
-    justifyContent: "flex-end",
-    overflow: "hidden",
+  energyMeterRight: {
+    alignItems: "flex-end"
+  },
+  energyMeterDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: "rgba(26,26,46,0.08)"
+  },
+  energyMeterLabel: {
+    color: todayColors.textMuted,
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  energyMeterValue: {
+    marginTop: 2,
+    color: todayColors.textPrimary,
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 18
+  },
+  energyMeterTrack: {
+    height: 12,
+    overflow: "visible",
     borderRadius: theme.radii.full,
-    backgroundColor: "rgba(73,68,84,0.08)"
+    backgroundColor: "rgba(73,68,84,0.1)"
   },
-  miniChartBar: {
-    width: "100%",
-    minHeight: 6,
-    borderRadius: theme.radii.full
+  energyMeterCenterLine: {
+    position: "absolute",
+    top: -4,
+    bottom: -4,
+    left: "50%",
+    width: 1,
+    backgroundColor: "rgba(26,26,46,0.18)"
+  },
+  energyMeterMarker: {
+    position: "absolute",
+    top: -5,
+    width: 22,
+    height: 22,
+    marginLeft: -11,
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    borderRadius: theme.radii.full,
+    backgroundColor: todayColors.primary,
+    shadowColor: todayColors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 3
+  },
+  energyMeterLegend: {
+    flexDirection: "row",
+    justifyContent: "space-between"
+  },
+  energyMeterLegendText: {
+    color: todayColors.textMuted,
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 13
   },
   actionStack: {
     gap: theme.spacing.md
