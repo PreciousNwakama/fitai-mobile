@@ -67,7 +67,10 @@ export function ProgressScreen() {
   const stepCardFloat = useSharedValue(0);
   const calorieCardFloat = useSharedValue(0);
 
-  const chartWidth = Math.min(520, Math.max(310, width - 72));
+  const contentWidth = Math.min(Math.max(width - 80, 260), 560);
+  const isCompactStats = contentWidth < 390;
+  const statCardWidth = isCompactStats ? (contentWidth - 12) / 2 : (contentWidth - 24) / 3;
+  const chartWidth = Math.min(520, Math.max(280, contentWidth - 32));
   const compactChartLabels = useMemo(() => buildCompactChartLabels(analytics, t), [analytics, t]);
   const maxSteps = useMemo(() => Math.max(1, ...(analytics?.series.map((day) => day.steps) ?? [1])), [analytics]);
   const dateRange = useMemo(() => buildDateRangeLabel(analytics), [analytics]);
@@ -168,8 +171,8 @@ export function ProgressScreen() {
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             </View>
             <View>
-              <Text style={styles.headerTitle}>{t("progress.title")}</Text>
-              <Text style={styles.headerSubtitle}>{t("progress.subtitle")}</Text>
+              <Text style={styles.headerTitle}>{toTitleCase(t("progress.title"))}</Text>
+              <Text style={styles.headerSubtitle} numberOfLines={2}>{toTitleCase(t("progress.subtitle"))}</Text>
             </View>
           </View>
           <View style={styles.headerActions}>
@@ -226,8 +229,9 @@ export function ProgressScreen() {
 
         {analytics ? (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.statsScroller} contentContainerStyle={styles.statsRow}>
+            <View style={styles.statsRow}>
               <StatCard
+                cardWidth={statCardWidth}
                 icon={<Footprints color={progressColors.accent} size={18} />}
                 label={t("progress.totalSteps")}
                 value={formatLocalizedNumber(analytics.summary.totalSteps, i18n.language)}
@@ -236,6 +240,7 @@ export function ProgressScreen() {
                 color={progressColors.primary}
               />
               <StatCard
+                cardWidth={statCardWidth}
                 icon={<Flame color={progressColors.success} size={18} />}
                 label={t("progress.caloriesBurned")}
                 value={formatLocalizedNumber(analytics.summary.totalCaloriesBurned, i18n.language)}
@@ -244,6 +249,7 @@ export function ProgressScreen() {
                 color={progressColors.primary}
               />
               <StatCard
+                cardWidth={statCardWidth}
                 icon={<Dumbbell color={progressColors.purple} size={18} />}
                 label={t("progress.workouts", { defaultValue: t("progress.workoutsCompleted") })}
                 value={formatLocalizedNumber(analytics.summary.workoutsCompleted, i18n.language)}
@@ -251,7 +257,7 @@ export function ProgressScreen() {
                 change={analytics.summary.workoutChangePercent}
                 color={progressColors.primary}
               />
-            </ScrollView>
+            </View>
 
             <Animated.View style={[styles.chartMotionWrap, stepChartFloatStyle]}>
               <BlurView intensity={22} tint="light" style={styles.chartCard}>
@@ -323,6 +329,7 @@ export function ProgressScreen() {
 }
 
 function StatCard({
+  cardWidth,
   icon,
   label,
   value,
@@ -330,6 +337,7 @@ function StatCard({
   change,
   color
 }: {
+  cardWidth: number;
   icon: React.ReactNode;
   label: string;
   value: string;
@@ -343,7 +351,7 @@ function StatCard({
   const trendColor = isPositive ? progressColors.success : progressColors.danger;
 
   return (
-    <BlurView intensity={22} tint="light" style={styles.statCard}>
+    <BlurView intensity={22} tint="light" style={[styles.statCard, { width: cardWidth }]}>
       <View style={styles.statCardHeader}>
         {icon}
         <View style={[styles.statChange, isPositive ? styles.statChangePositive : styles.statChangeNegative]}>
@@ -354,7 +362,7 @@ function StatCard({
         </View>
       </View>
       <Text style={styles.statCardLabel}>{label}</Text>
-      <Text style={[styles.statCardValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[styles.statCardValue, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
         {value}
       </Text>
       <Text style={styles.statCardSubtext}>{subtext}</Text>
@@ -597,7 +605,9 @@ function buildFlatPath(length: number, width: number, height: number) {
 }
 
 function buildPoint(value: number, index: number, length: number, maxValue: number, width: number, height: number, topPadding = 8) {
-  const x = (index / Math.max(length - 1, 1)) * width;
+  const horizontalPadding = 14;
+  const drawableWidth = Math.max(1, width - horizontalPadding * 2);
+  const x = horizontalPadding + (index / Math.max(length - 1, 1)) * drawableWidth;
   const normalized = maxValue > 0 ? value / maxValue : 0;
   const y = height - Math.min(Math.max(normalized, 0), 1) * (height - topPadding - 10) + topPadding;
   return { x, y };
@@ -663,6 +673,10 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+function toTitleCase(value: string) {
+  return value.replace(/\S+/g, (word) => `${word.charAt(0).toLocaleUpperCase()}${word.slice(1).toLocaleLowerCase()}`);
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -683,9 +697,11 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   headerLeft: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12
+    gap: 12,
+    paddingRight: 12
   },
   headerActions: {
     flexDirection: "row",
@@ -712,15 +728,14 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: progressColors.primary,
-    fontSize: 28,
-    fontWeight: "900"
+    fontSize: 22,
+    fontWeight: "800"
   },
   headerSubtitle: {
     color: progressColors.secondaryText,
-    fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.5
+    fontSize: 11,
+    fontWeight: "500",
+    letterSpacing: 0
   },
   notificationButton: {
     width: 40,
@@ -812,18 +827,13 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     elevation: 5
   },
-  statsScroller: {
-    marginHorizontal: -2,
-    marginBottom: 18
-  },
   statsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
-    paddingHorizontal: 2,
-    paddingBottom: 4
+    marginBottom: 18
   },
   statCard: {
-    width: 156,
     minHeight: 126,
     padding: 14,
     borderRadius: 18,
@@ -847,14 +857,14 @@ const styles = StyleSheet.create({
   statCardLabel: {
     marginTop: 8,
     color: progressColors.secondaryText,
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4
   },
   statCardValue: {
     marginTop: 4,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "900"
   },
   statCardSubtext: {
@@ -948,13 +958,16 @@ const styles = StyleSheet.create({
   calorieSvgChart: {
     marginTop: 8,
     alignSelf: "center",
-    overflow: "hidden"
+    overflow: "visible"
   },
   calorieLegend: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    marginTop: -8,
+    justifyContent: "center",
+    gap: 16,
+    width: "100%",
+    paddingHorizontal: 12,
+    marginTop: 2,
     marginBottom: 8
   },
   legendItem: {
