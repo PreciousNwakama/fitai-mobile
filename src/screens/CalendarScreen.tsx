@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Maximize2, Minimize2, Pencil, Plus, Salad, Settings, Trash2, Utensils, Droplets, X } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, Droplets, Dumbbell, Flame, Footprints, Maximize2, Minimize2, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
@@ -41,13 +41,26 @@ type DraftCalendarEvent = {
   notes: string;
 };
 
-const eventTypes: Record<CalendarEventType, { labelKey: string; color: string; icon: typeof Dumbbell }> = {
-  workout: { labelKey: "calendar.workout", color: "#cebdff", icon: Dumbbell },
-  meal: { labelKey: "calendar.meal", color: "#47d6ff", icon: Utensils },
-  reminder: { labelKey: "calendar.reminder", color: "#ffb3b0", icon: Droplets }
+const calendarLight = {
+  background: "#F0F4F8",
+  card: "#FFFFFF",
+  primary: "#0A1E3D",
+  primaryLight: "#1A365D",
+  accent: "#3B82F6",
+  purple: "#8B5CF6",
+  success: "#10B981",
+  warning: "#F59E0B",
+  danger: "#EF4444",
+  border: "rgba(10,30,61,0.05)",
+  textSecondary: "#64748B",
+  textMuted: "#94A3B8"
 };
 
-const avatarGradient = ["rgba(108,60,225,0.88)", "rgba(71,214,255,0.34)"] as const;
+const eventTypes: Record<CalendarEventType, { labelKey: string; color: string; icon: typeof Dumbbell; background: string }> = {
+  workout: { labelKey: "calendar.workout", color: calendarLight.purple, icon: Dumbbell, background: "rgba(139,92,246,0.1)" },
+  meal: { labelKey: "calendar.meal", color: calendarLight.accent, icon: Utensils, background: "rgba(59,130,246,0.1)" },
+  reminder: { labelKey: "calendar.reminder", color: calendarLight.warning, icon: Droplets, background: "rgba(245,158,11,0.12)" }
+};
 const defaultDraft: DraftCalendarEvent = { title: "", type: "workout", time: "08:00", notes: "" };
 
 export function CalendarScreen() {
@@ -295,7 +308,7 @@ export function CalendarScreen() {
   if (loading && !refreshing) {
     return (
       <AppScreen contentStyle={styles.loadingScreen}>
-        <ActivityIndicator color="#6c3ce1" size="large" />
+        <ActivityIndicator color={calendarLight.accent} size="large" />
         <Text style={styles.loadingText}>{t("common.loading")}</Text>
       </AppScreen>
     );
@@ -306,51 +319,44 @@ export function CalendarScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadCalendar("refresh")} tintColor="#cebdff" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadCalendar("refresh")} tintColor={calendarLight.accent} />}
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-              <ChevronLeft color="#cebdff" size={22} />
+              <ChevronLeft color={calendarLight.textSecondary} size={23} strokeWidth={2.6} />
             </Pressable>
-            <View style={styles.avatar}>
-              <LinearGradient colors={avatarGradient} style={StyleSheet.absoluteFill} />
-              <CalendarDays color="#ffffff" size={20} />
-            </View>
             <Text style={styles.headerTitle}>{t("calendar.title")}</Text>
           </View>
           <View style={styles.headerActions}>
             <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-              <Bell color="#cebdff" size={19} />
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-              <Settings color="#cebdff" size={19} />
+              <Bell color={calendarLight.textSecondary} size={19} strokeWidth={2.5} />
             </Pressable>
           </View>
         </View>
 
         {!user ? (
-          <BlurView intensity={20} tint="dark" style={styles.noticeCard}>
+          <View style={styles.noticeCard}>
             <Text style={styles.noticeText}>{t("calendar.signInNotice", { defaultValue: "Sign in to see saved events and add new calendar plans." })}</Text>
-          </BlurView>
+          </View>
         ) : null}
         {statusMessage ? <Text style={styles.errorText}>{statusMessage}</Text> : null}
 
         <View style={styles.statsRow}>
-          <StatCard label={t("calendar.workouts")} value={`${stats.workouts}`} note={t("calendar.thisMonth")} />
-          <StatCard label={t("calendar.avgSteps")} value={stats.steps} note={t("calendar.perWorkout")} />
-          <StatCard label={t("calendar.calories")} value={stats.calories} note={t("calendar.loggedFood")} />
+          <StatCard icon={Dumbbell} tone="blue" label={t("calendar.workouts")} value={`${stats.workouts}`} note={t("calendar.thisMonth")} />
+          <StatCard icon={Footprints} tone="green" label={t("calendar.avgSteps")} value={stats.steps} note={t("calendar.perWorkout")} />
+          <StatCard icon={Flame} tone="purple" label={t("calendar.calories")} value={stats.calories} note={t("calendar.loggedFood")} />
         </View>
 
-        <BlurView intensity={20} tint="dark" style={styles.calendarCard}>
+        <View style={styles.calendarCard}>
           <View style={styles.calendarHeader}>
             <Text style={styles.calendarTitle}>{formatMonthTitle(visibleMonth, i18n.language)}</Text>
             <View style={styles.calendarNav}>
               <Pressable accessibilityRole="button" onPress={() => changeMonth("prev")} style={({ pressed }) => [styles.calendarNavButton, pressed && styles.pressed]}>
-                <ChevronLeft color="#cbc3d7" size={19} />
+                <ChevronLeft color={calendarLight.textSecondary} size={19} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => changeMonth("next")} style={({ pressed }) => [styles.calendarNavButton, pressed && styles.pressed]}>
-                <ChevronRight color="#cbc3d7" size={19} />
+                <ChevronRight color={calendarLight.textSecondary} size={19} />
               </Pressable>
             </View>
           </View>
@@ -379,16 +385,20 @@ export function CalendarScreen() {
               />
             ))}
           </View>
-        </BlurView>
+        </View>
 
         <View style={styles.dayDetailContainer}>
           <View style={styles.dayDetailHeader}>
             <View>
-              <Text style={styles.dayDetailLabel}>{t("calendar.selectedDay", { defaultValue: "Selected Day" })}</Text>
               <Text style={styles.dayDetailDate}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
+              <Text style={styles.dayDetailLabel}>
+                {selectedDayEvents.length
+                  ? t("calendar.activitiesPlanned", { count: selectedDayEvents.length, defaultValue: `You have ${selectedDayEvents.length} activities planned` })
+                  : t("calendar.noActivitiesPlanned", { defaultValue: "No activities planned" })}
+              </Text>
             </View>
             <Pressable accessibilityRole="button" onPress={openAddEvent} style={({ pressed }) => [styles.addEventButton, pressed && styles.pressed]}>
-              <Plus color="#cebdff" size={16} />
+              <Plus color={calendarLight.accent} size={16} strokeWidth={2.8} />
               <Text style={styles.addEventText}>{t("calendar.addEvent")}</Text>
             </Pressable>
           </View>
@@ -399,21 +409,21 @@ export function CalendarScreen() {
                 <EventCard key={event.id} event={event} onEdit={() => openEditEvent(event)} onDelete={() => confirmDeleteEvent(event.id)} />
               ))
             ) : (
-              <BlurView intensity={18} tint="dark" style={styles.noEventsCard}>
+              <View style={styles.noEventsCard}>
                 <Text style={styles.noEventsTitle}>{t("calendar.noEvents", { defaultValue: "No events for this day" })}</Text>
                 <Text style={styles.noEventsSubtext}>{t("calendar.noEventsSub", { defaultValue: "Tap Add Event to schedule a workout, meal, or reminder." })}</Text>
-              </BlurView>
+              </View>
             )}
           </View>
         </View>
 
-        <BlurView intensity={18} tint="dark" style={styles.syncCard}>
-          <CalendarDays color={calendarSyncStatus?.supported ? "#cebdff" : "rgba(255,255,255,0.48)"} size={22} />
+        <View style={styles.syncCard}>
+          <CalendarDays color={calendarSyncStatus?.supported ? calendarLight.accent : calendarLight.textMuted} size={22} strokeWidth={2.4} />
           <View style={styles.syncCopy}>
             <Text style={styles.syncTitle}>{calendarSyncStatus?.supported ? t("calendar.deviceCalendarSync", { defaultValue: "Device Calendar Sync" }) : t("settings.browserPreviewMode")}</Text>
             <Text style={styles.syncText}>{calendarSyncStatus?.message ?? t("calendar.checkingSupport", { defaultValue: "Checking calendar support..." })}</Text>
           </View>
-        </BlurView>
+        </View>
 
         <View style={styles.syncActions}>
           <PrimaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar || foodLogs.length + workouts.length === 0} onPress={handleCalendarSync}>
@@ -427,9 +437,15 @@ export function CalendarScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
+      <Pressable accessibilityRole="button" accessibilityLabel={t("calendar.addEvent")} onPress={openAddEvent} style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
+        <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
+          <Plus color="#FFFFFF" size={30} strokeWidth={2.8} />
+        </LinearGradient>
+      </Pressable>
+
       <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={closeEventModal}>
         <View style={styles.modalOverlay}>
-          <BlurView intensity={30} tint="dark" style={styles.modalBackdrop}>
+          <BlurView intensity={30} tint="light" style={styles.modalBackdrop}>
             <View style={[styles.modalContainer, eventModalExpanded && styles.modalContainerExpanded]}>
               <View style={styles.modalHandle} />
               <View style={styles.modalHeader}>
@@ -439,10 +455,10 @@ export function CalendarScreen() {
                 </View>
                 <View style={styles.modalHeaderActions}>
                   <Pressable accessibilityRole="button" accessibilityLabel={eventModalExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => setEventModalExpanded((expanded) => !expanded)} style={({ pressed }) => [styles.modalHeaderButton, pressed && styles.pressed]}>
-                    {eventModalExpanded ? <Minimize2 color="#cebdff" size={18} /> : <Maximize2 color="#cebdff" size={18} />}
+                    {eventModalExpanded ? <Minimize2 color={calendarLight.textSecondary} size={18} /> : <Maximize2 color={calendarLight.textSecondary} size={18} />}
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeEventModal} style={({ pressed }) => [styles.modalHeaderButton, pressed && styles.pressed]}>
-                    <X color="#cebdff" size={18} />
+                    <X color={calendarLight.textSecondary} size={18} />
                   </Pressable>
                 </View>
               </View>
@@ -453,7 +469,7 @@ export function CalendarScreen() {
                   value={draft.title}
                   onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
                   placeholder={t("calendar.enterEventTitle")}
-                  placeholderTextColor="rgba(255,255,255,0.34)"
+                  placeholderTextColor={calendarLight.textMuted}
                   style={styles.modalInput}
                 />
               </View>
@@ -466,7 +482,7 @@ export function CalendarScreen() {
                     const active = draft.type === type;
                     return (
                       <Pressable key={type} accessibilityRole="button" onPress={() => setDraft((current) => ({ ...current, type }))} style={({ pressed }) => [styles.modalTypeButton, active && styles.modalTypeButtonActive, pressed && styles.pressed]}>
-                        <Icon color={active ? "#cebdff" : "rgba(255,255,255,0.54)"} size={17} />
+                        <Icon color={active ? calendarLight.accent : calendarLight.textSecondary} size={17} />
                         <Text style={[styles.modalTypeText, active && styles.modalTypeTextActive]}>{t(eventTypes[type].labelKey)}</Text>
                       </Pressable>
                     );
@@ -486,7 +502,7 @@ export function CalendarScreen() {
                   value={draft.notes}
                   onChangeText={(notes) => setDraft((current) => ({ ...current, notes }))}
                   placeholder={t("calendar.addNotes")}
-                  placeholderTextColor="rgba(255,255,255,0.34)"
+                  placeholderTextColor={calendarLight.textMuted}
                   style={[styles.modalInput, styles.modalInputMultiline]}
                 />
               </View>
@@ -496,7 +512,7 @@ export function CalendarScreen() {
                   <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" disabled={submitting} onPress={saveEvent} style={({ pressed }) => [styles.modalButton, styles.modalButtonSave, submitting && styles.disabled, pressed && styles.pressed]}>
-                  <LinearGradient colors={["#6c3ce1", "#4a00e0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
+                  <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
                     <Text style={styles.modalSaveText}>{submitting ? t("common.loading") : t("calendar.saveEvent")}</Text>
                   </LinearGradient>
                 </Pressable>
@@ -509,13 +525,16 @@ export function CalendarScreen() {
   );
 }
 
-function StatCard({ label, value, note }: { label: string; value: string; note: string }) {
+function StatCard({ icon: Icon, tone, label, value, note }: { icon: typeof Dumbbell; tone: "blue" | "green" | "purple"; label: string; value: string; note: string }) {
+  const color = tone === "green" ? calendarLight.success : tone === "purple" ? calendarLight.purple : calendarLight.accent;
+
   return (
-    <BlurView intensity={20} tint="dark" style={styles.statCard}>
+    <View style={styles.statCard}>
+      <Icon color={color} size={23} strokeWidth={2.4} />
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statChange}>{note}</Text>
-    </BlurView>
+    </View>
   );
 }
 
@@ -615,18 +634,18 @@ function EventCard({ event, onEdit, onDelete }: { event: CalendarEventRow; onEdi
 
   return (
     <Swipeable renderRightActions={rightActions} overshootRight={false}>
-      <BlurView intensity={20} tint="dark" style={styles.eventCard}>
-        <View style={[styles.eventIcon, { borderColor: `${typeInfo.color}55`, backgroundColor: `${typeInfo.color}22` }]}>
-          <Icon color={typeInfo.color} size={21} />
+      <View style={styles.eventCard}>
+        <View style={[styles.eventIcon, { backgroundColor: typeInfo.background }]}>
+          <Icon color={typeInfo.color} size={21} strokeWidth={2.4} />
         </View>
         <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.eventInfo, pressed && styles.pressed]}>
           <Text style={styles.eventTitle}>{event.title}</Text>
           <Text style={styles.eventDetails}>{formatEventTime(event, i18n.language)} - {t(typeInfo.labelKey)}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.eventDelete, pressed && styles.pressed]}>
-          <Trash2 color="rgba(255,255,255,0.42)" size={17} />
+          <Trash2 color={calendarLight.textMuted} size={17} />
         </Pressable>
-      </BlurView>
+      </View>
     </Swipeable>
   );
 }
@@ -762,20 +781,27 @@ function normalizeEventType(value?: string | null): CalendarEventType {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 0
+    flex: 1,
+    paddingHorizontal: 0,
+    backgroundColor: calendarLight.background
   },
   loadingScreen: {
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12
+    gap: 12,
+    backgroundColor: calendarLight.background
   },
   loadingText: {
-    color: "rgba(255,255,255,0.58)",
+    color: calendarLight.textSecondary,
     fontSize: 16,
     lineHeight: 22
   },
   scrollContent: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    paddingTop: 20,
     paddingBottom: 132
   },
   header: {
@@ -784,8 +810,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)",
+    backgroundColor: "rgba(255,255,255,0.92)"
   },
   headerLeft: {
     flex: 1,
@@ -803,27 +831,15 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)"
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.3)",
-    borderRadius: 999
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   headerTitle: {
     flex: 1,
-    color: "#cebdff",
-    fontSize: 24,
+    color: calendarLight.primary,
+    fontSize: 20,
     fontWeight: "800",
-    lineHeight: 30
+    lineHeight: 25
   },
   noticeCard: {
     overflow: "hidden",
@@ -831,19 +847,24 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: calendarLight.border,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: calendarLight.card,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
   },
   noticeText: {
-    color: "#cbc3d7",
+    color: calendarLight.textSecondary,
     fontSize: 14,
     lineHeight: 20
   },
   errorText: {
     marginHorizontal: 20,
     marginBottom: 12,
-    color: "#ffb3b0",
+    color: calendarLight.danger,
     fontSize: 13,
     lineHeight: 18
   },
@@ -857,29 +878,38 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     overflow: "hidden",
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    minHeight: 104,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 14,
+    borderRadius: 16,
+    backgroundColor: calendarLight.card,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
   },
   statLabel: {
-    color: "#cbc3d7",
+    color: calendarLight.textSecondary,
+    marginTop: 5,
     fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 0.5,
+    fontWeight: "800",
+    letterSpacing: 0.3,
     lineHeight: 14,
     textTransform: "uppercase"
   },
   statValue: {
-    color: "#cebdff",
-    fontSize: 20,
+    color: calendarLight.primary,
+    marginTop: 2,
+    fontSize: 21,
     fontWeight: "900",
     lineHeight: 26
   },
   statChange: {
-    color: "#47d6ff",
-    fontSize: 9,
+    color: calendarLight.textSecondary,
+    marginTop: 1,
+    fontSize: 10,
     fontWeight: "800",
     lineHeight: 13
   },
@@ -887,11 +917,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginHorizontal: 20,
     marginBottom: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    padding: 18,
+    borderRadius: 20,
+    backgroundColor: calendarLight.card,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 5
   },
   calendarHeader: {
     flexDirection: "row",
@@ -900,10 +933,10 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   calendarTitle: {
-    color: "#e7e0ee",
-    fontSize: 20,
+    color: calendarLight.primary,
+    fontSize: 16,
     fontWeight: "800",
-    lineHeight: 26
+    lineHeight: 21
   },
   calendarNav: {
     flexDirection: "row",
@@ -914,8 +947,8 @@ const styles = StyleSheet.create({
     height: 32,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderRadius: 16,
+    backgroundColor: "rgba(59,130,246,0.06)"
   },
   weekDays: {
     flexDirection: "row",
@@ -923,10 +956,10 @@ const styles = StyleSheet.create({
   },
   weekDayText: {
     flex: 1,
-    color: "#cbc3d7",
-    fontSize: 12,
-    fontWeight: "900",
-    letterSpacing: 0.5,
+    color: calendarLight.textSecondary,
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.3,
     lineHeight: 16,
     textAlign: "center",
     textTransform: "uppercase"
@@ -943,37 +976,41 @@ const styles = StyleSheet.create({
     paddingVertical: 2
   },
   dayCellInner: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999
+    borderRadius: 12
   },
   dayCellSelected: {
-    backgroundColor: "#6c3ce1",
-    shadowColor: "#6c3ce1",
+    backgroundColor: "rgba(59,130,246,0.08)",
+    shadowColor: calendarLight.accent,
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.12,
     shadowRadius: 14,
-    elevation: 6
+    elevation: 3
   },
   dayCellToday: {
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.42)"
+    backgroundColor: calendarLight.primary,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 4
   },
   dayText: {
-    color: "#e7e0ee",
+    color: calendarLight.textSecondary,
     fontSize: 14,
     fontWeight: "700",
     lineHeight: 18
   },
   dayTextSelected: {
-    color: "#ffffff",
+    color: calendarLight.accent,
     fontSize: 14,
     fontWeight: "900"
   },
   dayTextToday: {
-    color: "#cebdff",
+    color: "#ffffff",
     fontWeight: "900"
   },
   dayDots: {
@@ -998,18 +1035,17 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   dayDetailLabel: {
-    color: "#47d6ff",
-    fontSize: 12,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-    lineHeight: 16,
-    textTransform: "uppercase"
+    color: calendarLight.textSecondary,
+    marginTop: 2,
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18
   },
   dayDetailDate: {
-    color: "#e7e0ee",
-    fontSize: 20,
+    color: calendarLight.primary,
+    fontSize: 18,
     fontWeight: "800",
-    lineHeight: 26
+    lineHeight: 24
   },
   addEventButton: {
     minHeight: 38,
@@ -1018,12 +1054,11 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: "#cebdff",
-    borderRadius: 8
+    borderRadius: 999,
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   addEventText: {
-    color: "#cebdff",
+    color: calendarLight.accent,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.5,
@@ -1039,32 +1074,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     overflow: "hidden",
     padding: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderRadius: 14,
+    backgroundColor: calendarLight.card,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
   },
   eventIcon: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
-    borderWidth: 1,
-    borderRadius: 8
+    borderRadius: 12
   },
   eventInfo: {
     flex: 1,
     minWidth: 0
   },
   eventTitle: {
-    color: "#e7e0ee",
-    fontSize: 16,
+    color: calendarLight.primary,
+    fontSize: 14,
     fontWeight: "800",
-    lineHeight: 21
+    lineHeight: 19
   },
   eventDetails: {
-    color: "#cbc3d7",
+    color: calendarLight.textSecondary,
     fontSize: 12,
     lineHeight: 16
   },
@@ -1089,10 +1126,10 @@ const styles = StyleSheet.create({
     gap: 4
   },
   swipeEdit: {
-    backgroundColor: "#6c3ce1"
+    backgroundColor: calendarLight.accent
   },
   swipeDelete: {
-    backgroundColor: "#ff6b6b"
+    backgroundColor: calendarLight.danger
   },
   swipeActionText: {
     color: "#ffffff",
@@ -1106,19 +1143,22 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingVertical: 26,
     paddingHorizontal: 18,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: calendarLight.card,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
   },
   noEventsTitle: {
-    color: "rgba(255,255,255,0.62)",
+    color: calendarLight.primary,
     fontSize: 16,
     fontWeight: "800",
     lineHeight: 22
   },
   noEventsSubtext: {
-    color: "rgba(255,255,255,0.38)",
+    color: calendarLight.textSecondary,
     fontSize: 12,
     lineHeight: 16,
     textAlign: "center"
@@ -1131,23 +1171,26 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 12,
     padding: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: calendarLight.card,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
   },
   syncCopy: {
     flex: 1,
     gap: 3
   },
   syncTitle: {
-    color: "#e7e0ee",
-    fontSize: 16,
+    color: calendarLight.primary,
+    fontSize: 15,
     fontWeight: "900",
-    lineHeight: 21
+    lineHeight: 20
   },
   syncText: {
-    color: "#cbc3d7",
+    color: calendarLight.textSecondary,
     fontSize: 13,
     lineHeight: 18
   },
@@ -1156,6 +1199,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 16
   },
+  fab: {
+    position: "absolute",
+    right: 24,
+    bottom: 28,
+    width: 60,
+    height: 60,
+    overflow: "hidden",
+    borderRadius: 18,
+    shadowColor: calendarLight.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 32,
+    elevation: 8
+  },
+  fabGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  fabPressed: {
+    transform: [{ scale: 0.94 }]
+  },
   modalOverlay: {
     flex: 1,
     justifyContent: "flex-end"
@@ -1163,14 +1228,22 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(0,0,0,0.52)"
+    backgroundColor: "rgba(10,30,61,0.25)"
   },
   modalContainer: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
     padding: 24,
-    paddingBottom: 40,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    backgroundColor: "#1a1a2e"
+    paddingBottom: 36,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: calendarLight.card,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 30,
+    elevation: 10
   },
   modalContainerExpanded: {
     minHeight: "88%"
@@ -1181,7 +1254,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: 16,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.22)"
+    backgroundColor: "#CBD5E1"
   },
   modalHeader: {
     flexDirection: "row",
@@ -1202,19 +1275,17 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
     borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   modalTitle: {
-    color: "#e7e0ee",
-    fontSize: 22,
+    color: calendarLight.primary,
+    fontSize: 20,
     fontWeight: "900",
-    lineHeight: 28
+    lineHeight: 26
   },
   modalSubtitle: {
-    color: "#cbc3d7",
+    color: calendarLight.textSecondary,
     fontSize: 14,
     lineHeight: 20
   },
@@ -1222,7 +1293,7 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   modalLabel: {
-    color: "#cbc3d7",
+    color: calendarLight.textSecondary,
     marginBottom: 5,
     fontSize: 12,
     fontWeight: "900",
@@ -1232,15 +1303,16 @@ const styles = StyleSheet.create({
   },
   modalInput: {
     minHeight: 48,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.05)",
-    color: "#e7e0ee",
-    fontSize: 16,
-    lineHeight: 22
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderWidth: 1.5,
+    borderColor: "#E2E8F0",
+    borderRadius: 14,
+    backgroundColor: "rgba(241,245,249,0.34)",
+    color: calendarLight.primary,
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 20
   },
   modalInputMultiline: {
     minHeight: 82,
@@ -1253,10 +1325,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderWidth: 1.5,
+    borderColor: "#E2E8F0",
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.045)"
+    backgroundColor: "rgba(241,245,249,0.34)"
   },
   timePickerColumn: {
     width: 72,
@@ -1274,20 +1346,20 @@ const styles = StyleSheet.create({
   },
   timePickerItemActive: {
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.42)",
-    backgroundColor: "rgba(108,60,225,0.22)"
+    borderColor: "rgba(59,130,246,0.32)",
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   timePickerText: {
-    color: "rgba(255,255,255,0.58)",
+    color: calendarLight.textSecondary,
     fontSize: 24,
     fontWeight: "800",
     lineHeight: 30
   },
   timePickerTextActive: {
-    color: "#cebdff"
+    color: calendarLight.accent
   },
   timePickerColon: {
-    color: "#e7e0ee",
+    color: calendarLight.primary,
     fontSize: 26,
     fontWeight: "900",
     lineHeight: 32
@@ -1301,23 +1373,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     padding: 8,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.05)"
+    borderWidth: 1.5,
+    borderColor: "#E2E8F0",
+    borderRadius: 12,
+    backgroundColor: "rgba(241,245,249,0.34)"
   },
   modalTypeButtonActive: {
-    borderColor: "#6c3ce1",
-    backgroundColor: "rgba(108,60,225,0.22)"
+    borderColor: calendarLight.accent,
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   modalTypeText: {
-    color: "rgba(255,255,255,0.56)",
+    color: calendarLight.textSecondary,
     fontSize: 10,
     fontWeight: "800",
     lineHeight: 14
   },
   modalTypeTextActive: {
-    color: "#cebdff"
+    color: calendarLight.accent
   },
   modalActions: {
     flexDirection: "row",
@@ -1333,18 +1405,21 @@ const styles = StyleSheet.create({
     borderRadius: 10
   },
   modalButtonCancel: {
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    backgroundColor: "rgba(100,116,139,0.06)"
   },
   modalCancelText: {
-    color: "rgba(255,255,255,0.58)",
-    fontSize: 16,
+    color: calendarLight.textSecondary,
+    fontSize: 14,
     fontWeight: "800",
     lineHeight: 22
   },
   modalButtonSave: {
-    backgroundColor: "#6c3ce1"
+    backgroundColor: calendarLight.accent,
+    shadowColor: calendarLight.accent,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 5
   },
   modalButtonGradient: {
     width: "100%",
