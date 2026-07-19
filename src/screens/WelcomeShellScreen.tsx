@@ -2,7 +2,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { CircleCheck } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, Dimensions, Easing, Image, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -22,29 +22,34 @@ const welcomeImages = [
 
 const welcomeBackgroundImages = [...welcomeImages, ...welcomeImages, ...welcomeImages];
 const { width: initialWidth, height: initialHeight } = Dimensions.get("window");
+const heroHeight = initialHeight * 0.62;
+
+const welcomeColors = {
+  background: "#F5F0EB",
+  card: "rgba(255,255,255,0.72)",
+  cardBorder: "rgba(255,255,255,0.3)",
+  textPrimary: "#1A1A2E",
+  textSecondary: "#494454",
+  primary: "#6B38D4",
+  primaryLight: "#8455EF",
+  dotInactive: "#CBC3D7"
+};
 
 export function WelcomeShellScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const scrollY = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImageIndex((current) => (current + 1) % welcomeImages.length);
-    }, 6000);
-
-    return () => clearInterval(interval);
-  }, []);
+  const cardProgress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     let mounted = true;
-    const cycleHeight = initialHeight * welcomeImages.length;
+    const cycleHeight = heroHeight * welcomeImages.length;
+
     const startAnimation = () => {
       scrollY.setValue(0);
       Animated.timing(scrollY, {
         toValue: -cycleHeight,
-        duration: 60000,
+        duration: 56000,
         easing: Easing.linear,
         useNativeDriver: true
       }).start(({ finished }) => {
@@ -62,6 +67,15 @@ export function WelcomeShellScreen({ navigation }: Props) {
     };
   }, [scrollY]);
 
+  useEffect(() => {
+    Animated.spring(cardProgress, {
+      toValue: 1,
+      friction: 8,
+      tension: 58,
+      useNativeDriver: true
+    }).start();
+  }, [cardProgress]);
+
   function goToStart() {
     auth.clearAuthNotice();
     navigation.navigate(auth.user ? "Onboarding" : "SignUp");
@@ -72,37 +86,61 @@ export function WelcomeShellScreen({ navigation }: Props) {
     navigation.navigate("SignIn");
   }
 
+  const cardAnimatedStyle = {
+    opacity: cardProgress,
+    transform: [
+      {
+        translateY: cardProgress.interpolate({
+          inputRange: [0, 1],
+          outputRange: [34, 0]
+        })
+      },
+      {
+        scale: cardProgress.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0.97, 1]
+        })
+      }
+    ]
+  };
+
   return (
     <View style={styles.root}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
-      <View style={styles.carouselContainer}>
+      <View style={styles.hero}>
         <Animated.View
           style={[
             styles.carouselTrack,
             {
-              height: initialHeight * welcomeBackgroundImages.length,
+              height: heroHeight * welcomeBackgroundImages.length,
               transform: [{ translateY: scrollY }]
             }
           ]}
         >
           {welcomeBackgroundImages.map((image, index) => (
-            <View key={`${image}-${index}`} style={[styles.carouselSlide, { width: initialWidth, height: initialHeight }]}>
+            <View key={`${image}-${index}`} style={[styles.carouselSlide, { width: initialWidth, height: heroHeight }]}>
               <Image source={{ uri: image }} resizeMode="cover" style={styles.backgroundImage} />
             </View>
           ))}
         </Animated.View>
         <LinearGradient
-          colors={["rgba(10,10,26,0.86)", "rgba(10,10,26,0.38)", "rgba(10,10,26,0.62)", "rgba(10,10,26,0.9)"]}
+          colors={["rgba(245,240,235,0.02)", "rgba(245,240,235,0.08)", "rgba(245,240,235,0.72)", welcomeColors.background]}
+          locations={[0, 0.48, 0.82, 1]}
           style={StyleSheet.absoluteFill}
         />
+      </View>
+
+      <View pointerEvents="none" style={styles.atmosphere}>
+        <View style={[styles.atmosphericBlur, styles.atmosphericPurple]} />
+        <View style={[styles.atmosphericBlur, styles.atmosphericCoral]} />
       </View>
 
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.content}>
           {auth.authNotice ? (
             <View style={styles.noticeCard}>
-              <CircleCheck color={theme.colors.tertiary} size={20} />
+              <CircleCheck color={welcomeColors.primary} size={20} />
               <View style={styles.noticeCopy}>
                 <Text style={styles.noticeTitle}>{t("welcome.success")}</Text>
                 <Text style={styles.noticeText}>{auth.authNotice}</Text>
@@ -110,8 +148,9 @@ export function WelcomeShellScreen({ navigation }: Props) {
             </View>
           ) : null}
 
-          <View style={styles.floatingCard}>
-            <BlurView pointerEvents="none" intensity={24} tint="dark" style={StyleSheet.absoluteFill} />
+          <Animated.View style={[styles.floatingCard, cardAnimatedStyle]}>
+            <BlurView pointerEvents="none" intensity={26} tint="light" style={StyleSheet.absoluteFill} />
+
             <View style={styles.brandBlock}>
               <Text style={styles.brand}>
                 Fit<Text style={styles.brandAccent}>AI</Text>
@@ -119,9 +158,15 @@ export function WelcomeShellScreen({ navigation }: Props) {
               <Text style={styles.subtitle}>{t("welcome.subtitle")}</Text>
             </View>
 
+            <View style={styles.progressDots}>
+              <View style={styles.progressDotActive} />
+              <View style={styles.progressDot} />
+              <View style={styles.progressDot} />
+            </View>
+
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" onPress={goToStart} style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
-                <LinearGradient colors={["#6c3ce1", "#4a28a3"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                <LinearGradient colors={[welcomeColors.primaryLight, welcomeColors.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
                 <Text style={styles.primaryButtonText}>{t("welcome.getStarted")}</Text>
               </Pressable>
 
@@ -131,15 +176,8 @@ export function WelcomeShellScreen({ navigation }: Props) {
                 </Text>
               </Pressable>
             </View>
-
-            <View style={styles.progressDots}>
-              <View style={styles.progressDotActive} />
-              <View style={styles.progressDot} />
-              <View style={styles.progressDot} />
-            </View>
-          </View>
+          </Animated.View>
         </View>
-
       </SafeAreaView>
     </View>
   );
@@ -148,15 +186,16 @@ export function WelcomeShellScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#0a0a1a"
+    backgroundColor: welcomeColors.background
   },
-  carouselContainer: {
+  hero: {
     position: "absolute",
     top: 0,
     right: 0,
-    bottom: 0,
     left: 0,
-    overflow: "hidden"
+    height: heroHeight,
+    overflow: "hidden",
+    backgroundColor: "#EDE8E2"
   },
   carouselTrack: {
     flexDirection: "column"
@@ -168,14 +207,40 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%"
   },
+  atmosphere: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    overflow: "hidden"
+  },
+  atmosphericBlur: {
+    position: "absolute",
+    borderRadius: 999
+  },
+  atmosphericPurple: {
+    right: -74,
+    bottom: 164,
+    width: 190,
+    height: 190,
+    backgroundColor: "rgba(132,85,239,0.12)"
+  },
+  atmosphericCoral: {
+    left: -90,
+    bottom: 76,
+    width: 210,
+    height: 210,
+    backgroundColor: "rgba(252,165,165,0.14)"
+  },
   safeArea: {
     flex: 1
   },
   content: {
     flex: 1,
-    justifyContent: "center",
+    justifyContent: "flex-end",
     paddingHorizontal: 24,
-    paddingBottom: 56
+    paddingBottom: 28
   },
   noticeCard: {
     position: "absolute",
@@ -186,124 +251,130 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
-    borderRadius: theme.radii.xl,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
-    backgroundColor: "rgba(20,18,27,0.82)"
+    borderColor: "rgba(255,255,255,0.52)",
+    borderRadius: theme.radii.xl,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    shadowColor: "rgba(26,26,46,0.2)",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.12,
+    shadowRadius: 22,
+    elevation: 4
   },
   noticeCopy: {
     flex: 1,
     gap: 2
   },
   noticeTitle: {
-    color: "#ffffff",
+    color: welcomeColors.textPrimary,
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.labelMd.lineHeight
   },
   noticeText: {
-    color: "rgba(231,224,238,0.78)",
+    color: welcomeColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
   },
   floatingCard: {
     overflow: "hidden",
     width: "100%",
-    maxWidth: 360,
+    maxWidth: 372,
     alignSelf: "center",
     alignItems: "center",
-    gap: 28,
+    gap: 22,
     paddingHorizontal: 32,
-    paddingVertical: 36,
-    borderRadius: 32,
+    paddingVertical: 32,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    backgroundColor: "rgba(10,10,26,0.62)",
-    shadowColor: "#000000",
+    borderColor: welcomeColors.cardBorder,
+    borderRadius: 32,
+    backgroundColor: welcomeColors.card,
+    shadowColor: "rgba(26,26,46,0.32)",
     shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.58,
+    shadowOpacity: 0.18,
     shadowRadius: 34,
-    elevation: 16
+    elevation: 10
   },
   brandBlock: {
     alignItems: "center",
-    gap: theme.spacing.sm
+    gap: 10
   },
   brand: {
-    color: "#ffffff",
-    fontSize: 44,
+    color: welcomeColors.textPrimary,
+    fontSize: 28,
     fontWeight: "900",
-    lineHeight: 52,
-    letterSpacing: -0.5
+    letterSpacing: 0,
+    lineHeight: 34
   },
   brandAccent: {
-    color: "#6c3ce1"
+    color: welcomeColors.primary
   },
   subtitle: {
-    maxWidth: 260,
-    color: "#cbc3d7",
-    fontSize: theme.typography.bodyMd.fontSize,
-    fontWeight: "800",
-    lineHeight: 25,
+    maxWidth: 270,
+    color: welcomeColors.textSecondary,
+    fontSize: 16,
+    fontWeight: "500",
+    lineHeight: 24,
     textAlign: "center"
+  },
+  progressDots: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  progressDotActive: {
+    width: 28,
+    height: 6,
+    borderRadius: theme.radii.full,
+    backgroundColor: welcomeColors.primary
+  },
+  progressDot: {
+    width: 8,
+    height: 6,
+    borderRadius: theme.radii.full,
+    backgroundColor: welcomeColors.dotInactive
   },
   actions: {
     width: "100%",
-    gap: 18
+    gap: 16
   },
   primaryButton: {
     overflow: "hidden",
-    height: 58,
+    height: 56,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
-    shadowColor: "#6c3ce1",
+    shadowColor: welcomeColors.primary,
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 26,
-    elevation: 12
+    shadowOpacity: 0.24,
+    shadowRadius: 20,
+    elevation: 8
   },
   primaryButtonText: {
     color: "#ffffff",
-    fontSize: theme.typography.bodyLg.fontSize,
+    fontSize: 14,
     fontWeight: "900",
-    lineHeight: theme.typography.bodyLg.lineHeight
+    lineHeight: 18
   },
   loginButton: {
     alignItems: "center",
     paddingVertical: theme.spacing.xs
   },
   loginText: {
-    color: "rgba(255,255,255,0.7)",
-    fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "800",
-    lineHeight: theme.typography.labelMd.lineHeight,
+    color: "rgba(26,26,46,0.62)",
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 18,
     textAlign: "center"
   },
   loginHighlight: {
-    color: "#ffffff"
-  },
-  progressDots: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.sm
-  },
-  progressDotActive: {
-    width: 32,
-    height: 4,
-    borderRadius: theme.radii.full,
-    backgroundColor: "#6c3ce1"
-  },
-  progressDot: {
-    width: 8,
-    height: 4,
-    borderRadius: theme.radii.full,
-    backgroundColor: "rgba(255,255,255,0.2)"
+    color: welcomeColors.primary,
+    fontWeight: "900"
   },
   pressed: {
     opacity: 0.78
   },
   buttonPressed: {
-    transform: [{ scale: 0.96 }]
+    transform: [{ scale: 0.95 }]
   }
 });
