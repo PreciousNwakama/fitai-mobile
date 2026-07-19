@@ -31,6 +31,22 @@ import { healthService } from "../services/HealthService";
 import { getFruitEmoji } from "../utils/avatar";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
+const profileColors = {
+  background: "#F0F4F8",
+  card: "#FFFFFF",
+  primary: "#0A1E3D",
+  primaryLight: "#1A365D",
+  accent: "#3B82F6",
+  purple: "#8B5CF6",
+  success: "#10B981",
+  warning: "#F59E0B",
+  danger: "#EF4444",
+  teal: "#14B8A6",
+  textSecondary: "#64748B",
+  textMuted: "#94A3B8",
+  border: "rgba(10,30,61,0.06)"
+};
+
 export function ProfileMoreShellScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -43,10 +59,10 @@ export function ProfileMoreShellScreen() {
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
   const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
   const goalText = profile.fitnessGoal
-    ? localizeWorkoutGoal(i18n.language, profile.fitnessGoal).toUpperCase()
+    ? localizeWorkoutGoal(i18n.language, profile.fitnessGoal)
     : profile.onboardingSkipped
-      ? t("profile.profileSkipped", { defaultValue: "PROFILE SKIPPED" })
-      : t("profile.setYourGoal", { defaultValue: "SET YOUR GOAL" });
+      ? t("profile.profileSkipped", { defaultValue: "Profile Skipped" })
+      : t("profile.setYourGoal", { defaultValue: "Set Your Goal" });
   const weight = profile.weightKg ? round(profile.weightKg) : undefined;
   const height = profile.heightCm ? round(profile.heightCm) : undefined;
   const goalWeight = weight ? Math.max(40, weight - (profile.fitnessGoal === "lose_fat" ? 4 : 0)) : undefined;
@@ -150,7 +166,7 @@ export function ProfileMoreShellScreen() {
   if (loading) {
     return (
       <AppScreen scroll={false} contentStyle={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#6c3ce1" />
+        <ActivityIndicator size="large" color={profileColors.accent} />
         <Text style={styles.loadingText}>{t("profile.loading", { defaultValue: "Loading profile..." })}</Text>
       </AppScreen>
     );
@@ -163,10 +179,10 @@ export function ProfileMoreShellScreen() {
           <Text style={styles.headerTitle}>{t("appName")}</Text>
           <View style={styles.headerRight}>
             <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <Bell color="#948ea1" size={20} />
+              <Bell color={profileColors.textSecondary} size={20} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t("settings.title")} onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <Settings color="#948ea1" size={20} />
+              <Settings color={profileColors.textSecondary} size={20} />
             </Pressable>
           </View>
         </View>
@@ -208,42 +224,42 @@ export function ProfileMoreShellScreen() {
           <ProfileStat label={t("profile.goal")} value={goalWeight ? `${goalWeight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} accent />
         </View>
 
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Pricing")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
+          <LinearGradient colors={[profileColors.accent, profileColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.upgradeGradient}>
+            <View style={styles.upgradeOrb} />
+            <View style={styles.upgradeHeader}>
+              <Text style={styles.upgradeTitle}>{t("profile.upgradePremium")}</Text>
+              <Sparkles color="#ffffff" size={28} />
+            </View>
+            <Text style={styles.upgradeSubtitle}>{t("profile.premiumSubtitle", { defaultValue: "Unlock personalized AI coaching and advanced analytics" })}</Text>
+            <View style={styles.upgradeButton}>
+              <Text style={styles.upgradeButtonText}>{t("profile.getFullAccess")}</Text>
+              <ChevronRight color="#ffffff" size={16} />
+            </View>
+          </LinearGradient>
+        </Pressable>
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
-          <MenuItem icon={<Pencil color="#cebdff" size={19} />} title={t("profile.editProfileInfo", { defaultValue: "Edit Profile Info" })} subtitle={t("profile.editProfileInfoSubtitle", { defaultValue: "Update your personal details and fitness preferences" })} onPress={() => navigation.navigate("EditProfile")} />
-          <MenuItem icon={<Scale color="#cebdff" size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
-          <MenuItem icon={<CalendarDays color="#cebdff" size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("Calendar")} />
-          <MenuItem icon={<MapPin color="#cebdff" size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
-          <MenuItem icon={<MessageCircle color="#cebdff" size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Wellness feed with recipes and motivation" })} onPress={() => navigation.navigate("Community")} />
+          <View style={styles.menuCard}>
+            <MenuItem tone="blue" icon={<Pencil color={profileColors.accent} size={19} />} title={t("profile.editProfileInfo", { defaultValue: "Edit Profile Info" })} subtitle={t("profile.editProfileInfoSubtitle", { defaultValue: "Update your personal details and fitness preferences" })} onPress={() => navigation.navigate("EditProfile")} />
+            <MenuItem tone="purple" icon={<Scale color={profileColors.purple} size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
+            <MenuItem tone="green" icon={<CalendarDays color={profileColors.success} size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("Calendar")} />
+            <MenuItem tone="orange" icon={<MapPin color={profileColors.warning} size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
+            <MenuItem tone="teal" icon={<MessageCircle color={profileColors.teal} size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Wellness feed with recipes and motivation" })} onPress={() => navigation.navigate("Community")} />
+          </View>
         </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t("profile.connectedApps")}</Text>
           <StatusItem
-            icon={<HeartPulse color="#cebdff" size={19} />}
+            icon={<HeartPulse color={profileColors.danger} size={20} fill="rgba(239,68,68,0.08)" />}
             title={t("settings.healthConnect")}
             subtitle={healthConnected ? t("profile.healthConnectedStatus", { defaultValue: "Steps synced from your phone." }) : t("profile.healthDisconnectedStatus", { defaultValue: "Not connected. Enable phone permissions in Settings." })}
             status={healthConnected ? t("profile.connected", { defaultValue: "Connected" }) : t("profile.notConnected", { defaultValue: "Not Connected" })}
             connected={healthConnected}
           />
         </View>
-
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Pricing")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
-          <LinearGradient colors={["rgba(108,60,225,0.16)", "rgba(108,60,225,0.04)"]} style={styles.upgradeGradient}>
-            <View style={styles.upgradeHeader}>
-              <Sparkles color="#cebdff" size={22} />
-              <Text style={styles.upgradeTitle}>{t("profile.upgradePremium")}</Text>
-            </View>
-            <View style={styles.upgradeFeatures}>
-              <UpgradeFeature text={t("profile.aiChat")} />
-              <UpgradeFeature text={t("profile.advancedReports")} />
-              <UpgradeFeature text={t("profile.pdfExport")} />
-            </View>
-            <View style={styles.upgradeButton}>
-              <Text style={styles.upgradeButtonText}>{t("profile.getFullAccess")}</Text>
-            </View>
-          </LinearGradient>
-        </Pressable>
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
@@ -254,21 +270,25 @@ export function ProfileMoreShellScreen() {
 function ProfileStat({ label, value, unit, accent }: { label: string; value: string; unit: string; accent?: boolean }) {
   return (
     <View style={styles.statItem}>
-      <Text style={styles.statLabel}>{label}</Text>
       <View style={[styles.statBox, accent && styles.statBoxAccent]}>
-        <Text style={[styles.statValue, accent && styles.statValueAccent]}>{value}</Text>
-        <Text style={styles.statUnit}>{unit}</Text>
+        <Text style={styles.statLabel}>{label}</Text>
+        <View style={styles.statValueRow}>
+          <Text style={[styles.statValue, accent && styles.statValueAccent]}>{value}</Text>
+          <Text style={styles.statUnit}>{unit}</Text>
+        </View>
       </View>
     </View>
   );
 }
 
 function MenuItem({
+  tone,
   icon,
   title,
   subtitle,
   onPress
 }: {
+  tone: "blue" | "purple" | "green" | "orange" | "teal";
   icon: ReactNode;
   title: string;
   subtitle?: string;
@@ -277,23 +297,14 @@ function MenuItem({
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
       <View style={styles.menuLeft}>
-        <View style={styles.menuIcon}>{icon}</View>
+        <View style={[styles.menuIcon, getMenuIconToneStyle(tone)]}>{icon}</View>
         <View style={styles.menuCopy}>
           <Text style={styles.menuText}>{title}</Text>
           {subtitle ? <Text style={styles.menuSubtitle}>{subtitle}</Text> : null}
         </View>
       </View>
-      <ChevronRight color="rgba(255,255,255,0.22)" size={18} />
+      <ChevronRight color={profileColors.textSecondary} size={18} />
     </Pressable>
-  );
-}
-
-function UpgradeFeature({ text }: { text: string }) {
-  return (
-    <View style={styles.upgradeFeature}>
-      <View style={styles.upgradeFeatureDot} />
-      <Text style={styles.upgradeFeatureText}>{text}</Text>
-    </View>
   );
 }
 
@@ -352,39 +363,58 @@ function appendAvatarCacheBust(url: string) {
   return `${url}${separator}v=${Date.now()}`;
 }
 
+function getMenuIconToneStyle(tone: "blue" | "purple" | "green" | "orange" | "teal") {
+  switch (tone) {
+    case "purple":
+      return styles.menuIconPurple;
+    case "green":
+      return styles.menuIconGreen;
+    case "orange":
+      return styles.menuIconOrange;
+    case "teal":
+      return styles.menuIconTeal;
+    case "blue":
+    default:
+      return styles.menuIconBlue;
+  }
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#14121b",
+    backgroundColor: profileColors.background,
     paddingHorizontal: 0
   },
   scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    paddingHorizontal: 20,
+    paddingTop: 14,
     paddingBottom: 120
   },
   loadingContainer: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#14121b"
+    backgroundColor: profileColors.background
   },
   loadingText: {
-    color: "#948ea1",
+    color: profileColors.textSecondary,
     marginTop: 12,
     fontSize: 16
   },
   header: {
-    minHeight: 52,
+    minHeight: 50,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 6
+    marginBottom: 12
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: "900",
-    letterSpacing: 0,
-    color: "#e7e0ee"
+    fontSize: 20,
+    fontWeight: "800",
+    letterSpacing: -0.2,
+    color: profileColors.primary
   },
   headerRight: {
     flexDirection: "row",
@@ -395,230 +425,247 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.035)",
+    backgroundColor: "rgba(255,255,255,0.86)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.32,
-    shadowRadius: 8,
+    borderWidth: 1,
+    borderColor: profileColors.border,
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
     elevation: 4
   },
   statusCard: {
     padding: 16,
-    borderRadius: 24,
-    backgroundColor: "rgba(255,255,255,0.035)",
+    borderRadius: 18,
+    backgroundColor: "rgba(59,130,246,0.08)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: "rgba(59,130,246,0.16)",
     marginTop: 8
   },
   statusTitle: {
-    color: "#cebdff",
+    color: profileColors.accent,
     fontSize: 13,
-    fontWeight: "800",
-    textTransform: "uppercase"
+    fontWeight: "800"
   },
   statusText: {
-    color: "#948ea1",
+    color: profileColors.textSecondary,
     fontSize: 14,
     lineHeight: 20,
     marginTop: 4
   },
   profileHero: {
     alignItems: "center",
-    paddingVertical: 24
+    paddingTop: 14,
+    paddingBottom: 20
   },
   profileImageContainer: {
     position: "relative",
-    marginBottom: 16
+    marginBottom: 12
   },
   profileImageWrapper: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    padding: 8,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    shadowColor: "#000",
-    shadowOffset: { width: 8, height: 8 },
-    shadowOpacity: 0.42,
-    shadowRadius: 16,
-    elevation: 8
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    padding: 4,
+    backgroundColor: "#FFFFFF",
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.1,
+    shadowRadius: 22,
+    elevation: 6
   },
   profileImageGlow: {
     position: "absolute",
-    top: -20,
-    left: -20,
-    right: -20,
-    bottom: -20,
-    borderRadius: 90,
-    backgroundColor: "rgba(108,60,225,0.07)",
-    shadowColor: "#6c3ce1",
+    top: 8,
+    left: 8,
+    right: 8,
+    bottom: 8,
+    borderRadius: 44,
+    backgroundColor: "rgba(59,130,246,0.08)",
+    shadowColor: profileColors.accent,
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.35,
-    shadowRadius: 40,
-    elevation: 10
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 4
   },
   profileImage: {
     width: "100%",
     height: "100%",
-    borderRadius: 62
+    borderRadius: 48
   },
   fruitAvatarContainer: {
     width: "100%",
     height: "100%",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 62,
-    backgroundColor: "rgba(108,60,225,0.15)"
+    borderRadius: 48,
+    backgroundColor: "rgba(59,130,246,0.1)"
   },
   fruitAvatarEmoji: {
-    fontSize: 58,
-    lineHeight: 68
+    fontSize: 46,
+    lineHeight: 56
   },
   editButton: {
     position: "absolute",
-    bottom: 8,
-    right: 8,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#6c3ce1",
+    bottom: 2,
+    right: 2,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: profileColors.accent,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    shadowColor: profileColors.accent,
+    shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
-    shadowRadius: 8,
+    shadowRadius: 12,
     elevation: 4
   },
   profileName: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: "800",
-    color: "#e7e0ee",
+    color: profileColors.primary,
     textAlign: "center"
   },
   profileEmail: {
-    fontSize: 16,
-    fontWeight: "400",
-    color: "#948ea1",
-    marginTop: 4,
+    fontSize: 14,
+    fontWeight: "500",
+    color: profileColors.textSecondary,
+    marginTop: 2,
     textAlign: "center"
   },
   goalBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    marginTop: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4
+    backgroundColor: "rgba(59,130,246,0.08)",
+    marginTop: 10
   },
   goalDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#6c3ce1"
+    backgroundColor: profileColors.accent
   },
   goalText: {
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1,
-    color: "#e7e0ee"
+    fontSize: 13,
+    fontWeight: "700",
+    color: profileColors.accent
   },
   statsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 12,
-    paddingVertical: 16
+    marginBottom: 20
   },
   statItem: {
-    flex: 1,
-    alignItems: "center"
-  },
-  statLabel: {
-    fontSize: 10,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 1.5,
-    color: "#948ea1",
-    marginBottom: 8
+    flex: 1
   },
   statBox: {
     width: "100%",
-    minHeight: 80,
+    minHeight: 82,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.035)",
+    backgroundColor: profileColors.card,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    borderWidth: 1,
+    borderColor: profileColors.border,
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
     elevation: 4
   },
+  statLabel: {
+    fontSize: 10,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    color: profileColors.textSecondary,
+    marginBottom: 4
+  },
+  statValueRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
+    gap: 4
+  },
   statBoxAccent: {
-    borderWidth: 1,
-    borderColor: "rgba(108,60,225,0.35)"
+    borderColor: "rgba(59,130,246,0.16)"
   },
   statValue: {
-    fontSize: 21,
+    fontSize: 22,
     fontWeight: "800",
-    color: "#e7e0ee"
+    color: profileColors.primary
   },
   statValueAccent: {
-    color: "#8b5cf6"
+    color: profileColors.primary
   },
   statUnit: {
-    fontSize: 10,
-    color: "rgba(255,255,255,0.42)",
+    fontSize: 13,
+    fontWeight: "500",
+    color: profileColors.textSecondary,
     marginTop: 2
   },
   section: {
-    marginTop: 16,
-    gap: 12
+    marginTop: 20
   },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#948ea1"
+    fontSize: 12,
+    fontWeight: "700",
+    color: profileColors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 10,
+    paddingHorizontal: 4
+  },
+  menuCard: {
+    borderRadius: 16,
+    backgroundColor: profileColors.card,
+    borderWidth: 1,
+    borderColor: profileColors.border,
+    overflow: "hidden",
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 4
   },
   menuItem: {
-    minHeight: 72,
+    minHeight: 66,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    borderRadius: 24,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)"
   },
   statusItem: {
-    minHeight: 72,
+    minHeight: 76,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     gap: 12,
     paddingVertical: 16,
     paddingHorizontal: 18,
-    borderRadius: 24,
-    backgroundColor: "rgba(255,255,255,0.035)",
+    borderRadius: 16,
+    backgroundColor: profileColors.card,
     borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.12)",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    borderColor: profileColors.border,
+    borderLeftWidth: 4,
+    borderLeftColor: profileColors.success,
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
     elevation: 4
   },
   statusPill: {
@@ -626,23 +673,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(108,60,225,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.24)"
+    backgroundColor: "rgba(16,185,129,0.1)"
   },
   statusPillDisconnected: {
-    backgroundColor: "rgba(255,107,107,0.12)",
-    borderColor: "rgba(255,107,107,0.28)"
+    backgroundColor: "rgba(239,68,68,0.1)"
   },
   statusPillText: {
-    color: "#cebdff",
+    color: profileColors.success,
     fontSize: 10,
     fontWeight: "900",
     letterSpacing: 0.5,
     textTransform: "uppercase"
   },
   statusPillTextDisconnected: {
-    color: "#ffb3b0"
+    color: profileColors.danger
   },
   menuLeft: {
     flex: 1,
@@ -651,89 +695,97 @@ const styles = StyleSheet.create({
     gap: 12
   },
   menuIcon: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 17,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    borderRadius: 10,
+    backgroundColor: "rgba(59,130,246,0.1)"
+  },
+  menuIconBlue: {
+    backgroundColor: "rgba(59,130,246,0.1)"
+  },
+  menuIconPurple: {
+    backgroundColor: "rgba(139,92,246,0.1)"
+  },
+  menuIconGreen: {
+    backgroundColor: "rgba(16,185,129,0.1)"
+  },
+  menuIconOrange: {
+    backgroundColor: "rgba(245,158,11,0.1)"
+  },
+  menuIconTeal: {
+    backgroundColor: "rgba(20,184,166,0.1)"
   },
   menuCopy: {
     flex: 1
   },
   menuText: {
-    fontSize: 17,
-    fontWeight: "500",
-    color: "#e7e0ee"
+    fontSize: 14,
+    fontWeight: "700",
+    color: profileColors.primary
   },
   menuSubtitle: {
     marginTop: 2,
-    color: "rgba(255,255,255,0.42)",
+    color: profileColors.textSecondary,
     fontSize: 12,
     lineHeight: 17
   },
   upgradeCard: {
-    marginTop: 18,
-    borderRadius: 40,
+    borderRadius: 20,
     overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4
+    marginBottom: 20,
+    shadowColor: profileColors.accent,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.22,
+    shadowRadius: 28,
+    elevation: 7
   },
   upgradeGradient: {
-    padding: 30,
-    backgroundColor: "rgba(255,255,255,0.035)"
+    padding: 20,
+    minHeight: 148
+  },
+  upgradeOrb: {
+    position: "absolute",
+    top: -44,
+    right: -38,
+    width: 124,
+    height: 124,
+    borderRadius: 62,
+    backgroundColor: "rgba(255,255,255,0.12)"
   },
   upgradeHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 12
+    justifyContent: "space-between",
+    marginBottom: 4
   },
   upgradeTitle: {
-    fontSize: 24,
-    fontWeight: "900",
-    color: "#e7e0ee"
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#ffffff"
   },
-  upgradeFeatures: {
-    gap: 8,
-    marginBottom: 22
-  },
-  upgradeFeature: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9
-  },
-  upgradeFeatureDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#6c3ce1"
-  },
-  upgradeFeatureText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "rgba(255,255,255,0.64)"
+  upgradeSubtitle: {
+    maxWidth: "82%",
+    fontSize: 13,
+    lineHeight: 19,
+    color: "rgba(255,255,255,0.86)",
+    marginBottom: 14
   },
   upgradeButton: {
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderRadius: 16,
-    backgroundColor: "#6c3ce1",
+    flexDirection: "row",
+    gap: 4,
     alignItems: "center",
     alignSelf: "flex-start",
-    shadowColor: "#6c3ce1",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 10
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.2)"
   },
   upgradeButtonText: {
     color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "900"
+    fontSize: 13,
+    fontWeight: "800"
   },
   pressed: {
     opacity: 0.78,
