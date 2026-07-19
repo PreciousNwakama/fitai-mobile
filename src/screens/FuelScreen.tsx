@@ -1,15 +1,15 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Barcode, Bell, Bookmark, Camera, ChevronLeft, ChevronRight, Droplets, Heart, Minus, Pencil, Plus, Search, Settings, Trash2, Utensils, Zap } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, Alert, Animated, Easing, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from "react-native-svg";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { AppScreen, Card, IconButton, PrimaryButton, SectionHeader, SecondaryButton } from "../components";
+import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
 import {
   FoodDetailModal as EnhancedFoodDetailModal,
   FoodPhotoScanner,
@@ -560,16 +560,16 @@ export function FuelScreen() {
       </View>
 
       {error ? (
-        <Card style={styles.errorCard}>
+        <View style={styles.errorCard}>
           <Text style={styles.errorText}>{error}</Text>
-        </Card>
+        </View>
       ) : null}
 
       {!user ? (
-        <Card style={styles.noticeCard}>
+        <View style={styles.noticeCard}>
           <Text style={styles.noticeTitle}>{t("auth.signIn")}</Text>
           <Text style={styles.noticeText}>{t("fuel.signInRequired", { defaultValue: "Food search works in preview, but saving logs, favorites, and meals requires your account." })}</Text>
-        </Card>
+        </View>
       ) : null}
 
       <View style={styles.searchRow}>
@@ -594,8 +594,8 @@ export function FuelScreen() {
         </Pressable>
       </View>
 
-      <Card style={styles.searchCard}>
-        <SectionHeader title={t("fuel.addFood")} actionLabel={searching ? t("common.search") : "USDA + OFF"} />
+      <AnimatedGlassPanel style={styles.searchCard}>
+        <FuelSectionHeader title={t("fuel.addFood")} actionLabel={searching ? t("common.search") : "USDA + OFF"} />
         {recentFoods.length || favoriteFoods.length ? (
           <View style={styles.compactRail}>
             {[...favoriteFoods.map((food) => ({ ...food, type: "Favorite" })), ...recentFoods.map((food) => ({ ...food, type: "Recent" }))].slice(0, 6).map((food) => (
@@ -623,10 +623,10 @@ export function FuelScreen() {
             <Text style={styles.emptyText}>{t("fuel.noResults", { defaultValue: "No results yet. Try a simpler food name or use Quick Calories." })}</Text>
           ) : null}
         </View>
-      </Card>
+      </AnimatedGlassPanel>
 
-      <Card style={styles.barcodeCard}>
-        <SectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts")} />
+      <AnimatedGlassPanel style={styles.barcodeCard} sheenColors={["rgba(255,255,255,0)", "rgba(255,255,255,0.52)", "rgba(255,255,255,0)"]}>
+        <FuelSectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts")} />
         <View style={styles.barcodeRow}>
           <View style={[styles.barcodeInput, barcodeFocused && styles.searchBoxFocused]}>
             <Barcode color={fuelColors.teal} size={19} />
@@ -641,13 +641,15 @@ export function FuelScreen() {
               style={styles.searchInput}
             />
           </View>
-          <IconButton icon={Search} label={t("fuel.lookupBarcode", { defaultValue: "Lookup barcode" })} color={fuelColors.teal} onPress={handleBarcodeLookup} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.lookupBarcode", { defaultValue: "Lookup barcode" })} onPress={handleBarcodeLookup} style={({ pressed }) => [styles.barcodeLookupButton, pressed && styles.pressed]}>
+            <Search color={fuelColors.teal} size={24} />
+          </Pressable>
         </View>
         <View style={styles.actionGrid}>
           <ActionButton icon={Camera} label={t("fuel.photoLog", { defaultValue: "Photo Log" })} colors={[fuelColors.teal, fuelColors.tealDark]} onPress={() => setPhotoScannerVisible(true)} />
           <ActionButton icon={Plus} label={t("fuel.quickCalories", { defaultValue: "Quick Calories" })} variant="glass" onPress={openManualQuickAdd} />
         </View>
-      </Card>
+      </AnimatedGlassPanel>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mealCategoryRail}>
         {mealTypes.map((mealType) => (
@@ -730,8 +732,8 @@ export function FuelScreen() {
       </LinearGradient>
 
       <View style={styles.section}>
-        <SectionHeader title={t("fuel.savedMeals", { defaultValue: "Saved Meals" })} actionLabel={savedMeals.length ? `${savedMeals.length}` : t("fuel.none", { defaultValue: "None" })} />
-        <Card style={styles.savedMealsCard}>
+        <FuelSectionHeader title={t("fuel.savedMeals", { defaultValue: "Saved Meals" })} actionLabel={savedMeals.length ? `${savedMeals.length}` : t("fuel.none", { defaultValue: "None" })} />
+        <AnimatedGlassPanel style={styles.savedMealsCard} sheenColors={["rgba(255,255,255,0)", "rgba(59,130,246,0.12)", "rgba(255,255,255,0)"]}>
           {savedMeals.length ? (
             savedMeals.map((meal, index) => (
               <View key={meal.id}>
@@ -740,9 +742,15 @@ export function FuelScreen() {
               </View>
             ))
           ) : (
-            <Text style={styles.emptyText}>{t("fuel.savedMealHint", { defaultValue: "Save a meal template from a meal section to reuse it later." })}</Text>
+            <View style={styles.savedMealsEmpty}>
+              <LinearGradient colors={["rgba(59,130,246,0.14)", "rgba(139,92,246,0.12)"]} style={styles.savedMealsEmptyIcon}>
+                <Bookmark color={fuelColors.accent} size={24} />
+              </LinearGradient>
+              <Text style={styles.savedMealsEmptyTitle}>{t("fuel.noSavedMeals", { defaultValue: "No saved meals yet" })}</Text>
+              <Text style={styles.savedMealsEmptyText}>{t("fuel.savedMealHint", { defaultValue: "Save a meal template from a meal section to reuse it later." })}</Text>
+            </View>
           )}
-        </Card>
+        </AnimatedGlassPanel>
       </View>
 
       <EnhancedFoodDetailModal
@@ -768,6 +776,63 @@ export function FuelScreen() {
         </LinearGradient>
       </Pressable>
     </AppScreen>
+  );
+}
+
+function AnimatedGlassPanel({
+  children,
+  style,
+  sheenColors = ["rgba(255,255,255,0)", "rgba(255,255,255,0.72)", "rgba(255,255,255,0)"]
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  sheenColors?: readonly [string, string, string];
+}) {
+  const sheenProgress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sheenProgress, {
+          toValue: 1,
+          duration: 5200,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        }),
+        Animated.delay(1800),
+        Animated.timing(sheenProgress, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true
+        })
+      ])
+    );
+
+    animation.start();
+    return () => animation.stop();
+  }, [sheenProgress]);
+
+  const translateX = sheenProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-260, 420]
+  });
+
+  return (
+    <View style={[styles.glassPanel, style]}>
+      <Animated.View pointerEvents="none" style={[styles.glassSheen, { transform: [{ translateX }, { rotate: "14deg" }] }]}>
+        <LinearGradient colors={sheenColors} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.glassSheenGradient} />
+      </Animated.View>
+      {children}
+    </View>
+  );
+}
+
+function FuelSectionHeader({ title, actionLabel }: { title: string; actionLabel?: string }) {
+  return (
+    <View style={styles.fuelSectionHeader}>
+      <Text style={styles.fuelSectionTitle}>{title}</Text>
+      {actionLabel ? <Text style={styles.fuelSectionAction}>{actionLabel}</Text> : null}
+    </View>
   );
 }
 
@@ -915,8 +980,12 @@ function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => voi
         <Text style={styles.foodCalories}>{log.calories} {t("fuel.kcal")}</Text>
       </Pressable>
       <View style={styles.rowActions}>
-        <IconButton icon={Pencil} label={t("fuel.editFood")} color={fuelColors.primary} onPress={onEdit} />
-        <IconButton icon={Trash2} label={t("fuel.deleteFood")} color={fuelColors.coral} onPress={onDelete} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.editFood")} onPress={onEdit} style={({ pressed }) => [styles.rowActionButton, pressed && styles.pressed]}>
+          <Pencil color={fuelColors.primary} size={16} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.deleteFood")} onPress={onDelete} style={({ pressed }) => [styles.rowActionButtonDanger, pressed && styles.pressed]}>
+          <Trash2 color={fuelColors.coral} size={16} />
+        </Pressable>
       </View>
     </View>
   );
@@ -1456,6 +1525,46 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textAlign: "center"
   },
+  glassPanel: {
+    overflow: "hidden",
+    padding: 22,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.7)",
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.74)",
+    shadowColor: fuelColors.primary,
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.1,
+    shadowRadius: 34,
+    elevation: 7
+  },
+  glassSheen: {
+    position: "absolute",
+    top: -30,
+    bottom: -30,
+    width: 112,
+    opacity: 0.72
+  },
+  glassSheenGradient: {
+    flex: 1
+  },
+  fuelSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  fuelSectionTitle: {
+    color: fuelColors.primary,
+    fontSize: 22,
+    fontWeight: "900",
+    lineHeight: 28
+  },
+  fuelSectionAction: {
+    color: fuelColors.purple,
+    fontSize: 13,
+    fontWeight: "900"
+  },
   summaryCard: {
     gap: theme.spacing.md,
     borderRadius: theme.radii.xl
@@ -1565,6 +1674,9 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.bodyLg.lineHeight
   },
   errorCard: {
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderRadius: 18,
     borderColor: "#f3c5bc",
     backgroundColor: fuelColors.coralSoft
   },
@@ -1575,6 +1687,9 @@ const styles = StyleSheet.create({
   },
   noticeCard: {
     gap: theme.spacing.xs,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderRadius: 18,
     borderColor: "#d6e2fc",
     backgroundColor: fuelColors.skySoft
   },
@@ -1703,14 +1818,7 @@ const styles = StyleSheet.create({
     backgroundColor: fuelColors.accent
   },
   searchCard: {
-    gap: theme.spacing.md,
-    borderColor: "rgba(230,235,245,0.72)",
-    backgroundColor: fuelColors.card,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.06,
-    shadowRadius: 28,
-    elevation: 5
+    gap: theme.spacing.md
   },
   searchRow: {
     flexDirection: "row",
@@ -1849,8 +1957,10 @@ const styles = StyleSheet.create({
   },
   barcodeCard: {
     gap: theme.spacing.md,
-    borderColor: "#cfe8e5",
-    backgroundColor: "#f7fffd"
+    borderColor: "rgba(0,106,97,0.22)",
+    backgroundColor: "rgba(232,247,245,0.72)",
+    shadowColor: fuelColors.teal,
+    shadowOpacity: 0.12
   },
   barcodeRow: {
     flexDirection: "row",
@@ -1869,6 +1979,16 @@ const styles = StyleSheet.create({
     borderColor: "#cfe8e5",
     borderRadius: theme.radii.full,
     backgroundColor: "#ffffff"
+  },
+  barcodeLookupButton: {
+    width: 52,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.7)",
+    backgroundColor: "rgba(255,255,255,0.5)"
   },
   actionGrid: {
     flexDirection: "row",
@@ -2083,6 +2203,26 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: theme.spacing.sm
   },
+  rowActionButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: fuelColors.border,
+    borderRadius: theme.radii.full,
+    backgroundColor: fuelColors.cardSoft
+  },
+  rowActionButtonDanger: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    borderRadius: theme.radii.full,
+    backgroundColor: fuelColors.coralSoft
+  },
   savedMealRow: {
     minHeight: 68,
     flexDirection: "row",
@@ -2090,13 +2230,40 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md
   },
   savedMealsCard: {
-    borderColor: "rgba(230,235,245,0.72)",
-    backgroundColor: fuelColors.card,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 24,
-    elevation: 4
+    minHeight: 148,
+    justifyContent: "center",
+    borderColor: "rgba(59,130,246,0.12)",
+    backgroundColor: "rgba(255,255,255,0.76)"
+  },
+  savedMealsEmpty: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 8
+  },
+  savedMealsEmptyIcon: {
+    width: 58,
+    height: 58,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(59,130,246,0.12)"
+  },
+  savedMealsEmptyTitle: {
+    color: fuelColors.primary,
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 22,
+    textAlign: "center"
+  },
+  savedMealsEmptyText: {
+    maxWidth: 260,
+    color: fuelColors.muted,
+    fontSize: 13,
+    fontWeight: "700",
+    lineHeight: 19,
+    textAlign: "center"
   },
   motivationCard: {
     gap: 6,
