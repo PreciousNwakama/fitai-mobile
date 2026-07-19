@@ -320,10 +320,10 @@ export function ExerciseDetailScreen() {
               <Badge label={localizeEquipment(i18n.language, entry.exercise.equipment)} tone="neutral" />
             </View>
           </View>
-          <View style={styles.exerciseInfo}>
-            <Text style={styles.exerciseName}>{exerciseName}</Text>
-            <Text style={styles.exerciseDescription}>{exerciseInstructions}</Text>
-          </View>
+        </BlurView>
+        <BlurView intensity={18} tint="light" style={styles.exerciseInfoCard}>
+          <Text numberOfLines={2} style={styles.exerciseName}>{exerciseName}</Text>
+          <Text numberOfLines={2} style={styles.exerciseDescription}>{exerciseInstructions}</Text>
         </BlurView>
 
         <BlurView intensity={20} tint="light" style={styles.statsCard}>
@@ -608,10 +608,10 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
               <Image source={{ uri: mediaUrl }} onError={() => setImageFailed(true)} style={styles.datasetHeroImage} />
             )}
           </View>
-          <View style={styles.datasetHeroInfo}>
-            <Text style={styles.datasetHeroTitle}>{exercise.name}</Text>
-            <Text style={styles.datasetHeroSubtitle}>{t("exerciseDetail.properForm", { defaultValue: "Proper form demonstration" })}</Text>
-          </View>
+        </BlurView>
+        <BlurView intensity={18} tint="light" style={styles.datasetTitleCard}>
+          <Text numberOfLines={2} style={styles.datasetHeroTitle}>{exercise.name}</Text>
+          <Text style={styles.datasetHeroSubtitle}>{t("exerciseDetail.properForm", { defaultValue: "Proper form demonstration" })}</Text>
         </BlurView>
 
         {workoutActive ? (
@@ -1003,65 +1003,77 @@ const styles = StyleSheet.create({
   },
   exerciseCard: {
     overflow: "hidden",
-    marginBottom: 18,
+    marginBottom: 10,
+    padding: 10,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(10,30,61,0.05)",
     borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.86)",
+    backgroundColor: "rgba(232,238,245,0.78)",
     shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.08,
-    shadowRadius: 30,
-    elevation: 5
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 4
   },
   datasetHeroCard: {
     overflow: "hidden",
-    marginBottom: 18,
+    marginBottom: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(10,30,61,0.05)",
     borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.86)",
+    backgroundColor: "rgba(232,238,245,0.78)",
     shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.08,
-    shadowRadius: 30,
-    elevation: 5
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 4
   },
   datasetHeroImageContainer: {
     height: 248,
     overflow: "hidden",
     borderRadius: 18,
-    backgroundColor: "#F8FAFC"
+    backgroundColor: "#E7EDF5"
   },
   datasetHeroImage: {
     width: "100%",
     height: "100%",
     resizeMode: "contain"
   },
-  datasetHeroInfo: {
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingTop: 14,
-    paddingBottom: 6
+  datasetTitleCard: {
+    gap: 3,
+    overflow: "hidden",
+    marginBottom: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 18,
+    elevation: 3
   },
   datasetHeroTitle: {
     color: "#0A1E3D",
-    fontSize: 20,
-    fontWeight: "900",
-    lineHeight: 26
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 21
   },
   datasetHeroSubtitle: {
     color: "#64748B",
-    fontSize: 12,
-    fontWeight: "800",
-    lineHeight: 17
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 15
   },
   exerciseImageContainer: {
     position: "relative",
     minHeight: 228,
     overflow: "hidden",
-    backgroundColor: "#F8FAFC"
+    borderRadius: 18,
+    backgroundColor: "#E7EDF5"
   },
   exerciseImage: {
     width: "100%",
@@ -1104,20 +1116,33 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     textTransform: "uppercase"
   },
-  exerciseInfo: {
+  exerciseInfoCard: {
     gap: 5,
-    padding: 16
+    overflow: "hidden",
+    marginBottom: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 18,
+    elevation: 3
   },
   exerciseName: {
     color: "#0A1E3D",
-    fontSize: 22,
-    fontWeight: "900",
-    lineHeight: 28
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 21
   },
   exerciseDescription: {
     color: "#64748B",
-    fontSize: 14,
-    lineHeight: 21
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 17
   },
   statsCard: {
     overflow: "hidden",
