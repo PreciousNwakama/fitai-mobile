@@ -312,9 +312,6 @@ export function ExerciseDetailScreen() {
               <Image source={{ uri: entry.exercise.gif_url || fallbackImageUrl }} onError={() => setImageFailed(true)} style={styles.exerciseImage} />
             )}
             <LinearGradient colors={["rgba(255,255,255,0)", "rgba(10,30,61,0.68)"]} style={StyleSheet.absoluteFill} />
-            <View pointerEvents="none" style={styles.mediaPlayButton}>
-              <Play color="#0A1E3D" size={28} fill="#0A1E3D" />
-            </View>
             <Animated.View pointerEvents="none" style={[styles.sparkle, sparkleStyle]}>
               <Sparkles color="#8B5CF6" size={42} />
             </Animated.View>
@@ -612,9 +609,6 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
               <Image source={{ uri: mediaUrl }} onError={() => setImageFailed(true)} style={styles.datasetHeroImage} />
             )}
             <LinearGradient colors={["rgba(255,255,255,0)", "rgba(10,30,61,0.68)"]} style={StyleSheet.absoluteFill} />
-            <View pointerEvents="none" style={styles.mediaPlayButton}>
-              <Play color="#0A1E3D" size={28} fill="#0A1E3D" />
-            </View>
             <View style={styles.datasetHeroCaption}>
               <Text style={styles.datasetHeroTitle}>{exercise.name}</Text>
               <Text style={styles.datasetHeroSubtitle}>{t("exerciseDetail.properForm", { defaultValue: "Proper form demonstration" })}</Text>
@@ -1076,26 +1070,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     resizeMode: "contain"
-  },
-  mediaPlayButton: {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    width: 62,
-    height: 62,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: -31,
-    marginLeft: -31,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.7)",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.9)",
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    elevation: 7
   },
   sparkle: {
     position: "absolute",

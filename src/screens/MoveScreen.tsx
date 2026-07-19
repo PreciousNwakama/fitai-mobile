@@ -11,7 +11,6 @@ import {
   Image,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -70,6 +69,7 @@ export function MoveScreen() {
     const type = workoutTypes.find((item) => item.id === selectedWorkoutType);
     return t(type?.labelKey ?? "move.all", { defaultValue: type?.fallback ?? "All" });
   }, [selectedWorkoutType, t]);
+  const exerciseCountLabel = useMemo(() => formatExerciseCount(exercises.length), [exercises.length]);
 
   const loadExercises = useCallback(async (isRefresh = false) => {
     setError(undefined);
@@ -124,6 +124,12 @@ export function MoveScreen() {
     void loadExercises(true);
   }, [loadExercises]);
 
+  const resetFilters = useCallback(() => {
+    HapticService.selection();
+    setSearchQuery("");
+    setSelectedWorkoutType("all");
+  }, []);
+
   function renderExercise({ item }: ListRenderItemInfo<DatasetExercise>) {
     return <ExerciseGridCard exercise={item} onPress={() => openExercise(item)} />;
   }
@@ -159,7 +165,7 @@ export function MoveScreen() {
             <View style={styles.statsRow}>
               <MoveStat icon="🔥" value={workoutOfTheDay ? String(getEstimatedCalories(workoutOfTheDay)) : "486"} label={t("move.calories", { defaultValue: "Calories" })} />
               <MoveStat icon="💪" value={workoutOfTheDay ? String(getDurationMinutes(workoutOfTheDay)) : "45"} label={t("move.minActive", { defaultValue: "Min Active" })} />
-              <MoveStat icon="🏃" value={formatCompactCount(exercises.length)} label={t("move.exercises", { defaultValue: "Exercises" })} />
+              <MoveStat icon="🏃" value={exerciseCountLabel} label={t("move.exercises", { defaultValue: "Exercises" })} />
             </View>
 
             <WorkoutOfTheDayCard exercise={workoutOfTheDay} onStart={() => workoutOfTheDay && openExercise(workoutOfTheDay)} />
@@ -174,10 +180,17 @@ export function MoveScreen() {
                 style={styles.searchInput}
                 returnKeyType="search"
               />
-              <SlidersHorizontal color={moveColors.muted} size={20} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("move.resetFilters", { defaultValue: "Reset filters" })}
+                onPress={resetFilters}
+                style={({ pressed }) => [styles.searchFilterButton, pressed && styles.pressed]}
+              >
+                <SlidersHorizontal color={searchQuery || selectedWorkoutType !== "all" ? moveColors.accent : moveColors.muted} size={19} />
+              </Pressable>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            <View style={styles.filterRow}>
               {workoutTypes.map((item) => (
                 <FilterPill
                   key={item.id}
@@ -190,11 +203,11 @@ export function MoveScreen() {
                   }}
                 />
               ))}
-            </ScrollView>
+            </View>
 
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{t("move.recommended", { defaultValue: "Recommended" })}</Text>
-              <Text style={styles.sectionCount}>{t("move.exerciseCount", { count: exercises.length, defaultValue: `${exercises.length} exercises` })}</Text>
+              <Text style={styles.sectionCount}>{t("move.exerciseCount", { count: exerciseCountLabel, defaultValue: `${exerciseCountLabel} exercises` })}</Text>
             </View>
 
             {error ? (
@@ -408,9 +421,9 @@ function getEstimatedCalories(exercise: DatasetExercise) {
   return base + (exercise.name.length % 5) * 10;
 }
 
-function formatCompactCount(count: number) {
+function formatExerciseCount(count: number) {
   if (count >= 1000) {
-    return `${(count / 1000).toFixed(1)}k`;
+    return "1000+";
   }
 
   return String(count);
@@ -654,17 +667,27 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     padding: 0
   },
+  searchFilterButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: "rgba(59,130,246,0.08)"
+  },
   filterRow: {
+    flexDirection: "row",
     gap: 8,
-    paddingVertical: 4,
-    paddingRight: 16
+    paddingVertical: 4
   },
   filterPill: {
+    flex: 1,
     minHeight: 38,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 7,
-    paddingHorizontal: 17,
+    paddingHorizontal: 8,
     borderRadius: 999,
     backgroundColor: moveColors.card,
     shadowColor: moveColors.primary,
@@ -679,7 +702,7 @@ const styles = StyleSheet.create({
   },
   filterText: {
     color: moveColors.muted,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "900",
     letterSpacing: 0.3,
     lineHeight: 16
