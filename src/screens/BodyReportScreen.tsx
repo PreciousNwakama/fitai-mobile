@@ -86,6 +86,7 @@ export function BodyReportScreen() {
   const [filterExpanded, setFilterExpanded] = useState(false);
   const [showFromPicker, setShowFromPicker] = useState(false);
   const [showToPicker, setShowToPicker] = useState(false);
+  const [pickerDraftDate, setPickerDraftDate] = useState<Date>(new Date());
 
   const canGenerate = Boolean(form.heightCm && form.weightKg && form.age && form.gender && form.activityLevel && form.waistCm);
   const bmiProgress = useMemo(() => report ? Math.min(Math.max((report.bmi - 10) / 30, 0), 1) : 0, [report]);
@@ -224,6 +225,7 @@ export function BodyReportScreen() {
     setFilterDraft(historyFilter);
     setShowFromPicker(false);
     setShowToPicker(false);
+    setPickerDraftDate(historyFilter.from ?? historyFilter.to ?? new Date());
     setFilterExpanded(false);
     setFilterVisible(true);
   }
@@ -257,16 +259,59 @@ export function BodyReportScreen() {
     setHistoryFilter({});
     setShowFromPicker(false);
     setShowToPicker(false);
+    setPickerDraftDate(new Date());
     setFilterExpanded(false);
     setFilterVisible(false);
   }
 
-  function handleFromDateChange(event: DateTimePickerEvent, selectedDate?: Date) {
-    if (Platform.OS !== "ios") {
-      setShowFromPicker(false);
+  function openDatePicker(type: "from" | "to") {
+    const currentDate = type === "from"
+      ? filterDraft.from ?? filterDraft.to ?? new Date()
+      : filterDraft.to ?? filterDraft.from ?? new Date();
+    setPickerDraftDate(currentDate);
+    setShowFromPicker(type === "from");
+    setShowToPicker(type === "to");
+  }
+
+  function closeDatePicker() {
+    setShowFromPicker(false);
+    setShowToPicker(false);
+  }
+
+  function commitPickerDraft() {
+    if (showFromPicker) {
+      setFilterDraft((current) => {
+        const nextFrom = startOfLocalDay(pickerDraftDate);
+        return {
+          from: nextFrom,
+          to: current.to && current.to < nextFrom ? nextFrom : current.to
+        };
+      });
     }
 
+    if (showToPicker) {
+      const nextTo = startOfLocalDay(pickerDraftDate);
+      if (filterDraft.from && nextTo < filterDraft.from) {
+        Alert.alert(
+          t("bodyReport.invalidDate", { defaultValue: "Invalid Date" }),
+          t("bodyReport.invalidDateMessage", { defaultValue: "End date must be after start date." })
+        );
+        return;
+      }
+      setFilterDraft((current) => ({ ...current, to: nextTo }));
+    }
+
+    closeDatePicker();
+  }
+
+  function handleFromDateChange(event: DateTimePickerEvent, selectedDate?: Date) {
     if (event.type === "dismissed" || !selectedDate) {
+      setShowFromPicker(false);
+      return;
+    }
+
+    if (Platform.OS === "ios" || Platform.OS === "web") {
+      setPickerDraftDate(selectedDate);
       return;
     }
 
@@ -280,11 +325,13 @@ export function BodyReportScreen() {
   }
 
   function handleToDateChange(event: DateTimePickerEvent, selectedDate?: Date) {
-    if (Platform.OS !== "ios") {
+    if (event.type === "dismissed" || !selectedDate) {
       setShowToPicker(false);
+      return;
     }
 
-    if (event.type === "dismissed" || !selectedDate) {
+    if (Platform.OS === "ios" || Platform.OS === "web") {
+      setPickerDraftDate(selectedDate);
       return;
     }
 
@@ -743,7 +790,7 @@ export function BodyReportScreen() {
                   value={filterDraft.from}
                   placeholder={t("bodyReport.fromDate", { defaultValue: "From Date" })}
                   language={i18n.language}
-                  onPress={() => setShowFromPicker(true)}
+                  onPress={() => openDatePicker("from")}
                   onClear={() => setFilterDraft((current) => ({ ...current, from: undefined }))}
                 />
               </View>
@@ -754,7 +801,7 @@ export function BodyReportScreen() {
                   value={filterDraft.to}
                   placeholder={t("bodyReport.toDate", { defaultValue: "To Date" })}
                   language={i18n.language}
-                  onPress={() => setShowToPicker(true)}
+                  onPress={() => openDatePicker("to")}
                   onClear={() => setFilterDraft((current) => ({ ...current, to: undefined }))}
                 />
               </View>
@@ -767,21 +814,21 @@ export function BodyReportScreen() {
               </View>
             ) : null}
 
-            {showFromPicker ? (
+            {Platform.OS === "android" && showFromPicker ? (
               <DateTimePicker
                 value={filterDraft.from ?? new Date()}
                 mode="date"
-                display={Platform.OS === "ios" ? "spinner" : "default"}
+                display="default"
                 maximumDate={new Date()}
                 onChange={handleFromDateChange}
               />
             ) : null}
 
-            {showToPicker ? (
+            {Platform.OS === "android" && showToPicker ? (
               <DateTimePicker
                 value={filterDraft.to ?? filterDraft.from ?? new Date()}
                 mode="date"
-                display={Platform.OS === "ios" ? "spinner" : "default"}
+                display="default"
                 minimumDate={filterDraft.from}
                 maximumDate={new Date()}
                 onChange={handleToDateChange}
@@ -801,6 +848,48 @@ export function BodyReportScreen() {
           </BlurView>
         </View>
       </Modal>
+
+      {Platform.OS !== "android" ? (
+        <Modal visible={showFromPicker || showToPicker} transparent animationType="fade" onRequestClose={closeDatePicker}>
+          <View style={styles.pickerScrim}>
+            <BlurView intensity={35} tint="light" style={styles.pickerSheet}>
+              <View style={styles.pickerHeader}>
+                <Text style={styles.pickerTitle}>
+                  {showFromPicker ? t("bodyReport.fromDate", { defaultValue: "From Date" }) : t("bodyReport.toDate", { defaultValue: "To Date" })}
+                </Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeDatePicker} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
+                  <X color={bodyReportLight.textSecondary} size={18} />
+                </Pressable>
+              </View>
+
+              <View style={styles.pickerPreview}>
+                <CalendarDays color={bodyReportLight.accent} size={17} />
+                <Text style={styles.pickerPreviewText}>{formatDateDisplay(pickerDraftDate, i18n.language)}</Text>
+              </View>
+
+              <DateTimePicker
+                value={pickerDraftDate}
+                mode="date"
+                display={Platform.OS === "ios" ? "spinner" : "default"}
+                minimumDate={showToPicker ? filterDraft.from : undefined}
+                maximumDate={new Date()}
+                onChange={showFromPicker ? handleFromDateChange : handleToDateChange}
+              />
+
+              <View style={styles.pickerActions}>
+                <Pressable accessibilityRole="button" onPress={closeDatePicker} style={({ pressed }) => [styles.pickerCancelButton, pressed && styles.pressed]}>
+                  <Text style={styles.pickerCancelText}>{t("common.cancel", { defaultValue: "Cancel" })}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={commitPickerDraft} style={({ pressed }) => [styles.pickerDoneButton, pressed && styles.pressed]}>
+                  <LinearGradient colors={[bodyReportLight.accent, bodyReportLight.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pickerDoneGradient}>
+                    <Text style={styles.pickerDoneText}>{t("common.done", { defaultValue: "Done" })}</Text>
+                  </LinearGradient>
+                </Pressable>
+              </View>
+            </BlurView>
+          </View>
+        </Modal>
+      ) : null}
 
       {exporting ? (
         <View pointerEvents="none" style={styles.exportOverlay}>
@@ -3437,6 +3526,96 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   filterPrimaryText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17,
+    textTransform: "uppercase"
+  },
+  pickerScrim: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(10,30,61,0.32)",
+    padding: 16
+  },
+  pickerSheet: {
+    gap: 16,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: bodyReportLight.border,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.98)",
+    padding: 18,
+    shadowColor: bodyReportLight.primary,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.16,
+    shadowRadius: 36,
+    elevation: 8
+  },
+  pickerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12
+  },
+  pickerTitle: {
+    flex: 1,
+    color: bodyReportLight.primary,
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 24
+  },
+  pickerPreview: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "rgba(59,130,246,0.16)",
+    borderRadius: 14,
+    backgroundColor: "rgba(59,130,246,0.08)",
+    paddingHorizontal: 12
+  },
+  pickerPreviewText: {
+    color: bodyReportLight.accent,
+    fontSize: 15,
+    fontWeight: "900",
+    lineHeight: 20
+  },
+  pickerActions: {
+    flexDirection: "row",
+    gap: 12
+  },
+  pickerCancelButton: {
+    minHeight: 48,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: bodyReportLight.border,
+    borderRadius: 14,
+    backgroundColor: "#F8FAFC"
+  },
+  pickerCancelText: {
+    color: bodyReportLight.textSecondary,
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17,
+    textTransform: "uppercase"
+  },
+  pickerDoneButton: {
+    minHeight: 48,
+    flex: 1,
+    overflow: "hidden",
+    borderRadius: 14
+  },
+  pickerDoneGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  pickerDoneText: {
     color: "#ffffff",
     fontSize: 13,
     fontWeight: "900",
