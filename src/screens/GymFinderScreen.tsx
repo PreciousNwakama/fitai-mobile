@@ -3,20 +3,19 @@ import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, ChevronLeft, LocateFixed, MapPin, Navigation, Search, Settings, SlidersHorizontal, Star } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Dimensions, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Dimensions, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import MapView, { Marker, Polyline, type LatLng, type Region } from "react-native-maps";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
-import {
-  buildDirectionsUrl,
-  filterGymLocations,
-  getGymLocationsWithStatus,
-  gymCategories,
-  type GymCategory,
-  type GymWithStatus
-} from "../data/gymFinder";
+import { getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import type { RootStackParamList } from "../navigation";
+import {
+  defaultGymFinderLocation,
+  gymFinderMapService,
+  type MapCoordinate
+} from "../services/GymFinderMapService";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
 import { formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
@@ -32,32 +31,97 @@ const gymImages = [
   "https://images.unsplash.com/photo-1556817411-31ae72fa3ea0?auto=format&fit=crop&w=900&q=80"
 ];
 
+const initialRegion: Region = {
+  ...defaultGymFinderLocation,
+  latitudeDelta: 0.075,
+  longitudeDelta: 0.075
+};
+
 export function GymFinderScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const gyms = useMemo(() => getGymLocationsWithStatus(), []);
+  const mapRef = useRef<MapView | null>(null);
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
-  const [selectedGymId, setSelectedGymId] = useState(gyms[0]?.id);
+  const [selectedGymId, setSelectedGymId] = useState<string | undefined>(getGymLocationsWithStatus()[0]?.id);
   const [sheetExpanded, setSheetExpanded] = useState(true);
   const [mapsStatus, setMapsStatus] = useState<string>();
+  const [currentLocation, setCurrentLocation] = useState<MapCoordinate>(defaultGymFinderLocation);
+  const [locationGranted, setLocationGranted] = useState(false);
+  const [gyms, setGyms] = useState<GymWithStatus[]>(() => getGymLocationsWithStatus());
+  const [routeCoordinates, setRouteCoordinates] = useState<MapCoordinate[]>([]);
+  const [loadingResults, setLoadingResults] = useState(false);
   const sheetAnim = useRef(new Animated.Value(1)).current;
 
-  const filteredGyms = useMemo(
-    () => filterGymLocations(gyms, { query, category: selectedCategory }),
-    [gyms, query, selectedCategory]
-  );
-  const selectedGym = filteredGyms.find((gym) => gym.id === selectedGymId) ?? filteredGyms[0] ?? gyms[0];
+  const selectedGym = gyms.find((gym) => gym.id === selectedGymId) ?? gyms[0];
+  const hasRoute = routeCoordinates.length > 1;
 
   useEffect(() => {
-    if (filteredGyms.length && !filteredGyms.some((gym) => gym.id === selectedGymId)) {
-      setSelectedGymId(filteredGyms[0].id);
-    }
-  }, [filteredGyms, selectedGymId]);
+    let mounted = true;
 
-  function toggleSheet() {
+    async function initializeLocation() {
+      const permission = await gymFinderMapService.requestLocationPermission();
+      const location = await gymFinderMapService.getCurrentLocation();
+
+      if (!mounted) {
+        return;
+      }
+
+      setLocationGranted(permission.granted);
+      setCurrentLocation(location);
+      if (!permission.granted) {
+        setMapsStatus(t("gymFinder.locationDenied", { defaultValue: permission.message }));
+      }
+    }
+
+    initializeLocation();
+
+    return () => {
+      mounted = false;
+    };
+  }, [t]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function searchGyms() {
+      setLoadingResults(true);
+      const result = await gymFinderMapService.searchGymsNearLocation({
+        query,
+        category: selectedCategory,
+        origin: currentLocation
+      });
+
+      if (!mounted) {
+        return;
+      }
+
+      setGyms(result.gyms);
+      setRouteCoordinates([]);
+      if (result.gyms.length) {
+        setSelectedGymId((current) => result.gyms.some((gym) => gym.id === current) ? current : result.gyms[0].id);
+        setTimeout(() => fitMapToGyms(result.gyms, currentLocation), 120);
+      } else {
+        setSelectedGymId(undefined);
+        setMapsStatus(t("gymFinder.noGymsSub", { defaultValue: "Try a nearby area, studio name, or training type." }));
+      }
+
+      if (result.message) {
+        setMapsStatus(t("gymFinder.previewData", { defaultValue: result.message }));
+      }
+      setLoadingResults(false);
+    }
+
+    searchGyms();
+
+    return () => {
+      mounted = false;
+    };
+  }, [currentLocation, query, selectedCategory, t]);
+
+  function toggleSheet(forceExpanded?: boolean) {
     HapticService.selection();
-    const nextExpanded = !sheetExpanded;
+    const nextExpanded = typeof forceExpanded === "boolean" ? forceExpanded : !sheetExpanded;
     setSheetExpanded(nextExpanded);
     Animated.spring(sheetAnim, {
       toValue: nextExpanded ? 1 : 0,
@@ -68,24 +132,65 @@ export function GymFinderScreen() {
     }).start();
   }
 
-  function resetSearch() {
+  async function resetSearch() {
     HapticService.selection();
     setQuery("");
     setSelectedCategory("All");
+    setRouteCoordinates([]);
+    const location = await gymFinderMapService.getCurrentLocation();
+    setCurrentLocation(location);
     setMapsStatus(t("gymFinder.filtersReset", { defaultValue: "Showing all nearby training options." }));
   }
 
-  async function openDirections(gym: GymWithStatus) {
-    const url = buildDirectionsUrl(gym, Platform.OS);
-
-    try {
-      HapticService.impactLight();
-      SoundService.play("tap");
-      await Linking.openURL(url);
-      setMapsStatus(t("gymFinder.openingDirections", { name: getLocalizedGymName(t, gym), defaultValue: `Opening directions to ${gym.name}.` }));
-    } catch {
-      setMapsStatus(t("gymFinder.mapsFailed", { defaultValue: "Could not open maps from this preview runtime." }));
+  function selectGym(gym: GymWithStatus, expandSheet = true) {
+    HapticService.selection();
+    setSelectedGymId(gym.id);
+    focusMapOnGym(gym);
+    if (expandSheet) {
+      toggleSheet(true);
     }
+  }
+
+  async function previewDirections(gym: GymWithStatus) {
+    HapticService.impactLight();
+    SoundService.play("tap");
+    setSelectedGymId(gym.id);
+    toggleSheet(false);
+
+    const route = await gymFinderMapService.getRoutePreview(currentLocation, gym.coordinates);
+    setRouteCoordinates(route.coordinates);
+    fitMapToCoordinates([currentLocation, gym.coordinates]);
+    setMapsStatus(
+      route.source === "google"
+        ? t("gymFinder.routeReady", { defaultValue: `Showing in-app route to ${getLocalizedGymName(t, gym)}.` })
+        : t("gymFinder.routeApproximate", { defaultValue: route.message ?? "Showing approximate in-app route preview." })
+    );
+  }
+
+  function focusMapOnGym(gym: GymWithStatus) {
+    mapRef.current?.animateToRegion({
+      latitude: gym.coordinates.latitude,
+      longitude: gym.coordinates.longitude,
+      latitudeDelta: 0.025,
+      longitudeDelta: 0.025
+    }, 450);
+  }
+
+  function fitMapToCoordinates(coordinates: LatLng[]) {
+    mapRef.current?.fitToCoordinates(coordinates, {
+      animated: true,
+      edgePadding: {
+        top: 190,
+        right: 64,
+        bottom: sheetExpanded ? 380 : 160,
+        left: 64
+      }
+    });
+  }
+
+  function fitMapToGyms(nextGyms: GymWithStatus[], origin: MapCoordinate) {
+    const coordinates = [origin, ...nextGyms.slice(0, 8).map((gym) => gym.coordinates)];
+    fitMapToCoordinates(coordinates);
   }
 
   const sheetTransform = sheetAnim.interpolate({
@@ -96,55 +201,63 @@ export function GymFinderScreen() {
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
       <View style={styles.mapContainer}>
-        <LinearGradient colors={["#E8EEF6", "#F8FAFC"]} style={StyleSheet.absoluteFill} />
-        <View style={styles.mapBlockOne} />
-        <View style={styles.mapBlockTwo} />
-        <View style={styles.mapBlockThree} />
-        <View style={[styles.mapRoad, styles.mapRoadPrimary]} />
-        <View style={[styles.mapRoad, styles.mapRoadSecondary]} />
-        <View style={[styles.mapRoad, styles.mapRoadTertiary]} />
-        <View style={styles.mapRiver} />
+        {Platform.OS === "web" ? (
+          <View style={styles.webMapFallback}>
+            <Text style={styles.webMapTitle}>{t("gymFinder.mapView", { defaultValue: "Map view" })}</Text>
+            <Text style={styles.webMapText}>{t("gymFinder.phoneMapOnly", { defaultValue: "Native map preview is available in the phone development build." })}</Text>
+          </View>
+        ) : (
+          <MapView
+            ref={mapRef}
+            style={StyleSheet.absoluteFill}
+            initialRegion={initialRegion}
+            showsUserLocation={locationGranted}
+            showsMyLocationButton={false}
+            toolbarEnabled={false}
+            customMapStyle={lightMapStyle}
+          >
+            <Marker coordinate={currentLocation} anchor={{ x: 0.5, y: 0.5 }}>
+              <View style={styles.userLocationMarker}>
+                <View style={styles.userLocationPulse} />
+                <View style={styles.userLocationDot} />
+              </View>
+            </Marker>
 
-        <View style={styles.userLocation}>
-          <View style={styles.userLocationPulse} />
-          <View style={styles.userLocationDot} />
-        </View>
+            {gyms.map((gym) => {
+              const selected = selectedGym?.id === gym.id;
 
-        {filteredGyms.map((gym, index) => {
-          const selected = selectedGym?.id === gym.id;
+              return (
+                <Marker
+                  key={gym.id}
+                  coordinate={gym.coordinates}
+                  onPress={() => selectGym(gym)}
+                  anchor={{ x: 0.5, y: 1 }}
+                >
+                  <View style={styles.markerWrap}>
+                    {selected ? (
+                      <BlurView intensity={22} tint="light" style={styles.markerTooltip}>
+                        <Text numberOfLines={1} style={styles.markerTooltipText}>{getLocalizedGymName(t, gym)}</Text>
+                      </BlurView>
+                    ) : null}
+                    <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.markerPin}>
+                      <MapPin color="#ffffff" fill="#ffffff" size={17} strokeWidth={2.5} />
+                    </LinearGradient>
+                  </View>
+                </Marker>
+              );
+            })}
 
-          return (
-            <Pressable
-              key={gym.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => {
-                HapticService.selection();
-                setSelectedGymId(gym.id);
-                if (!sheetExpanded) {
-                  toggleSheet();
-                }
-              }}
-              style={[
-                styles.gymPin,
-                {
-                  top: `${21 + ((index * 17) % 54)}%`,
-                  left: `${13 + ((index * 23) % 68)}%`
-                },
-                selected && styles.gymPinSelected
-              ]}
-            >
-              {selected ? (
-                <BlurView intensity={20} tint="light" style={styles.gymPinTooltip}>
-                  <Text numberOfLines={1} style={styles.gymPinTooltipText}>{getLocalizedGymName(t, gym)}</Text>
-                </BlurView>
-              ) : null}
-              <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.gymPinIcon}>
-                <MapPin color="#ffffff" fill="#ffffff" size={17} strokeWidth={2.5} />
-              </LinearGradient>
-            </Pressable>
-          );
-        })}
+            {hasRoute ? (
+              <Polyline
+                coordinates={routeCoordinates}
+                strokeColor="#3B82F6"
+                strokeWidth={5}
+                lineCap="round"
+                lineJoin="round"
+              />
+            ) : null}
+          </MapView>
+        )}
 
         <View style={styles.topControls}>
           <View style={styles.topRow}>
@@ -196,7 +309,7 @@ export function GymFinderScreen() {
           </ScrollView>
         </View>
 
-        <Pressable accessibilityRole="button" onPress={toggleSheet} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" onPress={() => toggleSheet()} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
           <BlurView intensity={22} tint="light" style={styles.filterButtonBlur}>
             <SlidersHorizontal color="#0A1E3D" size={23} strokeWidth={2.5} />
           </BlurView>
@@ -211,7 +324,7 @@ export function GymFinderScreen() {
 
       <Animated.View style={[styles.bottomSheet, { transform: [{ translateY: sheetTransform }] }]}>
         <BlurView intensity={32} tint="light" style={styles.bottomSheetBlur}>
-          <Pressable accessibilityRole="button" onPress={toggleSheet} style={styles.sheetHandle}>
+          <Pressable accessibilityRole="button" onPress={() => toggleSheet()} style={styles.sheetHandle}>
             <View style={styles.sheetHandleBar} />
             <View style={styles.sheetHeader}>
               <View style={styles.sheetTitleWrap}>
@@ -225,25 +338,24 @@ export function GymFinderScreen() {
                 </Text>
               </View>
               <View style={styles.sheetCountPill}>
-                <Text style={styles.sheetCount}>{t("gymFinder.results", { count: filteredGyms.length, defaultValue: `${filteredGyms.length} results` })}</Text>
+                <Text style={styles.sheetCount}>
+                  {loadingResults ? t("common.loading", { defaultValue: "Loading" }) : t("gymFinder.results", { count: gyms.length, defaultValue: `${gyms.length} results` })}
+                </Text>
               </View>
             </View>
           </Pressable>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetContent}>
-            {filteredGyms.length ? (
-              filteredGyms.map((gym, index) => (
+            {gyms.length ? (
+              gyms.map((gym, index) => (
                 <GymCard
                   key={gym.id}
                   gym={gym}
                   language={i18n.language}
                   imageUrl={gymImages[index % gymImages.length]}
                   selected={selectedGym?.id === gym.id}
-                  onSelect={() => {
-                    HapticService.selection();
-                    setSelectedGymId(gym.id);
-                  }}
-                  onDirections={() => openDirections(gym)}
+                  onSelect={() => selectGym(gym, false)}
+                  onDirections={() => previewDirections(gym)}
                 />
               ))
             ) : (
@@ -347,6 +459,30 @@ function getLocalizedGymStatus(t: ReturnType<typeof useTranslation>["t"], gym: G
     : t("gymFinder.opensAt", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) });
 }
 
+const lightMapStyle = [
+  {
+    featureType: "poi",
+    stylers: [{ visibility: "off" }]
+  },
+  {
+    featureType: "transit",
+    stylers: [{ visibility: "off" }]
+  },
+  {
+    featureType: "water",
+    stylers: [{ color: "#D7E8F7" }]
+  },
+  {
+    featureType: "road",
+    elementType: "geometry",
+    stylers: [{ color: "#FFFFFF" }]
+  },
+  {
+    featureType: "landscape",
+    stylers: [{ color: "#EEF4FA" }]
+  }
+];
+
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 0,
@@ -358,82 +494,36 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#E8EEF6"
   },
-  mapBlockOne: {
+  webMapFallback: {
     position: "absolute",
-    top: 130,
-    left: 22,
-    width: 120,
-    height: 78,
-    borderRadius: 24,
-    backgroundColor: "rgba(255,255,255,0.52)"
-  },
-  mapBlockTwo: {
-    position: "absolute",
-    top: 280,
-    right: 34,
-    width: 148,
-    height: 92,
-    borderRadius: 28,
-    backgroundColor: "rgba(139,92,246,0.1)"
-  },
-  mapBlockThree: {
-    position: "absolute",
-    bottom: 230,
-    left: 42,
-    width: 154,
-    height: 104,
-    borderRadius: 30,
-    backgroundColor: "rgba(59,130,246,0.1)"
-  },
-  mapRoad: {
-    position: "absolute",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.9)",
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1
-  },
-  mapRoadPrimary: {
-    top: "29%",
-    left: "-12%",
-    width: "134%",
-    height: 24,
-    transform: [{ rotate: "-17deg" }]
-  },
-  mapRoadSecondary: {
-    top: "-8%",
-    left: "52%",
-    width: 24,
-    height: "122%",
-    transform: [{ rotate: "17deg" }]
-  },
-  mapRoadTertiary: {
-    top: "58%",
-    left: "-12%",
-    width: "130%",
-    height: 18,
-    transform: [{ rotate: "12deg" }]
-  },
-  mapRiver: {
-    position: "absolute",
-    right: -44,
-    bottom: 120,
-    width: 128,
-    height: "70%",
-    borderRadius: 80,
-    backgroundColor: "rgba(59,130,246,0.08)",
-    transform: [{ rotate: "18deg" }]
-  },
-  userLocation: {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: -9,
-    marginLeft: -9
+    padding: 32,
+    backgroundColor: "#E8EEF6"
+  },
+  webMapTitle: {
+    color: "#0A1E3D",
+    fontSize: 24,
+    fontWeight: "900",
+    lineHeight: 30
+  },
+  webMapText: {
+    color: "#64748B",
+    marginTop: 8,
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 20,
+    textAlign: "center"
+  },
+  userLocationMarker: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center"
   },
   userLocationPulse: {
     position: "absolute",
@@ -457,16 +547,10 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 6
   },
-  gymPin: {
-    position: "absolute",
-    alignItems: "center",
-    zIndex: 4
+  markerWrap: {
+    alignItems: "center"
   },
-  gymPinSelected: {
-    zIndex: 6,
-    transform: [{ scale: 1.06 }]
-  },
-  gymPinTooltip: {
+  markerTooltip: {
     maxWidth: 136,
     overflow: "hidden",
     marginBottom: 5,
@@ -477,13 +561,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.9)"
   },
-  gymPinTooltipText: {
+  markerTooltipText: {
     color: "#0A1E3D",
     fontSize: 10,
     fontWeight: "900",
     lineHeight: 13
   },
-  gymPinIcon: {
+  markerPin: {
     width: 36,
     height: 36,
     alignItems: "center",
