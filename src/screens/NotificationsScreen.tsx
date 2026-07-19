@@ -1,15 +1,12 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { LinearGradient } from "expo-linear-gradient";
 import {
   Award,
-  Bell,
   BellOff,
   Check,
   ChevronLeft,
   Dumbbell,
   Footprints,
-  Plus,
   Sparkles,
   Utensils,
   UserRound,
@@ -165,24 +162,6 @@ export function NotificationsScreen() {
     setNotifications([]);
   }
 
-  function addDemoReminder() {
-    HapticService.selection();
-    const newReminder: FitAINotification = {
-      id: `reminder-${Date.now()}`,
-      tone: "purple",
-      icon: Bell,
-      title: t("notifications.samples.newReminderTitle", { defaultValue: "Reminder Created" }),
-      message: t("notifications.samples.newReminderMessage", {
-        defaultValue: "Your next FitAI reminder is ready. You can manage reminder times in Settings."
-      }),
-      time: t("notifications.time.now", { defaultValue: "NOW" }),
-      section: "today",
-      read: false,
-      badge: t("notifications.reminder", { defaultValue: "Reminder" })
-    };
-    setNotifications((current) => [newReminder, ...current]);
-  }
-
   function followBack() {
     HapticService.success();
     setFollowed(true);
@@ -249,11 +228,6 @@ export function NotificationsScreen() {
         )}
       </ScrollView>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.addReminder", { defaultValue: "Add reminder" })} onPress={addDemoReminder} style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
-        <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
-          <Plus color="#ffffff" size={30} strokeWidth={2.6} />
-        </LinearGradient>
-      </Pressable>
     </SafeAreaView>
   );
 }
@@ -638,28 +612,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 20,
     textAlign: "center"
-  },
-  fab: {
-    position: "absolute",
-    right: 24,
-    bottom: 28,
-    width: 60,
-    height: 60,
-    overflow: "hidden",
-    borderRadius: 18,
-    shadowColor: "#3B82F6",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 32,
-    elevation: 8
-  },
-  fabGradient: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  fabPressed: {
-    transform: [{ scale: 0.94 }]
   },
   pressed: {
     opacity: 0.78,
