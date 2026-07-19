@@ -311,7 +311,6 @@ export function ExerciseDetailScreen() {
             ) : (
               <Image source={{ uri: entry.exercise.gif_url || fallbackImageUrl }} onError={() => setImageFailed(true)} style={styles.exerciseImage} />
             )}
-            <LinearGradient colors={["rgba(255,255,255,0)", "rgba(10,30,61,0.68)"]} style={StyleSheet.absoluteFill} />
             <Animated.View pointerEvents="none" style={[styles.sparkle, sparkleStyle]}>
               <Sparkles color="#8B5CF6" size={42} />
             </Animated.View>
@@ -608,11 +607,10 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
             ) : (
               <Image source={{ uri: mediaUrl }} onError={() => setImageFailed(true)} style={styles.datasetHeroImage} />
             )}
-            <LinearGradient colors={["rgba(255,255,255,0)", "rgba(10,30,61,0.68)"]} style={StyleSheet.absoluteFill} />
-            <View style={styles.datasetHeroCaption}>
-              <Text style={styles.datasetHeroTitle}>{exercise.name}</Text>
-              <Text style={styles.datasetHeroSubtitle}>{t("exerciseDetail.properForm", { defaultValue: "Proper form demonstration" })}</Text>
-            </View>
+          </View>
+          <View style={styles.datasetHeroInfo}>
+            <Text style={styles.datasetHeroTitle}>{exercise.name}</Text>
+            <Text style={styles.datasetHeroSubtitle}>{t("exerciseDetail.properForm", { defaultValue: "Proper form demonstration" })}</Text>
           </View>
         </BlurView>
 
@@ -1041,21 +1039,20 @@ const styles = StyleSheet.create({
     height: "100%",
     resizeMode: "contain"
   },
-  datasetHeroCaption: {
-    position: "absolute",
-    right: 18,
-    bottom: 18,
-    left: 18
+  datasetHeroInfo: {
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingTop: 14,
+    paddingBottom: 6
   },
   datasetHeroTitle: {
-    color: "#ffffff",
+    color: "#0A1E3D",
     fontSize: 20,
     fontWeight: "900",
     lineHeight: 26
   },
   datasetHeroSubtitle: {
-    color: "rgba(255,255,255,0.78)",
-    marginTop: 4,
+    color: "#64748B",
     fontSize: 12,
     fontWeight: "800",
     lineHeight: 17
