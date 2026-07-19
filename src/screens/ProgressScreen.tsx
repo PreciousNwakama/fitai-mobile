@@ -2,11 +2,11 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarRange, Dumbbell, FileDown, Flame, Footprints, Settings, TrendingUp } from "lucide-react-native";
+import { ArrowDown, ArrowUp, Bell, CalendarRange, Dumbbell, FileDown, Flame, Footprints, Settings, TrendingUp } from "lucide-react-native";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { Easing as ReanimatedEasing, useAnimatedProps, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import Animated, { Easing as ReanimatedEasing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop, Text as SvgText } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 
@@ -64,11 +64,43 @@ export function ProgressScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState<string | undefined>();
+  const stepCardFloat = useSharedValue(0);
+  const calorieCardFloat = useSharedValue(0);
 
-  const chartWidth = Math.min(380, Math.max(310, width - 72));
+  const chartWidth = Math.min(520, Math.max(310, width - 72));
   const compactChartLabels = useMemo(() => buildCompactChartLabels(analytics, t), [analytics, t]);
   const maxSteps = useMemo(() => Math.max(1, ...(analytics?.series.map((day) => day.steps) ?? [1])), [analytics]);
   const dateRange = useMemo(() => buildDateRangeLabel(analytics), [analytics]);
+
+  useEffect(() => {
+    stepCardFloat.value = withRepeat(
+      withTiming(1, {
+        duration: 3600,
+        easing: ReanimatedEasing.inOut(ReanimatedEasing.ease)
+      }),
+      -1,
+      true
+    );
+    calorieCardFloat.value = withDelay(
+      540,
+      withRepeat(
+        withTiming(1, {
+          duration: 4000,
+          easing: ReanimatedEasing.inOut(ReanimatedEasing.ease)
+        }),
+        -1,
+        true
+      )
+    );
+  }, [calorieCardFloat, stepCardFloat]);
+
+  const stepChartFloatStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -3 * stepCardFloat.value }]
+  }));
+
+  const calorieChartFloatStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -3 * calorieCardFloat.value }]
+  }));
 
   const loadAnalytics = useCallback(async () => {
     if (!user) {
@@ -194,7 +226,7 @@ export function ProgressScreen() {
 
         {analytics ? (
           <>
-            <View style={styles.statsRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.statsScroller} contentContainerStyle={styles.statsRow}>
               <StatCard
                 icon={<Footprints color={progressColors.accent} size={18} />}
                 label={t("progress.totalSteps")}
@@ -219,31 +251,35 @@ export function ProgressScreen() {
                 change={analytics.summary.workoutChangePercent}
                 color={progressColors.primary}
               />
-            </View>
+            </ScrollView>
 
-            <BlurView intensity={22} tint="light" style={styles.chartCard}>
-              <View style={styles.chartHeader}>
-                <View>
-                  <Text style={styles.chartTitle}>{t("progress.stepTrends", { defaultValue: t("progress.stepsTrend") })}</Text>
-                </View>
-                <Text style={styles.chartDateRange}>{dateRange}</Text>
-              </View>
-              <AnimatedStepChart values={analytics.series.map((day) => day.steps)} labels={compactChartLabels} maxValue={maxSteps} />
-            </BlurView>
-
-            <View style={styles.chartsRow}>
-              <BlurView intensity={22} tint="light" style={styles.calorieChartCard}>
+            <Animated.View style={[styles.chartMotionWrap, stepChartFloatStyle]}>
+              <BlurView intensity={22} tint="light" style={styles.chartCard}>
                 <View style={styles.chartHeader}>
-                  <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
+                  <View>
+                    <Text style={styles.chartTitle}>{t("progress.stepTrends", { defaultValue: t("progress.stepsTrend") })}</Text>
+                  </View>
                   <Text style={styles.chartDateRange}>{dateRange}</Text>
                 </View>
-                <AnimatedCalorieChart
-                  width={chartWidth}
-                  consumed={normalizeChartData(analytics.series.map((day) => day.caloriesConsumed))}
-                  burned={normalizeChartData(analytics.series.map((day) => day.caloriesBurned))}
-                  labels={compactChartLabels}
-                />
+                <AnimatedStepChart values={analytics.series.map((day) => day.steps)} labels={compactChartLabels} maxValue={maxSteps} />
               </BlurView>
+            </Animated.View>
+
+            <View style={styles.chartsRow}>
+              <Animated.View style={[styles.chartMotionWrap, calorieChartFloatStyle]}>
+                <BlurView intensity={22} tint="light" style={styles.calorieChartCard}>
+                  <View style={styles.chartHeader}>
+                    <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
+                    <Text style={styles.chartDateRange}>{dateRange}</Text>
+                  </View>
+                  <AnimatedCalorieChart
+                    width={chartWidth}
+                    consumed={normalizeChartData(analytics.series.map((day) => day.caloriesConsumed))}
+                    burned={normalizeChartData(analytics.series.map((day) => day.caloriesBurned))}
+                    labels={compactChartLabels}
+                  />
+                </BlurView>
+              </Animated.View>
 
               <BlurView intensity={22} tint="light" style={styles.goalCard}>
                 <Text style={styles.chartTitle}>{t("progress.goalProgress", { defaultValue: "Goal Progress" })}</Text>
@@ -301,16 +337,19 @@ function StatCard({
   change: number;
   color: string;
 }) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isPositive = change >= 0;
+  const TrendIcon = isPositive ? ArrowUp : ArrowDown;
+  const trendColor = isPositive ? progressColors.success : progressColors.danger;
 
   return (
     <BlurView intensity={22} tint="light" style={styles.statCard}>
       <View style={styles.statCardHeader}>
         {icon}
         <View style={[styles.statChange, isPositive ? styles.statChangePositive : styles.statChangeNegative]}>
+          <TrendIcon color={trendColor} size={11} strokeWidth={3} />
           <Text style={[styles.statChangeText, isPositive ? styles.statChangeTextPositive : styles.statChangeTextNegative]}>
-            {isPositive ? t("progress.up") : t("progress.down")} {formatLocalizedNumber(Math.abs(change), i18n.language)}%
+            {formatLocalizedNumber(Math.abs(change), i18n.language)}%
           </Text>
         </View>
       </View>
@@ -634,7 +673,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 118,
     width: "100%",
-    maxWidth: 430,
+    maxWidth: 560,
     alignSelf: "center"
   },
   header: {
@@ -773,16 +812,21 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     elevation: 5
   },
+  statsScroller: {
+    marginHorizontal: -2,
+    marginBottom: 18
+  },
   statsRow: {
     flexDirection: "row",
-    gap: 10,
-    marginBottom: 16
+    gap: 12,
+    paddingHorizontal: 2,
+    paddingBottom: 4
   },
   statCard: {
-    flex: 1,
-    minHeight: 118,
-    padding: 12,
-    borderRadius: 16,
+    width: 156,
+    minHeight: 126,
+    padding: 14,
+    borderRadius: 18,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: progressColors.border,
@@ -820,8 +864,11 @@ const styles = StyleSheet.create({
     fontWeight: "600"
   },
   statChange: {
-    paddingHorizontal: 6,
-    paddingVertical: 3,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 4,
     borderRadius: 999
   },
   statChangePositive: {
@@ -831,7 +878,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(239,68,68,0.12)"
   },
   statChangeText: {
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: "900"
   },
   statChangeTextPositive: {
@@ -840,7 +887,11 @@ const styles = StyleSheet.create({
   statChangeTextNegative: {
     color: progressColors.danger
   },
+  chartMotionWrap: {
+    width: "100%"
+  },
   chartCard: {
+    width: "100%",
     padding: 16,
     borderRadius: 20,
     overflow: "hidden",
@@ -881,6 +932,7 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   calorieChartCard: {
+    width: "100%",
     padding: 16,
     borderRadius: 20,
     overflow: "hidden",
@@ -1037,9 +1089,11 @@ const styles = StyleSheet.create({
     lineHeight: 20
   },
   exportButton: {
-    height: 56,
+    width: 218,
+    height: 46,
+    alignSelf: "center",
     overflow: "hidden",
-    borderRadius: 18,
+    borderRadius: 15,
     shadowColor: progressColors.accent,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.24,
@@ -1055,7 +1109,7 @@ const styles = StyleSheet.create({
   },
   exportText: {
     color: "#ffffff",
-    fontSize: 18,
+    fontSize: 14,
     fontWeight: "800"
   },
   pressed: {
