@@ -2,9 +2,9 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Droplets, Dumbbell, Flame, Footprints, Maximize2, Minimize2, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, Pencil, Plus, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Easing, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { useTranslation } from "react-i18next";
 
@@ -78,11 +78,12 @@ export function CalendarScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingEventId, setEditingEventId] = useState<string>();
   const [draft, setDraft] = useState<DraftCalendarEvent>(defaultDraft);
-  const [eventModalExpanded, setEventModalExpanded] = useState(false);
+  const [timePickerOpen, setTimePickerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
   const [syncingCalendar, setSyncingCalendar] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>();
+  const floatAnimation = useMemo(() => new Animated.Value(0), []);
 
   const monthRange = useMemo(() => getMonthRange(visibleMonth), [visibleMonth]);
   const monthDays = useMemo(() => buildMonthCells(visibleMonth), [visibleMonth]);
@@ -99,6 +100,43 @@ export function CalendarScreen() {
       calories: formatLocalizedCompactNumber(calories, i18n.language)
     };
   }, [foodLogs, i18n.language, t, workouts]);
+  const floatingCardStyle = useMemo(
+    () => ({
+      transform: [
+        {
+          translateY: floatAnimation.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, -4]
+          })
+        }
+      ]
+    }),
+    [floatAnimation]
+  );
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnimation, {
+          toValue: 1,
+          duration: 2600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        }),
+        Animated.timing(floatAnimation, {
+          toValue: 0,
+          duration: 2600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        })
+      ])
+    );
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
+  }, [floatAnimation]);
 
   const loadCalendar = useCallback(async (mode: "initial" | "refresh" | "background" = "background") => {
     if (mode === "initial") {
@@ -183,7 +221,7 @@ export function CalendarScreen() {
   function openAddEvent() {
     setEditingEventId(undefined);
     setDraft(defaultDraft);
-    setEventModalExpanded(false);
+    setTimePickerOpen(false);
     setModalVisible(true);
   }
 
@@ -197,13 +235,13 @@ export function CalendarScreen() {
       time: getRawEventTime(event),
       notes: event.notes ?? event.description ?? ""
     });
-    setEventModalExpanded(false);
+    setTimePickerOpen(false);
     setModalVisible(true);
   }
 
   function closeEventModal() {
     setModalVisible(false);
-    setEventModalExpanded(false);
+    setTimePickerOpen(false);
     setEditingEventId(undefined);
     setDraft(defaultDraft);
   }
@@ -342,13 +380,13 @@ export function CalendarScreen() {
         ) : null}
         {statusMessage ? <Text style={styles.errorText}>{statusMessage}</Text> : null}
 
-        <View style={styles.statsRow}>
+        <Animated.View style={[styles.statsRow, floatingCardStyle]}>
           <StatCard icon={Dumbbell} tone="blue" label={t("calendar.workouts")} value={`${stats.workouts}`} note={t("calendar.thisMonth")} />
           <StatCard icon={Footprints} tone="green" label={t("calendar.avgSteps")} value={stats.steps} note={t("calendar.perWorkout")} />
           <StatCard icon={Flame} tone="purple" label={t("calendar.calories")} value={stats.calories} note={t("calendar.loggedFood")} />
-        </View>
+        </Animated.View>
 
-        <View style={styles.calendarCard}>
+        <Animated.View style={[styles.calendarCard, floatingCardStyle]}>
           <View style={styles.calendarHeader}>
             <Text style={styles.calendarTitle}>{formatMonthTitle(visibleMonth, i18n.language)}</Text>
             <View style={styles.calendarNav}>
@@ -385,7 +423,7 @@ export function CalendarScreen() {
               />
             ))}
           </View>
-        </View>
+        </Animated.View>
 
         <View style={styles.dayDetailContainer}>
           <View style={styles.dayDetailHeader}>
@@ -439,84 +477,85 @@ export function CalendarScreen() {
 
       <Pressable accessibilityRole="button" accessibilityLabel={t("calendar.addEvent")} onPress={openAddEvent} style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
         <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
-          <Plus color="#FFFFFF" size={30} strokeWidth={2.8} />
+          <Plus color="#FFFFFF" size={23} strokeWidth={2.8} />
         </LinearGradient>
       </Pressable>
 
       <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={closeEventModal}>
         <View style={styles.modalOverlay}>
           <BlurView intensity={30} tint="light" style={styles.modalBackdrop}>
-            <View style={[styles.modalContainer, eventModalExpanded && styles.modalContainerExpanded]}>
+            <View style={styles.modalContainer}>
               <View style={styles.modalHandle} />
-              <View style={styles.modalHeader}>
-                <View style={styles.modalHeaderCopy}>
-                  <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
-                  <Text style={styles.modalSubtitle}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
-                </View>
-                <View style={styles.modalHeaderActions}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={eventModalExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => setEventModalExpanded((expanded) => !expanded)} style={({ pressed }) => [styles.modalHeaderButton, pressed && styles.pressed]}>
-                    {eventModalExpanded ? <Minimize2 color={calendarLight.textSecondary} size={18} /> : <Maximize2 color={calendarLight.textSecondary} size={18} />}
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeEventModal} style={({ pressed }) => [styles.modalHeaderButton, pressed && styles.pressed]}>
-                    <X color={calendarLight.textSecondary} size={18} />
-                  </Pressable>
-                </View>
-              </View>
+              <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
 
-              <View style={styles.modalField}>
-                <Text style={styles.modalLabel}>{t("calendar.eventTitle")}</Text>
-                <TextInput
-                  value={draft.title}
-                  onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
-                  placeholder={t("calendar.enterEventTitle")}
-                  placeholderTextColor={calendarLight.textMuted}
-                  style={styles.modalInput}
-                />
-              </View>
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalScrollContent}>
+                <View style={styles.modalField}>
+                  <Text style={styles.modalLabel}>{t("calendar.eventTitle")}</Text>
+                  <TextInput
+                    value={draft.title}
+                    onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
+                    placeholder={t("calendar.enterEventTitle")}
+                    placeholderTextColor={calendarLight.textMuted}
+                    style={styles.modalInput}
+                  />
+                </View>
 
-              <View style={styles.modalField}>
-                <Text style={styles.modalLabel}>{t("calendar.eventType")}</Text>
+                <View style={styles.modalRow}>
+                  <View style={styles.modalHalfField}>
+                    <Text style={styles.modalLabel}>{t("calendar.eventTime")}</Text>
+                    <Pressable accessibilityRole="button" onPress={() => setTimePickerOpen((open) => !open)} style={({ pressed }) => [styles.timeFieldButton, pressed && styles.pressed]}>
+                      <Text style={[styles.timeFieldText, !draft.time && styles.timeFieldPlaceholder]}>{formatDisplayTime(draft.time)}</Text>
+                      <Clock3 color={calendarLight.primary} size={19} strokeWidth={2.4} />
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.modalHalfField}>
+                    <Text style={styles.modalLabel}>{t("calendar.eventType")}</Text>
+                    <View style={styles.categoryField}>
+                      <Text style={styles.categoryFieldText}>{t(eventTypes[draft.type].labelKey)}</Text>
+                      <ChevronDown color={calendarLight.textSecondary} size={20} strokeWidth={2.4} />
+                    </View>
+                  </View>
+                </View>
+
+                {timePickerOpen ? <TimePicker selectedTime={draft.time} onSelectTime={(time) => setDraft((current) => ({ ...current, time }))} /> : null}
+
                 <View style={styles.modalTypeContainer}>
                   {(Object.keys(eventTypes) as CalendarEventType[]).map((type) => {
                     const Icon = eventTypes[type].icon;
                     const active = draft.type === type;
                     return (
                       <Pressable key={type} accessibilityRole="button" onPress={() => setDraft((current) => ({ ...current, type }))} style={({ pressed }) => [styles.modalTypeButton, active && styles.modalTypeButtonActive, pressed && styles.pressed]}>
-                        <Icon color={active ? calendarLight.accent : calendarLight.textSecondary} size={17} />
+                        <Icon color={active ? calendarLight.accent : calendarLight.textSecondary} size={16} />
                         <Text style={[styles.modalTypeText, active && styles.modalTypeTextActive]}>{t(eventTypes[type].labelKey)}</Text>
                       </Pressable>
                     );
                   })}
                 </View>
-              </View>
 
-              <View style={styles.modalField}>
-                <Text style={styles.modalLabel}>{t("calendar.eventTime")}</Text>
-                <TimePicker selectedTime={draft.time} onSelectTime={(time) => setDraft((current) => ({ ...current, time }))} />
-              </View>
+                <View style={styles.modalField}>
+                  <Text style={styles.modalLabel}>{t("calendar.eventNotes")}</Text>
+                  <TextInput
+                    multiline
+                    value={draft.notes}
+                    onChangeText={(notes) => setDraft((current) => ({ ...current, notes }))}
+                    placeholder={t("calendar.addNotes")}
+                    placeholderTextColor={calendarLight.textMuted}
+                    style={[styles.modalInput, styles.modalInputMultiline]}
+                  />
+                </View>
 
-              <View style={styles.modalField}>
-                <Text style={styles.modalLabel}>{t("calendar.eventNotes")}</Text>
-                <TextInput
-                  multiline
-                  value={draft.notes}
-                  onChangeText={(notes) => setDraft((current) => ({ ...current, notes }))}
-                  placeholder={t("calendar.addNotes")}
-                  placeholderTextColor={calendarLight.textMuted}
-                  style={[styles.modalInput, styles.modalInputMultiline]}
-                />
-              </View>
-
-              <View style={styles.modalActions}>
-                <Pressable accessibilityRole="button" onPress={closeEventModal} style={({ pressed }) => [styles.modalButton, styles.modalButtonCancel, pressed && styles.pressed]}>
-                  <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" disabled={submitting} onPress={saveEvent} style={({ pressed }) => [styles.modalButton, styles.modalButtonSave, submitting && styles.disabled, pressed && styles.pressed]}>
-                  <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
-                    <Text style={styles.modalSaveText}>{submitting ? t("common.loading") : t("calendar.saveEvent")}</Text>
-                  </LinearGradient>
-                </Pressable>
-              </View>
+                <View style={styles.modalActions}>
+                  <Pressable accessibilityRole="button" onPress={closeEventModal} style={({ pressed }) => [styles.modalButton, styles.modalButtonCancel, pressed && styles.pressed]}>
+                    <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" disabled={submitting} onPress={saveEvent} style={({ pressed }) => [styles.modalButton, styles.modalButtonSave, submitting && styles.disabled, pressed && styles.pressed]}>
+                    <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
+                      <Text style={styles.modalSaveText}>{submitting ? t("common.loading") : t("calendar.saveEvent")}</Text>
+                    </LinearGradient>
+                  </Pressable>
+                </View>
+              </ScrollView>
             </View>
           </BlurView>
         </View>
@@ -539,12 +578,18 @@ function StatCard({ icon: Icon, tone, label, value, note }: { icon: typeof Dumbb
 }
 
 function TimePicker({ selectedTime, onSelectTime }: { selectedTime: string; onSelectTime: (time: string) => void }) {
-  const [selectedHour = "08", selectedMinute = "00"] = selectedTime.split(":");
-  const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, "0"));
+  const [selectedHour24 = "08", selectedMinute = "00"] = selectedTime.split(":");
+  const parsedHour = Number.parseInt(selectedHour24, 10);
+  const selectedPeriod = parsedHour >= 12 ? "PM" : "AM";
+  const selectedHour12 = String(parsedHour % 12 || 12).padStart(2, "0");
+  const hours = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
   const minutes = ["00", "15", "30", "45"];
+  const periods = ["AM", "PM"] as const;
 
-  function updateTime(nextHour: string, nextMinute: string) {
-    onSelectTime(`${nextHour}:${nextMinute}`);
+  function updateTime(nextHour12: string, nextMinute: string, nextPeriod: "AM" | "PM") {
+    const hourNumber = Number.parseInt(nextHour12, 10);
+    const hour24 = nextPeriod === "PM" ? (hourNumber === 12 ? 12 : hourNumber + 12) : hourNumber === 12 ? 0 : hourNumber;
+    onSelectTime(`${String(hour24).padStart(2, "0")}:${nextMinute}`);
   }
 
   return (
@@ -552,9 +597,9 @@ function TimePicker({ selectedTime, onSelectTime }: { selectedTime: string; onSe
       <View style={styles.timePickerColumn}>
         <ScrollView showsVerticalScrollIndicator={false} snapToInterval={40} decelerationRate="fast" contentContainerStyle={styles.timePickerColumnContent}>
           {hours.map((hour) => {
-            const active = selectedHour === hour;
+            const active = selectedHour12 === hour;
             return (
-              <Pressable key={hour} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => updateTime(hour, selectedMinute)} style={({ pressed }) => [styles.timePickerItem, active && styles.timePickerItemActive, pressed && styles.pressed]}>
+              <Pressable key={hour} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => updateTime(hour, selectedMinute, selectedPeriod)} style={({ pressed }) => [styles.timePickerItem, active && styles.timePickerItemActive, pressed && styles.pressed]}>
                 <Text style={[styles.timePickerText, active && styles.timePickerTextActive]}>{hour}</Text>
               </Pressable>
             );
@@ -567,12 +612,22 @@ function TimePicker({ selectedTime, onSelectTime }: { selectedTime: string; onSe
           {minutes.map((minute) => {
             const active = selectedMinute === minute;
             return (
-              <Pressable key={minute} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => updateTime(selectedHour, minute)} style={({ pressed }) => [styles.timePickerItem, active && styles.timePickerItemActive, pressed && styles.pressed]}>
+              <Pressable key={minute} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => updateTime(selectedHour12, minute, selectedPeriod)} style={({ pressed }) => [styles.timePickerItem, active && styles.timePickerItemActive, pressed && styles.pressed]}>
                 <Text style={[styles.timePickerText, active && styles.timePickerTextActive]}>{minute}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
+      </View>
+      <View style={styles.periodPickerColumn}>
+        {periods.map((period) => {
+          const active = selectedPeriod === period;
+          return (
+            <Pressable key={period} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => updateTime(selectedHour12, selectedMinute, period)} style={({ pressed }) => [styles.periodPickerItem, active && styles.periodPickerItemActive, pressed && styles.pressed]}>
+              <Text style={[styles.periodPickerText, active && styles.periodPickerTextActive]}>{period}</Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -767,6 +822,19 @@ function getRawEventTime(event: CalendarEventRow) {
   return "08:00";
 }
 
+function formatDisplayTime(value: string) {
+  const normalized = normalizeTime(value);
+  if (!normalized) {
+    return "--:-- --";
+  }
+
+  const [hourValue, minute = "00"] = normalized.split(":");
+  const hour = Number.parseInt(hourValue, 10);
+  const period = hour >= 12 ? "PM" : "AM";
+  const hour12 = hour % 12 || 12;
+  return `${hour12}:${minute} ${period}`;
+}
+
 function normalizeTime(value: string) {
   const trimmed = value.trim();
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(trimmed);
@@ -800,6 +868,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     width: "100%",
     maxWidth: 428,
+    maxHeight: "88%",
     alignSelf: "center",
     paddingTop: 20,
     paddingBottom: 132
@@ -1203,10 +1272,10 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 24,
     bottom: 28,
-    width: 60,
-    height: 60,
+    width: 48,
+    height: 48,
     overflow: "hidden",
-    borderRadius: 18,
+    borderRadius: 16,
     shadowColor: calendarLight.accent,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35,
@@ -1228,110 +1297,139 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(10,30,61,0.25)"
+    backgroundColor: "rgba(10,30,61,0.28)"
   },
   modalContainer: {
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
-    padding: 24,
-    paddingBottom: 36,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: calendarLight.card,
+    paddingHorizontal: 24,
+    paddingTop: 32,
+    paddingBottom: 34,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: "rgba(242,238,255,0.94)",
     shadowColor: calendarLight.primary,
     shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 30,
+    shadowOpacity: 0.18,
+    shadowRadius: 34,
     elevation: 10
-  },
-  modalContainerExpanded: {
-    minHeight: "88%"
   },
   modalHandle: {
     width: 48,
     height: 4,
     alignSelf: "center",
-    marginBottom: 16,
+    marginBottom: 34,
     borderRadius: 999,
-    backgroundColor: "#CBD5E1"
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 16
-  },
-  modalHeaderCopy: {
-    flex: 1
-  },
-  modalHeaderActions: {
-    flexDirection: "row",
-    gap: 8
-  },
-  modalHeaderButton: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 18,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: "rgba(10,30,61,0.2)"
   },
   modalTitle: {
     color: calendarLight.primary,
-    fontSize: 20,
+    marginBottom: 28,
+    fontSize: 28,
     fontWeight: "900",
-    lineHeight: 26
+    lineHeight: 34
   },
-  modalSubtitle: {
-    color: calendarLight.textSecondary,
-    fontSize: 14,
-    lineHeight: 20
+  modalScrollContent: {
+    paddingBottom: 2
   },
   modalField: {
-    marginBottom: 16
+    marginBottom: 22
   },
   modalLabel: {
-    color: calendarLight.textSecondary,
-    marginBottom: 5,
-    fontSize: 12,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-    lineHeight: 16,
-    textTransform: "uppercase"
-  },
-  modalInput: {
-    minHeight: 48,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderWidth: 1.5,
-    borderColor: "#E2E8F0",
-    borderRadius: 14,
-    backgroundColor: "rgba(241,245,249,0.34)",
-    color: calendarLight.primary,
-    fontSize: 14,
-    fontWeight: "600",
+    color: "rgba(10,30,61,0.56)",
+    marginBottom: 10,
+    paddingLeft: 6,
+    fontSize: 15,
+    fontWeight: "700",
     lineHeight: 20
   },
+  modalInput: {
+    minHeight: 72,
+    paddingHorizontal: 22,
+    paddingVertical: 16,
+    borderWidth: 1.5,
+    borderColor: "rgba(112,96,148,0.28)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.42)",
+    color: calendarLight.primary,
+    fontSize: 18,
+    fontWeight: "600",
+    lineHeight: 24
+  },
   modalInputMultiline: {
-    minHeight: 82,
+    minHeight: 74,
     textAlignVertical: "top"
   },
+  modalRow: {
+    flexDirection: "row",
+    gap: 22,
+    marginBottom: 18
+  },
+  modalHalfField: {
+    flex: 1,
+    minWidth: 0
+  },
+  timeFieldButton: {
+    minHeight: 72,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderWidth: 1.5,
+    borderColor: "rgba(112,96,148,0.28)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.42)"
+  },
+  timeFieldText: {
+    color: calendarLight.primary,
+    fontSize: 18,
+    fontWeight: "700",
+    lineHeight: 24
+  },
+  timeFieldPlaceholder: {
+    color: calendarLight.textMuted
+  },
+  categoryField: {
+    minHeight: 72,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    borderWidth: 1.5,
+    borderColor: "rgba(112,96,148,0.28)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.42)"
+  },
+  categoryFieldText: {
+    flex: 1,
+    minWidth: 0,
+    color: calendarLight.primary,
+    fontSize: 18,
+    fontWeight: "700",
+    lineHeight: 24
+  },
   timePickerContainer: {
-    height: 150,
+    minHeight: 144,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    paddingVertical: 10,
+    gap: 10,
+    marginTop: -2,
+    marginBottom: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
-    borderRadius: 16,
-    backgroundColor: "rgba(241,245,249,0.34)"
+    borderColor: "rgba(112,96,148,0.2)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.38)"
   },
   timePickerColumn: {
-    width: 72,
+    width: 70,
     height: 120,
     overflow: "hidden"
   },
@@ -1345,18 +1443,16 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   timePickerItemActive: {
-    borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.32)",
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: "rgba(107,56,212,0.12)"
   },
   timePickerText: {
     color: calendarLight.textSecondary,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "800",
     lineHeight: 30
   },
   timePickerTextActive: {
-    color: calendarLight.accent
+    color: "#6D3ADE"
   },
   timePickerColon: {
     color: calendarLight.primary,
@@ -1366,7 +1462,8 @@ const styles = StyleSheet.create({
   },
   modalTypeContainer: {
     flexDirection: "row",
-    gap: 8
+    gap: 8,
+    marginBottom: 20
   },
   modalTypeButton: {
     flex: 1,
@@ -1374,13 +1471,13 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: 8,
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
-    borderRadius: 12,
-    backgroundColor: "rgba(241,245,249,0.34)"
+    borderColor: "rgba(112,96,148,0.2)",
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.36)"
   },
   modalTypeButtonActive: {
-    borderColor: calendarLight.accent,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    borderColor: "rgba(107,56,212,0.34)",
+    backgroundColor: "rgba(107,56,212,0.12)"
   },
   modalTypeText: {
     color: calendarLight.textSecondary,
@@ -1389,36 +1486,66 @@ const styles = StyleSheet.create({
     lineHeight: 14
   },
   modalTypeTextActive: {
-    color: calendarLight.accent
+    color: "#6D3ADE"
+  },
+  periodPickerColumn: {
+    width: 72,
+    gap: 10
+  },
+  periodPickerItem: {
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.36)"
+  },
+  periodPickerItemActive: {
+    backgroundColor: "#6D3ADE",
+    shadowColor: "#6D3ADE",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 4
+  },
+  periodPickerText: {
+    color: calendarLight.textSecondary,
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 18
+  },
+  periodPickerTextActive: {
+    color: "#FFFFFF"
   },
   modalActions: {
     flexDirection: "row",
-    gap: 12,
-    marginTop: 8
+    gap: 22,
+    marginTop: 16
   },
   modalButton: {
     flex: 1,
-    height: 50,
+    height: 76,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    borderRadius: 10
+    borderRadius: 24
   },
   modalButtonCancel: {
-    backgroundColor: "rgba(100,116,139,0.06)"
+    borderWidth: 1.5,
+    borderColor: "rgba(107,56,212,0.22)",
+    backgroundColor: "rgba(255,255,255,0.1)"
   },
   modalCancelText: {
-    color: calendarLight.textSecondary,
-    fontSize: 14,
-    fontWeight: "800",
+    color: "#6D3ADE",
+    fontSize: 16,
+    fontWeight: "900",
     lineHeight: 22
   },
   modalButtonSave: {
-    backgroundColor: calendarLight.accent,
-    shadowColor: calendarLight.accent,
+    backgroundColor: "#6D3ADE",
+    shadowColor: "#6D3ADE",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
+    shadowOpacity: 0.24,
+    shadowRadius: 18,
     elevation: 5
   },
   modalButtonGradient: {
