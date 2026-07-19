@@ -400,7 +400,7 @@ export function BodyReportScreen() {
 
           <View style={styles.optionSection}>
             <Text style={styles.inputLabel}>{t("onboarding.activityTitle")} *</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activityOptions}>
+            <View style={styles.activityOptions}>
               {bodyReportActivityOptions.map((option) => (
                 <Pressable
                   key={option.id}
@@ -409,10 +409,17 @@ export function BodyReportScreen() {
                   onPress={() => updateField("activityLevel", option.id)}
                   style={({ pressed }) => [styles.activityChip, form.activityLevel === option.id && styles.activityChipActive, pressed && styles.pressed]}
                 >
-                  <Text style={[styles.activityChipText, form.activityLevel === option.id && styles.activityChipTextActive]}>{t(`activityLevels.${option.id}`, { defaultValue: option.label })}</Text>
+                  <Text
+                    style={[styles.activityChipText, form.activityLevel === option.id && styles.activityChipTextActive]}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.86}
+                  >
+                    {t(`activityLevels.${option.id}`, { defaultValue: option.label })}
+                  </Text>
                 </Pressable>
               ))}
-            </ScrollView>
+            </View>
           </View>
 
           <View style={styles.motivationalNote}>
@@ -864,10 +871,10 @@ function BodyReportSummaryMetric({
   return (
     <View style={styles.summaryMetricCard}>
       <Text style={styles.summaryMetricLabel}>{label}</Text>
-      <Text style={styles.summaryMetricValue} numberOfLines={1}>
+      <Text style={styles.summaryMetricValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
         {value} {unit ? <Text style={styles.summaryMetricUnit}>{unit}</Text> : null}
       </Text>
-      <Text style={[styles.summaryMetricTrend, { color: trendColor }]} numberOfLines={1}>{trendIcon} {trend}</Text>
+      <Text style={[styles.summaryMetricTrend, { color: trendColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86}>{trendIcon} {trend}</Text>
     </View>
   );
 }
@@ -1757,10 +1764,12 @@ const styles = StyleSheet.create({
   },
   inputRow: {
     flexDirection: "row",
-    gap: 16
+    flexWrap: "wrap",
+    gap: 12
   },
   inputHalf: {
     flex: 1,
+    flexBasis: "47%",
     minWidth: 0,
     gap: 5
   },
@@ -1838,15 +1847,21 @@ const styles = StyleSheet.create({
     color: bodyReportLight.accent
   },
   optionSection: {
-    gap: 8
+    gap: 10
   },
   activityOptions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8
   },
   activityChip: {
-    minHeight: 36,
+    minHeight: 42,
+    flexGrow: 1,
+    flexBasis: "47%",
+    alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 13,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
     borderWidth: 1,
     borderColor: bodyReportLight.border,
     borderRadius: 999,
@@ -1858,9 +1873,10 @@ const styles = StyleSheet.create({
   },
   activityChipText: {
     color: bodyReportLight.textSecondary,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "800",
-    lineHeight: 16,
+    lineHeight: 15,
+    textAlign: "center",
     textTransform: "uppercase"
   },
   activityChipTextActive: {
@@ -1934,7 +1950,7 @@ const styles = StyleSheet.create({
     marginTop: 4
   },
   bmiHeroStatus: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 5,
     borderRadius: 999
   },
@@ -1952,7 +1968,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: "47%",
     minWidth: "47%",
-    padding: 16,
+    minHeight: 116,
+    justifyContent: "center",
+    padding: 14,
     borderWidth: 1,
     borderColor: bodyReportLight.border,
     borderRadius: 14,
@@ -1973,18 +1991,18 @@ const styles = StyleSheet.create({
   },
   summaryMetricValue: {
     color: bodyReportLight.primary,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "900",
     lineHeight: 28,
     marginTop: 2
   },
   summaryMetricUnit: {
     color: bodyReportLight.textSecondary,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600"
   },
   summaryMetricTrend: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "800",
     lineHeight: 16,
     marginTop: 4
