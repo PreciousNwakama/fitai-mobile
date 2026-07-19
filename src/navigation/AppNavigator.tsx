@@ -13,11 +13,11 @@ import { MoveScreen } from "../screens/MoveScreen";
 import { ProgressScreen } from "../screens/ProgressScreen";
 import {
   AICoachChatScreen as AIChatScreen,
-  CommunityFeedScreen as CommunityScreen,
   FoodScannerScreen,
   NutritionAnalysisScreen,
   SettingsScreen
 } from "../screens/SecondaryFeatureScreens";
+import { CommunityScreen } from "../screens/CommunityScreen";
 import { CalendarScreen } from "../screens/CalendarScreen";
 import { GymFinderScreen } from "../screens/GymFinderScreen";
 import { BodyReportScreen } from "../screens/BodyReportScreen";
