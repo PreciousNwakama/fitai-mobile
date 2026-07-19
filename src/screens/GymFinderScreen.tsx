@@ -46,6 +46,7 @@ export function GymFinderScreen() {
   const gyms = useMemo(() => getGymLocationsWithStatus(), []);
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
+  const [selectedGymId, setSelectedGymId] = useState(gyms[0]?.id);
   const [mapsStatus, setMapsStatus] = useState<string>();
   const entranceAnim = useRef(new Animated.Value(0)).current;
 
@@ -53,6 +54,7 @@ export function GymFinderScreen() {
     () => filterGymLocations(gyms, { query, category: selectedCategory }),
     [gyms, query, selectedCategory]
   );
+  const selectedGym = filteredGyms.find((gym) => gym.id === selectedGymId) ?? filteredGyms[0] ?? gyms[0];
 
   useEffect(() => {
     Animated.spring(entranceAnim, {
@@ -63,6 +65,12 @@ export function GymFinderScreen() {
       stiffness: 80
     }).start();
   }, [entranceAnim]);
+
+  useEffect(() => {
+    if (filteredGyms.length && !filteredGyms.some((gym) => gym.id === selectedGymId)) {
+      setSelectedGymId(filteredGyms[0].id);
+    }
+  }, [filteredGyms, selectedGymId]);
 
   async function openDirections(gym: GymWithStatus) {
     const url = buildDirectionsUrl(gym, Platform.OS);
@@ -155,6 +163,13 @@ export function GymFinderScreen() {
           ))}
         </ScrollView>
 
+        <GymMapPreview
+          gyms={filteredGyms}
+          selectedGym={selectedGym}
+          onSelectGym={setSelectedGymId}
+          onDirections={openDirections}
+        />
+
         <View style={styles.summaryRow}>
           <View>
             <Text style={styles.summaryTitle}>
@@ -184,6 +199,8 @@ export function GymFinderScreen() {
                 gym={gym}
                 language={i18n.language}
                 imageUrl={gymImages[index % gymImages.length]}
+                selected={selectedGym?.id === gym.id}
+                onSelect={() => setSelectedGymId(gym.id)}
                 onDirections={() => openDirections(gym)}
               />
             ))
@@ -201,22 +218,118 @@ export function GymFinderScreen() {
   );
 }
 
+function GymMapPreview({
+  gyms,
+  selectedGym,
+  onSelectGym,
+  onDirections
+}: {
+  gyms: GymWithStatus[];
+  selectedGym?: GymWithStatus;
+  onSelectGym: (gymId: string) => void;
+  onDirections: (gym: GymWithStatus) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const visibleGyms = gyms.slice(0, 6);
+
+  return (
+    <BlurView intensity={26} tint="light" style={styles.mapCard}>
+      <View style={styles.mapHeader}>
+        <View>
+          <Text style={styles.mapTitle}>{t("gymFinder.mapView", { defaultValue: "Map view" })}</Text>
+          <Text style={styles.mapSubtitle}>{t("gymFinder.tapPin", { defaultValue: "Tap a pin to preview a location" })}</Text>
+        </View>
+        <View style={styles.mapCountBadge}>
+          <MapPin color="#3B82F6" size={13} strokeWidth={2.5} />
+          <Text style={styles.mapCountText}>{visibleGyms.length}</Text>
+        </View>
+      </View>
+
+      <View style={styles.mapCanvas}>
+        <LinearGradient colors={["#E6EEF7", "#F8FAFC"]} style={StyleSheet.absoluteFill} />
+        <View style={styles.mapBlockOne} />
+        <View style={styles.mapBlockTwo} />
+        <View style={styles.mapBlockThree} />
+        <View style={[styles.mapRoad, styles.mapRoadPrimary]} />
+        <View style={[styles.mapRoad, styles.mapRoadSecondary]} />
+        <View style={[styles.mapRoad, styles.mapRoadTertiary]} />
+
+        <View style={styles.userLocation}>
+          <View style={styles.userLocationPulse} />
+          <View style={styles.userLocationDot} />
+        </View>
+
+        {visibleGyms.map((gym, index) => {
+          const selected = selectedGym?.id === gym.id;
+          const top = 22 + ((index * 19) % 52);
+          const left = 13 + ((index * 25) % 68);
+
+          return (
+            <Pressable
+              key={gym.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              onPress={() => {
+                HapticService.selection();
+                onSelectGym(gym.id);
+              }}
+              style={[
+                styles.mapPin,
+                { top: `${top}%`, left: `${left}%` },
+                selected && styles.mapPinSelected
+              ]}
+            >
+              {selected ? (
+                <View style={styles.mapPinTooltip}>
+                  <Text numberOfLines={1} style={styles.mapPinTooltipText}>{getLocalizedGymName(t, gym)}</Text>
+                </View>
+              ) : null}
+              <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.mapPinIcon}>
+                <MapPin color="#ffffff" fill="#ffffff" size={15} strokeWidth={2.4} />
+              </LinearGradient>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {selectedGym ? (
+        <View style={styles.mapSelectedRow}>
+          <View style={styles.mapSelectedCopy}>
+            <Text numberOfLines={1} style={styles.mapSelectedName}>{getLocalizedGymName(t, selectedGym)}</Text>
+            <Text numberOfLines={1} style={styles.mapSelectedMeta}>
+              {formatLocalizedNumber(selectedGym.distanceMiles, i18n.language, { maximumFractionDigits: 1 })} mi - {selectedGym.address}
+            </Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => onDirections(selectedGym)} style={({ pressed }) => [styles.mapDirectionsButton, pressed && styles.pressed]}>
+            <Navigation color="#ffffff" size={14} strokeWidth={2.5} />
+          </Pressable>
+        </View>
+      ) : null}
+    </BlurView>
+  );
+}
+
 function GymCard({
   gym,
   language,
   imageUrl,
+  selected,
+  onSelect,
   onDirections
 }: {
   gym: GymWithStatus;
   language: string;
   imageUrl: string;
+  selected: boolean;
+  onSelect: () => void;
   onDirections: () => void;
 }) {
   const { t } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <BlurView intensity={24} tint="light" style={styles.gymCard}>
+    <BlurView intensity={24} tint="light" style={[styles.gymCard, selected && styles.gymCardSelected]}>
+      <Pressable accessibilityRole="button" onPress={onSelect} style={({ pressed }) => [pressed && styles.pressed]}>
       <View style={styles.cardTopRow}>
         <View style={[styles.statusPill, gym.openNow ? styles.statusPillOpen : styles.statusPillClosed]}>
           <View style={[styles.statusDot, gym.openNow ? styles.statusDotOpen : styles.statusDotClosed]} />
@@ -282,6 +395,7 @@ function GymCard({
           </LinearGradient>
         </Pressable>
       </View>
+      </Pressable>
     </BlurView>
   );
 }
@@ -453,6 +567,226 @@ const styles = StyleSheet.create({
   categoryPillTextActive: {
     color: "#ffffff"
   },
+  mapCard: {
+    overflow: "hidden",
+    marginTop: 8,
+    marginBottom: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.72)",
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.78)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.08,
+    shadowRadius: 26,
+    elevation: 5
+  },
+  mapHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 12
+  },
+  mapTitle: {
+    color: "#0A1E3D",
+    fontSize: 15,
+    fontWeight: "900",
+    lineHeight: 20
+  },
+  mapSubtitle: {
+    color: "#64748B",
+    marginTop: 1,
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 15
+  },
+  mapCountBadge: {
+    minWidth: 44,
+    minHeight: 30,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: "#E0F2FE"
+  },
+  mapCountText: {
+    color: "#0F4E7A",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
+  },
+  mapCanvas: {
+    height: 166,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.06)",
+    borderRadius: 24,
+    backgroundColor: "#E6EEF7"
+  },
+  mapBlockOne: {
+    position: "absolute",
+    top: 16,
+    left: 18,
+    width: 96,
+    height: 54,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.48)"
+  },
+  mapBlockTwo: {
+    position: "absolute",
+    right: 18,
+    bottom: 18,
+    width: 118,
+    height: 62,
+    borderRadius: 20,
+    backgroundColor: "rgba(139,92,246,0.1)"
+  },
+  mapBlockThree: {
+    position: "absolute",
+    top: 22,
+    right: 78,
+    width: 74,
+    height: 46,
+    borderRadius: 16,
+    backgroundColor: "rgba(59,130,246,0.1)"
+  },
+  mapRoad: {
+    position: "absolute",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.86)"
+  },
+  mapRoadPrimary: {
+    top: 74,
+    left: -24,
+    width: "122%",
+    height: 18,
+    transform: [{ rotate: "-12deg" }]
+  },
+  mapRoadSecondary: {
+    top: 30,
+    left: "46%",
+    width: 18,
+    height: "118%",
+    transform: [{ rotate: "15deg" }]
+  },
+  mapRoadTertiary: {
+    bottom: 28,
+    left: -18,
+    width: "112%",
+    height: 13,
+    transform: [{ rotate: "11deg" }]
+  },
+  userLocation: {
+    position: "absolute",
+    top: "52%",
+    left: "50%",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -9,
+    marginLeft: -9
+  },
+  userLocationPulse: {
+    position: "absolute",
+    width: 46,
+    height: 46,
+    borderWidth: 2,
+    borderColor: "rgba(59,130,246,0.18)",
+    borderRadius: 23,
+    backgroundColor: "rgba(59,130,246,0.12)"
+  },
+  userLocationDot: {
+    width: 18,
+    height: 18,
+    borderWidth: 3,
+    borderColor: "#ffffff",
+    borderRadius: 9,
+    backgroundColor: "#3B82F6",
+    shadowColor: "#3B82F6",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.34,
+    shadowRadius: 14,
+    elevation: 6
+  },
+  mapPin: {
+    position: "absolute",
+    alignItems: "center",
+    zIndex: 3
+  },
+  mapPinSelected: {
+    zIndex: 5,
+    transform: [{ scale: 1.05 }]
+  },
+  mapPinTooltip: {
+    maxWidth: 134,
+    marginBottom: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.08)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4
+  },
+  mapPinTooltipText: {
+    color: "#0A1E3D",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13
+  },
+  mapPinIcon: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#ffffff",
+    borderRadius: 17,
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    elevation: 5
+  },
+  mapSelectedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 12,
+    paddingHorizontal: 3
+  },
+  mapSelectedCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  mapSelectedName: {
+    color: "#0A1E3D",
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 18
+  },
+  mapSelectedMeta: {
+    color: "#64748B",
+    marginTop: 1,
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 15
+  },
+  mapDirectionsButton: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 20,
+    backgroundColor: "#0A1E3D"
+  },
   summaryRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -528,6 +862,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 28,
     elevation: 6
+  },
+  gymCardSelected: {
+    borderColor: "rgba(59,130,246,0.42)",
+    backgroundColor: "rgba(255,255,255,0.92)"
   },
   cardTopRow: {
     flexDirection: "row",
