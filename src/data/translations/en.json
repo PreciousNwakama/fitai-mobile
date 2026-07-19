@@ -135,6 +135,7 @@
     "apple": "Apple",
     "secureLightFit": "secure - light - fit",
     "failed": "Authentication failed.",
+    "invalidCredentials": "Invalid email or password. Please check your details and try again.",
     "rateLimit": "Supabase email limit reached. Please wait a few minutes before requesting another email.",
     "signInRequired": "Sign in required"
   },

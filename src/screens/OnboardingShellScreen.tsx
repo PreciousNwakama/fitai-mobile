@@ -1636,11 +1636,17 @@ const styles = StyleSheet.create({
     fontWeight: "800"
   },
   message: {
-    color: theme.colors.error,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "rgba(138,44,44,0.16)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,247,247,0.82)",
+    color: "#8A2C2C",
     fontSize: theme.typography.labelMd.fontSize,
     fontWeight: "700",
     lineHeight: theme.typography.labelMd.lineHeight,
-    textAlign: "center"
+    textAlign: "left"
   },
   footerNote: {
     color: theme.colors.onSurfaceVariant,
