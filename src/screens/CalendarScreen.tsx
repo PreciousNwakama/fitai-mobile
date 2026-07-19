@@ -1297,147 +1297,151 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(10,30,61,0.28)"
+    backgroundColor: "rgba(10,30,61,0.24)",
+    paddingHorizontal: 10
   },
   modalContainer: {
     width: "100%",
-    maxWidth: 428,
+    maxWidth: 390,
+    maxHeight: "78%",
     alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    paddingBottom: 34,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: "rgba(242,238,255,0.94)",
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 18,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.62)",
+    backgroundColor: "rgba(245,241,255,0.92)",
     shadowColor: calendarLight.primary,
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 34,
+    shadowOffset: { width: 0, height: -10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 30,
     elevation: 10
   },
   modalHandle: {
-    width: 48,
+    width: 44,
     height: 4,
     alignSelf: "center",
-    marginBottom: 34,
+    marginBottom: 20,
     borderRadius: 999,
-    backgroundColor: "rgba(10,30,61,0.2)"
+    backgroundColor: "rgba(10,30,61,0.18)"
   },
   modalTitle: {
     color: calendarLight.primary,
-    marginBottom: 28,
-    fontSize: 28,
+    marginBottom: 18,
+    fontSize: 24,
     fontWeight: "900",
-    lineHeight: 34
+    lineHeight: 30
   },
   modalScrollContent: {
-    paddingBottom: 2
+    paddingBottom: 6
   },
   modalField: {
-    marginBottom: 22
+    marginBottom: 14
   },
   modalLabel: {
     color: "rgba(10,30,61,0.56)",
-    marginBottom: 10,
+    marginBottom: 7,
     paddingLeft: 6,
-    fontSize: 15,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 20
+    lineHeight: 16
   },
   modalInput: {
-    minHeight: 72,
-    paddingHorizontal: 22,
-    paddingVertical: 16,
+    minHeight: 54,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderWidth: 1.5,
-    borderColor: "rgba(112,96,148,0.28)",
+    borderColor: "rgba(112,96,148,0.22)",
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.42)",
+    backgroundColor: "rgba(255,255,255,0.5)",
     color: calendarLight.primary,
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: "600",
-    lineHeight: 24
+    lineHeight: 20
   },
   modalInputMultiline: {
-    minHeight: 74,
+    minHeight: 62,
     textAlignVertical: "top"
   },
   modalRow: {
     flexDirection: "row",
-    gap: 22,
-    marginBottom: 18
+    gap: 12,
+    marginBottom: 12
   },
   modalHalfField: {
     flex: 1,
     minWidth: 0
   },
   timeFieldButton: {
-    minHeight: 72,
+    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderWidth: 1.5,
-    borderColor: "rgba(112,96,148,0.28)",
+    borderColor: "rgba(112,96,148,0.22)",
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.42)"
+    backgroundColor: "rgba(255,255,255,0.5)"
   },
   timeFieldText: {
     color: calendarLight.primary,
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: "700",
-    lineHeight: 24
+    lineHeight: 20
   },
   timeFieldPlaceholder: {
     color: calendarLight.textMuted
   },
   categoryField: {
-    minHeight: 72,
+    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    paddingHorizontal: 22,
-    paddingVertical: 14,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderWidth: 1.5,
-    borderColor: "rgba(112,96,148,0.28)",
+    borderColor: "rgba(112,96,148,0.22)",
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.42)"
+    backgroundColor: "rgba(255,255,255,0.5)"
   },
   categoryFieldText: {
     flex: 1,
     minWidth: 0,
     color: calendarLight.primary,
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: "700",
-    lineHeight: 24
+    lineHeight: 20
   },
   timePickerContainer: {
-    minHeight: 144,
+    minHeight: 112,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: 8,
     marginTop: -2,
-    marginBottom: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderWidth: 1.5,
     borderColor: "rgba(112,96,148,0.2)",
     borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.38)"
+    backgroundColor: "rgba(255,255,255,0.44)"
   },
   timePickerColumn: {
-    width: 70,
-    height: 120,
+    width: 62,
+    height: 92,
     overflow: "hidden"
   },
   timePickerColumnContent: {
-    paddingVertical: 40
+    paddingVertical: 29
   },
   timePickerItem: {
-    height: 40,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999
@@ -1447,33 +1451,34 @@ const styles = StyleSheet.create({
   },
   timePickerText: {
     color: calendarLight.textSecondary,
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: "800",
-    lineHeight: 30
+    lineHeight: 24
   },
   timePickerTextActive: {
     color: "#6D3ADE"
   },
   timePickerColon: {
     color: calendarLight.primary,
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: "900",
-    lineHeight: 32
+    lineHeight: 28
   },
   modalTypeContainer: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 20
+    gap: 7,
+    marginBottom: 14
   },
   modalTypeButton: {
     flex: 1,
     alignItems: "center",
-    gap: 4,
-    padding: 8,
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 7,
     borderWidth: 1.5,
     borderColor: "rgba(112,96,148,0.2)",
     borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.36)"
+    backgroundColor: "rgba(255,255,255,0.44)"
   },
   modalTypeButtonActive: {
     borderColor: "rgba(107,56,212,0.34)",
@@ -1481,23 +1486,23 @@ const styles = StyleSheet.create({
   },
   modalTypeText: {
     color: calendarLight.textSecondary,
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "800",
-    lineHeight: 14
+    lineHeight: 12
   },
   modalTypeTextActive: {
     color: "#6D3ADE"
   },
   periodPickerColumn: {
-    width: 72,
-    gap: 10
+    width: 60,
+    gap: 8
   },
   periodPickerItem: {
-    height: 46,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.36)"
+    backgroundColor: "rgba(255,255,255,0.44)"
   },
   periodPickerItemActive: {
     backgroundColor: "#6D3ADE",
@@ -1509,25 +1514,25 @@ const styles = StyleSheet.create({
   },
   periodPickerText: {
     color: calendarLight.textSecondary,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "900",
-    lineHeight: 18
+    lineHeight: 16
   },
   periodPickerTextActive: {
     color: "#FFFFFF"
   },
   modalActions: {
     flexDirection: "row",
-    gap: 22,
-    marginTop: 16
+    gap: 12,
+    marginTop: 6
   },
   modalButton: {
     flex: 1,
-    height: 76,
+    height: 54,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    borderRadius: 24
+    borderRadius: 18
   },
   modalButtonCancel: {
     borderWidth: 1.5,
@@ -1536,9 +1541,9 @@ const styles = StyleSheet.create({
   },
   modalCancelText: {
     color: "#6D3ADE",
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "900",
-    lineHeight: 22
+    lineHeight: 18
   },
   modalButtonSave: {
     backgroundColor: "#6D3ADE",
@@ -1556,7 +1561,7 @@ const styles = StyleSheet.create({
   },
   modalSaveText: {
     color: "#ffffff",
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "800",
     lineHeight: 22
   },
