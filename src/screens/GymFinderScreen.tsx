@@ -2,19 +2,9 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import {
-  ChevronLeft,
-  Clock3,
-  LocateFixed,
-  MapPin,
-  Navigation,
-  Search,
-  SlidersHorizontal,
-  Star,
-  Users
-} from "lucide-react-native";
+import { Bell, ChevronLeft, LocateFixed, MapPin, Navigation, Search, Settings, SlidersHorizontal, Star } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, Dimensions, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
@@ -30,6 +20,8 @@ import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
 import { formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
+
+const { height } = Dimensions.get("window");
 
 const gymImages = [
   "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80",
@@ -47,8 +39,9 @@ export function GymFinderScreen() {
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
   const [selectedGymId, setSelectedGymId] = useState(gyms[0]?.id);
+  const [sheetExpanded, setSheetExpanded] = useState(true);
   const [mapsStatus, setMapsStatus] = useState<string>();
-  const entranceAnim = useRef(new Animated.Value(0)).current;
+  const sheetAnim = useRef(new Animated.Value(1)).current;
 
   const filteredGyms = useMemo(
     () => filterGymLocations(gyms, { query, category: selectedCategory }),
@@ -57,20 +50,30 @@ export function GymFinderScreen() {
   const selectedGym = filteredGyms.find((gym) => gym.id === selectedGymId) ?? filteredGyms[0] ?? gyms[0];
 
   useEffect(() => {
-    Animated.spring(entranceAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-      damping: 18,
-      mass: 1,
-      stiffness: 80
-    }).start();
-  }, [entranceAnim]);
-
-  useEffect(() => {
     if (filteredGyms.length && !filteredGyms.some((gym) => gym.id === selectedGymId)) {
       setSelectedGymId(filteredGyms[0].id);
     }
   }, [filteredGyms, selectedGymId]);
+
+  function toggleSheet() {
+    HapticService.selection();
+    const nextExpanded = !sheetExpanded;
+    setSheetExpanded(nextExpanded);
+    Animated.spring(sheetAnim, {
+      toValue: nextExpanded ? 1 : 0,
+      useNativeDriver: true,
+      damping: 20,
+      mass: 1,
+      stiffness: 90
+    }).start();
+  }
+
+  function resetSearch() {
+    HapticService.selection();
+    setQuery("");
+    setSelectedCategory("All");
+    setMapsStatus(t("gymFinder.filtersReset", { defaultValue: "Showing all nearby training options." }));
+  }
 
   async function openDirections(gym: GymWithStatus) {
     const url = buildDirectionsUrl(gym, Platform.OS);
@@ -85,184 +88,30 @@ export function GymFinderScreen() {
     }
   }
 
-  function resetFilters() {
-    HapticService.selection();
-    setQuery("");
-    setSelectedCategory("All");
-    setMapsStatus(t("gymFinder.filtersReset", { defaultValue: "Showing all nearby training options." }));
-  }
-
-  const contentStyle = {
-    opacity: entranceAnim,
-    transform: [
-      {
-        translateY: entranceAnim.interpolate({
-          inputRange: [0, 1],
-          outputRange: [18, 0]
-        })
-      }
-    ]
-  };
+  const sheetTransform = sheetAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [height * 0.68, height * 0.24]
+  });
 
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
-      <View style={styles.backgroundGlowTop} />
-      <View style={styles.backgroundGlowBottom} />
-
-      <Animated.View style={[styles.screenContent, contentStyle]}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-            <ChevronLeft color="#0A1E3D" size={23} strokeWidth={2.4} />
-          </Pressable>
-
-          <View style={styles.headerTitleWrap}>
-            <Text style={styles.headerTitle}>{t("gymFinder.title", { defaultValue: "Find Gyms" })}</Text>
-            <Text style={styles.headerSubtitle}>
-              {t("gymFinder.nearby", { defaultValue: "Nearby training spaces" })}
-            </Text>
-          </View>
-
-          <Pressable accessibilityRole="button" onPress={resetFilters} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-            <SlidersHorizontal color="#0A1E3D" size={21} strokeWidth={2.3} />
-          </Pressable>
-        </View>
-
-        <BlurView intensity={26} tint="light" style={styles.searchCard}>
-          <View style={styles.searchIconWrap}>
-            <Search color="#64748B" size={21} strokeWidth={2.2} />
-          </View>
-          <TextInput
-            style={styles.searchInput}
-            placeholder={t("gymFinder.search", { defaultValue: "Search for gyms or studios..." })}
-            placeholderTextColor="#94A3B8"
-            value={query}
-            onChangeText={setQuery}
-            returnKeyType="search"
-          />
-          <Pressable accessibilityRole="button" onPress={resetFilters} style={({ pressed }) => [styles.locationButton, pressed && styles.pressed]}>
-            <LocateFixed color="#3B82F6" size={20} strokeWidth={2.4} />
-          </Pressable>
-        </BlurView>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
-          {gymCategories.map((category) => (
-            <Pressable
-              key={category}
-              accessibilityRole="button"
-              accessibilityState={{ selected: selectedCategory === category }}
-              onPress={() => {
-                HapticService.selection();
-                setSelectedCategory(category);
-              }}
-              style={({ pressed }) => [styles.categoryPill, selectedCategory === category && styles.categoryPillActive, pressed && styles.pressed]}
-            >
-              <Text style={[styles.categoryPillText, selectedCategory === category && styles.categoryPillTextActive]}>
-                {getLocalizedGymCategory(t, category)}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        <GymMapPreview
-          gyms={filteredGyms}
-          selectedGym={selectedGym}
-          onSelectGym={setSelectedGymId}
-          onDirections={openDirections}
-        />
-
-        <View style={styles.summaryRow}>
-          <View>
-            <Text style={styles.summaryTitle}>
-              {t("gymFinder.results", { count: filteredGyms.length, defaultValue: `${filteredGyms.length} results` })}
-            </Text>
-            <Text style={styles.summarySubtitle}>
-              {selectedCategory === "All" ? t("gymFinder.allTrainingOptions", { defaultValue: "All training options" }) : getLocalizedGymCategory(t, selectedCategory)}
-            </Text>
-          </View>
-          <View style={styles.liveBadge}>
-            <View style={styles.liveDot} />
-            <Text style={styles.liveText}>{t("gymFinder.live", { defaultValue: "Live" })}</Text>
-          </View>
-        </View>
-
-        {mapsStatus ? (
-          <BlurView intensity={18} tint="light" style={styles.statusToast}>
-            <Text style={styles.statusToastText}>{mapsStatus}</Text>
-          </BlurView>
-        ) : null}
-
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.listContent}>
-          {filteredGyms.length ? (
-            filteredGyms.map((gym, index) => (
-              <GymCard
-                key={gym.id}
-                gym={gym}
-                language={i18n.language}
-                imageUrl={gymImages[index % gymImages.length]}
-                selected={selectedGym?.id === gym.id}
-                onSelect={() => setSelectedGymId(gym.id)}
-                onDirections={() => openDirections(gym)}
-              />
-            ))
-          ) : (
-            <BlurView intensity={22} tint="light" style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>{t("gymFinder.noGyms", { defaultValue: "No gyms found" })}</Text>
-              <Text style={styles.emptyText}>
-                {t("gymFinder.noGymsSub", { defaultValue: "Try another search or reset your filters." })}
-              </Text>
-            </BlurView>
-          )}
-        </ScrollView>
-      </Animated.View>
-    </AppScreen>
-  );
-}
-
-function GymMapPreview({
-  gyms,
-  selectedGym,
-  onSelectGym,
-  onDirections
-}: {
-  gyms: GymWithStatus[];
-  selectedGym?: GymWithStatus;
-  onSelectGym: (gymId: string) => void;
-  onDirections: (gym: GymWithStatus) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const visibleGyms = gyms.slice(0, 6);
-
-  return (
-    <BlurView intensity={26} tint="light" style={styles.mapCard}>
-      <View style={styles.mapHeader}>
-        <View>
-          <Text style={styles.mapTitle}>{t("gymFinder.mapView", { defaultValue: "Map view" })}</Text>
-          <Text style={styles.mapSubtitle}>{t("gymFinder.tapPin", { defaultValue: "Tap a pin to preview a location" })}</Text>
-        </View>
-        <View style={styles.mapCountBadge}>
-          <MapPin color="#3B82F6" size={13} strokeWidth={2.5} />
-          <Text style={styles.mapCountText}>{visibleGyms.length}</Text>
-        </View>
-      </View>
-
-      <View style={styles.mapCanvas}>
-        <LinearGradient colors={["#E6EEF7", "#F8FAFC"]} style={StyleSheet.absoluteFill} />
+      <View style={styles.mapContainer}>
+        <LinearGradient colors={["#E8EEF6", "#F8FAFC"]} style={StyleSheet.absoluteFill} />
         <View style={styles.mapBlockOne} />
         <View style={styles.mapBlockTwo} />
         <View style={styles.mapBlockThree} />
         <View style={[styles.mapRoad, styles.mapRoadPrimary]} />
         <View style={[styles.mapRoad, styles.mapRoadSecondary]} />
         <View style={[styles.mapRoad, styles.mapRoadTertiary]} />
+        <View style={styles.mapRiver} />
 
         <View style={styles.userLocation}>
           <View style={styles.userLocationPulse} />
           <View style={styles.userLocationDot} />
         </View>
 
-        {visibleGyms.map((gym, index) => {
+        {filteredGyms.map((gym, index) => {
           const selected = selectedGym?.id === gym.id;
-          const top = 22 + ((index * 19) % 52);
-          const left = 13 + ((index * 25) % 68);
 
           return (
             <Pressable
@@ -271,41 +120,143 @@ function GymMapPreview({
               accessibilityState={{ selected }}
               onPress={() => {
                 HapticService.selection();
-                onSelectGym(gym.id);
+                setSelectedGymId(gym.id);
+                if (!sheetExpanded) {
+                  toggleSheet();
+                }
               }}
               style={[
-                styles.mapPin,
-                { top: `${top}%`, left: `${left}%` },
-                selected && styles.mapPinSelected
+                styles.gymPin,
+                {
+                  top: `${21 + ((index * 17) % 54)}%`,
+                  left: `${13 + ((index * 23) % 68)}%`
+                },
+                selected && styles.gymPinSelected
               ]}
             >
               {selected ? (
-                <View style={styles.mapPinTooltip}>
-                  <Text numberOfLines={1} style={styles.mapPinTooltipText}>{getLocalizedGymName(t, gym)}</Text>
-                </View>
+                <BlurView intensity={20} tint="light" style={styles.gymPinTooltip}>
+                  <Text numberOfLines={1} style={styles.gymPinTooltipText}>{getLocalizedGymName(t, gym)}</Text>
+                </BlurView>
               ) : null}
-              <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.mapPinIcon}>
-                <MapPin color="#ffffff" fill="#ffffff" size={15} strokeWidth={2.4} />
+              <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.gymPinIcon}>
+                <MapPin color="#ffffff" fill="#ffffff" size={17} strokeWidth={2.5} />
               </LinearGradient>
             </Pressable>
           );
         })}
+
+        <View style={styles.topControls}>
+          <View style={styles.topRow}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
+              <ChevronLeft color="#0A1E3D" size={22} strokeWidth={2.5} />
+            </Pressable>
+            <BlurView intensity={22} tint="light" style={styles.headerTitlePill}>
+              <Text numberOfLines={1} style={styles.headerTitleText}>{t("gymFinder.title", { defaultValue: "Find Gyms" })}</Text>
+              <Text numberOfLines={1} style={styles.headerSubtitleText}>{t("gymFinder.mapSearch", { defaultValue: "Gyms, studios and fitness centers" })}</Text>
+            </BlurView>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
+              <Bell color="#0A1E3D" size={19} strokeWidth={2.4} />
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
+              <Settings color="#0A1E3D" size={19} strokeWidth={2.4} />
+            </Pressable>
+          </View>
+
+          <BlurView intensity={24} tint="light" style={styles.searchBar}>
+            <Search color="#64748B" size={18} strokeWidth={2.4} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder={t("gymFinder.search", { defaultValue: "Search location, gym, studio..." })}
+              placeholderTextColor="#94A3B8"
+              value={query}
+              onChangeText={setQuery}
+              returnKeyType="search"
+            />
+            <Pressable accessibilityRole="button" onPress={resetSearch} style={({ pressed }) => [styles.locateButton, pressed && styles.pressed]}>
+              <LocateFixed color="#3B82F6" size={18} strokeWidth={2.5} />
+            </Pressable>
+          </BlurView>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
+            {gymCategories.map((category) => (
+              <Pressable
+                key={category}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedCategory === category }}
+                onPress={() => {
+                  HapticService.selection();
+                  setSelectedCategory(category);
+                }}
+                style={({ pressed }) => [styles.categoryPill, selectedCategory === category && styles.categoryPillActive, pressed && styles.pressed]}
+              >
+                <Text style={[styles.categoryPillText, selectedCategory === category && styles.categoryPillTextActive]}>{getLocalizedGymCategory(t, category)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={toggleSheet} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
+          <BlurView intensity={22} tint="light" style={styles.filterButtonBlur}>
+            <SlidersHorizontal color="#0A1E3D" size={23} strokeWidth={2.5} />
+          </BlurView>
+        </Pressable>
+
+        {mapsStatus ? (
+          <BlurView intensity={22} tint="light" style={styles.statusToast}>
+            <Text style={styles.statusToastText}>{mapsStatus}</Text>
+          </BlurView>
+        ) : null}
       </View>
 
-      {selectedGym ? (
-        <View style={styles.mapSelectedRow}>
-          <View style={styles.mapSelectedCopy}>
-            <Text numberOfLines={1} style={styles.mapSelectedName}>{getLocalizedGymName(t, selectedGym)}</Text>
-            <Text numberOfLines={1} style={styles.mapSelectedMeta}>
-              {formatLocalizedNumber(selectedGym.distanceMiles, i18n.language, { maximumFractionDigits: 1 })} mi - {selectedGym.address}
-            </Text>
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => onDirections(selectedGym)} style={({ pressed }) => [styles.mapDirectionsButton, pressed && styles.pressed]}>
-            <Navigation color="#ffffff" size={14} strokeWidth={2.5} />
+      <Animated.View style={[styles.bottomSheet, { transform: [{ translateY: sheetTransform }] }]}>
+        <BlurView intensity={32} tint="light" style={styles.bottomSheetBlur}>
+          <Pressable accessibilityRole="button" onPress={toggleSheet} style={styles.sheetHandle}>
+            <View style={styles.sheetHandleBar} />
+            <View style={styles.sheetHeader}>
+              <View style={styles.sheetTitleWrap}>
+                <Text style={styles.sheetTitle}>{t("gymFinder.nearby", { defaultValue: "Nearby options" })}</Text>
+                <Text style={styles.sheetSubtitle}>
+                  {query.trim()
+                    ? t("gymFinder.searchingNear", { query, defaultValue: `Searching near ${query}` })
+                    : selectedCategory === "All"
+                      ? t("gymFinder.allTrainingOptions", { defaultValue: "All training options" })
+                      : getLocalizedGymCategory(t, selectedCategory)}
+                </Text>
+              </View>
+              <View style={styles.sheetCountPill}>
+                <Text style={styles.sheetCount}>{t("gymFinder.results", { count: filteredGyms.length, defaultValue: `${filteredGyms.length} results` })}</Text>
+              </View>
+            </View>
           </Pressable>
-        </View>
-      ) : null}
-    </BlurView>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetContent}>
+            {filteredGyms.length ? (
+              filteredGyms.map((gym, index) => (
+                <GymCard
+                  key={gym.id}
+                  gym={gym}
+                  language={i18n.language}
+                  imageUrl={gymImages[index % gymImages.length]}
+                  selected={selectedGym?.id === gym.id}
+                  onSelect={() => {
+                    HapticService.selection();
+                    setSelectedGymId(gym.id);
+                  }}
+                  onDirections={() => openDirections(gym)}
+                />
+              ))
+            ) : (
+              <BlurView intensity={24} tint="light" style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>{t("gymFinder.noGyms", { defaultValue: "No gyms found" })}</Text>
+                <Text style={styles.emptyText}>{t("gymFinder.noGymsSub", { defaultValue: "Try a nearby area, studio name, or training type." })}</Text>
+              </BlurView>
+            )}
+            <View style={styles.sheetBottomSpacer} />
+          </ScrollView>
+        </BlurView>
+      </Animated.View>
+    </AppScreen>
   );
 }
 
@@ -329,32 +280,7 @@ function GymCard({
 
   return (
     <BlurView intensity={24} tint="light" style={[styles.gymCard, selected && styles.gymCardSelected]}>
-      <Pressable accessibilityRole="button" onPress={onSelect} style={({ pressed }) => [pressed && styles.pressed]}>
-      <View style={styles.cardTopRow}>
-        <View style={[styles.statusPill, gym.openNow ? styles.statusPillOpen : styles.statusPillClosed]}>
-          <View style={[styles.statusDot, gym.openNow ? styles.statusDotOpen : styles.statusDotClosed]} />
-          <Text style={[styles.statusText, gym.openNow ? styles.statusTextOpen : styles.statusTextClosed]}>
-            {gym.openNow ? t("gymFinder.open", { defaultValue: "Open" }) : t("gymFinder.closed", { defaultValue: "Closed" })}
-          </Text>
-        </View>
-        <Text style={styles.distanceText}>
-          {t("gymFinder.distanceAway", {
-            distance: `${formatLocalizedNumber(gym.distanceMiles, language, { maximumFractionDigits: 1 })} mi`,
-            defaultValue: `${gym.distanceMiles.toFixed(1)} mi away`
-          })}
-        </Text>
-      </View>
-
-      <View style={styles.gymMainRow}>
-        <View style={styles.gymCopy}>
-          <Text numberOfLines={2} style={styles.gymName}>{getLocalizedGymName(t, gym)}</Text>
-          <View style={styles.addressRow}>
-            <MapPin color="#64748B" size={14} strokeWidth={2.4} />
-            <Text numberOfLines={1} style={styles.gymAddress}>{gym.address}</Text>
-          </View>
-          <Text numberOfLines={2} style={styles.gymBestFor}>{getLocalizedGymBestFor(t, gym)}</Text>
-        </View>
-
+      <Pressable accessibilityRole="button" onPress={onSelect} style={({ pressed }) => [styles.gymCardContent, pressed && styles.pressed]}>
         <View style={styles.gymImageContainer}>
           {imageFailed ? (
             <LinearGradient colors={["#E0F2FE", "#EDE9FE"]} style={StyleSheet.absoluteFill} />
@@ -362,39 +288,35 @@ function GymCard({
             <Image source={{ uri: imageUrl }} onError={() => setImageFailed(true)} style={styles.gymImage} />
           )}
         </View>
-      </View>
 
-      <View style={styles.gymFooter}>
-        <View style={styles.footerMeta}>
-          <View style={styles.avatarStack}>
-            <View style={[styles.memberAvatar, styles.memberAvatarOne]}>
-              <Users color="#ffffff" size={11} strokeWidth={2.4} />
-            </View>
-            <View style={[styles.memberAvatar, styles.memberAvatarTwo]}>
-              <Star color="#ffffff" fill="#ffffff" size={10} strokeWidth={2.2} />
+        <View style={styles.gymInfo}>
+          <View style={styles.gymHeader}>
+            <Text numberOfLines={2} style={styles.gymName}>{getLocalizedGymName(t, gym)}</Text>
+            <View style={styles.gymRating}>
+              <Star color="#F59E0B" fill="#F59E0B" size={12} strokeWidth={2.3} />
+              <Text style={styles.gymRatingNumber}>{formatLocalizedNumber(gym.rating, language, { maximumFractionDigits: 1 })}</Text>
             </View>
           </View>
+          <Text style={styles.gymDistance}>
+            {t("gymFinder.distanceAway", { distance: `${formatLocalizedNumber(gym.distanceMiles, language, { maximumFractionDigits: 1 })} mi`, defaultValue: `${gym.distanceMiles.toFixed(1)} mi away` })} - {getLocalizedGymNeighborhood(t, gym)}
+          </Text>
+          <Text numberOfLines={1} style={styles.gymAddress}>{gym.address}</Text>
+          <Text numberOfLines={2} style={styles.gymBestFor}>{getLocalizedGymBestFor(t, gym)}</Text>
 
-          <View style={styles.footerTextGroup}>
-            <Text style={styles.ratingText}>
-              {formatLocalizedNumber(gym.rating, language, { maximumFractionDigits: 1 })} ({formatLocalizedNumber(gym.reviewCount, language)})
-            </Text>
-            <View style={styles.hoursRow}>
-              <Clock3 color="#64748B" size={12} strokeWidth={2.4} />
-              <Text numberOfLines={1} style={styles.hoursText}>
-                {gym.openNow ? getLocalizedGymStatus(t, gym, language) : t("gymFinder.opensAt", { time: getLocalizedGymOpenTime(gym, language), defaultValue: `Opens at ${getLocalizedGymOpenTime(gym, language)}` })}
+          <View style={styles.gymFooter}>
+            <View style={[styles.gymHours, gym.openNow ? styles.gymHoursOpen : styles.gymHoursClosed]}>
+              <Text style={[styles.gymHoursText, gym.openNow ? styles.gymHoursTextOpen : styles.gymHoursTextClosed]}>
+                {gym.openNow ? getLocalizedGymStatus(t, gym, language) : t("gymFinder.closed", { defaultValue: "Closed" })}
               </Text>
             </View>
+            <Pressable accessibilityRole="button" onPress={onDirections} style={({ pressed }) => [styles.gymDirectionsButton, pressed && styles.pressed]}>
+              <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gymDirectionsGradient}>
+                <Text style={styles.gymDirectionsText}>{t("gymFinder.directions", { defaultValue: "Directions" })}</Text>
+                <Navigation color="#ffffff" size={13} strokeWidth={2.5} />
+              </LinearGradient>
+            </Pressable>
           </View>
         </View>
-
-        <Pressable accessibilityRole="button" onPress={onDirections} style={({ pressed }) => [styles.directionsButton, pressed && styles.pressed]}>
-          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.directionsGradient}>
-            <Navigation color="#ffffff" size={14} strokeWidth={2.5} />
-            <Text style={styles.directionsText}>{t("gymFinder.directions", { defaultValue: "Directions" })}</Text>
-          </LinearGradient>
-        </Pressable>
-      </View>
       </Pressable>
     </BlurView>
   );
@@ -412,6 +334,10 @@ function getLocalizedGymBestFor(t: ReturnType<typeof useTranslation>["t"], gym: 
   return t(`gymFinder.locations.${gym.id}.bestFor`, { defaultValue: gym.bestFor });
 }
 
+function getLocalizedGymNeighborhood(t: ReturnType<typeof useTranslation>["t"], gym: GymWithStatus) {
+  return t(`gymFinder.locations.${gym.id}.neighborhood`, { defaultValue: gym.neighborhood });
+}
+
 function getLocalizedGymStatus(t: ReturnType<typeof useTranslation>["t"], gym: GymWithStatus, language: string) {
   const time = new Date();
   time.setHours(gym.openNow ? gym.closeHour : gym.openHour, 0, 0, 0);
@@ -421,136 +347,256 @@ function getLocalizedGymStatus(t: ReturnType<typeof useTranslation>["t"], gym: G
     : t("gymFinder.opensAt", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) });
 }
 
-function getLocalizedGymOpenTime(gym: GymWithStatus, language: string) {
-  const time = new Date();
-  time.setHours(gym.openHour, 0, 0, 0);
-  return formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" });
-}
-
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     paddingHorizontal: 0,
-    backgroundColor: "#F0F4F8"
+    backgroundColor: "#E8EEF6"
   },
-  backgroundGlowTop: {
-    position: "absolute",
-    top: -92,
-    right: -70,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: "rgba(139,92,246,0.12)"
+  mapContainer: {
+    flex: 1,
+    position: "relative",
+    overflow: "hidden",
+    backgroundColor: "#E8EEF6"
   },
-  backgroundGlowBottom: {
+  mapBlockOne: {
     position: "absolute",
-    bottom: -120,
-    left: -86,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
+    top: 130,
+    left: 22,
+    width: 120,
+    height: 78,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.52)"
+  },
+  mapBlockTwo: {
+    position: "absolute",
+    top: 280,
+    right: 34,
+    width: 148,
+    height: 92,
+    borderRadius: 28,
+    backgroundColor: "rgba(139,92,246,0.1)"
+  },
+  mapBlockThree: {
+    position: "absolute",
+    bottom: 230,
+    left: 42,
+    width: 154,
+    height: 104,
+    borderRadius: 30,
+    backgroundColor: "rgba(59,130,246,0.1)"
+  },
+  mapRoad: {
+    position: "absolute",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1
+  },
+  mapRoadPrimary: {
+    top: "29%",
+    left: "-12%",
+    width: "134%",
+    height: 24,
+    transform: [{ rotate: "-17deg" }]
+  },
+  mapRoadSecondary: {
+    top: "-8%",
+    left: "52%",
+    width: 24,
+    height: "122%",
+    transform: [{ rotate: "17deg" }]
+  },
+  mapRoadTertiary: {
+    top: "58%",
+    left: "-12%",
+    width: "130%",
+    height: 18,
+    transform: [{ rotate: "12deg" }]
+  },
+  mapRiver: {
+    position: "absolute",
+    right: -44,
+    bottom: 120,
+    width: 128,
+    height: "70%",
+    borderRadius: 80,
+    backgroundColor: "rgba(59,130,246,0.08)",
+    transform: [{ rotate: "18deg" }]
+  },
+  userLocation: {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -9,
+    marginLeft: -9
+  },
+  userLocationPulse: {
+    position: "absolute",
+    width: 48,
+    height: 48,
+    borderWidth: 2,
+    borderColor: "rgba(59,130,246,0.2)",
+    borderRadius: 24,
     backgroundColor: "rgba(59,130,246,0.12)"
   },
-  screenContent: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 14
+  userLocationDot: {
+    width: 18,
+    height: 18,
+    borderWidth: 3,
+    borderColor: "#ffffff",
+    borderRadius: 9,
+    backgroundColor: "#3B82F6",
+    shadowColor: "#3B82F6",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.34,
+    shadowRadius: 14,
+    elevation: 6
   },
-  header: {
+  gymPin: {
+    position: "absolute",
+    alignItems: "center",
+    zIndex: 4
+  },
+  gymPinSelected: {
+    zIndex: 6,
+    transform: [{ scale: 1.06 }]
+  },
+  gymPinTooltip: {
+    maxWidth: 136,
+    overflow: "hidden",
+    marginBottom: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.08)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.9)"
+  },
+  gymPinTooltipText: {
+    color: "#0A1E3D",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13
+  },
+  gymPinIcon: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#ffffff",
+    borderRadius: 18,
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    elevation: 5
+  },
+  topControls: {
+    position: "absolute",
+    top: 18,
+    right: 16,
+    left: 16,
+    gap: 10,
+    zIndex: 10
+  },
+  topRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    marginBottom: 18
+    gap: 10
   },
-  iconButton: {
-    width: 46,
-    height: 46,
+  roundButton: {
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.08)",
-    borderRadius: 23,
-    backgroundColor: "rgba(255,255,255,0.76)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.78)",
     shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.08,
     shadowRadius: 18,
     elevation: 4
   },
-  headerTitleWrap: {
-    flex: 1
-  },
-  headerTitle: {
-    color: "#0A1E3D",
-    fontSize: 28,
-    fontWeight: "900",
-    lineHeight: 34
-  },
-  headerSubtitle: {
-    color: "#64748B",
-    marginTop: 1,
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 18
-  },
-  searchCard: {
-    minHeight: 64,
-    flexDirection: "row",
-    alignItems: "center",
+  headerTitlePill: {
+    flex: 1,
+    minHeight: 48,
+    justifyContent: "center",
     overflow: "hidden",
-    gap: 12,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.72)",
-    borderRadius: 24,
-    backgroundColor: "rgba(255,255,255,0.78)",
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    elevation: 5
+    borderColor: "rgba(10,30,61,0.08)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.78)"
   },
-  searchIconWrap: {
-    width: 30,
-    alignItems: "center"
+  headerTitleText: {
+    color: "#0A1E3D",
+    fontSize: 17,
+    fontWeight: "900",
+    lineHeight: 21
+  },
+  headerSubtitleText: {
+    color: "#64748B",
+    marginTop: 1,
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 13
+  },
+  searchBar: {
+    alignSelf: "stretch",
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+    overflow: "hidden",
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.08)",
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.84)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.08,
+    shadowRadius: 22,
+    elevation: 5
   },
   searchInput: {
     flex: 1,
     minWidth: 0,
     color: "#0A1E3D",
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "700",
-    lineHeight: 22,
+    lineHeight: 21,
     padding: 0
   },
-  locationButton: {
-    width: 38,
-    height: 38,
+  locateButton: {
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 19,
+    borderRadius: 17,
     backgroundColor: "#E0F2FE"
   },
   categoryRow: {
-    gap: 10,
-    paddingTop: 18,
-    paddingBottom: 8,
-    paddingRight: 6
+    gap: 8,
+    paddingRight: 4
   },
   categoryPill: {
-    minHeight: 40,
+    minHeight: 36,
     justifyContent: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 9,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.08)",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.82)",
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.04,
-    shadowRadius: 14,
-    elevation: 2
+    backgroundColor: "rgba(255,255,255,0.8)"
   },
   categoryPillActive: {
     borderColor: "#0A1E3D",
@@ -567,277 +613,40 @@ const styles = StyleSheet.create({
   categoryPillTextActive: {
     color: "#ffffff"
   },
-  mapCard: {
-    overflow: "hidden",
-    marginTop: 8,
-    marginBottom: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.72)",
-    borderRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.78)",
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.08,
-    shadowRadius: 26,
-    elevation: 5
-  },
-  mapHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 12
-  },
-  mapTitle: {
-    color: "#0A1E3D",
-    fontSize: 15,
-    fontWeight: "900",
-    lineHeight: 20
-  },
-  mapSubtitle: {
-    color: "#64748B",
-    marginTop: 1,
-    fontSize: 11,
-    fontWeight: "700",
-    lineHeight: 15
-  },
-  mapCountBadge: {
-    minWidth: 44,
-    minHeight: 30,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: "#E0F2FE"
-  },
-  mapCountText: {
-    color: "#0F4E7A",
-    fontSize: 12,
-    fontWeight: "900",
-    lineHeight: 16
-  },
-  mapCanvas: {
-    height: 166,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
-    borderRadius: 24,
-    backgroundColor: "#E6EEF7"
-  },
-  mapBlockOne: {
+  filterButton: {
     position: "absolute",
-    top: 16,
-    left: 18,
-    width: 96,
+    right: 22,
+    bottom: 118,
+    zIndex: 10
+  },
+  filterButtonBlur: {
+    width: 54,
     height: 54,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.48)"
-  },
-  mapBlockTwo: {
-    position: "absolute",
-    right: 18,
-    bottom: 18,
-    width: 118,
-    height: 62,
-    borderRadius: 20,
-    backgroundColor: "rgba(139,92,246,0.1)"
-  },
-  mapBlockThree: {
-    position: "absolute",
-    top: 22,
-    right: 78,
-    width: 74,
-    height: 46,
-    borderRadius: 16,
-    backgroundColor: "rgba(59,130,246,0.1)"
-  },
-  mapRoad: {
-    position: "absolute",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.86)"
-  },
-  mapRoadPrimary: {
-    top: 74,
-    left: -24,
-    width: "122%",
-    height: 18,
-    transform: [{ rotate: "-12deg" }]
-  },
-  mapRoadSecondary: {
-    top: 30,
-    left: "46%",
-    width: 18,
-    height: "118%",
-    transform: [{ rotate: "15deg" }]
-  },
-  mapRoadTertiary: {
-    bottom: 28,
-    left: -18,
-    width: "112%",
-    height: 13,
-    transform: [{ rotate: "11deg" }]
-  },
-  userLocation: {
-    position: "absolute",
-    top: "52%",
-    left: "50%",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: -9,
-    marginLeft: -9
-  },
-  userLocationPulse: {
-    position: "absolute",
-    width: 46,
-    height: 46,
-    borderWidth: 2,
-    borderColor: "rgba(59,130,246,0.18)",
-    borderRadius: 23,
-    backgroundColor: "rgba(59,130,246,0.12)"
-  },
-  userLocationDot: {
-    width: 18,
-    height: 18,
-    borderWidth: 3,
-    borderColor: "#ffffff",
-    borderRadius: 9,
-    backgroundColor: "#3B82F6",
-    shadowColor: "#3B82F6",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.34,
-    shadowRadius: 14,
-    elevation: 6
-  },
-  mapPin: {
-    position: "absolute",
-    alignItems: "center",
-    zIndex: 3
-  },
-  mapPinSelected: {
-    zIndex: 5,
-    transform: [{ scale: 1.05 }]
-  },
-  mapPinTooltip: {
-    maxWidth: 134,
-    marginBottom: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
+    overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.08)",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.92)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.78)",
     shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4
-  },
-  mapPinTooltipText: {
-    color: "#0A1E3D",
-    fontSize: 10,
-    fontWeight: "900",
-    lineHeight: 13
-  },
-  mapPinIcon: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#ffffff",
-    borderRadius: 17,
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    elevation: 5
-  },
-  mapSelectedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 12,
-    paddingHorizontal: 3
-  },
-  mapSelectedCopy: {
-    flex: 1,
-    minWidth: 0
-  },
-  mapSelectedName: {
-    color: "#0A1E3D",
-    fontSize: 14,
-    fontWeight: "900",
-    lineHeight: 18
-  },
-  mapSelectedMeta: {
-    color: "#64748B",
-    marginTop: 1,
-    fontSize: 11,
-    fontWeight: "700",
-    lineHeight: 15
-  },
-  mapDirectionsButton: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 20,
-    backgroundColor: "#0A1E3D"
-  },
-  summaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 8,
-    paddingBottom: 12
-  },
-  summaryTitle: {
-    color: "#0A1E3D",
-    fontSize: 17,
-    fontWeight: "900",
-    lineHeight: 22
-  },
-  summarySubtitle: {
-    color: "#64748B",
-    marginTop: 1,
-    fontSize: 12,
-    fontWeight: "800",
-    lineHeight: 16
-  },
-  liveBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: "rgba(16,185,129,0.12)"
-  },
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#10B981"
-  },
-  liveText: {
-    color: "#047857",
-    fontSize: 11,
-    fontWeight: "900",
-    lineHeight: 14,
-    textTransform: "uppercase"
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 6
   },
   statusToast: {
+    position: "absolute",
+    right: 20,
+    bottom: 190,
+    left: 20,
+    zIndex: 8,
     overflow: "hidden",
-    marginBottom: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    padding: 12,
     borderWidth: 1,
     borderColor: "rgba(59,130,246,0.16)",
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.78)"
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.82)"
   },
   statusToastText: {
     color: "#334155",
@@ -846,222 +655,231 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: "center"
   },
-  listContent: {
-    paddingBottom: 36
+  bottomSheet: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 20,
+    height: "100%"
   },
-  gymCard: {
+  bottomSheetBlur: {
+    flex: 1,
     overflow: "hidden",
-    marginBottom: 16,
-    padding: 16,
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
-    borderRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.84)",
+    borderColor: "rgba(255,255,255,0.72)",
+    backgroundColor: "rgba(255,255,255,0.82)",
     shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.08,
+    shadowOffset: { width: 0, height: -18 },
+    shadowOpacity: 0.12,
     shadowRadius: 28,
-    elevation: 6
+    elevation: 10
   },
-  gymCardSelected: {
-    borderColor: "rgba(59,130,246,0.42)",
-    backgroundColor: "rgba(255,255,255,0.92)"
+  sheetHandle: {
+    alignItems: "center",
+    paddingTop: 12,
+    paddingBottom: 16
   },
-  cardTopRow: {
+  sheetHandleBar: {
+    width: 54,
+    height: 5,
+    marginBottom: 15,
+    borderRadius: 999,
+    backgroundColor: "rgba(10,30,61,0.16)"
+  },
+  sheetHeader: {
+    width: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    marginBottom: 12
+    gap: 12,
+    paddingHorizontal: 20
   },
-  statusPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999
+  sheetTitleWrap: {
+    flex: 1,
+    minWidth: 0
   },
-  statusPillOpen: {
-    backgroundColor: "rgba(16,185,129,0.12)"
-  },
-  statusPillClosed: {
-    backgroundColor: "rgba(239,68,68,0.1)"
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4
-  },
-  statusDotOpen: {
-    backgroundColor: "#10B981"
-  },
-  statusDotClosed: {
-    backgroundColor: "#EF4444"
-  },
-  statusText: {
-    fontSize: 11,
+  sheetTitle: {
+    color: "#0A1E3D",
+    fontSize: 20,
     fontWeight: "900",
-    lineHeight: 14,
+    lineHeight: 26
+  },
+  sheetSubtitle: {
+    color: "#64748B",
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 16,
     textTransform: "uppercase"
   },
-  statusTextOpen: {
-    color: "#047857"
+  sheetCountPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: "#E0F2FE"
   },
-  statusTextClosed: {
-    color: "#DC2626"
-  },
-  distanceText: {
-    color: "#64748B",
+  sheetCount: {
+    color: "#0F4E7A",
     fontSize: 12,
     fontWeight: "900",
     lineHeight: 16
   },
-  gymMainRow: {
+  sheetContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 16
+  },
+  sheetBottomSpacer: {
+    height: 80
+  },
+  gymCard: {
+    overflow: "hidden",
+    marginBottom: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.06)",
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.86)"
+  },
+  gymCardSelected: {
+    borderColor: "rgba(59,130,246,0.42)",
+    backgroundColor: "rgba(255,255,255,0.94)"
+  },
+  gymCardContent: {
     flexDirection: "row",
-    alignItems: "stretch",
     gap: 14
   },
-  gymCopy: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 2
-  },
-  gymName: {
-    color: "#0A1E3D",
-    fontSize: 19,
-    fontWeight: "900",
-    lineHeight: 24
-  },
-  addressRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 7
-  },
-  gymAddress: {
-    flex: 1,
-    color: "#64748B",
-    fontSize: 12,
-    fontWeight: "700",
-    lineHeight: 16
-  },
-  gymBestFor: {
-    color: "#334155",
-    marginTop: 9,
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 18
-  },
   gymImageContainer: {
-    width: 104,
-    height: 104,
+    width: 88,
+    height: 98,
     overflow: "hidden",
-    borderRadius: 24,
+    borderRadius: 18,
     backgroundColor: "#E2E8F0"
   },
   gymImage: {
     width: "100%",
     height: "100%"
   },
-  gymFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    marginTop: 16
-  },
-  footerMeta: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10
-  },
-  avatarStack: {
-    width: 46,
-    height: 30
-  },
-  memberAvatar: {
-    position: "absolute",
-    top: 0,
-    width: 30,
-    height: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#ffffff",
-    borderRadius: 15
-  },
-  memberAvatarOne: {
-    left: 0,
-    backgroundColor: "#3B82F6"
-  },
-  memberAvatarTwo: {
-    left: 16,
-    backgroundColor: "#8B5CF6"
-  },
-  footerTextGroup: {
+  gymInfo: {
     flex: 1,
     minWidth: 0
   },
-  ratingText: {
+  gymHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8
+  },
+  gymName: {
+    flex: 1,
     color: "#0A1E3D",
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 21
+  },
+  gymRating: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3
+  },
+  gymRatingNumber: {
+    color: "#B45309",
     fontSize: 12,
     fontWeight: "900",
     lineHeight: 16
   },
-  hoursRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 2
+  gymDistance: {
+    color: "#3B82F6",
+    marginTop: 4,
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
   },
-  hoursText: {
-    flex: 1,
+  gymAddress: {
     color: "#64748B",
+    marginTop: 3,
     fontSize: 11,
     fontWeight: "700",
     lineHeight: 15
   },
-  directionsButton: {
-    overflow: "hidden",
-    borderRadius: 18
+  gymBestFor: {
+    color: "#334155",
+    marginTop: 4,
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 16
   },
-  directionsGradient: {
-    minHeight: 42,
+  gymFooter: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingHorizontal: 14,
-    paddingVertical: 10
+    justifyContent: "space-between",
+    gap: 8,
+    marginTop: 9
   },
-  directionsText: {
-    color: "#ffffff",
-    fontSize: 12,
+  gymHours: {
+    flexShrink: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderRadius: 999
+  },
+  gymHoursOpen: {
+    borderColor: "rgba(16,185,129,0.18)",
+    backgroundColor: "rgba(16,185,129,0.1)"
+  },
+  gymHoursClosed: {
+    borderColor: "rgba(239,68,68,0.18)",
+    backgroundColor: "rgba(239,68,68,0.1)"
+  },
+  gymHoursText: {
+    fontSize: 10,
     fontWeight: "900",
-    letterSpacing: 0.2,
-    lineHeight: 16
+    lineHeight: 14
+  },
+  gymHoursTextOpen: {
+    color: "#047857"
+  },
+  gymHoursTextClosed: {
+    color: "#DC2626"
+  },
+  gymDirectionsButton: {
+    overflow: "hidden",
+    borderRadius: 14
+  },
+  gymDirectionsGradient: {
+    minHeight: 32,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7
+  },
+  gymDirectionsText: {
+    color: "#ffffff",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14,
+    textTransform: "uppercase"
   },
   emptyCard: {
     alignItems: "center",
+    gap: 5,
     overflow: "hidden",
-    padding: 28,
+    padding: 24,
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.06)",
-    borderRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.84)"
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.86)"
   },
   emptyTitle: {
     color: "#0A1E3D",
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "900",
-    lineHeight: 24
+    lineHeight: 22
   },
   emptyText: {
     color: "#64748B",
-    marginTop: 6,
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 18,
