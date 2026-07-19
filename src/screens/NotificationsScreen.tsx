@@ -1,31 +1,65 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Award, Bell, ChevronLeft, Clock3, Dumbbell, Flame, Footprints, type LucideIcon } from "lucide-react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import {
+  Award,
+  Bell,
+  BellOff,
+  Check,
+  ChevronLeft,
+  Dumbbell,
+  Footprints,
+  Plus,
+  Sparkles,
+  Utensils,
+  UserRound,
+  type LucideIcon
+} from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
-import { AppScreen } from "../components";
 import type { RootStackParamList } from "../navigation";
+import { HapticService } from "../services/HapticService";
 import { theme } from "../theme";
 
-type NotificationType = "workout" | "step_goal" | "streak" | "reminder" | "achievement";
+type NotificationTone = "ai" | "success" | "warning" | "purple" | "friend";
 
 type FitAINotification = {
   id: string;
-  type: NotificationType;
+  tone: NotificationTone;
+  icon: LucideIcon;
   title: string;
   message: string;
   time: string;
+  section: "today" | "yesterday";
   read: boolean;
+  badge?: string;
+  actionLabel?: string;
+  imageUrl?: string;
 };
 
-const notificationIcons: Record<NotificationType, LucideIcon> = {
-  workout: Dumbbell,
-  step_goal: Footprints,
-  streak: Flame,
-  reminder: Clock3,
-  achievement: Award
+type ReminderPreference = {
+  id: "steps" | "meals" | "workouts";
+  title: string;
+  subtitle: string;
+  icon: LucideIcon;
+  tone: "green" | "blue" | "purple";
+};
+
+const toneColors: Record<NotificationTone, { background: string; color: string }> = {
+  ai: { background: "rgba(59,130,246,0.1)", color: "#3B82F6" },
+  success: { background: "rgba(16,185,129,0.1)", color: "#10B981" },
+  warning: { background: "rgba(245,158,11,0.12)", color: "#F59E0B" },
+  purple: { background: "rgba(139,92,246,0.12)", color: "#8B5CF6" },
+  friend: { background: "rgba(236,72,153,0.1)", color: "#EC4899" }
+};
+
+const preferenceToneColors = {
+  green: { background: "rgba(16,185,129,0.1)", color: "#10B981" },
+  blue: { background: "rgba(59,130,246,0.1)", color: "#3B82F6" },
+  purple: { background: "rgba(139,92,246,0.12)", color: "#8B5CF6" }
 };
 
 export function NotificationsScreen() {
@@ -34,125 +68,307 @@ export function NotificationsScreen() {
   const initialNotifications = useMemo<FitAINotification[]>(
     () => [
       {
-        id: "1",
-        type: "workout",
-        title: t("notifications.samples.workoutTitle", { defaultValue: "Workout Complete" }),
-        message: t("notifications.samples.workoutMessage", {
-          defaultValue: "You completed Full Body Burn today. 350 calories burned."
+        id: "ai-health-insight",
+        tone: "ai",
+        icon: Sparkles,
+        title: t("notifications.samples.aiInsightTitle", { defaultValue: "AI Health Insight" }),
+        message: t("notifications.samples.aiInsightMessage", {
+          defaultValue: "Based on your activity today, your recovery is optimal. Try a HIIT session for peak performance."
         }),
-        time: t("notifications.time.twoHoursAgo", { defaultValue: "2 hours ago" }),
-        read: false
+        time: t("notifications.time.now", { defaultValue: "NOW" }),
+        section: "today",
+        read: false,
+        badge: t("notifications.personalized", { defaultValue: "Personalized" })
       },
       {
-        id: "2",
-        type: "step_goal",
-        title: t("notifications.samples.stepGoalTitle", { defaultValue: "Step Goal Achieved" }),
-        message: t("notifications.samples.stepGoalMessage", {
-          defaultValue: "You hit 10,000 steps today. Amazing work."
+        id: "goal-achieved",
+        tone: "success",
+        icon: Award,
+        title: t("notifications.samples.goalAchievedTitle", { defaultValue: "Goal Achieved!" }),
+        message: t("notifications.samples.goalAchievedMessage", {
+          defaultValue: "You crushed your 10k step goal. That's a 5-day streak. Keep it up."
         }),
-        time: t("notifications.time.fourHoursAgo", { defaultValue: "4 hours ago" }),
-        read: false
+        time: t("notifications.time.twoHoursAgoShort", { defaultValue: "2h ago" }),
+        section: "today",
+        read: true
       },
       {
-        id: "3",
-        type: "streak",
-        title: t("notifications.samples.streakTitle", { defaultValue: "7-Day Streak" }),
-        message: t("notifications.samples.streakMessage", {
-          defaultValue: "You've logged meals for 7 days straight. Keep it up."
+        id: "missing-lunch-log",
+        tone: "warning",
+        icon: Utensils,
+        title: t("notifications.samples.missingLunchTitle", { defaultValue: "Missing Lunch Log" }),
+        message: t("notifications.samples.missingLunchMessage", {
+          defaultValue: "Don't forget to track your nutrition for accurate macro-nutrient insights."
         }),
         time: t("notifications.time.yesterday", { defaultValue: "Yesterday" }),
+        section: "yesterday",
         read: true
       },
       {
-        id: "4",
-        type: "reminder",
-        title: t("notifications.samples.mealReminderTitle", { defaultValue: "Time to Log Your Meal" }),
-        message: t("notifications.samples.mealReminderMessage", {
-          defaultValue: "Don't forget to log dinner to stay on track."
+        id: "friend-followed",
+        tone: "friend",
+        icon: UserRound,
+        title: t("notifications.samples.friendFollowedTitle", { defaultValue: "Sarah followed you" }),
+        message: t("notifications.samples.friendFollowedMessage", {
+          defaultValue: "Your friend Sarah is now following your fitness journey. Want to follow back?"
         }),
         time: t("notifications.time.yesterday", { defaultValue: "Yesterday" }),
-        read: true
+        section: "yesterday",
+        read: true,
+        actionLabel: t("notifications.followBack", { defaultValue: "Follow Back" }),
+        imageUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&q=80"
+      }
+    ],
+    [t]
+  );
+  const reminderPreferences = useMemo<ReminderPreference[]>(
+    () => [
+      {
+        id: "steps",
+        title: t("notifications.preferences.dailySteps", { defaultValue: "Daily Steps Goal" }),
+        subtitle: t("notifications.preferences.dailyStepsSub", { defaultValue: "Remind me to reach 10,000 steps" }),
+        icon: Footprints,
+        tone: "green"
       },
       {
-        id: "5",
-        type: "achievement",
-        title: t("notifications.samples.badgeTitle", { defaultValue: "Badge Earned" }),
-        message: t("notifications.samples.badgeMessage", {
-          defaultValue: "You earned the Early Bird badge for logging before 8 AM."
-        }),
-        time: t("notifications.time.twoDaysAgo", { defaultValue: "2 days ago" }),
-        read: true
+        id: "meals",
+        title: t("notifications.preferences.mealLogging", { defaultValue: "Meal Logging" }),
+        subtitle: t("notifications.preferences.mealLoggingSub", { defaultValue: "Before breakfast, lunch, and dinner" }),
+        icon: Utensils,
+        tone: "blue"
+      },
+      {
+        id: "workouts",
+        title: t("notifications.preferences.workoutSchedule", { defaultValue: "Workout Schedule" }),
+        subtitle: t("notifications.preferences.workoutScheduleSub", { defaultValue: "15 mins before scheduled activity" }),
+        icon: Dumbbell,
+        tone: "purple"
       }
     ],
     [t]
   );
   const [notifications, setNotifications] = useState(initialNotifications);
-  const hasUnread = notifications.some((notification) => !notification.read);
+  const [followed, setFollowed] = useState(false);
+  const [preferences, setPreferences] = useState({ steps: true, meals: true, workouts: false });
+
+  const todayNotifications = notifications.filter((notification) => notification.section === "today");
+  const yesterdayNotifications = notifications.filter((notification) => notification.section === "yesterday");
+  const hasNotifications = notifications.length > 0;
 
   function markAsRead(id: string) {
-    setNotifications((current) => current.map((notification) => (notification.id === id ? { ...notification, read: true } : notification)));
+    HapticService.selection();
+    setNotifications((current) => current.map((notification) => (notification.id === id ? { ...notification, read: true, time: notification.read ? notification.time : t("notifications.time.justNow", { defaultValue: "Just now" }) } : notification)));
   }
 
-  function markAllAsRead() {
-    setNotifications((current) => current.map((notification) => ({ ...notification, read: true })));
+  function clearAll() {
+    HapticService.impactLight();
+    setNotifications([]);
+  }
+
+  function addDemoReminder() {
+    HapticService.selection();
+    const newReminder: FitAINotification = {
+      id: `reminder-${Date.now()}`,
+      tone: "purple",
+      icon: Bell,
+      title: t("notifications.samples.newReminderTitle", { defaultValue: "Reminder Created" }),
+      message: t("notifications.samples.newReminderMessage", {
+        defaultValue: "Your next FitAI reminder is ready. You can manage reminder times in Settings."
+      }),
+      time: t("notifications.time.now", { defaultValue: "NOW" }),
+      section: "today",
+      read: false,
+      badge: t("notifications.reminder", { defaultValue: "Reminder" })
+    };
+    setNotifications((current) => [newReminder, ...current]);
+  }
+
+  function followBack() {
+    HapticService.success();
+    setFollowed(true);
   }
 
   return (
-    <AppScreen scroll={false} contentStyle={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-          <ChevronLeft color="#cebdff" size={26} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{t("notifications.title", { defaultValue: "Notifications" })}</Text>
-        {hasUnread ? (
-          <Pressable accessibilityRole="button" onPress={markAllAsRead} style={({ pressed }) => [styles.markAllButton, pressed && styles.pressed]}>
-            <Text style={styles.markAllText}>{t("notifications.markAllRead", { defaultValue: "Mark All Read" })}</Text>
+        <View style={styles.headerLeft}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <ChevronLeft color="#64748B" size={24} strokeWidth={2.5} />
           </Pressable>
-        ) : (
-          <View style={styles.headerSpacer} />
-        )}
+          <Text style={styles.headerTitle}>{t("notifications.title", { defaultValue: "Notifications" })}</Text>
+        </View>
+        {hasNotifications ? (
+          <Pressable accessibilityRole="button" onPress={clearAll} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}>
+            <Text style={styles.clearButtonText}>{t("notifications.clearAll", { defaultValue: "Clear All" })}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {notifications.length === 0 ? (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <Text style={styles.sectionTitle}>{t("notifications.reminderPreferences", { defaultValue: "Reminder Preferences" })}</Text>
+        <View style={styles.preferencesCard}>
+          {reminderPreferences.map((preference, index) => (
+            <PreferenceRow
+              key={preference.id}
+              preference={preference}
+              value={preferences[preference.id]}
+              last={index === reminderPreferences.length - 1}
+              onValueChange={(value) => {
+                HapticService.selection();
+                setPreferences((current) => ({ ...current, [preference.id]: value }));
+              }}
+            />
+          ))}
+        </View>
+
+        {hasNotifications ? (
+          <>
+            <NotificationSection
+              title={t("notifications.today", { defaultValue: "Today" })}
+              notifications={todayNotifications}
+              followed={followed}
+              onMarkRead={markAsRead}
+              onFollowBack={followBack}
+            />
+            <NotificationSection
+              title={t("notifications.yesterday", { defaultValue: "Yesterday" })}
+              notifications={yesterdayNotifications}
+              followed={followed}
+              onMarkRead={markAsRead}
+              onFollowBack={followBack}
+            />
+          </>
+        ) : (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIcon}>
-              <Bell color="#cebdff" size={34} />
+              <BellOff color="#64748B" size={40} strokeWidth={2.2} />
             </View>
-            <Text style={styles.emptyTitle}>{t("notifications.emptyTitle", { defaultValue: "No notifications yet" })}</Text>
-            <Text style={styles.emptySubtext}>{t("notifications.emptySubtitle", { defaultValue: "We'll notify you when something important happens." })}</Text>
+            <Text style={styles.emptyTitle}>{t("notifications.allCaughtUp", { defaultValue: "All caught up!" })}</Text>
+            <Text style={styles.emptySubtext}>{t("notifications.allCaughtUpSub", { defaultValue: "Check back later for new health insights and reminders." })}</Text>
           </View>
-        ) : (
-          notifications.map((notification) => <NotificationCard key={notification.id} notification={notification} onPress={() => markAsRead(notification.id)} />)
         )}
       </ScrollView>
-    </AppScreen>
+
+      <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.addReminder", { defaultValue: "Add reminder" })} onPress={addDemoReminder} style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
+        <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
+          <Plus color="#ffffff" size={30} strokeWidth={2.6} />
+        </LinearGradient>
+      </Pressable>
+    </SafeAreaView>
   );
 }
 
-function NotificationCard({ notification, onPress }: { notification: FitAINotification; onPress: () => void }) {
-  const Icon = notificationIcons[notification.type] ?? Bell;
+function PreferenceRow({
+  preference,
+  value,
+  last,
+  onValueChange
+}: {
+  preference: ReminderPreference;
+  value: boolean;
+  last: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  const Icon = preference.icon;
+  const tone = preferenceToneColors[preference.tone];
+
+  return (
+    <View style={[styles.preferenceRow, last && styles.preferenceRowLast]}>
+      <View style={styles.preferenceLeft}>
+        <View style={[styles.preferenceIconWrap, { backgroundColor: tone.background }]}>
+          <Icon color={tone.color} size={20} strokeWidth={2.4} />
+        </View>
+        <View style={styles.preferenceTextWrap}>
+          <Text style={styles.preferenceTitle}>{preference.title}</Text>
+          <Text numberOfLines={2} style={styles.preferenceSubtitle}>{preference.subtitle}</Text>
+        </View>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ false: "#CBD5E1", true: "#3B82F6" }}
+        thumbColor="#ffffff"
+        ios_backgroundColor="#CBD5E1"
+      />
+    </View>
+  );
+}
+
+function NotificationSection({
+  title,
+  notifications,
+  followed,
+  onMarkRead,
+  onFollowBack
+}: {
+  title: string;
+  notifications: FitAINotification[];
+  followed: boolean;
+  onMarkRead: (id: string) => void;
+  onFollowBack: () => void;
+}) {
+  if (!notifications.length) {
+    return null;
+  }
+
+  return (
+    <View style={styles.notificationSection}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {notifications.map((notification) => (
+        <NotificationCard key={notification.id} notification={notification} followed={followed} onPress={() => onMarkRead(notification.id)} onFollowBack={onFollowBack} />
+      ))}
+    </View>
+  );
+}
+
+function NotificationCard({
+  notification,
+  followed,
+  onPress,
+  onFollowBack
+}: {
+  notification: FitAINotification;
+  followed: boolean;
+  onPress: () => void;
+  onFollowBack: () => void;
+}) {
+  const Icon = notification.icon;
+  const tone = toneColors[notification.tone];
 
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !notification.read }} onPress={onPress} style={({ pressed }) => [styles.notificationCard, !notification.read && styles.notificationCardUnread, pressed && styles.pressed]}>
-      <View style={[styles.notificationIcon, !notification.read && styles.notificationIconUnread]}>
-        <Icon color={!notification.read ? "#ffffff" : "#cebdff"} size={21} />
-      </View>
-      <View style={styles.notificationInfo}>
-        <Text style={styles.notificationTitle}>{notification.title}</Text>
+      {notification.imageUrl ? (
+        <Image source={{ uri: notification.imageUrl }} style={styles.friendAvatar} />
+      ) : (
+        <View style={[styles.notificationIconWrap, { backgroundColor: tone.background }]}>
+          <Icon color={tone.color} size={22} strokeWidth={2.4} />
+        </View>
+      )}
+
+      <View style={styles.notificationContent}>
+        <View style={styles.notificationTop}>
+          <Text numberOfLines={1} style={styles.notificationTitle}>{notification.title}</Text>
+          <Text style={[styles.notificationTime, !notification.read && styles.notificationTimeNow]}>{notification.time}</Text>
+        </View>
         <Text style={styles.notificationMessage}>{notification.message}</Text>
-        <Text style={styles.notificationTime}>{notification.time}</Text>
+        {notification.badge ? <Text style={styles.notificationBadge}>{notification.badge}</Text> : null}
+        {notification.actionLabel ? (
+          <Pressable accessibilityRole="button" disabled={followed} onPress={onFollowBack} style={({ pressed }) => [styles.followButton, followed && styles.followButtonDone, pressed && !followed && styles.pressed]}>
+            {followed ? <Check color="#ffffff" size={13} strokeWidth={3} /> : null}
+            <Text style={styles.followButtonText}>{followed ? "Following" : notification.actionLabel}</Text>
+          </Pressable>
+        ) : null}
       </View>
+
       {!notification.read ? <View style={styles.unreadDot} /> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: "#0a0a1a",
-    paddingHorizontal: 0
+    backgroundColor: "#F0F4F8"
   },
   header: {
     minHeight: 64,
@@ -161,138 +377,289 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 12
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)",
+    backgroundColor: "rgba(255,255,255,0.92)"
   },
-  backButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 21,
-    backgroundColor: "rgba(255,255,255,0.05)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)"
-  },
-  headerTitle: {
+  headerLeft: {
     flex: 1,
-    color: "#e7e0ee",
-    fontSize: theme.typography.headlineSm.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.headlineSm.lineHeight
-  },
-  markAllButton: {
-    minHeight: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: "rgba(108,60,225,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.24)"
-  },
-  markAllText: {
-    color: "#cebdff",
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.labelSm.lineHeight
-  },
-  headerSpacer: {
-    width: 42
-  },
-  scrollContent: {
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingBottom: 40
-  },
-  notificationCard: {
-    minHeight: 96,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    backgroundColor: "rgba(255,255,255,0.05)"
+    gap: 12
   },
-  notificationCardUnread: {
-    borderColor: "rgba(206,189,255,0.36)",
-    backgroundColor: "rgba(108,60,225,0.1)"
-  },
-  notificationIcon: {
-    width: 48,
-    height: 48,
+  iconButton: {
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 24,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: 20,
+    backgroundColor: "rgba(59,130,246,0.08)"
+  },
+  headerTitle: {
+    color: "#0A1E3D",
+    fontSize: 20,
+    fontWeight: "900",
+    lineHeight: 25
+  },
+  clearButton: {
+    minHeight: 34,
+    justifyContent: "center",
+    paddingHorizontal: 4
+  },
+  clearButtonText: {
+    color: "#3B82F6",
+    fontSize: 13,
+    fontWeight: "800",
+    lineHeight: 17
+  },
+  content: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 116
+  },
+  sectionTitle: {
+    color: "#64748B",
+    marginBottom: 10,
+    paddingHorizontal: 4,
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+    lineHeight: 14,
+    textTransform: "uppercase"
+  },
+  preferencesCard: {
+    overflow: "hidden",
+    marginBottom: 20,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)"
+    borderColor: "rgba(10,30,61,0.04)",
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 5
   },
-  notificationIconUnread: {
-    backgroundColor: "#6c3ce1",
-    borderColor: "rgba(206,189,255,0.4)"
+  preferenceRow: {
+    minHeight: 68,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)"
   },
-  notificationInfo: {
+  preferenceRowLast: {
+    borderBottomWidth: 0
+  },
+  preferenceLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  preferenceIconWrap: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10
+  },
+  preferenceTextWrap: {
     flex: 1,
     minWidth: 0
   },
-  notificationTitle: {
-    color: "#e7e0ee",
-    fontSize: theme.typography.bodyMd.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.bodyMd.lineHeight
+  preferenceTitle: {
+    color: "#0A1E3D",
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 18
   },
-  notificationMessage: {
+  preferenceSubtitle: {
+    color: "#64748B",
     marginTop: 2,
-    color: "rgba(231,224,238,0.62)",
-    fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 16
+  },
+  notificationSection: {
+    marginBottom: 10
+  },
+  notificationCard: {
+    position: "relative",
+    minHeight: 92,
+    flexDirection: "row",
+    gap: 14,
+    overflow: "hidden",
+    marginBottom: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.04)",
+    borderRadius: 14,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 30,
+    elevation: 4
+  },
+  notificationCardUnread: {
+    borderColor: "rgba(59,130,246,0.1)",
+    backgroundColor: "#FFFFFF"
+  },
+  notificationIconWrap: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12
+  },
+  friendAvatar: {
+    width: 44,
+    height: 44,
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.9)",
+    borderRadius: 22,
+    backgroundColor: "#E2E8F0"
+  },
+  notificationContent: {
+    flex: 1,
+    minWidth: 0
+  },
+  notificationTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8
+  },
+  notificationTitle: {
+    flex: 1,
+    minWidth: 0,
+    color: "#0A1E3D",
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 18
   },
   notificationTime: {
-    marginTop: 6,
-    color: "rgba(203,195,215,0.44)",
-    fontSize: theme.typography.labelSm.fontSize,
-    fontWeight: "700",
-    lineHeight: theme.typography.labelSm.lineHeight
+    color: "#64748B",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14
+  },
+  notificationTimeNow: {
+    color: "#3B82F6"
+  },
+  notificationMessage: {
+    color: "#64748B",
+    marginTop: 3,
+    fontSize: 13,
+    fontWeight: "500",
+    lineHeight: 19
+  },
+  notificationBadge: {
+    alignSelf: "flex-start",
+    overflow: "hidden",
+    marginTop: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 999,
+    color: "#3B82F6",
+    backgroundColor: "rgba(59,130,246,0.08)",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 0.3,
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  followButton: {
+    alignSelf: "flex-start",
+    minHeight: 28,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    marginTop: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "#3B82F6"
+  },
+  followButtonDone: {
+    backgroundColor: "#10B981"
+  },
+  followButtonText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 15
   },
   unreadDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: "#cebdff"
+    width: 7,
+    height: 7,
+    marginTop: 4,
+    borderRadius: 4,
+    backgroundColor: "#3B82F6"
   },
   emptyContainer: {
-    minHeight: 320,
+    minHeight: 340,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24
   },
   emptyIcon: {
-    width: 72,
-    height: 72,
+    width: 80,
+    height: 80,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 36,
-    backgroundColor: "rgba(108,60,225,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(206,189,255,0.24)",
-    marginBottom: 16
+    marginBottom: 16,
+    borderRadius: 40,
+    backgroundColor: "rgba(59,130,246,0.06)"
   },
   emptyTitle: {
-    color: "rgba(231,224,238,0.74)",
+    color: "#0A1E3D",
     fontSize: theme.typography.headlineSm.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineSm.lineHeight,
     textAlign: "center"
   },
   emptySubtext: {
-    marginTop: 6,
-    color: "rgba(203,195,215,0.56)",
-    fontSize: theme.typography.bodyMd.fontSize,
-    lineHeight: theme.typography.bodyMd.lineHeight,
+    maxWidth: 280,
+    color: "#64748B",
+    marginTop: 5,
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 20,
     textAlign: "center"
+  },
+  fab: {
+    position: "absolute",
+    right: 24,
+    bottom: 28,
+    width: 60,
+    height: 60,
+    overflow: "hidden",
+    borderRadius: 18,
+    shadowColor: "#3B82F6",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 32,
+    elevation: 8
+  },
+  fabGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  fabPressed: {
+    transform: [{ scale: 0.94 }]
   },
   pressed: {
     opacity: 0.78,
