@@ -1004,41 +1004,43 @@ const styles = StyleSheet.create({
   exerciseCard: {
     overflow: "hidden",
     marginBottom: 10,
-    padding: 10,
+    padding: 6,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)",
-    borderRadius: 22,
-    backgroundColor: "rgba(232,238,245,0.78)",
+    borderColor: "rgba(255,255,255,0.74)",
+    borderRadius: 26,
+    backgroundColor: "rgba(255,255,255,0.66)",
     shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.06,
-    shadowRadius: 24,
+    shadowOpacity: 0.07,
+    shadowRadius: 26,
     elevation: 4
   },
   datasetHeroCard: {
     overflow: "hidden",
     marginBottom: 10,
-    padding: 10,
+    padding: 6,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)",
-    borderRadius: 22,
-    backgroundColor: "rgba(232,238,245,0.78)",
+    borderColor: "rgba(255,255,255,0.74)",
+    borderRadius: 26,
+    backgroundColor: "rgba(255,255,255,0.66)",
     shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.06,
-    shadowRadius: 24,
+    shadowOpacity: 0.07,
+    shadowRadius: 26,
     elevation: 4
   },
   datasetHeroImageContainer: {
-    height: 248,
+    height: 286,
     overflow: "hidden",
-    borderRadius: 18,
-    backgroundColor: "#E7EDF5"
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.04)",
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF"
   },
   datasetHeroImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "contain"
+    resizeMode: "cover"
   },
   datasetTitleCard: {
     gap: 3,
@@ -1070,15 +1072,17 @@ const styles = StyleSheet.create({
   },
   exerciseImageContainer: {
     position: "relative",
-    minHeight: 228,
+    minHeight: 286,
     overflow: "hidden",
-    borderRadius: 18,
-    backgroundColor: "#E7EDF5"
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.04)",
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF"
   },
   exerciseImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "contain"
+    resizeMode: "cover"
   },
   sparkle: {
     position: "absolute",
