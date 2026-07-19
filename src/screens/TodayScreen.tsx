@@ -3,12 +3,13 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import Animated, { FadeInUp, useAnimatedProps, useAnimatedScrollHandler, useSharedValue, withSpring } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 
-import { AnimatedProgressRing } from "../components";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
@@ -18,6 +19,8 @@ import { theme } from "../theme";
 import { lightTheme } from "../theme/lightTheme";
 import { formatLocalizedNumber } from "../utils/localeFormat";
 import { generateLocalizedDailyInsight, getMotivationalQuoteCount, getMotivationalQuoteKey } from "../utils/localizedCopy";
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const todayColors = {
   primary: lightTheme.colors.primary,
@@ -140,6 +143,10 @@ export function TodayScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <View pointerEvents="none" style={styles.backgroundWash}>
+        <View style={[styles.backgroundGlow, styles.backgroundGlowPurple]} />
+        <View style={[styles.backgroundGlow, styles.backgroundGlowTeal]} />
+      </View>
       <Animated.ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -197,7 +204,7 @@ export function TodayScreen() {
         ) : null}
 
         <View style={styles.stepCenterpiece}>
-          <AnimatedProgressRing
+          <PremiumStepRing
             progress={stepProgress}
             size={280}
             strokeWidth={12}
@@ -212,15 +219,17 @@ export function TodayScreen() {
         </View>
 
         <View style={styles.statsGrid}>
-          {stats.map((stat) => (
+          {stats.map((stat, index) => (
             <GlassPanel key={stat.label} style={[styles.statCard, stat.label === t("today.calories") && styles.caloriesStatCard]}>
-              <View style={styles.statLabelRow}>
+              <Animated.View entering={FadeInUp.delay(index * 80).springify()} style={styles.statCardInner}>
+                <View style={styles.statLabelRow}>
                 <stat.icon color={stat.color} size={20} />
                 <Text style={styles.statLabel}>{stat.label}</Text>
-              </View>
-              <Text style={styles.statValue}>
-                {stat.value} <Text style={styles.statUnit}>{stat.unit}</Text>
-              </Text>
+                </View>
+                <Text style={styles.statValue}>
+                  {stat.value} <Text style={styles.statUnit}>{stat.unit}</Text>
+                </Text>
+              </Animated.View>
             </GlassPanel>
           ))}
         </View>
@@ -317,8 +326,82 @@ export function TodayScreen() {
   );
 }
 
+function PremiumStepRing({
+  progress,
+  value,
+  label,
+  size,
+  strokeWidth,
+  gradientColors
+}: {
+  progress: number;
+  value: string;
+  label: string;
+  size: number;
+  strokeWidth: number;
+  gradientColors: readonly [string, string];
+}) {
+  const animatedProgress = useSharedValue(0);
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  useEffect(() => {
+    animatedProgress.value = withSpring(Math.min(Math.max(progress, 0), 1), {
+      damping: 18,
+      stiffness: 92,
+      mass: 0.9
+    });
+  }, [animatedProgress, progress]);
+
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * (1 - animatedProgress.value)
+  }));
+
+  return (
+    <View style={[styles.ringShell, { width: size, height: size }]}>
+      <Svg width={size} height={size}>
+        <Defs>
+          <SvgLinearGradient id="todayLightRing" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={gradientColors[0]} />
+            <Stop offset="1" stopColor={gradientColors[1]} />
+          </SvgLinearGradient>
+        </Defs>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={lightTheme.colors.backgroundSecondary}
+          strokeWidth={strokeWidth}
+          fill="transparent"
+        />
+        <AnimatedCircle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke="url(#todayLightRing)"
+          strokeWidth={strokeWidth}
+          fill="transparent"
+          strokeLinecap="round"
+          strokeDasharray={`${circumference} ${circumference}`}
+          animatedProps={animatedProps}
+          rotation="-90"
+          origin={`${size / 2}, ${size / 2}`}
+        />
+      </Svg>
+      <View style={styles.ringInner}>
+        <Text style={styles.ringValue}>{value}</Text>
+        <Text style={styles.ringLabel}>{label}</Text>
+      </View>
+    </View>
+  );
+}
+
 function GlassPanel({ children, style }: { children: React.ReactNode; style?: object }) {
-  return <View style={[styles.glassPanel, style]}>{children}</View>;
+  return (
+    <BlurView intensity={22} tint="light" style={[styles.glassPanel, style]}>
+      {children}
+    </BlurView>
+  );
 }
 
 function DashboardAction({
@@ -439,6 +522,31 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: lightTheme.colors.background
   },
+  backgroundWash: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    overflow: "hidden",
+    backgroundColor: lightTheme.colors.background
+  },
+  backgroundGlow: {
+    position: "absolute",
+    width: 260,
+    height: 260,
+    borderRadius: 999
+  },
+  backgroundGlowPurple: {
+    top: -88,
+    left: -72,
+    backgroundColor: "rgba(124,58,237,0.13)"
+  },
+  backgroundGlowTeal: {
+    top: 24,
+    right: -110,
+    backgroundColor: "rgba(0,106,97,0.12)"
+  },
   scrollContent: {
     gap: theme.spacing.lg,
     paddingHorizontal: theme.spacing.containerPadding,
@@ -556,6 +664,44 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: theme.spacing.lg
   },
+  ringShell: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    shadowColor: "rgba(26,26,46,0.28)",
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.12,
+    shadowRadius: 34,
+    elevation: 5
+  },
+  ringInner: {
+    position: "absolute",
+    width: 205,
+    height: 205,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: "rgba(26,26,46,0.06)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.78)"
+  },
+  ringValue: {
+    color: lightTheme.colors.textPrimary,
+    fontSize: 42,
+    fontWeight: "900",
+    letterSpacing: -1,
+    lineHeight: 48
+  },
+  ringLabel: {
+    marginTop: theme.spacing.sm,
+    color: lightTheme.colors.textSecondary,
+    fontSize: 13,
+    fontWeight: "800",
+    lineHeight: 17,
+    textAlign: "center",
+    textTransform: "uppercase"
+  },
   stepBadge: {
     marginTop: theme.spacing.md,
     flexDirection: "row",
@@ -584,6 +730,10 @@ const styles = StyleSheet.create({
     minHeight: 116,
     gap: theme.spacing.sm,
     padding: theme.spacing.sm
+  },
+  statCardInner: {
+    flex: 1,
+    justifyContent: "space-between"
   },
   caloriesStatCard: {
     borderColor: "rgba(234,122,102,0.14)",
