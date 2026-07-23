@@ -26,6 +26,7 @@ export type RootStackParamList = {
   EditProfile: undefined;
   Pricing: undefined;
   Notifications: undefined;
+  NotificationSettings: undefined;
   AIChat: undefined;
   BodyReport: undefined;
   Calendar: undefined;

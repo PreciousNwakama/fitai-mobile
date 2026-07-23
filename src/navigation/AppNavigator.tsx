@@ -32,6 +32,7 @@ import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { ActiveWorkoutScreen, WorkoutDetailScreen } from "../screens/WorkoutScreens";
 import { ExerciseDetailScreen } from "../screens/ExerciseDetailScreen";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
+import { NotificationSettingsScreen } from "../screens/NotificationSettingsScreen";
 import { useFitAITheme } from "../theme/ThemeProvider";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
 import { useAuth } from "../data/auth";
@@ -226,6 +227,7 @@ export function AppNavigator() {
             <RootStack.Screen name="EditProfile" component={EditProfileScreen} options={modalOptions} />
             <RootStack.Screen name="Pricing" component={PricingScreen} options={modalOptions} />
             <RootStack.Screen name="Notifications" component={NotificationsScreen} options={modalOptions} />
+            <RootStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={modalOptions} />
             <RootStack.Screen name="AIChat" component={AIChatScreen} options={transparentModalOptions} />
             <RootStack.Screen name="BodyReport" component={BodyReportScreen} options={modalOptions} />
             <RootStack.Screen name="Calendar" component={CalendarScreen} options={modalOptions} />
@@ -280,6 +282,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       EditProfile: "edit-profile",
       Pricing: "pricing",
       Notifications: "notifications",
+      NotificationSettings: "notification-settings",
       AIChat: "ai-chat",
       BodyReport: "body-report",
       Calendar: "calendar",

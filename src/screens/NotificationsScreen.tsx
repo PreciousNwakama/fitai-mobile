@@ -176,11 +176,16 @@ export function NotificationsScreen() {
           </Pressable>
           <Text style={styles.headerTitle}>{t("notifications.title", { defaultValue: "Notifications" })}</Text>
         </View>
-        {hasNotifications ? (
-          <Pressable accessibilityRole="button" onPress={clearAll} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}>
-            <Text style={styles.clearButtonText}>{t("notifications.clearAll", { defaultValue: "Clear All" })}</Text>
+        <View style={styles.headerActions}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("NotificationSettings")} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}>
+            <Text style={styles.clearButtonText}>{t("common.edit", { defaultValue: "Edit" })}</Text>
           </Pressable>
-        ) : null}
+          {hasNotifications ? (
+            <Pressable accessibilityRole="button" onPress={clearAll} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}>
+              <Text style={styles.clearButtonText}>{t("notifications.clearAll", { defaultValue: "Clear All" })}</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
@@ -376,6 +381,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "900",
     lineHeight: 25
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
   },
   clearButton: {
     minHeight: 34,
