@@ -21,6 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -322,6 +323,24 @@ export function CommunityChatScreen() {
     setDraft("");
   }
 
+  function insertComposerToken(token: string) {
+    HapticService.selection();
+    setDraft((current) => {
+      const separator = current.trim().length ? " " : "";
+      return `${current}${separator}${token}`;
+    });
+  }
+
+  function openNewThreadActions() {
+    HapticService.selection();
+    Alert.alert("New Community Update", "Choose what you want to add to the conversation.", [
+      { text: "Photo", onPress: () => insertComposerToken("[Photo]") },
+      { text: "Question", onPress: () => insertComposerToken("Question: ") },
+      { text: "Motivation", onPress: () => insertComposerToken("Today's win: ") },
+      { text: "Cancel", style: "cancel" }
+    ]);
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.keyboardView}>
@@ -391,13 +410,13 @@ export function CommunityChatScreen() {
             <Text style={styles.typingText}>Marcus and 4 others are typing...</Text>
             <View style={styles.composer}>
               <View style={styles.attachmentRow}>
-                <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" onPress={() => insertComposerToken("[Photo]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <Camera color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" onPress={() => insertComposerToken(":)")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <Smile color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" onPress={() => insertComposerToken("[Attachment]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <FilePlus2 color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
               </View>
@@ -417,7 +436,7 @@ export function CommunityChatScreen() {
           </View>
 
           {!isWide ? (
-            <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.fab, pressed && styles.buttonPressed]}>
+            <Pressable accessibilityRole="button" onPress={openNewThreadActions} style={({ pressed }) => [styles.fab, pressed && styles.buttonPressed]}>
               <Plus color="#FFFFFF" size={25} strokeWidth={3} />
             </Pressable>
           ) : null}

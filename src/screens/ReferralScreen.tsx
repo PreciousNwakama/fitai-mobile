@@ -276,10 +276,18 @@ export function ReferralScreen() {
         </Animated.View>
 
         <View style={styles.bottomNavPreview}>
-          <NavPreviewItem label="Home" icon={Star} />
-          <NavPreviewItem label="Workouts" icon={Trophy} />
-          <NavPreviewItem label="Rewards" icon={Gift} active />
-          <NavPreviewItem label="Profile" icon={UsersRound} />
+          <NavPreviewItem label="Home" icon={Star} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
+          <NavPreviewItem label="Workouts" icon={Trophy} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
+          <NavPreviewItem
+            label="Rewards"
+            icon={Gift}
+            active
+            onPress={() => {
+              HapticService.selection();
+              Alert.alert("Rewards", "You are already viewing your rewards dashboard.");
+            }}
+          />
+          <NavPreviewItem label="Profile" icon={UsersRound} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
         </View>
 
         <View style={styles.bottomSpacer} />
@@ -355,12 +363,12 @@ function HistoryRow({ item, last }: { item: ReferralHistoryItem; last: boolean }
   );
 }
 
-function NavPreviewItem({ label, icon: Icon, active }: { label: string; icon: typeof Star; active?: boolean }) {
+function NavPreviewItem({ label, icon: Icon, active, onPress }: { label: string; icon: typeof Star; active?: boolean; onPress: () => void }) {
   return (
-    <View style={[styles.navPreviewItem, active && styles.navPreviewItemActive]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.navPreviewItem, active && styles.navPreviewItemActive, pressed && styles.pressed]}>
       <Icon color={active ? "#FFFFFF" : rewardColors.textSecondary} size={18} strokeWidth={2.6} />
       <Text style={[styles.navPreviewText, active && styles.navPreviewTextActive]}>{label}</Text>
-    </View>
+    </Pressable>
   );
 }
 

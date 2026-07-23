@@ -4,7 +4,7 @@ import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, Bookmark, ChevronLeft, Heart, LockKeyhole, MessageCircle, MoreHorizontal, Play, Radio, Share2, ShoppingBag, Star, UsersRound, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, Animated, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
@@ -227,6 +227,23 @@ export function CreatorProfileScreen() {
     });
   }
 
+  function openCreatorOptions() {
+    HapticService.selection();
+    Alert.alert("Creator Options", "Choose an action for this creator.", [
+      {
+        text: "Share Profile",
+        onPress: () => {
+          void Share.share({
+            title: `${creator.name} on FitAI`,
+            message: `Follow ${creator.name} on FitAI for workouts, nutrition tips, and creator updates.`
+          });
+        }
+      },
+      { text: "Open Community", onPress: () => navigation.navigate("CommunityChat", { channelId: "general" }) },
+      { text: "Cancel", style: "cancel" }
+    ]);
+  }
+
   function openPost(post: CreatorPost) {
     if (post.type === "live") {
       HapticService.selection();
@@ -258,7 +275,7 @@ export function CreatorProfileScreen() {
               <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
                 <Bell color="#FFFFFF" size={19} strokeWidth={2.4} />
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => HapticService.selection()} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+              <Pressable accessibilityRole="button" onPress={openCreatorOptions} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
                 <MoreHorizontal color="#FFFFFF" size={21} strokeWidth={2.6} />
               </Pressable>
             </View>

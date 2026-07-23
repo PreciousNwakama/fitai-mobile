@@ -298,10 +298,10 @@ export function NotificationSettingsScreen() {
         </Animated.View>
 
         <View style={styles.bottomNavPreview}>
-          <NavPreviewItem label="Home" icon={Bell} />
-          <NavPreviewItem label="Workout" icon={Radio} />
-          <NavPreviewItem label="Community" icon={UsersRound} active />
-          <NavPreviewItem label="Profile" icon={Heart} />
+          <NavPreviewItem label="Home" icon={Bell} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
+          <NavPreviewItem label="Workout" icon={Radio} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
+          <NavPreviewItem label="Community" icon={UsersRound} active onPress={() => navigation.navigate("Community")} />
+          <NavPreviewItem label="Profile" icon={Heart} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
         </View>
 
         <View style={styles.bottomSpacer} />
@@ -389,12 +389,12 @@ function SettingsSwitch({ value, onValueChange }: { value: boolean; onValueChang
   );
 }
 
-function NavPreviewItem({ label, icon: Icon, active }: { label: string; icon: typeof Bell; active?: boolean }) {
+function NavPreviewItem({ label, icon: Icon, active, onPress }: { label: string; icon: typeof Bell; active?: boolean; onPress: () => void }) {
   return (
-    <View style={[styles.navItem, active && styles.navItemActive]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.pressed]}>
       <Icon color={active ? "#FFFFFF" : notificationColors.onSurfaceVariant} size={18} strokeWidth={2.6} />
       <Text style={[styles.navText, active && styles.navTextActive]}>{label}</Text>
-    </View>
+    </Pressable>
   );
 }
 
