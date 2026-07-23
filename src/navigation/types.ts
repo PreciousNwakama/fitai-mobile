@@ -31,6 +31,7 @@ export type RootStackParamList = {
   Calendar: undefined;
   GymFinder: undefined;
   Community: undefined;
+  CommunityChat: { channelId?: string } | undefined;
   CreatorProfile: { creatorId?: string } | undefined;
   LiveWorkout: { streamId?: string } | undefined;
   Settings: undefined;

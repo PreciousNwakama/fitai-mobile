@@ -191,6 +191,11 @@ export function CreatorProfileScreen() {
 
   function selectTab(tab: CreatorTab) {
     HapticService.selection();
+    if (tab === "community") {
+      navigation.navigate("CommunityChat", { channelId: "general" });
+      return;
+    }
+
     setActiveTab(tab);
   }
 
