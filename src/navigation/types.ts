@@ -32,6 +32,7 @@ export type RootStackParamList = {
   GymFinder: undefined;
   Community: undefined;
   CreatorProfile: { creatorId?: string } | undefined;
+  LiveWorkout: { streamId?: string } | undefined;
   Settings: undefined;
   FoodScanner: undefined;
   NutritionAnalysis: undefined;

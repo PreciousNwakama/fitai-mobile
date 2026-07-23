@@ -223,6 +223,12 @@ export function CreatorProfileScreen() {
   }
 
   function openPost(post: CreatorPost) {
+    if (post.type === "live") {
+      HapticService.selection();
+      navigation.navigate("LiveWorkout", { streamId: post.id });
+      return;
+    }
+
     if (post.locked && !subscribed) {
       HapticService.warning();
       setSelectedPost(post);
