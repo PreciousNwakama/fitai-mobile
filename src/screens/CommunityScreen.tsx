@@ -2,7 +2,8 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Bookmark, ChevronLeft, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Send, Share2, X } from "lucide-react-native";
+import { Bell, Bookmark, ChevronLeft, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Send, Share2, ShoppingBag, UsersRound, Video, X } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,6 +38,7 @@ import { HapticService } from "../services/HapticService";
 import { getFruitEmoji } from "../utils/avatar";
 
 type FeedTab = "posts" | "motivation" | "saved" | "myPosts";
+type CommunityHubTab = "feed" | "chat" | "live" | "creators" | "marketplace";
 
 type CommunityFeedItem =
   | { id: string; type: "post"; post: CommunityPost }
@@ -51,6 +53,14 @@ const feedTabs: Array<{ id: FeedTab; labelKey: string; defaultLabel: string }> =
   { id: "motivation", labelKey: "community.tabs.motivation", defaultLabel: "Motivation" },
   { id: "saved", labelKey: "community.tabs.saved", defaultLabel: "Saved" },
   { id: "myPosts", labelKey: "community.tabs.myPosts", defaultLabel: "My Posts" }
+];
+
+const communityHubTabs: Array<{ id: CommunityHubTab; label: string; icon: typeof UsersRound }> = [
+  { id: "feed", label: "Feed", icon: UsersRound },
+  { id: "chat", label: "Chat", icon: MessageCircle },
+  { id: "live", label: "Live", icon: Radio },
+  { id: "creators", label: "Creators", icon: Video },
+  { id: "marketplace", label: "Marketplace", icon: ShoppingBag }
 ];
 
 const postCategories: Array<Exclude<CommunityCategory, "All">> = ["Recipes", "Workouts", "Nutrition", "Motivation", "General"];
@@ -71,6 +81,7 @@ export function CommunityScreen() {
   const { user } = useAuth();
   const { profile } = useProfile();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [activeHubTab, setActiveHubTab] = useState<CommunityHubTab>("feed");
   const [activeTab, setActiveTab] = useState<FeedTab>("posts");
   const [selectedQuoteCategory, setSelectedQuoteCategory] = useState<"all" | QuoteCategory>("all");
   const [likedQuoteIds, setLikedQuoteIds] = useState<number[]>([]);
@@ -217,7 +228,7 @@ export function CommunityScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Today" })} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <ChevronLeft color="#64748B" size={24} strokeWidth={2.5} />
           </Pressable>
           <Text style={styles.headerTitle}>{t("community.title", { defaultValue: "Community" })}</Text>
@@ -262,14 +273,19 @@ export function CommunityScreen() {
       >
         {status ? <Text style={styles.statusText}>{status}</Text> : null}
 
-        {loading ? (
+        <CommunityHubTabs activeTab={activeHubTab} onSelect={(tab) => {
+          HapticService.selection();
+          setActiveHubTab(tab);
+        }} />
+
+        {activeHubTab === "feed" && loading ? (
           <View style={styles.loadingCard}>
             <ActivityIndicator color="#3B82F6" />
             <Text style={styles.loadingText}>{t("community.loadingPosts", { defaultValue: "Loading community posts..." })}</Text>
           </View>
         ) : null}
 
-        {!loading && activeTab === "posts" ? (
+        {activeHubTab === "feed" && !loading && activeTab === "posts" ? (
           <>
             <QuoteHeroCard
               quote={quoteOfDay}
@@ -308,7 +324,7 @@ export function CommunityScreen() {
           </>
         ) : null}
 
-        {!loading && activeTab === "motivation" ? (
+        {activeHubTab === "feed" && !loading && activeTab === "motivation" ? (
           <>
             <View style={styles.filterGrid}>
               {quoteCategories.map((category) => {
@@ -343,7 +359,7 @@ export function CommunityScreen() {
           </>
         ) : null}
 
-        {!loading && activeTab === "saved" ? (
+        {activeHubTab === "feed" && !loading && activeTab === "saved" ? (
           <SavedItemsView
             items={savedItems}
             likedQuoteIds={likedQuoteIds}
@@ -358,7 +374,7 @@ export function CommunityScreen() {
           />
         ) : null}
 
-        {!loading && activeTab === "myPosts" ? (
+        {activeHubTab === "feed" && !loading && activeTab === "myPosts" ? (
           userPosts.length ? userPosts.map((post) => (
             <CommunityPostCard
               key={post.id}
@@ -376,17 +392,141 @@ export function CommunityScreen() {
             <CommunityEmptyState text={t("community.noMyPosts", { defaultValue: "You have not posted yet. Share a recipe, workout win, or motivation note with the community." })} />
           )
         ) : null}
+
+        {activeHubTab === "chat" ? (
+          <CommunityHubPanel
+            title="Community Chat"
+            subtitle="Jump into direct messages or the live community channel."
+            icon={<MessageCircle color="#3B82F6" size={24} strokeWidth={2.6} />}
+            primaryLabel="Open Messages"
+            secondaryLabel="Open Group Chat"
+            onPrimary={() => navigation.navigate("DirectMessages")}
+            onSecondary={() => navigation.navigate("CommunityChat", { channelId: "general" })}
+          />
+        ) : null}
+
+        {activeHubTab === "live" ? (
+          <CommunityHubPanel
+            title="Live Now: Sarah's HIIT Class"
+            subtitle="1.2k members watching a 30-minute burn session."
+            icon={<Radio color="#EF4444" size={24} strokeWidth={2.6} />}
+            primaryLabel="Watch Live"
+            secondaryLabel="Creator Profile"
+            onPrimary={() => navigation.navigate("LiveWorkout", { streamId: "live-hiit-burn" })}
+            onSecondary={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })}
+          />
+        ) : null}
+
+        {activeHubTab === "creators" ? (
+          <CommunityHubPanel
+            title="Featured Creators"
+            subtitle="Follow trainers, unlock premium posts, and message coaches."
+            icon={<UsersRound color="#8B5CF6" size={24} strokeWidth={2.6} />}
+            primaryLabel="View Sarah Miller"
+            secondaryLabel="Open Messages"
+            onPrimary={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })}
+            onSecondary={() => navigation.navigate("DirectMessages")}
+          />
+        ) : null}
+
+        {activeHubTab === "marketplace" ? (
+          <CommunityHubPanel
+            title="Creator Marketplace"
+            subtitle="Browse coaching programs, VIP content, referrals, and premium rewards."
+            icon={<ShoppingBag color="#10B981" size={24} strokeWidth={2.6} />}
+            primaryLabel="View Rewards"
+            secondaryLabel="Upgrade Premium"
+            onPrimary={() => navigation.navigate("Referral")}
+            onSecondary={() => navigation.navigate("Pricing")}
+          />
+        ) : null}
       </ScrollView>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={t("community.createPost", { defaultValue: "Create Post" })} onPress={() => setComposerOpen(true)} style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
-        <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
-          <Plus color="#ffffff" size={30} strokeWidth={2.6} />
-        </LinearGradient>
-      </Pressable>
+      {activeHubTab === "feed" ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={t("community.createPost", { defaultValue: "Create Post" })} onPress={() => setComposerOpen(true)} style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
+          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
+            <Plus color="#ffffff" size={30} strokeWidth={2.6} />
+          </LinearGradient>
+        </Pressable>
+      ) : null}
 
       <CreatePostModal visible={composerOpen} authorName={authorName} onClose={() => setComposerOpen(false)} onCreate={handleCreatePost} />
       <SavedDetailModal item={selectedSavedItem} onClose={() => setSelectedSavedItem(null)} />
     </SafeAreaView>
+  );
+}
+
+function CommunityHubTabs({ activeTab, onSelect }: { activeTab: CommunityHubTab; onSelect: (tab: CommunityHubTab) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hubTabRow}>
+      {communityHubTabs.map((tab) => {
+        const selected = activeTab === tab.id;
+        const Icon = tab.icon;
+        return (
+          <Pressable
+            key={tab.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => onSelect(tab.id)}
+            style={({ pressed }) => [styles.hubTabPill, selected && styles.hubTabPillActive, pressed && styles.pressed]}
+          >
+            <Icon color={selected ? "#FFFFFF" : "#64748B"} size={16} strokeWidth={2.6} />
+            <Text style={[styles.hubTabText, selected && styles.hubTabTextActive]}>{tab.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function CommunityHubPanel({
+  title,
+  subtitle,
+  icon,
+  primaryLabel,
+  secondaryLabel,
+  onPrimary,
+  onSecondary
+}: {
+  title: string;
+  subtitle: string;
+  icon: ReactNode;
+  primaryLabel: string;
+  secondaryLabel: string;
+  onPrimary: () => void;
+  onSecondary: () => void;
+}) {
+  return (
+    <View style={styles.hubPanel}>
+      <View style={styles.hubPanelHeader}>
+        <View style={styles.hubPanelIcon}>{icon}</View>
+        <View style={styles.hubPanelCopy}>
+          <Text style={styles.hubPanelTitle}>{title}</Text>
+          <Text style={styles.hubPanelSubtitle}>{subtitle}</Text>
+        </View>
+      </View>
+      <View style={styles.hubPreviewStack}>
+        <View style={styles.hubPreviewCard}>
+          <Text style={styles.hubPreviewEyebrow}>Live + Social</Text>
+          <Text style={styles.hubPreviewTitle}>Creators, chats, programs, and community updates are now one tap away.</Text>
+        </View>
+        <View style={styles.hubPreviewStats}>
+          <View style={styles.hubStatPill}><Text style={styles.hubStatValue}>1.2k</Text><Text style={styles.hubStatLabel}>Watching</Text></View>
+          <View style={styles.hubStatPill}><Text style={styles.hubStatValue}>127</Text><Text style={styles.hubStatLabel}>Online</Text></View>
+          <View style={styles.hubStatPill}><Text style={styles.hubStatValue}>24</Text><Text style={styles.hubStatLabel}>New</Text></View>
+        </View>
+      </View>
+      <View style={styles.hubPanelActions}>
+        <Pressable accessibilityRole="button" onPress={onSecondary} style={({ pressed }) => [styles.hubSecondaryButton, pressed && styles.pressed]}>
+          <Text style={styles.hubSecondaryText}>{secondaryLabel}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onPrimary} style={({ pressed }) => [styles.hubPrimaryButton, pressed && styles.fabPressed]}>
+          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hubPrimaryGradient}>
+            <Text style={styles.hubPrimaryText}>{primaryLabel}</Text>
+          </LinearGradient>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -909,6 +1049,179 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 116
+  },
+  hubTabRow: {
+    gap: 8,
+    paddingRight: 8,
+    paddingBottom: 14
+  },
+  hubTabPill: {
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.07,
+    shadowRadius: 22,
+    elevation: 3
+  },
+  hubTabPillActive: {
+    backgroundColor: "#0A1E3D",
+    borderColor: "#0A1E3D"
+  },
+  hubTabText: {
+    color: "#64748B",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15
+  },
+  hubTabTextActive: {
+    color: "#FFFFFF"
+  },
+  hubPanel: {
+    overflow: "hidden",
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.1,
+    shadowRadius: 30,
+    elevation: 6
+  },
+  hubPanelHeader: {
+    flexDirection: "row",
+    gap: 12,
+    alignItems: "center",
+    marginBottom: 14
+  },
+  hubPanelIcon: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: "#F0F4F8"
+  },
+  hubPanelCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  hubPanelTitle: {
+    color: "#0A1E3D",
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 23
+  },
+  hubPanelSubtitle: {
+    color: "#64748B",
+    marginTop: 3,
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 19
+  },
+  hubPreviewStack: {
+    gap: 10,
+    marginBottom: 14
+  },
+  hubPreviewCard: {
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.04)"
+  },
+  hubPreviewEyebrow: {
+    color: "#3B82F6",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14,
+    textTransform: "uppercase",
+    letterSpacing: 0.5
+  },
+  hubPreviewTitle: {
+    color: "#0A1E3D",
+    marginTop: 5,
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 20
+  },
+  hubPreviewStats: {
+    flexDirection: "row",
+    gap: 8
+  },
+  hubStatPill: {
+    flex: 1,
+    minHeight: 60,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    backgroundColor: "rgba(59,130,246,0.08)"
+  },
+  hubStatValue: {
+    color: "#0A1E3D",
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 21,
+    textAlign: "center"
+  },
+  hubStatLabel: {
+    color: "#64748B",
+    marginTop: 2,
+    fontSize: 9,
+    fontWeight: "900",
+    lineHeight: 12,
+    textAlign: "center",
+    textTransform: "uppercase"
+  },
+  hubPanelActions: {
+    flexDirection: "row",
+    gap: 10
+  },
+  hubSecondaryButton: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: "#F0F4F8"
+  },
+  hubSecondaryText: {
+    color: "#64748B",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16,
+    textAlign: "center"
+  },
+  hubPrimaryButton: {
+    flex: 1,
+    minHeight: 48,
+    overflow: "hidden",
+    borderRadius: 16
+  },
+  hubPrimaryGradient: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12
+  },
+  hubPrimaryText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16,
+    textAlign: "center"
   },
   tabGrid: {
     flexDirection: "row",

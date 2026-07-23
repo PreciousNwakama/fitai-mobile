@@ -1,7 +1,7 @@
 import { NavigationContainer, useNavigationContainerRef, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
-import { CalendarDays, ChartNoAxesCombined, CircleUserRound, Dumbbell, Utensils } from "lucide-react-native";
+import { CalendarDays, CircleUserRound, Dumbbell, UsersRound, Utensils } from "lucide-react-native";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -19,6 +19,8 @@ import {
 } from "../screens/SecondaryFeatureScreens";
 import { CommunityScreen } from "../screens/CommunityScreen";
 import { CommunityChatScreen } from "../screens/CommunityChatScreen";
+import { DirectMessagesScreen } from "../screens/DirectMessagesScreen";
+import { ChatDetailScreen } from "../screens/ChatDetailScreen";
 import { CreatorProfileScreen } from "../screens/CreatorProfileScreen";
 import { LiveWorkoutScreen } from "../screens/LiveWorkoutScreen";
 import { ReferralScreen } from "../screens/ReferralScreen";
@@ -157,11 +159,11 @@ function MainTabNavigator() {
         }}
       />
       <MainTabs.Screen
-        name="Progress"
-        component={ProgressScreen}
+        name="Community"
+        component={CommunityScreen}
         options={{
-          tabBarLabel: t("progress.title"),
-          tabBarIcon: ({ color, size }) => <ChartNoAxesCombined color={color} size={size} />
+          tabBarLabel: t("community.title", { defaultValue: "Community" }),
+          tabBarIcon: ({ color, size }) => <UsersRound color={color} size={size} />
         }}
       />
       <MainTabs.Screen
@@ -232,8 +234,11 @@ export function AppNavigator() {
             <RootStack.Screen name="BodyReport" component={BodyReportScreen} options={modalOptions} />
             <RootStack.Screen name="Calendar" component={CalendarScreen} options={modalOptions} />
             <RootStack.Screen name="GymFinder" component={GymFinderScreen} options={modalOptions} />
+            <RootStack.Screen name="Progress" component={ProgressScreen} options={modalOptions} />
             <RootStack.Screen name="Community" component={CommunityScreen} options={modalOptions} />
             <RootStack.Screen name="CommunityChat" component={CommunityChatScreen} options={modalOptions} />
+            <RootStack.Screen name="DirectMessages" component={DirectMessagesScreen} options={modalOptions} />
+            <RootStack.Screen name="ChatDetail" component={ChatDetailScreen} options={modalOptions} />
             <RootStack.Screen name="CreatorProfile" component={CreatorProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />
             <RootStack.Screen name="Referral" component={ReferralScreen} options={modalOptions} />
@@ -274,7 +279,7 @@ const linking: LinkingOptions<RootStackParamList> = {
           Today: "today",
           Fuel: "fuel",
           Move: "move",
-          Progress: "progress",
+          Community: "community",
           Profile: "profile"
         }
       },
@@ -287,8 +292,11 @@ const linking: LinkingOptions<RootStackParamList> = {
       BodyReport: "body-report",
       Calendar: "calendar",
       GymFinder: "gyms",
-      Community: "community",
+      Progress: "progress",
+      Community: "community-modal",
       CommunityChat: "community-chat/:channelId",
+      DirectMessages: "messages",
+      ChatDetail: "messages/:threadId",
       CreatorProfile: "creator/:creatorId",
       LiveWorkout: "live-workout/:streamId",
       Referral: "rewards",

@@ -8,6 +8,7 @@ import {
   Bell,
   Camera,
   CalendarDays,
+  ChartNoAxesCombined,
   ChevronRight,
   Gift,
   HeartPulse,
@@ -16,7 +17,8 @@ import {
   Pencil,
   Scale,
   Settings,
-  Sparkles
+  Sparkles,
+  TrendingUp
 } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -247,9 +249,41 @@ export function ProfileMoreShellScreen() {
             <MenuItem tone="purple" icon={<Scale color={profileColors.purple} size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
             <MenuItem tone="green" icon={<CalendarDays color={profileColors.success} size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("Calendar")} />
             <MenuItem tone="orange" icon={<MapPin color={profileColors.warning} size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
-            <MenuItem tone="teal" icon={<MessageCircle color={profileColors.teal} size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Wellness feed with recipes and motivation" })} onPress={() => navigation.navigate("Community")} />
+            <MenuItem tone="teal" icon={<MessageCircle color={profileColors.teal} size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Feed, chat, live workouts, and creators" })} onPress={() => navigation.navigate("Main", { screen: "Community" })} />
             <MenuItem tone="purple" icon={<Gift color={profileColors.purple} size={19} />} title={t("profile.rewards", { defaultValue: "Rewards" })} subtitle={t("profile.rewardsSubtitle", { defaultValue: "Invite friends and unlock premium perks" })} onPress={() => navigation.navigate("Referral")} />
           </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t("progress.title", { defaultValue: "Progress" })}</Text>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Progress")} style={({ pressed }) => [styles.progressCard, pressed && styles.pressed]}>
+            <View style={styles.progressCardHeader}>
+              <View>
+                <Text style={styles.progressCardTitle}>{t("progress.analytics", { defaultValue: "Analytics & Trends" })}</Text>
+                <Text style={styles.progressCardSubtitle}>{t("profile.progressSubtitle", { defaultValue: "Steps, energy balance, workouts, and goal rings" })}</Text>
+              </View>
+              <View style={styles.progressIconBubble}>
+                <ChartNoAxesCombined color="#FFFFFF" size={20} strokeWidth={2.6} />
+              </View>
+            </View>
+            <View style={styles.progressMetricRow}>
+              <ProgressMiniStat label={t("progress.totalSteps", { defaultValue: "Total Steps" })} value="12.2k" trend="up" />
+              <ProgressMiniStat label={t("progress.caloriesBurned", { defaultValue: "Calories Burned" })} value="774" trend="up" />
+              <ProgressMiniStat label={t("progress.workouts", { defaultValue: "Workouts" })} value="3" trend="flat" />
+            </View>
+            <View style={styles.miniChartCard}>
+              <View style={[styles.chartBar, { height: 30 }]} />
+              <View style={[styles.chartBar, { height: 46 }]} />
+              <View style={[styles.chartBar, styles.chartBarAccent, { height: 58 }]} />
+              <View style={[styles.chartBar, { height: 38 }]} />
+              <View style={[styles.chartBar, styles.chartBarTeal, { height: 52 }]} />
+              <View style={[styles.chartBar, { height: 34 }]} />
+            </View>
+            <View style={styles.progressOpenRow}>
+              <Text style={styles.progressOpenText}>{t("profile.openProgress", { defaultValue: "Open full progress report" })}</Text>
+              <ChevronRight color={profileColors.accent} size={18} />
+            </View>
+          </Pressable>
         </View>
 
         <View style={styles.section}>
@@ -278,6 +312,18 @@ function ProfileStat({ label, value, unit, accent }: { label: string; value: str
           <Text style={[styles.statValue, accent && styles.statValueAccent]}>{value}</Text>
           <Text style={styles.statUnit}>{unit}</Text>
         </View>
+      </View>
+    </View>
+  );
+}
+
+function ProgressMiniStat({ label, value, trend }: { label: string; value: string; trend: "up" | "flat" }) {
+  return (
+    <View style={styles.progressMiniStat}>
+      <Text style={styles.progressMiniLabel} numberOfLines={2}>{label}</Text>
+      <View style={styles.progressMiniValueRow}>
+        <Text style={styles.progressMiniValue}>{value}</Text>
+        {trend === "up" ? <TrendingUp color={profileColors.success} size={14} strokeWidth={3} /> : <View style={styles.progressFlatDot} />}
       </View>
     </View>
   );
@@ -732,6 +778,121 @@ const styles = StyleSheet.create({
     color: profileColors.textSecondary,
     fontSize: 12,
     lineHeight: 17
+  },
+  progressCard: {
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: profileColors.card,
+    borderWidth: 1,
+    borderColor: profileColors.border,
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.08,
+    shadowRadius: 26,
+    elevation: 5
+  },
+  progressCardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 14
+  },
+  progressCardTitle: {
+    color: profileColors.primary,
+    fontSize: 17,
+    fontWeight: "900",
+    lineHeight: 22
+  },
+  progressCardSubtitle: {
+    color: profileColors.textSecondary,
+    maxWidth: 250,
+    marginTop: 3,
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17
+  },
+  progressIconBubble: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: profileColors.accent
+  },
+  progressMetricRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 12
+  },
+  progressMiniStat: {
+    flex: 1,
+    minHeight: 76,
+    justifyContent: "space-between",
+    padding: 10,
+    borderRadius: 15,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.04)"
+  },
+  progressMiniLabel: {
+    color: profileColors.textSecondary,
+    fontSize: 9,
+    fontWeight: "900",
+    lineHeight: 12,
+    textTransform: "uppercase"
+  },
+  progressMiniValueRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4
+  },
+  progressMiniValue: {
+    color: profileColors.primary,
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 22
+  },
+  progressFlatDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: profileColors.textMuted
+  },
+  miniChartCard: {
+    height: 74,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 8,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: "rgba(59,130,246,0.08)",
+    marginBottom: 12
+  },
+  chartBar: {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: 999,
+    backgroundColor: "rgba(59,130,246,0.42)"
+  },
+  chartBarAccent: {
+    backgroundColor: profileColors.purple
+  },
+  chartBarTeal: {
+    backgroundColor: profileColors.teal
+  },
+  progressOpenRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: 4
+  },
+  progressOpenText: {
+    color: profileColors.accent,
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
   },
   upgradeCard: {
     borderRadius: 20,
