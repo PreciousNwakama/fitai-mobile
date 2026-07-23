@@ -31,6 +31,7 @@ export type RootStackParamList = {
   Calendar: undefined;
   GymFinder: undefined;
   Community: undefined;
+  CreatorProfile: { creatorId?: string } | undefined;
   Settings: undefined;
   FoodScanner: undefined;
   NutritionAnalysis: undefined;

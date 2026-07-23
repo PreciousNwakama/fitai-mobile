@@ -290,6 +290,7 @@ export function CommunityScreen() {
                 onShare={() => handleSharePost(item.post)}
                 onAddComment={() => handleAddComment(item.post.id)}
                 onMore={() => setStatus(t("community.moreOptionsComingSoon", { defaultValue: "More post options are coming soon." }))}
+                onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: item.post.userId ?? item.post.id })}
               />
             ) : (
               <QuoteCard
@@ -350,6 +351,7 @@ export function CommunityScreen() {
             onPostLike={handleLike}
             onPostSave={handleSave}
             onPostShare={handleSharePost}
+            onAuthorPress={(post) => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })}
             onQuoteLike={handleQuoteLike}
             onQuoteSave={handleQuoteSave}
             onQuoteShare={handleShareQuote}
@@ -368,6 +370,7 @@ export function CommunityScreen() {
               onShare={() => handleSharePost(post)}
               onAddComment={() => handleAddComment(post.id)}
               onMore={() => setStatus(t("community.moreOptionsComingSoon", { defaultValue: "More post options are coming soon." }))}
+              onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })}
             />
           )) : (
             <CommunityEmptyState text={t("community.noMyPosts", { defaultValue: "You have not posted yet. Share a recipe, workout win, or motivation note with the community." })} />
@@ -395,7 +398,8 @@ function CommunityPostCard({
   onSave,
   onShare,
   onAddComment,
-  onMore
+  onMore,
+  onAuthorPress
 }: {
   post: CommunityPost;
   commentDraft: string;
@@ -405,6 +409,7 @@ function CommunityPostCard({
   onShare: () => void;
   onAddComment: () => void;
   onMore: () => void;
+  onAuthorPress: () => void;
 }) {
   const { t } = useTranslation();
   const categories = post.categories?.length ? post.categories : [post.category];
@@ -415,15 +420,15 @@ function CommunityPostCard({
   return (
     <View style={styles.postCard}>
       <View style={styles.postHeader}>
-        <View style={styles.avatar}>
+        <Pressable accessibilityRole="button" onPress={onAuthorPress} style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
           {post.avatarUrl ? <Image source={{ uri: post.avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatarEmoji}>{getFruitEmoji(post.authorName)}</Text>}
-        </View>
-        <View style={styles.authorInfo}>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onAuthorPress} style={({ pressed }) => [styles.authorInfo, pressed && styles.pressed]}>
           <Text numberOfLines={1} style={styles.authorName}>{post.authorName}</Text>
           <Text style={styles.postMeta}>
             {t("community.timeAgo", { time: formatCommunityTime(post.createdAt), defaultValue: `${formatCommunityTime(post.createdAt)} ago` })} <Text style={styles.metaDot}>-</Text> <Text style={styles.categoryText}>{category}</Text>
           </Text>
-        </View>
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={onMore} style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}>
           <MoreHorizontal color="#64748B" size={21} strokeWidth={2.4} />
         </Pressable>
@@ -551,6 +556,7 @@ function SavedItemsView({
   onPostLike,
   onPostSave,
   onPostShare,
+  onAuthorPress,
   onQuoteLike,
   onQuoteSave,
   onQuoteShare
@@ -561,6 +567,7 @@ function SavedItemsView({
   onPostLike: (postId: string) => void;
   onPostSave: (postId: string) => void;
   onPostShare: (post: CommunityPost) => void;
+  onAuthorPress: (post: CommunityPost) => void;
   onQuoteLike: (quoteId: number) => void;
   onQuoteSave: (quoteId: number) => void;
   onQuoteShare: (quote: MotivationQuote) => void;
@@ -584,6 +591,7 @@ function SavedItemsView({
             onShare={() => onPostShare(item.post)}
             onAddComment={() => undefined}
             onMore={() => onOpen(item)}
+            onAuthorPress={() => onAuthorPress(item.post)}
           />
         </Pressable>
       ) : (

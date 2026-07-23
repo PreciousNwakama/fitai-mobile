@@ -18,6 +18,7 @@ import {
   SettingsScreen
 } from "../screens/SecondaryFeatureScreens";
 import { CommunityScreen } from "../screens/CommunityScreen";
+import { CreatorProfileScreen } from "../screens/CreatorProfileScreen";
 import { CalendarScreen } from "../screens/CalendarScreen";
 import { GymFinderScreen } from "../screens/GymFinderScreen";
 import { BodyReportScreen } from "../screens/BodyReportScreen";
@@ -227,6 +228,7 @@ export function AppNavigator() {
             <RootStack.Screen name="Calendar" component={CalendarScreen} options={modalOptions} />
             <RootStack.Screen name="GymFinder" component={GymFinderScreen} options={modalOptions} />
             <RootStack.Screen name="Community" component={CommunityScreen} options={modalOptions} />
+            <RootStack.Screen name="CreatorProfile" component={CreatorProfileScreen} options={modalOptions} />
             <RootStack.Screen name="Settings" component={SettingsScreen} options={modalOptions} />
             <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} options={modalOptions} />
             <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} options={modalOptions} />
@@ -277,6 +279,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Calendar: "calendar",
       GymFinder: "gyms",
       Community: "community",
+      CreatorProfile: "creator/:creatorId",
       Settings: "settings",
       FoodScanner: "food-scanner",
       NutritionAnalysis: "nutrition-analysis",

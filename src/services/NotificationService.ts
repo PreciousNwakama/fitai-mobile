@@ -50,10 +50,11 @@ export async function getPermissionStatus(): Promise<NotificationPermissionResul
 
   try {
     const current = await Notifications.getPermissionsAsync();
+    const status = getNotificationPermissionStatus(current);
     return {
-      granted: current.status === "granted",
-      status: normalizePermissionStatus(current.status),
-      message: current.status === "granted"
+      granted: status === "granted",
+      status,
+      message: status === "granted"
         ? "Notification permission is granted."
         : "Notification permission has not been granted yet."
     };
@@ -77,7 +78,7 @@ export async function requestPermissions(): Promise<NotificationPermissionResult
 
   try {
     const current = await Notifications.getPermissionsAsync();
-    if (current.status === "granted") {
+    if (getNotificationPermissionStatus(current) === "granted") {
       return {
         granted: true,
         status: "granted",
@@ -86,10 +87,11 @@ export async function requestPermissions(): Promise<NotificationPermissionResult
     }
 
     const next = await Notifications.requestPermissionsAsync();
+    const status = getNotificationPermissionStatus(next);
     return {
-      granted: next.status === "granted",
-      status: normalizePermissionStatus(next.status),
-      message: next.status === "granted"
+      granted: status === "granted",
+      status,
+      message: status === "granted"
         ? "Notification permission granted."
         : "Notification permission is needed before FitAI can schedule reminders."
     };
@@ -325,6 +327,25 @@ function formatReminderTime(hour: number, minute: number) {
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
+}
+
+function getNotificationPermissionStatus(permission: Notifications.NotificationPermissionsStatus): NotificationPermissionResult["status"] {
+  const permissionDetails = permission as {
+    status?: string;
+    granted?: boolean;
+    canAskAgain?: boolean;
+    ios?: { status?: number };
+  };
+
+  if (permissionDetails.granted || permissionDetails.status === "granted" || permissionDetails.ios?.status === 2 || permissionDetails.ios?.status === 3 || permissionDetails.ios?.status === 4) {
+    return "granted";
+  }
+
+  if (permissionDetails.status === "denied" || permissionDetails.ios?.status === 1 || permissionDetails.canAskAgain === false) {
+    return "denied";
+  }
+
+  return "undetermined";
 }
 
 async function rememberNotificationId(identifier: string) {
