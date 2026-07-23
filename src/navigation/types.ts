@@ -34,6 +34,7 @@ export type RootStackParamList = {
   CommunityChat: { channelId?: string } | undefined;
   CreatorProfile: { creatorId?: string } | undefined;
   LiveWorkout: { streamId?: string } | undefined;
+  Referral: undefined;
   Settings: undefined;
   FoodScanner: undefined;
   NutritionAnalysis: undefined;

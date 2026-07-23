@@ -21,6 +21,7 @@ import { CommunityScreen } from "../screens/CommunityScreen";
 import { CommunityChatScreen } from "../screens/CommunityChatScreen";
 import { CreatorProfileScreen } from "../screens/CreatorProfileScreen";
 import { LiveWorkoutScreen } from "../screens/LiveWorkoutScreen";
+import { ReferralScreen } from "../screens/ReferralScreen";
 import { CalendarScreen } from "../screens/CalendarScreen";
 import { GymFinderScreen } from "../screens/GymFinderScreen";
 import { BodyReportScreen } from "../screens/BodyReportScreen";
@@ -233,6 +234,7 @@ export function AppNavigator() {
             <RootStack.Screen name="CommunityChat" component={CommunityChatScreen} options={modalOptions} />
             <RootStack.Screen name="CreatorProfile" component={CreatorProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />
+            <RootStack.Screen name="Referral" component={ReferralScreen} options={modalOptions} />
             <RootStack.Screen name="Settings" component={SettingsScreen} options={modalOptions} />
             <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} options={modalOptions} />
             <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} options={modalOptions} />
@@ -286,6 +288,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       CommunityChat: "community-chat/:channelId",
       CreatorProfile: "creator/:creatorId",
       LiveWorkout: "live-workout/:streamId",
+      Referral: "rewards",
       Settings: "settings",
       FoodScanner: "food-scanner",
       NutritionAnalysis: "nutrition-analysis",

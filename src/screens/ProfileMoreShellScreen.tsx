@@ -9,6 +9,7 @@ import {
   Camera,
   CalendarDays,
   ChevronRight,
+  Gift,
   HeartPulse,
   MapPin,
   MessageCircle,
@@ -247,6 +248,7 @@ export function ProfileMoreShellScreen() {
             <MenuItem tone="green" icon={<CalendarDays color={profileColors.success} size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("Calendar")} />
             <MenuItem tone="orange" icon={<MapPin color={profileColors.warning} size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
             <MenuItem tone="teal" icon={<MessageCircle color={profileColors.teal} size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Wellness feed with recipes and motivation" })} onPress={() => navigation.navigate("Community")} />
+            <MenuItem tone="purple" icon={<Gift color={profileColors.purple} size={19} />} title={t("profile.rewards", { defaultValue: "Rewards" })} subtitle={t("profile.rewardsSubtitle", { defaultValue: "Invite friends and unlock premium perks" })} onPress={() => navigation.navigate("Referral")} />
           </View>
         </View>
 
