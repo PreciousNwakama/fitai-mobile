@@ -2,7 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Bookmark, ChevronLeft, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Send, Share2, ShoppingBag, UsersRound, Video, X } from "lucide-react-native";
+import { Archive, BadgeCheck, Bell, Bookmark, ChevronLeft, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Send, Share2, ShoppingBag, UsersRound, Video, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
@@ -60,7 +60,37 @@ const communityHubTabs: Array<{ id: CommunityHubTab; label: string; icon: typeof
   { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "live", label: "Live", icon: Radio },
   { id: "creators", label: "Creators", icon: Video },
-  { id: "marketplace", label: "Marketplace", icon: ShoppingBag }
+  { id: "marketplace", label: "Shop", icon: ShoppingBag }
+];
+
+const communityMessageThreads = [
+  {
+    id: "sarah-fit",
+    name: "Sarah Miller",
+    role: "Creator - HIIT Coach",
+    avatar: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=240&q=80",
+    message: "Lower-impact option is ready for you.",
+    unread: 2,
+    verified: true
+  },
+  {
+    id: "fitai-general",
+    name: "FitAI Daily Crew",
+    role: "Group - 127 online",
+    avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=240&q=80",
+    message: "Sunday workout check-ins are open.",
+    unread: 8,
+    group: true
+  },
+  {
+    id: "elena-flow",
+    name: "Elena Rodriguez",
+    role: "Creator - Mobility",
+    avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=240&q=80",
+    message: "Recovery routine looks solid.",
+    unread: 1,
+    verified: true
+  }
 ];
 
 const postCategories: Array<Exclude<CommunityCategory, "All">> = ["Recipes", "Workouts", "Nutrition", "Motivation", "General"];
@@ -394,50 +424,51 @@ export function CommunityScreen() {
         ) : null}
 
         {activeHubTab === "chat" ? (
-          <CommunityHubPanel
-            title="Community Chat"
-            subtitle="Jump into direct messages or the live community channel."
-            icon={<MessageCircle color="#3B82F6" size={24} strokeWidth={2.6} />}
-            primaryLabel="Open Messages"
-            secondaryLabel="Open Group Chat"
-            onPrimary={() => navigation.navigate("DirectMessages")}
-            onSecondary={() => navigation.navigate("CommunityChat", { channelId: "general" })}
+          <CommunityMessagesPreview
+            onOpenMessages={() => navigation.navigate("DirectMessages")}
+            onOpenThread={(threadId, name, group) => group
+              ? navigation.navigate("CommunityChat", { channelId: threadId })
+              : navigation.navigate("ChatDetail", { threadId, recipientName: name })}
+            onVerify={() => navigation.navigate("Verification")}
           />
         ) : null}
 
         {activeHubTab === "live" ? (
-          <CommunityHubPanel
+          <CommunityCompactPanel
             title="Live Now: Sarah's HIIT Class"
             subtitle="1.2k members watching a 30-minute burn session."
             icon={<Radio color="#EF4444" size={24} strokeWidth={2.6} />}
-            primaryLabel="Watch Live"
-            secondaryLabel="Creator Profile"
+            primaryLabel="Watch"
+            secondaryLabel="Creator"
             onPrimary={() => navigation.navigate("LiveWorkout", { streamId: "live-hiit-burn" })}
             onSecondary={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })}
+            stats={[["1.2k", "watching"], ["24", "new"], ["30m", "class"]]}
           />
         ) : null}
 
         {activeHubTab === "creators" ? (
-          <CommunityHubPanel
+          <CommunityCompactPanel
             title="Featured Creators"
             subtitle="Follow trainers, unlock premium posts, and message coaches."
             icon={<UsersRound color="#8B5CF6" size={24} strokeWidth={2.6} />}
-            primaryLabel="View Sarah Miller"
-            secondaryLabel="Open Messages"
+            primaryLabel="Open Sarah"
+            secondaryLabel="Messages"
             onPrimary={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })}
             onSecondary={() => navigation.navigate("DirectMessages")}
+            stats={[["12.4k", "members"], ["847", "premium"], ["142", "VIP"]]}
           />
         ) : null}
 
         {activeHubTab === "marketplace" ? (
-          <CommunityHubPanel
+          <CommunityCompactPanel
             title="Creator Marketplace"
             subtitle="Browse coaching programs, VIP content, referrals, and premium rewards."
             icon={<ShoppingBag color="#10B981" size={24} strokeWidth={2.6} />}
-            primaryLabel="View Rewards"
-            secondaryLabel="Upgrade Premium"
+            primaryLabel="Rewards"
+            secondaryLabel="Premium"
             onPrimary={() => navigation.navigate("Referral")}
             onSecondary={() => navigation.navigate("Pricing")}
+            stats={[["4", "offers"], ["20%", "off"], ["1 mo", "free"]]}
           />
         ) : null}
       </ScrollView>
@@ -458,7 +489,7 @@ export function CommunityScreen() {
 
 function CommunityHubTabs({ activeTab, onSelect }: { activeTab: CommunityHubTab; onSelect: (tab: CommunityHubTab) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hubTabRow}>
+    <View style={styles.hubTabRow}>
       {communityHubTabs.map((tab) => {
         const selected = activeTab === tab.id;
         const Icon = tab.icon;
@@ -475,18 +506,100 @@ function CommunityHubTabs({ activeTab, onSelect }: { activeTab: CommunityHubTab;
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
-function CommunityHubPanel({
+function CommunityMessagesPreview({
+  onOpenMessages,
+  onOpenThread,
+  onVerify
+}: {
+  onOpenMessages: () => void;
+  onOpenThread: (threadId: string, name: string, group?: boolean) => void;
+  onVerify: () => void;
+}) {
+  const [activeInbox, setActiveInbox] = useState<"private" | "groups" | "archived">("private");
+  const visibleThreads = communityMessageThreads.filter((thread) => activeInbox === "groups" ? thread.group : activeInbox === "private" ? !thread.group : false);
+
+  return (
+    <View style={styles.chatPreviewCard}>
+      <View style={styles.hubPanelHeader}>
+        <View style={styles.hubPanelIcon}>
+          <MessageCircle color="#3B82F6" size={22} strokeWidth={2.6} />
+        </View>
+        <View style={styles.hubPanelCopy}>
+          <Text style={styles.hubPanelTitle}>Chats</Text>
+          <Text style={styles.hubPanelSubtitle}>Private messages open first. Switch into groups or archived chats anytime.</Text>
+        </View>
+      </View>
+
+      <View style={styles.inboxSegments}>
+        {[
+          { id: "private", label: "Private", icon: MessageCircle },
+          { id: "groups", label: "Groups", icon: UsersRound },
+          { id: "archived", label: "Archived", icon: Archive }
+        ].map((tab) => {
+          const selected = activeInbox === tab.id;
+          const Icon = tab.icon;
+          return (
+            <Pressable key={tab.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setActiveInbox(tab.id as "private" | "groups" | "archived")} style={({ pressed }) => [styles.inboxSegment, selected && styles.inboxSegmentActive, pressed && styles.pressed]}>
+              <Icon color={selected ? "#FFFFFF" : "#64748B"} size={14} strokeWidth={2.5} />
+              <Text style={[styles.inboxSegmentText, selected && styles.inboxSegmentTextActive]}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.previewThreadList}>
+        {visibleThreads.length ? visibleThreads.map((thread) => (
+          <Pressable key={thread.id} accessibilityRole="button" onPress={() => onOpenThread(thread.id, thread.name, thread.group)} style={({ pressed }) => [styles.previewThreadRow, pressed && styles.pressed]}>
+            <Image source={{ uri: thread.avatar }} style={styles.previewAvatar} />
+            <View style={styles.previewThreadCopy}>
+              <View style={styles.previewThreadNameRow}>
+                <Text style={styles.previewThreadName} numberOfLines={1}>{thread.name}</Text>
+                {thread.verified ? (
+                  <View style={styles.smallVerifiedBadge}>
+                    <BadgeCheck color="#FFFFFF" size={10} strokeWidth={3} />
+                  </View>
+                ) : null}
+              </View>
+              <Text style={styles.previewThreadRole}>{thread.role}</Text>
+              <Text style={styles.previewThreadMessage} numberOfLines={1}>{thread.message}</Text>
+            </View>
+            {thread.unread ? <View style={styles.previewUnread}><Text style={styles.previewUnreadText}>{thread.unread}</Text></View> : null}
+          </Pressable>
+        )) : (
+          <View style={styles.emptyInboxPreview}>
+            <Text style={styles.emptyInboxTitle}>No archived chats yet</Text>
+            <Text style={styles.emptyInboxText}>Older or muted conversations will appear here.</Text>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.hubPanelActions}>
+        <Pressable accessibilityRole="button" onPress={onVerify} style={({ pressed }) => [styles.hubSecondaryButton, pressed && styles.pressed]}>
+          <Text style={styles.hubSecondaryText}>Get verified</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onOpenMessages} style={({ pressed }) => [styles.hubPrimaryButton, pressed && styles.fabPressed]}>
+          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hubPrimaryGradient}>
+            <Text style={styles.hubPrimaryText}>Open inbox</Text>
+          </LinearGradient>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function CommunityCompactPanel({
   title,
   subtitle,
   icon,
   primaryLabel,
   secondaryLabel,
   onPrimary,
-  onSecondary
+  onSecondary,
+  stats
 }: {
   title: string;
   subtitle: string;
@@ -495,6 +608,7 @@ function CommunityHubPanel({
   secondaryLabel: string;
   onPrimary: () => void;
   onSecondary: () => void;
+  stats: Array<[string, string]>;
 }) {
   return (
     <View style={styles.hubPanel}>
@@ -505,16 +619,13 @@ function CommunityHubPanel({
           <Text style={styles.hubPanelSubtitle}>{subtitle}</Text>
         </View>
       </View>
-      <View style={styles.hubPreviewStack}>
-        <View style={styles.hubPreviewCard}>
-          <Text style={styles.hubPreviewEyebrow}>Live + Social</Text>
-          <Text style={styles.hubPreviewTitle}>Creators, chats, programs, and community updates are now one tap away.</Text>
-        </View>
-        <View style={styles.hubPreviewStats}>
-          <View style={styles.hubStatPill}><Text style={styles.hubStatValue}>1.2k</Text><Text style={styles.hubStatLabel}>Watching</Text></View>
-          <View style={styles.hubStatPill}><Text style={styles.hubStatValue}>127</Text><Text style={styles.hubStatLabel}>Online</Text></View>
-          <View style={styles.hubStatPill}><Text style={styles.hubStatValue}>24</Text><Text style={styles.hubStatLabel}>New</Text></View>
-        </View>
+      <View style={styles.hubPreviewStats}>
+        {stats.map(([value, label]) => (
+          <View key={label} style={styles.hubStatPill}>
+            <Text style={styles.hubStatValue}>{value}</Text>
+            <Text style={styles.hubStatLabel}>{label}</Text>
+          </View>
+        ))}
       </View>
       <View style={styles.hubPanelActions}>
         <Pressable accessibilityRole="button" onPress={onSecondary} style={({ pressed }) => [styles.hubSecondaryButton, pressed && styles.pressed]}>
@@ -1051,17 +1162,19 @@ const styles = StyleSheet.create({
     paddingBottom: 116
   },
   hubTabRow: {
-    gap: 8,
-    paddingRight: 8,
-    paddingBottom: 14
+    flexDirection: "row",
+    gap: 6,
+    paddingBottom: 12
   },
   hubTabPill: {
+    flex: 1,
+    minWidth: 0,
     minHeight: 38,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 13,
+    gap: 4,
+    paddingHorizontal: 4,
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
@@ -1078,9 +1191,10 @@ const styles = StyleSheet.create({
   },
   hubTabText: {
     color: "#64748B",
-    fontSize: 11,
+    fontSize: 9,
     fontWeight: "900",
-    lineHeight: 15
+    lineHeight: 12,
+    textAlign: "center"
   },
   hubTabTextActive: {
     color: "#FFFFFF"
@@ -1098,6 +1212,19 @@ const styles = StyleSheet.create({
     shadowRadius: 30,
     elevation: 6
   },
+  chatPreviewCard: {
+    overflow: "hidden",
+    padding: 14,
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.08,
+    shadowRadius: 26,
+    elevation: 5
+  },
   hubPanelHeader: {
     flexDirection: "row",
     gap: 12,
@@ -1105,11 +1232,11 @@ const styles = StyleSheet.create({
     marginBottom: 14
   },
   hubPanelIcon: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 18,
+    borderRadius: 16,
     backgroundColor: "#F0F4F8"
   },
   hubPanelCopy: {
@@ -1118,16 +1245,137 @@ const styles = StyleSheet.create({
   },
   hubPanelTitle: {
     color: "#0A1E3D",
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "900",
-    lineHeight: 23
+    lineHeight: 21
   },
   hubPanelSubtitle: {
     color: "#64748B",
     marginTop: 3,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
-    lineHeight: 19
+    lineHeight: 17
+  },
+  inboxSegments: {
+    flexDirection: "row",
+    gap: 6,
+    padding: 5,
+    borderRadius: 18,
+    backgroundColor: "#F0F4F8",
+    marginBottom: 12
+  },
+  inboxSegment: {
+    flex: 1,
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    borderRadius: 14
+  },
+  inboxSegmentActive: {
+    backgroundColor: "#0A1E3D"
+  },
+  inboxSegmentText: {
+    color: "#64748B",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14
+  },
+  inboxSegmentTextActive: {
+    color: "#FFFFFF"
+  },
+  previewThreadList: {
+    overflow: "hidden",
+    borderRadius: 18,
+    backgroundColor: "#F8FAFC",
+    marginBottom: 12
+  },
+  previewThreadRow: {
+    minHeight: 70,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)"
+  },
+  previewAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: "#E8EDF5"
+  },
+  previewThreadCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  previewThreadNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
+  previewThreadName: {
+    color: "#0A1E3D",
+    flexShrink: 1,
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  smallVerifiedBadge: {
+    width: 15,
+    height: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+    backgroundColor: "#3B82F6"
+  },
+  previewThreadRole: {
+    color: "#3B82F6",
+    marginTop: 2,
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14
+  },
+  previewThreadMessage: {
+    color: "#64748B",
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 15
+  },
+  previewUnread: {
+    minWidth: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    backgroundColor: "#3B82F6"
+  },
+  previewUnreadText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "900"
+  },
+  emptyInboxPreview: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 94,
+    padding: 16
+  },
+  emptyInboxTitle: {
+    color: "#0A1E3D",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  emptyInboxText: {
+    color: "#64748B",
+    marginTop: 3,
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 15,
+    textAlign: "center"
   },
   hubPreviewStack: {
     gap: 10,
@@ -1157,7 +1405,8 @@ const styles = StyleSheet.create({
   },
   hubPreviewStats: {
     flexDirection: "row",
-    gap: 8
+    gap: 8,
+    marginBottom: 14
   },
   hubStatPill: {
     flex: 1,

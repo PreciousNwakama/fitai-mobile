@@ -1,13 +1,26 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronLeft, MessageCircle, Plus, Search, Video } from "lucide-react-native";
+import {
+  Archive,
+  BadgeCheck,
+  Bell,
+  ChevronLeft,
+  MessageCircle,
+  Plus,
+  Search,
+  ShieldCheck,
+  UsersRound,
+  Video
+} from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+
+type InboxTab = "private" | "groups" | "archived";
 
 type DirectMessageThread = {
   id: string;
@@ -17,8 +30,27 @@ type DirectMessageThread = {
   lastMessage: string;
   timestamp: string;
   unread: number;
+  type: InboxTab;
   online?: boolean;
+  creator?: boolean;
+  verified?: boolean;
+  members?: number;
 };
+
+type SocialAccount = {
+  id: string;
+  name: string;
+  subtitle: string;
+  avatar: string;
+  creator?: boolean;
+  verified?: boolean;
+};
+
+const inboxTabs: Array<{ id: InboxTab; label: string; icon: typeof MessageCircle }> = [
+  { id: "private", label: "Private", icon: MessageCircle },
+  { id: "groups", label: "Groups", icon: UsersRound },
+  { id: "archived", label: "Archived", icon: Archive }
+];
 
 const threads: DirectMessageThread[] = [
   {
@@ -29,7 +61,10 @@ const threads: DirectMessageThread[] = [
     lastMessage: "I can send you the lower-impact version after class.",
     timestamp: "2m",
     unread: 2,
-    online: true
+    type: "private",
+    online: true,
+    creator: true,
+    verified: true
   },
   {
     id: "david-strength",
@@ -39,7 +74,9 @@ const threads: DirectMessageThread[] = [
     lastMessage: "Try 3 sets first, then add volume next week.",
     timestamp: "18m",
     unread: 0,
-    online: true
+    type: "private",
+    online: true,
+    creator: true
   },
   {
     id: "elena-flow",
@@ -48,80 +85,174 @@ const threads: DirectMessageThread[] = [
     avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=320&q=80",
     lastMessage: "Your recovery routine looks solid.",
     timestamp: "1h",
-    unread: 1
+    unread: 1,
+    type: "private",
+    creator: true,
+    verified: true
+  },
+  {
+    id: "fitai-general",
+    name: "FitAI Daily Crew",
+    role: "Community group",
+    avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=320&q=80",
+    lastMessage: "127 members are planning Sunday workouts.",
+    timestamp: "12m",
+    unread: 8,
+    type: "groups",
+    members: 127
+  },
+  {
+    id: "meal-prep-group",
+    name: "Meal Prep Circle",
+    role: "Nutrition group",
+    avatar: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=320&q=80",
+    lastMessage: "Drop your grocery list wins here.",
+    timestamp: "2h",
+    unread: 0,
+    type: "groups",
+    members: 64
+  },
+  {
+    id: "old-coach-chat",
+    name: "Coach Archive",
+    role: "Archived chat",
+    avatar: "https://images.unsplash.com/photo-1549060279-7e168fcee0c2?auto=format&fit=crop&w=320&q=80",
+    lastMessage: "Archived after your last program.",
+    timestamp: "May 14",
+    unread: 0,
+    type: "archived"
+  }
+];
+
+const followers: SocialAccount[] = [
+  {
+    id: "mia",
+    name: "Mia Carter",
+    subtitle: "Follows you",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80",
+    verified: true
+  },
+  {
+    id: "noah",
+    name: "Noah James",
+    subtitle: "3 mutual goals",
+    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=240&q=80"
+  }
+];
+
+const following: SocialAccount[] = [
+  {
+    id: "sarah-fit",
+    name: "Sarah Miller",
+    subtitle: "Creator - HIIT",
+    avatar: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=240&q=80",
+    creator: true,
+    verified: true
+  },
+  {
+    id: "elena-flow",
+    name: "Elena Rodriguez",
+    subtitle: "Creator - Mobility",
+    avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=240&q=80",
+    creator: true,
+    verified: true
   }
 ];
 
 export function DirectMessagesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [query, setQuery] = useState("");
+  const [activeTab, setActiveTab] = useState<InboxTab>("private");
 
-  const filteredThreads = useMemo(
-    () => threads.filter((thread) => `${thread.name} ${thread.role} ${thread.lastMessage}`.toLowerCase().includes(query.trim().toLowerCase())),
-    [query]
-  );
+  const filteredThreads = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return threads
+      .filter((thread) => thread.type === activeTab)
+      .filter((thread) => !normalizedQuery || `${thread.name} ${thread.role} ${thread.lastMessage}`.toLowerCase().includes(normalizedQuery));
+  }, [activeTab, query]);
 
   function openNewMessageActions() {
     HapticService.selection();
-    Alert.alert("New Message", "Choose who you want to message.", [
-      { text: "Sarah Miller", onPress: () => navigation.navigate("ChatDetail", { threadId: "sarah-fit", recipientName: "Sarah Miller" }) },
-      { text: "David Chen", onPress: () => navigation.navigate("ChatDetail", { threadId: "david-strength", recipientName: "David Chen" }) },
+    Alert.alert("New Message", "Start a private chat or create a group.", [
+      { text: "Message Sarah", onPress: () => navigation.navigate("ChatDetail", { threadId: "sarah-fit", recipientName: "Sarah Miller" }) },
+      { text: "Create Group", onPress: () => navigation.navigate("CommunityChat", { channelId: "general" }) },
       { text: "Cancel", style: "cancel" }
     ]);
+  }
+
+  function openThread(thread: DirectMessageThread) {
+    HapticService.selection();
+    if (thread.type === "groups") {
+      navigation.navigate("CommunityChat", { channelId: thread.id });
+      return;
+    }
+
+    navigation.navigate("ChatDetail", { threadId: thread.id, recipientName: thread.name });
   }
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <ChevronLeft color="#64748B" size={24} strokeWidth={2.6} />
+          <ChevronLeft color="#64748B" size={22} strokeWidth={2.6} />
         </Pressable>
         <View style={styles.headerCopy}>
-          <Text style={styles.headerTitle}>Messages</Text>
-          <Text style={styles.headerSubtitle}>Creators and community chats</Text>
+          <Text style={styles.headerTitle}>Chats</Text>
+          <Text style={styles.headerSubtitle}>Private, group, and creator messages</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <Bell color="#64748B" size={20} strokeWidth={2.5} />
+          <Bell color="#64748B" size={19} strokeWidth={2.5} />
         </Pressable>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <View style={styles.heroCard}>
-          <LinearGradient colors={["#0A1E3D", "#3B82F6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroGradient}>
-            <View>
-              <Text style={styles.heroEyebrow}>Direct Messaging</Text>
-              <Text style={styles.heroTitle}>Talk to creators, trainers, and friends.</Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={openNewMessageActions} style={({ pressed }) => [styles.newButton, pressed && styles.buttonPressed]}>
-              <Plus color="#0A1E3D" size={18} strokeWidth={3} />
-              <Text style={styles.newButtonText}>New</Text>
-            </Pressable>
-          </LinearGradient>
+        <View style={styles.searchBar}>
+          <Search color="#64748B" size={17} strokeWidth={2.5} />
+          <TextInput value={query} onChangeText={setQuery} placeholder="Search chats..." placeholderTextColor="#94A3B8" style={styles.searchInput} />
+          <Pressable accessibilityRole="button" onPress={openNewMessageActions} style={({ pressed }) => [styles.newIconButton, pressed && styles.buttonPressed]}>
+            <Plus color="#FFFFFF" size={18} strokeWidth={3} />
+          </Pressable>
         </View>
 
-        <View style={styles.searchBar}>
-          <Search color="#64748B" size={18} strokeWidth={2.5} />
-          <TextInput value={query} onChangeText={setQuery} placeholder="Search messages..." placeholderTextColor="#94A3B8" style={styles.searchInput} />
+        <View style={styles.segmented}>
+          {inboxTabs.map((tab) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.id;
+            return (
+              <Pressable
+                key={tab.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  HapticService.selection();
+                  setActiveTab(tab.id);
+                }}
+                style={({ pressed }) => [styles.segment, selected && styles.segmentActive, pressed && styles.pressed]}
+              >
+                <Icon color={selected ? "#FFFFFF" : "#64748B"} size={15} strokeWidth={2.5} />
+                <Text style={[styles.segmentText, selected && styles.segmentTextActive]}>{tab.label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <View style={styles.threadList}>
           {filteredThreads.map((thread) => (
-            <Pressable
-              key={thread.id}
-              accessibilityRole="button"
-              onPress={() => navigation.navigate("ChatDetail", { threadId: thread.id, recipientName: thread.name })}
-              style={({ pressed }) => [styles.threadRow, pressed && styles.pressed]}
-            >
+            <Pressable key={thread.id} accessibilityRole="button" onPress={() => openThread(thread)} style={({ pressed }) => [styles.threadRow, pressed && styles.pressed]}>
               <View style={styles.avatarWrap}>
                 <Image source={{ uri: thread.avatar }} style={styles.avatar} />
                 {thread.online ? <View style={styles.onlineDot} /> : null}
               </View>
               <View style={styles.threadCopy}>
                 <View style={styles.threadTitleRow}>
-                  <Text style={styles.threadName} numberOfLines={1}>{thread.name}</Text>
+                  <View style={styles.identityRow}>
+                    <Text style={styles.threadName} numberOfLines={1}>{thread.name}</Text>
+                    {thread.creator ? <CreatorBadge /> : null}
+                    {thread.verified ? <VerifiedBadge /> : null}
+                  </View>
                   <Text style={styles.threadTime}>{thread.timestamp}</Text>
                 </View>
-                <Text style={styles.threadRole}>{thread.role}</Text>
+                <Text style={styles.threadRole}>{thread.members ? `${thread.members} members` : thread.role}</Text>
                 <Text style={styles.threadMessage} numberOfLines={1}>{thread.lastMessage}</Text>
               </View>
               {thread.unread ? (
@@ -129,23 +260,65 @@ export function DirectMessagesScreen() {
                   <Text style={styles.unreadText}>{thread.unread}</Text>
                 </View>
               ) : (
-                <Video color="#94A3B8" size={18} strokeWidth={2.4} />
+                <Video color="#94A3B8" size={17} strokeWidth={2.4} />
               )}
             </Pressable>
           ))}
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("CommunityChat", { channelId: "general" })} style={({ pressed }) => [styles.groupChatCard, pressed && styles.pressed]}>
-          <View style={styles.groupIcon}>
-            <MessageCircle color="#3B82F6" size={22} strokeWidth={2.7} />
-          </View>
-          <View style={styles.threadCopy}>
-            <Text style={styles.threadName}>Community Group Chat</Text>
-            <Text style={styles.threadMessage}>127 members online right now</Text>
-          </View>
+        <SocialRail title="Followers" accounts={followers} onPress={(account) => navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
+        <SocialRail title="Following & Creators" accounts={following} onPress={(account) => account.creator ? navigation.navigate("CreatorProfile", { creatorId: account.id }) : navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
+
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Verification")} style={({ pressed }) => [styles.verificationCard, pressed && styles.pressed]}>
+          <LinearGradient colors={["#EEF6FF", "#FFFFFF"]} style={styles.verificationGradient}>
+            <View style={styles.verificationIcon}>
+              <ShieldCheck color="#0058BE" size={22} strokeWidth={2.6} />
+            </View>
+            <View style={styles.threadCopy}>
+              <Text style={styles.verificationTitle}>Get verified</Text>
+              <Text style={styles.verificationText}>Request a trusted badge for your profile or creator account.</Text>
+            </View>
+          </LinearGradient>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function SocialRail({ title, accounts, onPress }: { title: string; accounts: SocialAccount[]; onPress: (account: SocialAccount) => void }) {
+  return (
+    <View style={styles.socialSection}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.socialRail}>
+        {accounts.map((account) => (
+          <Pressable key={account.id} accessibilityRole="button" onPress={() => onPress(account)} style={({ pressed }) => [styles.socialCard, pressed && styles.pressed]}>
+            <Image source={{ uri: account.avatar }} style={styles.socialAvatar} />
+            <View style={styles.socialNameRow}>
+              <Text numberOfLines={1} style={styles.socialName}>{account.name}</Text>
+              {account.verified ? <VerifiedBadge small /> : null}
+            </View>
+            <Text numberOfLines={1} style={styles.socialSubtitle}>{account.subtitle}</Text>
+            {account.creator ? <CreatorBadge /> : null}
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function VerifiedBadge({ small }: { small?: boolean }) {
+  return (
+    <View style={[styles.verifiedBadge, small && styles.verifiedBadgeSmall]}>
+      <BadgeCheck color="#FFFFFF" size={small ? 10 : 11} strokeWidth={3} />
+    </View>
+  );
+}
+
+function CreatorBadge() {
+  return (
+    <View style={styles.creatorBadge}>
+      <Text style={styles.creatorBadgeText}>Creator</Text>
+    </View>
   );
 }
 
@@ -155,22 +328,22 @@ const styles = StyleSheet.create({
     backgroundColor: "#F0F4F8"
   },
   header: {
-    minHeight: 64,
+    minHeight: 62,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
+    gap: 11,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(10,30,61,0.04)",
-    backgroundColor: "rgba(255,255,255,0.92)"
+    backgroundColor: "rgba(255,255,255,0.96)"
   },
   iconButton: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20,
+    borderRadius: 19,
     backgroundColor: "rgba(59,130,246,0.08)"
   },
   headerCopy: {
@@ -179,94 +352,104 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: "#0A1E3D",
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: "900",
-    lineHeight: 25
+    lineHeight: 24
   },
   headerSubtitle: {
     color: "#64748B",
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
-    lineHeight: 16
+    lineHeight: 15
   },
   content: {
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
-    padding: 16,
-    paddingBottom: 40
-  },
-  heroCard: {
-    overflow: "hidden",
-    borderRadius: 24,
-    marginBottom: 14
-  },
-  heroGradient: {
-    minHeight: 156,
-    justifyContent: "space-between",
-    padding: 20
-  },
-  heroEyebrow: {
-    color: "rgba(255,255,255,0.72)",
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 0.6,
-    textTransform: "uppercase"
-  },
-  heroTitle: {
-    color: "#FFFFFF",
-    maxWidth: 270,
-    marginTop: 7,
-    fontSize: 24,
-    fontWeight: "900",
-    lineHeight: 30
-  },
-  newButton: {
-    alignSelf: "flex-start",
-    minHeight: 38,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: "#FFFFFF"
-  },
-  newButtonText: {
-    color: "#0A1E3D",
-    fontSize: 12,
-    fontWeight: "900"
+    padding: 14,
+    paddingBottom: 28
   },
   searchBar: {
-    minHeight: 52,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
+    gap: 9,
+    paddingLeft: 14,
+    paddingRight: 6,
     borderRadius: 18,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.05)",
-    marginBottom: 14
+    marginBottom: 12,
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 22,
+    elevation: 4
   },
   searchInput: {
     flex: 1,
     color: "#0A1E3D",
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "700"
+  },
+  newIconButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: "#0A1E3D"
+  },
+  segmented: {
+    flexDirection: "row",
+    gap: 7,
+    padding: 5,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.76)",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    marginBottom: 12
+  },
+  segment: {
+    flex: 1,
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    borderRadius: 15
+  },
+  segmentActive: {
+    backgroundColor: "#0A1E3D"
+  },
+  segmentText: {
+    color: "#64748B",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15
+  },
+  segmentTextActive: {
+    color: "#FFFFFF"
   },
   threadList: {
     overflow: "hidden",
     borderRadius: 22,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)"
+    borderColor: "rgba(10,30,61,0.05)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 4
   },
   threadRow: {
-    minHeight: 82,
+    minHeight: 78,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 14,
+    gap: 10,
+    padding: 12,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(10,30,61,0.04)"
   },
@@ -274,8 +457,8 @@ const styles = StyleSheet.create({
     position: "relative"
   },
   avatar: {
-    width: 52,
-    height: 52,
+    width: 50,
+    height: 50,
     borderRadius: 18
   },
   onlineDot: {
@@ -297,26 +480,33 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10
+    gap: 8
+  },
+  identityRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
   },
   threadName: {
     color: "#0A1E3D",
-    flex: 1,
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: 13,
     fontWeight: "900",
-    lineHeight: 18
+    lineHeight: 17
   },
   threadTime: {
     color: "#94A3B8",
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "800"
   },
   threadRole: {
     color: "#3B82F6",
     marginTop: 2,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "900",
-    lineHeight: 15
+    lineHeight: 14
   },
   threadMessage: {
     color: "#64748B",
@@ -326,37 +516,139 @@ const styles = StyleSheet.create({
     lineHeight: 17
   },
   unreadPill: {
-    minWidth: 24,
-    height: 24,
+    minWidth: 22,
+    height: 22,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
+    borderRadius: 11,
     backgroundColor: "#3B82F6"
   },
   unreadText: {
     color: "#FFFFFF",
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "900"
   },
-  groupChatCard: {
+  creatorBadge: {
+    minHeight: 17,
+    justifyContent: "center",
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(139,92,246,0.1)"
+  },
+  creatorBadgeText: {
+    color: "#7C3AED",
+    fontSize: 8,
+    fontWeight: "900",
+    lineHeight: 11
+  },
+  verifiedBadge: {
+    width: 16,
+    height: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+    backgroundColor: "#3B82F6"
+  },
+  verifiedBadgeSmall: {
+    width: 14,
+    height: 14,
+    borderRadius: 7
+  },
+  socialSection: {
+    marginTop: 16
+  },
+  sectionTitle: {
+    color: "#64748B",
+    marginBottom: 8,
+    paddingHorizontal: 2,
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15,
+    letterSpacing: 0.5,
+    textTransform: "uppercase"
+  },
+  socialRail: {
+    gap: 10,
+    paddingRight: 8
+  },
+  socialCard: {
+    width: 126,
+    minHeight: 154,
+    alignItems: "center",
+    padding: 12,
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.05,
+    shadowRadius: 20,
+    elevation: 3
+  },
+  socialAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 20,
+    marginBottom: 8
+  },
+  socialNameRow: {
+    maxWidth: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4
+  },
+  socialName: {
+    color: "#0A1E3D",
+    flexShrink: 1,
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16,
+    textAlign: "center"
+  },
+  socialSubtitle: {
+    color: "#64748B",
+    marginTop: 2,
+    marginBottom: 7,
+    fontSize: 10,
+    fontWeight: "700",
+    lineHeight: 14,
+    textAlign: "center"
+  },
+  verificationCard: {
+    overflow: "hidden",
+    marginTop: 16,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)"
+  },
+  verificationGradient: {
     minHeight: 76,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginTop: 14,
-    padding: 16,
-    borderRadius: 22,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)"
+    padding: 14
   },
-  groupIcon: {
-    width: 48,
-    height: 48,
+  verificationIcon: {
+    width: 46,
+    height: 46,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 18,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    borderRadius: 17,
+    backgroundColor: "rgba(0,88,190,0.1)"
+  },
+  verificationTitle: {
+    color: "#0A1E3D",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  verificationText: {
+    color: "#64748B",
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 16
   },
   pressed: {
     opacity: 0.78,

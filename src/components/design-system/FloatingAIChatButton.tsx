@@ -10,8 +10,8 @@ import { SoundService } from "../../services/SoundService";
 import { useFitAITheme } from "../../theme/ThemeProvider";
 import { animationSprings } from "../../utils/animations";
 
-const aiOrbSize = 44;
-const aiPulseSize = 48;
+const aiOrbSize = 38;
+const aiPulseSize = 42;
 
 type FloatingAIChatButtonProps = {
   onPress: () => void;
@@ -54,7 +54,7 @@ export function FloatingAIChatButton({ onPress, style }: FloatingAIChatButtonPro
       >
         <Animated.View style={buttonStyle}>
           <LinearGradient colors={[...theme.gradients.vitality]} style={styles.button}>
-            <Bot color={theme.colors.onPrimary} size={20} />
+            <Bot color={theme.colors.onPrimary} size={17} />
           </LinearGradient>
         </Animated.View>
       </Pressable>

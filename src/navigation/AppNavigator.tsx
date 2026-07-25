@@ -35,6 +35,7 @@ import { ActiveWorkoutScreen, WorkoutDetailScreen } from "../screens/WorkoutScre
 import { ExerciseDetailScreen } from "../screens/ExerciseDetailScreen";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { NotificationSettingsScreen } from "../screens/NotificationSettingsScreen";
+import { VerificationScreen } from "../screens/VerificationScreen";
 import { useFitAITheme } from "../theme/ThemeProvider";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
 import { useAuth } from "../data/auth";
@@ -105,31 +106,29 @@ function MainTabNavigator() {
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
         tabBarStyle: {
-          position: "absolute",
-          left: 16,
-          right: 16,
-          bottom: 16,
-          height: 82,
-          paddingTop: 8,
-          paddingBottom: 12,
+          height: 66,
+          paddingTop: 4,
+          paddingBottom: 6,
           borderTopWidth: 1,
           borderTopColor: theme.glass.borderColor,
-          borderRadius: 18,
-          backgroundColor: isDark ? "rgba(20,18,27,0.92)" : "rgba(255,255,255,0.9)",
+          backgroundColor: isDark ? "rgba(20,18,27,0.98)" : "rgba(255,255,255,0.98)",
           shadowColor: isDark ? "#000" : theme.colors.inverseSurface,
           shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: isDark ? 0.3 : 0.12,
-          shadowRadius: 20,
-          elevation: 10
+          shadowOpacity: isDark ? 0.18 : 0.08,
+          shadowRadius: 14,
+          elevation: 8
         },
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 9,
           fontWeight: "800",
-          letterSpacing: 0.5,
+          letterSpacing: 0.2,
           textTransform: "uppercase"
         },
+        tabBarIconStyle: {
+          marginTop: 2
+        },
         tabBarItemStyle: {
-          paddingVertical: 4
+          paddingVertical: 2
         },
         tabBarHideOnKeyboard: true
       }}
@@ -139,7 +138,7 @@ function MainTabNavigator() {
         component={TodayScreen}
         options={{
           tabBarLabel: t("today.title"),
-          tabBarIcon: ({ color, size }) => <CalendarDays color={color} size={size} />
+          tabBarIcon: ({ color }) => <CalendarDays color={color} size={21} />
         }}
       />
       <MainTabs.Screen
@@ -147,7 +146,7 @@ function MainTabNavigator() {
         component={FuelScreen}
         options={{
           tabBarLabel: t("fuel.title"),
-          tabBarIcon: ({ color, size }) => <Utensils color={color} size={size} />
+          tabBarIcon: ({ color }) => <Utensils color={color} size={21} />
         }}
       />
       <MainTabs.Screen
@@ -155,7 +154,7 @@ function MainTabNavigator() {
         component={MoveScreen}
         options={{
           tabBarLabel: t("move.title"),
-          tabBarIcon: ({ color, size }) => <Dumbbell color={color} size={size} />
+          tabBarIcon: ({ color }) => <Dumbbell color={color} size={21} />
         }}
       />
       <MainTabs.Screen
@@ -163,7 +162,7 @@ function MainTabNavigator() {
         component={CommunityScreen}
         options={{
           tabBarLabel: t("community.title", { defaultValue: "Community" }),
-          tabBarIcon: ({ color, size }) => <UsersRound color={color} size={size} />
+          tabBarIcon: ({ color }) => <UsersRound color={color} size={21} />
         }}
       />
       <MainTabs.Screen
@@ -171,7 +170,7 @@ function MainTabNavigator() {
         component={ProfileTabScreen}
         options={{
           tabBarLabel: t("profile.title"),
-          tabBarIcon: ({ color, size }) => <CircleUserRound color={color} size={size} />
+          tabBarIcon: ({ color }) => <CircleUserRound color={color} size={21} />
         }}
       />
     </MainTabs.Navigator>
@@ -230,6 +229,7 @@ export function AppNavigator() {
             <RootStack.Screen name="Pricing" component={PricingScreen} options={modalOptions} />
             <RootStack.Screen name="Notifications" component={NotificationsScreen} options={modalOptions} />
             <RootStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={modalOptions} />
+            <RootStack.Screen name="Verification" component={VerificationScreen} options={modalOptions} />
             <RootStack.Screen name="AIChat" component={AIChatScreen} options={transparentModalOptions} />
             <RootStack.Screen name="BodyReport" component={BodyReportScreen} options={modalOptions} />
             <RootStack.Screen name="Calendar" component={CalendarScreen} options={modalOptions} />
@@ -288,6 +288,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Pricing: "pricing",
       Notifications: "notifications",
       NotificationSettings: "notification-settings",
+      Verification: "verification",
       AIChat: "ai-chat",
       BodyReport: "body-report",
       Calendar: "calendar",

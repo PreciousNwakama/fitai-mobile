@@ -4,9 +4,11 @@ import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, Bookmark, ChevronLeft, Heart, LockKeyhole, MessageCircle, MoreHorizontal, Play, Radio, Share2, ShoppingBag, Star, UsersRound, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, Animated, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useAuth } from "../data/auth";
+import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 
@@ -135,9 +137,11 @@ const statLabels: Record<CreatorStatKey, string> = {
 export function CreatorProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "CreatorProfile">>();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<CreatorTab>("feed");
   const [following, setFollowing] = useState(creatorData.isLive ? false : true);
   const [subscribed, setSubscribed] = useState(false);
+  const [creatorNotificationsEnabled, setCreatorNotificationsEnabled] = useState(true);
   const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
   const [savedPostIds, setSavedPostIds] = useState<string[]>([]);
   const [selectedPost, setSelectedPost] = useState<CreatorPost | null>(null);
@@ -180,6 +184,33 @@ export function CreatorProfileScreen() {
     }).start();
   }, [entrance]);
 
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadCreatorNotificationPreference() {
+      if (!supabase || !user) {
+        return;
+      }
+
+      const { data } = await supabase
+        .from("creator_notification_preferences")
+        .select("enabled")
+        .eq("user_id", user.id)
+        .eq("creator_id", creator.id)
+        .maybeSingle();
+
+      if (mounted && typeof data?.enabled === "boolean") {
+        setCreatorNotificationsEnabled(data.enabled);
+      }
+    }
+
+    void loadCreatorNotificationPreference();
+
+    return () => {
+      mounted = false;
+    };
+  }, [creator.id, user]);
+
   function goBack() {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -207,6 +238,29 @@ export function CreatorProfileScreen() {
   function toggleSubscribe() {
     HapticService.success();
     setSubscribed((current) => !current);
+  }
+
+  async function toggleCreatorNotifications(value: boolean) {
+    HapticService.selection();
+    setCreatorNotificationsEnabled(value);
+
+    if (!supabase || !user) {
+      return;
+    }
+
+    const { error } = await supabase
+      .from("creator_notification_preferences")
+      .upsert({
+        user_id: user.id,
+        creator_id: creator.id,
+        enabled: value,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id,creator_id" });
+
+    if (error) {
+      setCreatorNotificationsEnabled(!value);
+      Alert.alert("Notification preference", "Could not save this creator alert preference right now.");
+    }
   }
 
   function toggleLike(postId: string) {
@@ -303,11 +357,14 @@ export function CreatorProfileScreen() {
             <View style={styles.profileIdentity}>
               <View style={styles.nameRow}>
                 <Text numberOfLines={1} style={styles.creatorName}>{creator.name}</Text>
-                <View style={styles.verifiedBadge}>
-                  <Text style={styles.verifiedText}>v</Text>
+                <VerifiedBadge />
+              </View>
+              <View style={styles.handleRow}>
+                <Text style={styles.creatorHandle}>{creator.handle}</Text>
+                <View style={styles.creatorBadge}>
+                  <Text style={styles.creatorBadgeText}>Creator</Text>
                 </View>
               </View>
-              <Text style={styles.creatorHandle}>{creator.handle}</Text>
             </View>
           </View>
 
@@ -322,6 +379,20 @@ export function CreatorProfileScreen() {
             <Pressable accessibilityRole="button" onPress={toggleSubscribe} style={({ pressed }) => [styles.subscribeButton, subscribed && styles.subscribeButtonActive, pressed && styles.buttonPressed]}>
               <Text style={[styles.subscribeText, subscribed && styles.subscribeTextActive]}>{subscribed ? "Subscribed" : "Subscribe"}</Text>
             </Pressable>
+          </View>
+
+          <View style={styles.creatorNotificationRow}>
+            <View style={styles.creatorNotificationCopy}>
+              <Text style={styles.creatorNotificationTitle}>Creator alerts</Text>
+              <Text style={styles.creatorNotificationSubtitle}>{creatorNotificationsEnabled ? "Posts, live sessions, and offers are on." : "Muted for this creator."}</Text>
+            </View>
+            <Switch
+              value={creatorNotificationsEnabled}
+              onValueChange={(value) => void toggleCreatorNotifications(value)}
+              trackColor={{ false: "#DFE3E7", true: creatorColors.secondary }}
+              thumbColor="#FFFFFF"
+              ios_backgroundColor="#DFE3E7"
+            />
           </View>
         </Animated.View>
 
@@ -383,6 +454,14 @@ export function CreatorProfileScreen() {
         onClose={() => setSelectedPost(null)}
       />
     </SafeAreaView>
+  );
+}
+
+function VerifiedBadge() {
+  return (
+    <View style={styles.verifiedBadge}>
+      <Text style={styles.verifiedText}>✓</Text>
+    </View>
   );
 }
 
@@ -740,10 +819,29 @@ const styles = StyleSheet.create({
   },
   creatorHandle: {
     color: creatorColors.textSecondary,
-    marginTop: 2,
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 18
+  },
+  handleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 7,
+    marginTop: 2
+  },
+  creatorBadge: {
+    minHeight: 20,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(0,88,190,0.1)"
+  },
+  creatorBadgeText: {
+    color: creatorColors.secondary,
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13
   },
   bio: {
     color: creatorColors.textSecondary,
@@ -796,6 +894,37 @@ const styles = StyleSheet.create({
   },
   subscribeTextActive: {
     color: creatorColors.secondary
+  },
+  creatorNotificationRow: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 14,
+    marginTop: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.06)",
+    borderRadius: 18,
+    backgroundColor: creatorColors.surfaceContainerLow
+  },
+  creatorNotificationCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  creatorNotificationTitle: {
+    color: creatorColors.textPrimary,
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  creatorNotificationSubtitle: {
+    color: creatorColors.textSecondary,
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 15
   },
   statsGrid: {
     flexDirection: "row",

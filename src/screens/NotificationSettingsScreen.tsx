@@ -19,19 +19,11 @@ import {
   Waves
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Animated, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
-
-type CreatorPreference = {
-  id: number;
-  name: string;
-  type: string;
-  avatar: string;
-  isEnabled: boolean;
-};
 
 type ActivityPreference = {
   id: "new_post" | "live_stream" | "comments" | "likes" | "followers";
@@ -65,29 +57,6 @@ const notificationColors = {
 };
 
 const notificationSettings = {
-  creators: [
-    {
-      id: 1,
-      name: "Sarah Miller",
-      type: "Posts, Live, Events",
-      avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=180&q=85",
-      isEnabled: true
-    },
-    {
-      id: 2,
-      name: "David Chen",
-      type: "Workouts, Live streams",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=180&q=85",
-      isEnabled: true
-    },
-    {
-      id: 3,
-      name: "Elena Rodriguez",
-      type: "Meditation, Community",
-      avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=180&q=85",
-      isEnabled: false
-    }
-  ] satisfies CreatorPreference[],
   activityTypes: [
     { id: "new_post", label: "New Post", subtitle: "Creators and community updates", icon: BellRing, isEnabled: true },
     { id: "live_stream", label: "Live Stream Started", subtitle: "When trainers go live", icon: Radio, isEnabled: true },
@@ -107,11 +76,13 @@ const notificationSettings = {
 export function NotificationSettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const entrance = useRef(new Animated.Value(0)).current;
-  const [creators, setCreators] = useState<CreatorPreference[]>(notificationSettings.creators);
   const [activityTypes, setActivityTypes] = useState<ActivityPreference[]>(notificationSettings.activityTypes);
   const [devicePreferences, setDevicePreferences] = useState<DevicePreferences>(notificationSettings.devicePreferences);
 
-  const enabledCount = creators.filter((creator) => creator.isEnabled).length + activityTypes.filter((activity) => activity.isEnabled).length;
+  const enabledCount = activityTypes.filter((activity) => activity.isEnabled).length
+    + Number(devicePreferences.sound)
+    + Number(devicePreferences.vibration)
+    + Number(devicePreferences.summaryNotifications);
   const animatedStyle = {
     opacity: entrance,
     transform: [
@@ -142,11 +113,6 @@ export function NotificationSettingsScreen() {
     navigation.navigate("Notifications");
   }
 
-  function toggleCreator(id: number, value: boolean) {
-    HapticService.selection();
-    setCreators((current) => current.map((creator) => (creator.id === id ? { ...creator, isEnabled: value } : creator)));
-  }
-
   function toggleActivity(id: ActivityPreference["id"], value: boolean) {
     HapticService.selection();
     setActivityTypes((current) => current.map((activity) => (activity.id === id ? { ...activity, isEnabled: value } : activity)));
@@ -159,7 +125,6 @@ export function NotificationSettingsScreen() {
 
   function setAllNotifications(value: boolean) {
     HapticService.success();
-    setCreators((current) => current.map((creator) => ({ ...creator, isEnabled: value })));
     setActivityTypes((current) => current.map((activity) => ({ ...activity, isEnabled: value })));
     setDevicePreferences((current) => ({
       ...current,
@@ -212,20 +177,6 @@ export function NotificationSettingsScreen() {
         </Animated.View>
 
         <Animated.View style={animatedStyle}>
-          <SectionTitle title="Creators You Follow" />
-          <View style={styles.card}>
-            {creators.map((creator, index) => (
-              <CreatorRow
-                key={creator.id}
-                creator={creator}
-                last={index === creators.length - 1}
-                onValueChange={(value) => toggleCreator(creator.id, value)}
-              />
-            ))}
-          </View>
-        </Animated.View>
-
-        <Animated.View style={animatedStyle}>
           <SectionTitle title="Activity Notifications" />
           <View style={styles.card}>
             {activityTypes.map((activity, index) => (
@@ -244,16 +195,16 @@ export function NotificationSettingsScreen() {
           <View style={styles.quickGrid}>
             <Pressable accessibilityRole="button" onPress={() => setAllNotifications(true)} style={({ pressed }) => [styles.actionButton, styles.actionButtonPrimary, pressed && styles.buttonPressed]}>
               <BellRing color="#FFFFFF" size={18} strokeWidth={2.6} />
-              <Text style={styles.actionTextPrimary}>Turn on all notifications</Text>
+              <Text style={styles.actionTextPrimary}>Turn on all creator alerts</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => setAllNotifications(false)} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
               <Bell color={notificationColors.secondary} size={18} strokeWidth={2.6} />
-              <Text style={styles.actionText}>Turn off all notifications</Text>
+              <Text style={styles.actionText}>Turn off all creator alerts</Text>
             </Pressable>
           </View>
           <BlurView intensity={18} tint="light" style={styles.infoNote}>
             <Sparkles color={notificationColors.secondary} size={18} strokeWidth={2.6} />
-            <Text style={styles.infoText}>Only show important updates will prioritize AI-driven insights and direct messages.</Text>
+            <Text style={styles.infoText}>Creator-by-creator alerts now live on each creator profile. Use these quick actions for broad creator notification changes.</Text>
           </BlurView>
         </Animated.View>
 
@@ -312,19 +263,6 @@ export function NotificationSettingsScreen() {
 
 function SectionTitle({ title }: { title: string }) {
   return <Text style={styles.sectionTitle}>{title}</Text>;
-}
-
-function CreatorRow({ creator, last, onValueChange }: { creator: CreatorPreference; last: boolean; onValueChange: (value: boolean) => void }) {
-  return (
-    <View style={[styles.creatorRow, last && styles.rowLast]}>
-      <Image source={{ uri: creator.avatar }} style={styles.creatorAvatar} />
-      <View style={styles.creatorCopy}>
-        <Text style={styles.creatorName}>{creator.name}</Text>
-        <Text style={styles.creatorType}>{creator.type}</Text>
-      </View>
-      <SettingsSwitch value={creator.isEnabled} onValueChange={onValueChange} />
-    </View>
-  );
 }
 
 function ActivityRow({ activity, last, onValueChange }: { activity: ActivityPreference; last: boolean; onValueChange: (value: boolean) => void }) {

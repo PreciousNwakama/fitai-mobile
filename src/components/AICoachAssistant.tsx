@@ -296,8 +296,8 @@ export function AICoachAssistant() {
           style={[
             styles.fabWrap,
             {
-              right: theme.spacing.lg,
-              bottom: Math.max(insets.bottom, theme.spacing.md) + 84
+              right: theme.spacing.md,
+              bottom: Math.max(insets.bottom, theme.spacing.sm) + 68
             }
           ]}
         />

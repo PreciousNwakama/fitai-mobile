@@ -6,6 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import {
   Bell,
+  BadgeCheck,
   Camera,
   CalendarDays,
   ChartNoAxesCombined,
@@ -251,6 +252,7 @@ export function ProfileMoreShellScreen() {
             <MenuItem tone="orange" icon={<MapPin color={profileColors.warning} size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
             <MenuItem tone="teal" icon={<MessageCircle color={profileColors.teal} size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Feed, chat, live workouts, and creators" })} onPress={() => navigation.navigate("Main", { screen: "Community" })} />
             <MenuItem tone="purple" icon={<Gift color={profileColors.purple} size={19} />} title={t("profile.rewards", { defaultValue: "Rewards" })} subtitle={t("profile.rewardsSubtitle", { defaultValue: "Invite friends and unlock premium perks" })} onPress={() => navigation.navigate("Referral")} />
+            <MenuItem tone="blue" icon={<BadgeCheck color={profileColors.accent} size={19} />} title={t("profile.verification", { defaultValue: "Verification" })} subtitle={t("profile.verificationSubtitle", { defaultValue: "Request a creator or verified account badge" })} onPress={() => navigation.navigate("Verification")} />
           </View>
         </View>
 
