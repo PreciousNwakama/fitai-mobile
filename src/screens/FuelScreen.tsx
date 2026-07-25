@@ -775,9 +775,9 @@ export function FuelScreen() {
         onLogFood={handlePhotoLog}
       />
 
-      <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.quickAdd", { defaultValue: "Quick Add" })} onPress={openManualQuickAdd} style={({ pressed }) => [styles.fab, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.quickAdd", { defaultValue: "Quick Add" })} hitSlop={10} onPress={openManualQuickAdd} style={({ pressed }) => [styles.fab, pressed && styles.pressed]}>
         <LinearGradient colors={[fuelColors.accent, fuelColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
-          <Plus color="#ffffff" size={30} />
+          <Plus color="#ffffff" size={24} />
         </LinearGradient>
       </Pressable>
     </AppScreen>
@@ -2346,16 +2346,16 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: "absolute",
-    right: 22,
-    bottom: 26,
-    width: 60,
-    height: 60,
+    right: 20,
+    bottom: 24,
+    width: 48,
+    height: 48,
     overflow: "hidden",
-    borderRadius: 18,
+    borderRadius: 16,
     shadowColor: fuelColors.accent,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.32,
-    shadowRadius: 26,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.26,
+    shadowRadius: 20,
     elevation: 10
   },
   fabGradient: {

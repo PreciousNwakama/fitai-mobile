@@ -168,7 +168,7 @@ export function TodayScreen() {
               <Text style={styles.avatarText}>{today?.avatarInitial ?? "F"}</Text>
             </View>
             <View style={styles.greetingCopy}>
-              <Text style={styles.greeting}>
+              <Text style={styles.greeting} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                 {today
                   ? t("today.greeting", { timeOfDay: translateGreeting(t, today.greeting), name: firstName(today.profileName) })
                   : t("today.greeting", { timeOfDay: t("today.morning"), name: "" }).trim()}
@@ -206,8 +206,8 @@ export function TodayScreen() {
         <View style={styles.stepCenterpiece}>
           <PremiumStepRing
             progress={stepProgress}
-            size={280}
-            strokeWidth={12}
+            size={232}
+            strokeWidth={10}
             gradientColors={[todayColors.ringStart, todayColors.ringEnd]}
             value={today ? formatLocalizedNumber(today.steps, i18n.language) : "--"}
             label={today ? t("today.steps", { goal: formatLocalizedNumber(today.stepGoal, i18n.language) }) : t("today.stepsUnit", { defaultValue: "steps" })}
@@ -425,13 +425,13 @@ function DashboardAction({
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
       <LinearGradient colors={[...colors]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={styles.actionIcon}>
-        <Icon color="#ffffff" size={28} />
+        <Icon color="#ffffff" size={22} />
       </View>
       <View style={styles.actionCopy}>
         <Text style={styles.actionTitle}>{title}</Text>
         <Text style={styles.actionSubtitle}>{subtitle}</Text>
       </View>
-      <ChevronRight color="#ffffff" size={24} />
+      <ChevronRight color="#ffffff" size={18} />
     </Pressable>
   );
 }
@@ -601,11 +601,11 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.md
+    gap: theme.spacing.sm
   },
   avatarOrb: {
-    width: 50,
-    height: 50,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
@@ -615,9 +615,9 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     color: todayColors.primary,
-    fontSize: theme.typography.headlineMd.fontSize,
+    fontSize: theme.typography.bodyLg.fontSize,
     fontWeight: "900",
-    lineHeight: theme.typography.headlineMd.lineHeight
+    lineHeight: theme.typography.bodyLg.lineHeight
   },
   greetingCopy: {
     flex: 1,
@@ -630,9 +630,9 @@ const styles = StyleSheet.create({
   },
   greeting: {
     color: todayColors.textPrimary,
-    fontSize: theme.typography.headlineMd.fontSize,
+    fontSize: 19,
     fontWeight: "900",
-    lineHeight: theme.typography.headlineMd.lineHeight
+    lineHeight: 24
   },
   date: {
     color: todayColors.textSecondary,
@@ -676,7 +676,7 @@ const styles = StyleSheet.create({
   stepCenterpiece: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: theme.spacing.lg
+    paddingVertical: theme.spacing.md
   },
   ringShell: {
     alignItems: "center",
@@ -690,8 +690,8 @@ const styles = StyleSheet.create({
   },
   ringInner: {
     position: "absolute",
-    width: 205,
-    height: 205,
+    width: 166,
+    height: 166,
     alignItems: "center",
     justifyContent: "center",
     padding: theme.spacing.lg,
@@ -702,15 +702,15 @@ const styles = StyleSheet.create({
   },
   ringValue: {
     color: todayColors.textPrimary,
-    fontSize: 42,
+    fontSize: 34,
     fontWeight: "900",
     letterSpacing: -1,
-    lineHeight: 48
+    lineHeight: 39
   },
   ringLabel: {
-    marginTop: theme.spacing.sm,
+    marginTop: 6,
     color: todayColors.textSecondary,
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: "800",
     lineHeight: 17,
     textAlign: "center",
@@ -919,12 +919,13 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     overflow: "hidden",
-    minHeight: 88,
+    minHeight: 66,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.md,
-    padding: theme.spacing.md,
-    borderRadius: lightTheme.borderRadius.xl,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 12,
+    borderRadius: 22,
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.1,
@@ -932,8 +933,8 @@ const styles = StyleSheet.create({
     elevation: 5
   },
   actionIcon: {
-    width: 50,
-    height: 50,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.lg,
@@ -945,14 +946,14 @@ const styles = StyleSheet.create({
   },
   actionTitle: {
     color: "#ffffff",
-    fontSize: theme.typography.bodyLg.fontSize,
+    fontSize: 16,
     fontWeight: "900",
-    lineHeight: theme.typography.bodyLg.lineHeight
+    lineHeight: 20
   },
   actionSubtitle: {
     color: "rgba(255,255,255,0.84)",
-    fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight
+    fontSize: 12,
+    lineHeight: 16
   },
   aiCard: {
     flexDirection: "row",
