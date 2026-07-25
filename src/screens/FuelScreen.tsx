@@ -872,6 +872,7 @@ function CalorieProgressRing({
   const progress = Math.min(Math.max(consumed / Math.max(target, 1), 0), 1);
   const dashOffset = circumference * (1 - progress);
   const displayValue = Math.abs(Math.round(remaining));
+  const displayLabel = sanitizeKcalLabel(remaining >= 0 ? kcalLabel : overLabel);
 
   return (
     <View style={styles.calorieRingWrap}>
@@ -900,10 +901,14 @@ function CalorieProgressRing({
       </Svg>
       <View style={styles.calorieRingCenter}>
         <Text style={styles.calorieRingNumber}>{formatLocalizedNumber(displayValue, language)}</Text>
-        <Text style={styles.calorieRingLabel}>{remaining >= 0 ? kcalLabel : overLabel}</Text>
+        <Text style={styles.calorieRingLabel}>{displayLabel}</Text>
       </View>
     </View>
   );
+}
+
+function sanitizeKcalLabel(label: string) {
+  return label.replace(/\{\{\s*kcal\s*\}\}/g, "").replace(/\s+/g, " ").trim();
 }
 
 function MacroLine({ label, value, progress, color }: { label: string; value: string; progress: number; color: string }) {

@@ -428,10 +428,10 @@ function DashboardAction({
         <Icon color="#ffffff" size={22} />
       </View>
       <View style={styles.actionCopy}>
-        <Text style={styles.actionTitle}>{title}</Text>
-        <Text style={styles.actionSubtitle}>{subtitle}</Text>
+        <Text style={styles.actionTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{title}</Text>
+        <Text style={styles.actionSubtitle} numberOfLines={2}>{subtitle}</Text>
       </View>
-      <ChevronRight color="#ffffff" size={18} />
+      <ChevronRight color="#ffffff" size={17} style={styles.actionChevron} />
     </Pressable>
   );
 }
@@ -915,17 +915,19 @@ const styles = StyleSheet.create({
     lineHeight: 13
   },
   actionStack: {
-    gap: theme.spacing.md
+    flexDirection: "row",
+    gap: theme.spacing.sm
   },
   actionButton: {
+    flex: 1,
+    position: "relative",
     overflow: "hidden",
-    minHeight: 66,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 12,
-    borderRadius: 22,
+    minHeight: 112,
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8,
+    padding: 12,
+    borderRadius: 24,
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.1,
@@ -933,8 +935,8 @@ const styles = StyleSheet.create({
     elevation: 5
   },
   actionIcon: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.lg,
@@ -946,14 +948,19 @@ const styles = StyleSheet.create({
   },
   actionTitle: {
     color: "#ffffff",
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "900",
-    lineHeight: 20
+    lineHeight: 18
   },
   actionSubtitle: {
     color: "rgba(255,255,255,0.84)",
-    fontSize: 12,
-    lineHeight: 16
+    fontSize: 10,
+    lineHeight: 13
+  },
+  actionChevron: {
+    position: "absolute",
+    top: 14,
+    right: 12
   },
   aiCard: {
     flexDirection: "row",
