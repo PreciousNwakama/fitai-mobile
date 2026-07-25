@@ -1,24 +1,26 @@
 # FitAI Store Readiness Notes
 
-FitAI is not store-ready yet, but the app now has the foundation needed for internal builds and final launch preparation.
+FitAI is ready for internal mobile testing once Supabase migrations, environment keys, and EAS account credentials are confirmed. It is not yet public-store-ready because public release still needs real device QA, live store URLs, final support details, and policy review.
 
 ## Current Status
 
 - React Native app with Expo Dev Client.
 - Supabase auth and profile persistence are wired.
 - Food, workout, chat, nutrition, body report, reminders, health preview, gym finder, community, and calendar sync foundations exist.
-- Paid services are avoided for now where possible.
+- Food photo logging, in-app Gym Finder maps, creator/community flows, direct messaging, verification, referral rewards, and pitch/store assets are now present.
+- Paid services are avoided where possible, with graceful fallbacks when optional API keys are not configured.
 
 ## Before App Store / Play Store Submission
 
-- Create real app icon, adaptive icon, splash assets, and screenshots.
-- Decide final bundle identifiers and app display name.
-- Add production privacy policy URL and support URL.
+- Confirm generated app icon, adaptive icon, splash assets, and screenshots match final brand.
+- Confirm final bundle identifiers and app display name.
+- Replace placeholder production privacy policy, terms, support, and website URLs with live URLs.
 - Review all health, nutrition, AI, and community safety disclaimers.
 - Test iOS and Android builds through EAS.
 - Configure push notification credentials if remote notifications are added.
 - Confirm HealthKit and Health Connect policy requirements before enabling native sync.
 - Confirm moderation/reporting before enabling public community content.
+- Confirm creator verification storage/review workflow is restricted to the submitting user and admins.
 
 ## EAS Build Profiles
 
@@ -26,9 +28,20 @@ FitAI is not store-ready yet, but the app now has the foundation needed for inte
 - `preview`: internal installable build.
 - `production`: store build with version auto-increment.
 
-## Free-First Features To Replace Later
+## Pre-Mobile Testing Command
+
+Run this before creating a dev build:
+
+```bash
+npm.cmd run preflight:mobile
+```
+
+Warnings are acceptable for optional services during internal testing. Failures should be fixed before a phone build.
+
+## Free-First / Fallback Features To Replace Later
 
 - AI coach currently has a free/local fallback when paid AI is unavailable.
-- Gym Finder uses preview data and external maps handoff instead of Places API.
-- Health sync uses preview data until native platform permissions are tested.
-- Community feed is local-only until realtime/database/storage/moderation are ready.
+- Food photo recognition falls back to manual review when Spoonacular is not configured.
+- Gym Finder falls back to local preview data if Google Places/Routes proxy keys are not configured.
+- Health sync uses preview/manual data until native platform permissions are tested.
+- Some social/creator/live/referral flows use demo data until backend moderation and marketplace rules are finalized.

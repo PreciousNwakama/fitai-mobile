@@ -13,7 +13,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
-    "check": "npm run typecheck && npx expo install --check"
+    "check": "npm run typecheck && npx expo install --check",
+    "preflight:mobile": "node scripts/mobile-preflight.js"
   },
   "dependencies": {
     "@kingstinct/react-native-healthkit": "^14.0.2",
