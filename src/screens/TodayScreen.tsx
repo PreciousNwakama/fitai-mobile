@@ -1,6 +1,6 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
+import { Bell, Bike, Bot, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInUp, useAnimatedProps, useAnimatedScrollHandler, useSharedValue, withSpring } from "react-native-reanimated";
@@ -30,7 +30,6 @@ const todayColors = {
   textSecondary: "#494454",
   textMuted: "rgba(26,26,46,0.38)",
   primary: "#6B38D4",
-  primaryDark: "#5516BE",
   secondary: "#006A61",
   tertiary: "#006387",
   ringStart: "#4338CA",
@@ -254,23 +253,6 @@ export function TodayScreen() {
           />
         </GlassPanel>
 
-        <View style={styles.actionStack}>
-          <DashboardAction
-            colors={[todayColors.secondary, "#008777"]}
-            icon={Utensils}
-            title={t("today.logFood")}
-            subtitle={t("today.logFoodSub")}
-            onPress={() => rootNavigation.navigate("Main", { screen: "Fuel" })}
-          />
-          <DashboardAction
-            colors={[todayColors.primaryDark, todayColors.primary]}
-            icon={Dumbbell}
-            title={t("today.startWorkout")}
-            subtitle={t("today.startWorkoutSub")}
-            onPress={() => rootNavigation.navigate("Main", { screen: "Move" })}
-          />
-        </View>
-
         <GlassPanel style={styles.aiCard}>
           <View style={styles.aiIcon}>
             <Bot color="#ffffff" size={22} />
@@ -405,34 +387,6 @@ function GlassPanel({ children, style }: { children: React.ReactNode; style?: ob
     <BlurView intensity={22} tint="light" style={[styles.glassPanel, style]}>
       {children}
     </BlurView>
-  );
-}
-
-function DashboardAction({
-  colors,
-  icon: Icon,
-  title,
-  subtitle,
-  onPress
-}: {
-  colors: readonly [string, string];
-  icon: typeof Utensils;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
-      <LinearGradient colors={[...colors]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={styles.actionIcon}>
-        <Icon color="#ffffff" size={22} />
-      </View>
-      <View style={styles.actionCopy}>
-        <Text style={styles.actionTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{title}</Text>
-        <Text style={styles.actionSubtitle} numberOfLines={2}>{subtitle}</Text>
-      </View>
-      <ChevronRight color="#ffffff" size={17} style={styles.actionChevron} />
-    </Pressable>
   );
 }
 
@@ -913,54 +867,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "800",
     lineHeight: 13
-  },
-  actionStack: {
-    flexDirection: "row",
-    gap: theme.spacing.sm
-  },
-  actionButton: {
-    flex: 1,
-    position: "relative",
-    overflow: "hidden",
-    minHeight: 112,
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 8,
-    padding: 12,
-    borderRadius: 24,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 18,
-    elevation: 5
-  },
-  actionIcon: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.lg,
-    backgroundColor: "rgba(255,255,255,0.22)"
-  },
-  actionCopy: {
-    flex: 1,
-    minWidth: 0
-  },
-  actionTitle: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "900",
-    lineHeight: 18
-  },
-  actionSubtitle: {
-    color: "rgba(255,255,255,0.84)",
-    fontSize: 10,
-    lineHeight: 13
-  },
-  actionChevron: {
-    position: "absolute",
-    top: 14,
-    right: 12
   },
   aiCard: {
     flexDirection: "row",
