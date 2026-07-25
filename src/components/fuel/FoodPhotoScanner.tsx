@@ -19,6 +19,7 @@ export type PhotoFoodLogInput = {
   servingSize: string;
   confidence?: number;
   imageUri?: string;
+  imageUrl?: string;
   isFromPhoto: true;
   isEstimated: boolean;
 };
@@ -151,6 +152,7 @@ export function FoodPhotoScanner({ visible, onClose, onLogFood }: FoodPhotoScann
         servingSize: editedFood.servingSize.trim() || "1 serving",
         confidence: recognizedFood?.confidence,
         imageUri: photoUri,
+        imageUrl: photoUri,
         isFromPhoto: true,
         isEstimated: Boolean(recognizedFood?.isEstimated)
       });

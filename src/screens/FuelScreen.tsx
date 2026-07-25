@@ -1,8 +1,10 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { decode } from "base64-arraybuffer";
+import * as FileSystem from "expo-file-system/legacy";
 import { Barcode, Bell, Bookmark, Camera, ChevronLeft, ChevronRight, Droplets, Heart, Minus, Pencil, Plus, Search, Settings, Trash2, Utensils, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Animated, Easing, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Alert, Animated, Easing, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from "react-native-svg";
@@ -19,6 +21,7 @@ import {
 } from "../components/fuel";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
+import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import {
   calculateServingNutrition,
@@ -370,6 +373,7 @@ export function FuelScreen() {
     setError(undefined);
 
     try {
+      const photoImageUrl = foodData.imageUri ? await uploadMealPhoto(foodData.imageUri, user.id) : foodData.imageUrl;
       await createFoodLog({
         userId: user.id,
         mealType: selectedMeal,
@@ -381,6 +385,7 @@ export function FuelScreen() {
         proteinG: foodData.protein,
         carbsG: foodData.carbs,
         fatG: foodData.fat,
+        imageUrl: photoImageUrl,
         isFavorite: false,
         loggedAt: selectedDate.toISOString()
       });
@@ -1197,6 +1202,7 @@ function buildLogInput(userId: string, form: FuelFoodForm, loggedAt?: Date) {
     carbsG: toNumber(form.carbsG),
     fatG: toNumber(form.fatG),
     barcode: form.barcode.trim() || undefined,
+    imageUrl: form.imageUrl,
     isFavorite: form.isFavorite,
     loggedAt: loggedAt?.toISOString()
   };
@@ -1263,6 +1269,57 @@ function cleanNumber(value: string) {
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
+}
+
+async function uploadMealPhoto(uri: string, userId: string) {
+  if (!supabase || uri.startsWith("http")) {
+    return uri;
+  }
+
+  try {
+    const extension = getImageExtension(uri);
+    const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+    const fileBody =
+      Platform.OS === "web"
+        ? await fetch(uri).then((response) => response.blob())
+        : decode(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }));
+
+    const { error } = await supabase.storage.from("food_photos").upload(filePath, fileBody, {
+      cacheControl: "31536000",
+      contentType: getImageMimeType(extension),
+      upsert: false
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    const { data } = supabase.storage.from("food_photos").getPublicUrl(filePath);
+    return data.publicUrl || uri;
+  } catch {
+    return uri;
+  }
+}
+
+function getImageExtension(uri: string) {
+  const extension = uri.split("?")[0]?.split(".").pop()?.toLowerCase();
+  if (extension === "png" || extension === "webp" || extension === "jpg" || extension === "jpeg") {
+    return extension === "jpg" ? "jpeg" : extension;
+  }
+
+  return "jpeg";
+}
+
+function getImageMimeType(extension: string) {
+  if (extension === "png") {
+    return "image/png";
+  }
+
+  if (extension === "webp") {
+    return "image/webp";
+  }
+
+  return "image/jpeg";
 }
 
 function formatTime(value: string) {

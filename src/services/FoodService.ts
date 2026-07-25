@@ -63,6 +63,7 @@ export type FoodLogInput = {
   carbsG: number;
   fatG: number;
   barcode?: string;
+  imageUrl?: string;
   isFavorite?: boolean;
   loggedAt?: string;
 };
@@ -128,6 +129,7 @@ type FoodLogRow = {
   fat_g?: number | null;
   fat_grams?: number | null;
   barcode?: string | null;
+  image_url?: string | null;
   is_favorite?: boolean | null;
   foods?: {
     image_url?: string | null;
@@ -356,6 +358,7 @@ export async function logFood(userId: string, foodData: FoodSearchResult, servin
     carbsG: calculated.carbsG,
     fatG: calculated.fatG,
     barcode: foodData.barcode,
+    imageUrl: foodData.imageUrl ?? cachedFood.imageUrl,
     isFavorite,
     loggedAt: loggedAt?.toISOString()
   });
@@ -416,11 +419,19 @@ export async function createFoodLog(input: FoodLogInput) {
     fat_g: Math.max(0, input.fatG),
     fat_grams: Math.max(0, input.fatG),
     barcode: input.barcode ?? null,
+    image_url: input.imageUrl ?? null,
     is_favorite: Boolean(input.isFavorite),
     logged_at: input.loggedAt ?? new Date().toISOString()
   };
 
-  const { data, error } = await supabase.from("food_logs").insert(payload).select("*, foods(image_url, ingredients, nutrition_benefits)").single<FoodLogRow>();
+  let { data, error } = await supabase.from("food_logs").insert(payload).select("*, foods(image_url, ingredients, nutrition_benefits)").single<FoodLogRow>();
+
+  if (error && isMissingFoodLogImageColumnError(error)) {
+    const { image_url: _imageUrl, ...payloadWithoutImage } = payload;
+    const retry = await supabase.from("food_logs").insert(payloadWithoutImage).select("*, foods(image_url, ingredients, nutrition_benefits)").single<FoodLogRow>();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     captureApiError(error, {
@@ -429,6 +440,10 @@ export async function createFoodLog(input: FoodLogInput) {
       table: "food_logs"
     });
     throw error;
+  }
+
+  if (!data) {
+    throw new Error("Food log could not be created.");
   }
 
   await Promise.all([
@@ -452,34 +467,55 @@ export async function updateFoodLog(logId: string, userId: string, input: Omit<F
     return null;
   }
 
-  const { data, error } = await supabase
+  const payload = {
+    meal_type: input.mealType,
+    food_name: input.foodName,
+    brand: input.brand ?? null,
+    serving_label: input.servingLabel?.trim() || null,
+    serving_size: input.servingLabel?.trim() || null,
+    serving_quantity: input.servingQuantity ?? 1,
+    serving_weight_g: input.servingWeightG ?? null,
+    calories: Math.max(0, Math.round(input.calories)),
+    protein_g: Math.max(0, input.proteinG),
+    protein_grams: Math.max(0, input.proteinG),
+    carbs_g: Math.max(0, input.carbsG),
+    carbs_grams: Math.max(0, input.carbsG),
+    fat_g: Math.max(0, input.fatG),
+    fat_grams: Math.max(0, input.fatG),
+    barcode: input.barcode ?? null,
+    image_url: input.imageUrl ?? null,
+    is_favorite: Boolean(input.isFavorite),
+    updated_at: new Date().toISOString()
+  };
+
+  let { data, error } = await supabase
     .from("food_logs")
-    .update({
-      meal_type: input.mealType,
-      food_name: input.foodName,
-      brand: input.brand ?? null,
-      serving_label: input.servingLabel?.trim() || null,
-      serving_size: input.servingLabel?.trim() || null,
-      serving_quantity: input.servingQuantity ?? 1,
-      serving_weight_g: input.servingWeightG ?? null,
-      calories: Math.max(0, Math.round(input.calories)),
-      protein_g: Math.max(0, input.proteinG),
-      protein_grams: Math.max(0, input.proteinG),
-      carbs_g: Math.max(0, input.carbsG),
-      carbs_grams: Math.max(0, input.carbsG),
-      fat_g: Math.max(0, input.fatG),
-      fat_grams: Math.max(0, input.fatG),
-      barcode: input.barcode ?? null,
-      is_favorite: Boolean(input.isFavorite),
-      updated_at: new Date().toISOString()
-    })
+    .update(payload)
     .eq("id", logId)
     .eq("user_id", userId)
     .select("*, foods(image_url, ingredients, nutrition_benefits)")
     .single<FoodLogRow>();
 
+  if (error && isMissingFoodLogImageColumnError(error)) {
+    const { image_url: _imageUrl, ...payloadWithoutImage } = payload;
+    const retry = await supabase
+      .from("food_logs")
+      .update(payloadWithoutImage)
+      .eq("id", logId)
+      .eq("user_id", userId)
+      .select("*, foods(image_url, ingredients, nutrition_benefits)")
+      .single<FoodLogRow>();
+
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error) {
     throw error;
+  }
+
+  if (!data) {
+    throw new Error("Food log could not be updated.");
   }
 
   await updateDailySummary(userId);
@@ -762,6 +798,16 @@ function isFoodSearchResult(value: FoodSearchResult | null): value is FoodSearch
   return Boolean(value);
 }
 
+function isMissingFoodLogImageColumnError(error: unknown) {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+
+  const candidate = error as { code?: string; details?: string | null; message?: string | null };
+  const text = `${candidate.code ?? ""} ${candidate.details ?? ""} ${candidate.message ?? ""}`.toLowerCase();
+  return text.includes("image_url") && (text.includes("schema cache") || text.includes("column") || text.includes("could not find"));
+}
+
 function mapUsdaFood(food: NonNullable<UsdaFoodSearchResponse["foods"]>[number]): FoodSearchResult | null {
   if (!food.fdcId || !food.description) {
     return null;
@@ -822,7 +868,7 @@ function mapFoodLogRow(row: FoodLogRow): FoodLog {
     fatG: Number(row.fat_g ?? row.fat_grams ?? 0),
     barcode: row.barcode ?? undefined,
     isFavorite: Boolean(row.is_favorite),
-    imageUrl: row.foods?.image_url ?? undefined,
+    imageUrl: row.image_url ?? row.foods?.image_url ?? undefined,
     ingredients: Array.isArray(row.foods?.ingredients) ? row.foods?.ingredients : [],
     nutritionBenefits: row.foods?.nutrition_benefits ?? undefined,
     loggedAt: row.logged_at
