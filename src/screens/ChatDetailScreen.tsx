@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Camera, ChevronLeft, MoreHorizontal, Paperclip, Phone, Send, Video } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
@@ -34,22 +35,39 @@ const profileLookup: Record<string, { name: string; role: string; avatar: string
   }
 };
 
-const starterMessages: ChatMessage[] = [
-  { id: "1", sender: "them", text: "Nice work showing up today. What should we adjust for your next workout?", timestamp: "9:42 AM" },
-  { id: "2", sender: "me", text: "Can we make the next one lower impact but still intense?", timestamp: "9:43 AM" },
-  { id: "3", sender: "them", text: "Absolutely. I will swap jumps for step-back intervals and keep the strength block steady.", timestamp: "9:44 AM" }
-];
+function getStarterMessages(t: ReturnType<typeof useTranslation>["t"]): ChatMessage[] {
+  return [
+    { id: "1", sender: "them", text: t("newFeatures.chatDetail.starter.one"), timestamp: "9:42 AM" },
+    { id: "2", sender: "me", text: t("newFeatures.chatDetail.starter.two"), timestamp: "9:43 AM" },
+    { id: "3", sender: "them", text: t("newFeatures.chatDetail.starter.three"), timestamp: "9:44 AM" }
+  ];
+}
+
+function getRecipientRole(t: ReturnType<typeof useTranslation>["t"], threadId: string, fallback: string) {
+  switch (threadId) {
+    case "sarah-fit":
+      return t("newFeatures.directMessages.roles.hiitCoach");
+    case "david-strength":
+      return t("newFeatures.directMessages.roles.strengthTrainer");
+    case "elena-flow":
+      return t("newFeatures.directMessages.roles.mobilityCoach");
+    default:
+      return fallback;
+  }
+}
 
 export function ChatDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ChatDetail">>();
+  const { t } = useTranslation();
   const threadId = route.params?.threadId ?? "sarah-fit";
-  const recipient = profileLookup[threadId] ?? {
-    name: route.params?.recipientName ?? "FitAI Coach",
-    role: "Creator",
+  const profile = profileLookup[threadId];
+  const recipient = profile ? { ...profile, role: getRecipientRole(t, threadId, profile.role) } : {
+    name: route.params?.recipientName ?? t("newFeatures.chatDetail.defaultName"),
+    role: t("newFeatures.chatDetail.defaultRole"),
     avatar: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=320&q=80"
   };
-  const [messages, setMessages] = useState<ChatMessage[]>(starterMessages);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => getStarterMessages(t));
   const [draft, setDraft] = useState("");
 
   const groupedDate = useMemo(() => new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }), []);
@@ -77,14 +95,14 @@ export function ChatDetailScreen() {
   }
 
   function showThreadOptions() {
-    Alert.alert("Chat Options", "Choose an action for this conversation.", [
-      { text: "View Creator", onPress: () => navigation.navigate("CreatorProfile", { creatorId: threadId }) },
+    Alert.alert(t("newFeatures.chatDetail.chatOptions"), t("newFeatures.chatDetail.optionsText"), [
+      { text: t("newFeatures.chatDetail.viewCreator"), onPress: () => navigation.navigate("CreatorProfile", { creatorId: threadId }) },
       {
-        text: "Clear Local Chat",
+        text: t("newFeatures.chatDetail.clearLocalChat"),
         style: "destructive",
         onPress: () => setMessages([])
       },
-      { text: "Cancel", style: "cancel" }
+      { text: t("common.cancel"), style: "cancel" }
     ]);
   }
 
@@ -99,11 +117,11 @@ export function ChatDetailScreen() {
             <Image source={{ uri: recipient.avatar }} style={styles.avatar} />
             <View style={styles.recipientCopy}>
               <Text style={styles.recipientName} numberOfLines={1}>{recipient.name}</Text>
-              <Text style={styles.recipientRole}>{recipient.role} - Online</Text>
+              <Text style={styles.recipientRole}>{recipient.role} - {t("newFeatures.chatDetail.online")}</Text>
             </View>
           </Pressable>
           <View style={styles.headerActions}>
-            <Pressable accessibilityRole="button" onPress={() => Alert.alert("Voice Call", `Starting a voice call with ${recipient.name} is coming soon.`)} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={() => Alert.alert(t("newFeatures.chatDetail.voiceCallTitle"), t("newFeatures.chatDetail.voiceCallText", { name: recipient.name }))} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
               <Phone color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
             <Pressable accessibilityRole="button" onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
@@ -126,26 +144,26 @@ export function ChatDetailScreen() {
             );
           }) : (
             <View style={styles.emptyChatCard}>
-              <Text style={styles.emptyChatTitle}>Chat cleared</Text>
-              <Text style={styles.emptyChatText}>Send a new message to restart this conversation.</Text>
+              <Text style={styles.emptyChatTitle}>{t("newFeatures.chatDetail.clearedTitle")}</Text>
+              <Text style={styles.emptyChatText}>{t("newFeatures.chatDetail.clearedText")}</Text>
             </View>
           )}
         </ScrollView>
 
         <View style={styles.composerWrap}>
           <View style={styles.composerActions}>
-            <Pressable accessibilityRole="button" onPress={() => insertToken("[Photo]")} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={() => insertToken(t("newFeatures.chatDetail.photoToken"))} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Camera color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => insertToken("[Attachment]")} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={() => insertToken(t("newFeatures.chatDetail.attachmentToken"))} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Paperclip color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => Alert.alert("Video Message", "Video messaging will be available after realtime media upload is enabled.")} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={() => Alert.alert(t("newFeatures.chatDetail.videoMessageTitle"), t("newFeatures.chatDetail.videoMessageText"))} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Video color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
           </View>
           <View style={styles.composer}>
-            <TextInput value={draft} onChangeText={setDraft} placeholder="Message..." placeholderTextColor="#94A3B8" style={styles.input} multiline />
+            <TextInput value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor="#94A3B8" style={styles.input} multiline />
             <Pressable accessibilityRole="button" onPress={sendMessage} disabled={!draft.trim()} style={({ pressed }) => [styles.sendButton, !draft.trim() && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
               <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.sendGradient}>
                 <Send color="#FFFFFF" size={17} strokeWidth={2.7} />

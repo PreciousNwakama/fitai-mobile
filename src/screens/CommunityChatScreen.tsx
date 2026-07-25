@@ -34,6 +34,7 @@ import {
   View,
   useWindowDimensions
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
@@ -45,12 +46,12 @@ type MemberGroup = "creator" | "moderators" | "premium";
 
 type Channel = {
   id: ChannelId;
-  name: string;
+  nameKey: string;
   unread: boolean;
 };
 
 type Reaction = {
-  label: string;
+  labelKey: string;
   count: number;
 };
 
@@ -71,9 +72,10 @@ type ChatReply = {
 type ChatMessage = {
   id: string;
   type: MessageType;
-  content?: string;
+  contentKey?: string;
   user?: ChatUser;
   message?: string;
+  messageKey?: string;
   timestamp?: string;
   media?: string;
   reactions?: Reaction[];
@@ -82,7 +84,7 @@ type ChatMessage = {
 
 type Member = {
   name: string;
-  role?: string;
+  roleKey?: string;
   handle?: string;
   avatar: string;
   isVerified?: boolean;
@@ -107,21 +109,20 @@ const colors = {
 };
 
 const chatData = {
-  channelName: "Sarah's Fitness Academy",
   membersOnline: 127,
   isSubscribed: false,
   channels: [
-    { id: "general", name: "General", unread: false },
-    { id: "workout", name: "Workout", unread: false },
-    { id: "nutrition", name: "Nutrition", unread: true },
-    { id: "live", name: "Live", unread: false },
-    { id: "announcements", name: "Announcements", unread: true }
+    { id: "general", nameKey: "newFeatures.communityChat.channels.general", unread: false },
+    { id: "workout", nameKey: "newFeatures.communityChat.channels.workout", unread: false },
+    { id: "nutrition", nameKey: "newFeatures.communityChat.channels.nutrition", unread: true },
+    { id: "live", nameKey: "newFeatures.communityChat.channels.live", unread: false },
+    { id: "announcements", nameKey: "newFeatures.communityChat.channels.announcements", unread: true }
   ] satisfies Channel[],
   messages: [
     {
       id: "date-1",
       type: "system",
-      content: "August 24, 2024"
+      contentKey: "newFeatures.communityChat.dates.aug242024"
     },
     {
       id: "creator-1",
@@ -131,9 +132,9 @@ const chatData = {
         avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=160&q=85",
         isVerified: true
       },
-      message: "Good morning Academy. I just uploaded a new High-Intensity Interval Nutrition guide for this week's training block.",
+      messageKey: "newFeatures.communityChat.messages.creatorOne",
       timestamp: "09:12 AM",
-      reactions: [{ label: "Strong", count: 12 }, { label: "Love", count: 8 }]
+      reactions: [{ labelKey: "newFeatures.communityChat.reactions.strong", count: 12 }, { labelKey: "newFeatures.communityChat.reactions.love", count: 8 }]
     },
     {
       id: "member-1",
@@ -142,9 +143,9 @@ const chatData = {
         name: "Marcus Chen",
         avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=85"
       },
-      message: "Thanks Sarah. Is this the same one you mentioned in the live yesterday?",
+      messageKey: "newFeatures.communityChat.messages.memberOne",
       timestamp: "09:15 AM",
-      reactions: [{ label: "Helpful", count: 5 }],
+      reactions: [{ labelKey: "newFeatures.communityChat.reactions.helpful", count: 5 }],
       replies: [
         {
           id: "reply-1",
@@ -154,7 +155,7 @@ const chatData = {
           },
           message: "@Marcus yes, it is the updated version with the keto-friendly swaps.",
           timestamp: "09:18 AM",
-          reactions: [{ label: "Fire", count: 4 }]
+          reactions: [{ labelKey: "newFeatures.communityChat.reactions.fire", count: 4 }]
         }
       ]
     },
@@ -166,10 +167,10 @@ const chatData = {
         avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=160&q=85",
         isVerified: true
       },
-      message: "Here is a preview of the recovery bowl. Save this for after today's HIIT class.",
+      messageKey: "newFeatures.communityChat.messages.creatorTwo",
       timestamp: "09:25 AM",
       media: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85",
-      reactions: [{ label: "Save", count: 23 }, { label: "Love", count: 14 }]
+      reactions: [{ labelKey: "newFeatures.communityChat.reactions.save", count: 23 }, { labelKey: "newFeatures.communityChat.reactions.love", count: 14 }]
     }
   ] satisfies ChatMessage[],
   members: {
@@ -183,13 +184,13 @@ const chatData = {
     moderators: [
       {
         name: "Jake Dixon",
-        role: "Coach",
+        roleKey: "newFeatures.communityChat.memberRoles.coach",
         avatar: "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?auto=format&fit=crop&w=160&q=85",
         isOnline: true
       },
       {
         name: "Priya Shah",
-        role: "Nutrition",
+        roleKey: "newFeatures.communityChat.memberRoles.nutrition",
         avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=85",
         isOnline: false
       }
@@ -225,6 +226,7 @@ const channelIcons: Record<ChannelId, typeof MessageCircle> = {
 export function CommunityChatScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "CommunityChat">>();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
   const initialChannel = route.params?.channelId && isChannel(route.params.channelId) ? route.params.channelId : "general";
@@ -248,7 +250,7 @@ export function CommunityChatScreen() {
     ]
   };
 
-  const activeChannelName = useMemo(() => chatData.channels.find((channel) => channel.id === activeChannel)?.name ?? "General", [activeChannel]);
+  const activeChannelName = useMemo(() => t(chatData.channels.find((channel) => channel.id === activeChannel)?.nameKey ?? "newFeatures.communityChat.channels.general"), [activeChannel, t]);
 
   useEffect(() => {
     Animated.spring(entrance, {
@@ -294,8 +296,8 @@ export function CommunityChatScreen() {
   async function shareChannel() {
     HapticService.selection();
     await Share.share({
-      title: chatData.channelName,
-      message: `Join ${chatData.channelName} on FitAI. ${chatData.membersOnline} members are online now.`
+      title: t("newFeatures.communityChat.channelName"),
+      message: `${t("newFeatures.communityChat.channelName")} - ${t("newFeatures.communityChat.membersOnline", { count: chatData.membersOnline })}`
     });
   }
 
@@ -316,7 +318,7 @@ export function CommunityChatScreen() {
           avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=160&q=85"
         },
         message: trimmed,
-        timestamp: "Now",
+        timestamp: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
         reactions: []
       }
     ]);
@@ -333,11 +335,11 @@ export function CommunityChatScreen() {
 
   function openNewThreadActions() {
     HapticService.selection();
-    Alert.alert("New Community Update", "Choose what you want to add to the conversation.", [
-      { text: "Photo", onPress: () => insertComposerToken("[Photo]") },
-      { text: "Question", onPress: () => insertComposerToken("Question: ") },
-      { text: "Motivation", onPress: () => insertComposerToken("Today's win: ") },
-      { text: "Cancel", style: "cancel" }
+    Alert.alert(t("newFeatures.communityChat.newUpdateTitle"), t("newFeatures.communityChat.newUpdateText"), [
+      { text: t("newFeatures.communityChat.photo"), onPress: () => insertComposerToken(t("newFeatures.chatDetail.photoToken")) },
+      { text: t("newFeatures.communityChat.question"), onPress: () => insertComposerToken(t("newFeatures.communityChat.questionToken")) },
+      { text: t("newFeatures.communityChat.motivation"), onPress: () => insertComposerToken(t("newFeatures.communityChat.motivationToken")) },
+      { text: t("common.cancel"), style: "cancel" }
     ]);
   }
 
@@ -350,15 +352,15 @@ export function CommunityChatScreen() {
               <ArrowLeft color={colors.primary} size={22} strokeWidth={2.6} />
             </Pressable>
             <View style={styles.titleBlock}>
-              <Text numberOfLines={1} style={styles.channelTitle}>{chatData.channelName}</Text>
-              <Text style={styles.onlineText}>{chatData.membersOnline} members online</Text>
+              <Text numberOfLines={1} style={styles.channelTitle}>{t("newFeatures.communityChat.channelName")}</Text>
+              <Text style={styles.onlineText}>{t("newFeatures.communityChat.membersOnline", { count: chatData.membersOnline })}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={shareChannel} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
               <MoreHorizontal color={colors.primary} size={22} strokeWidth={2.6} />
             </Pressable>
             <Pressable accessibilityRole="button" onPress={toggleSubscribe} style={({ pressed }) => [styles.subscribeButton, isSubscribed && styles.subscribeButtonActive, pressed && styles.buttonPressed]}>
               {isSubscribed ? <Check color="#FFFFFF" size={15} strokeWidth={3} /> : null}
-              <Text style={[styles.subscribeText, isSubscribed && styles.subscribeTextActive]}>{isSubscribed ? "Joined" : "Subscribe"}</Text>
+              <Text style={[styles.subscribeText, isSubscribed && styles.subscribeTextActive]}>{isSubscribed ? t("newFeatures.communityChat.joined") : t("newFeatures.communityChat.subscribe")}</Text>
             </Pressable>
           </View>
 
@@ -367,7 +369,7 @@ export function CommunityChatScreen() {
           <Animated.View style={[styles.mainArea, panelStyle]}>
             {isWide ? (
               <BlurView intensity={18} tint="light" style={styles.leftPanel}>
-                <Text style={styles.panelTitle}>Channels</Text>
+                <Text style={styles.panelTitle}>{t("newFeatures.common.channels")}</Text>
                 <ChannelList activeChannel={activeChannel} onSelect={selectChannel} />
               </BlurView>
             ) : null}
@@ -376,11 +378,11 @@ export function CommunityChatScreen() {
               <View style={styles.chatHeader}>
                 <View>
                   <Text style={styles.chatHeading}>{activeChannelName}</Text>
-                  <Text style={styles.chatSubheading}>Creator-led discussion and member support</Text>
+                  <Text style={styles.chatSubheading}>{t("newFeatures.communityChat.chatSubheading")}</Text>
                 </View>
                 <BlurView intensity={16} tint="light" style={styles.liveStatus}>
                   <View style={styles.onlineDot} />
-                  <Text style={styles.liveStatusText}>Active now</Text>
+                  <Text style={styles.liveStatusText}>{t("newFeatures.common.activeNow")}</Text>
                 </BlurView>
               </View>
 
@@ -398,16 +400,16 @@ export function CommunityChatScreen() {
 
             {isWide ? (
               <BlurView intensity={18} tint="light" style={styles.rightPanel}>
-                <Text style={styles.panelTitle}>Members</Text>
-                <MemberSection title="Creator" type="creator" members={[chatData.members.creator]} />
-                <MemberSection title="Moderators" type="moderators" members={chatData.members.moderators} />
-                <MemberSection title="Premium" type="premium" members={chatData.members.premium} />
+                <Text style={styles.panelTitle}>{t("newFeatures.common.members")}</Text>
+                <MemberSection title={t("newFeatures.common.creator")} type="creator" members={[chatData.members.creator]} />
+                <MemberSection title={t("newFeatures.common.moderators")} type="moderators" members={chatData.members.moderators} />
+                <MemberSection title={t("newFeatures.common.premium")} type="premium" members={chatData.members.premium} />
               </BlurView>
             ) : null}
           </Animated.View>
 
           <View style={styles.composerWrap}>
-            <Text style={styles.typingText}>Marcus and 4 others are typing...</Text>
+            <Text style={styles.typingText}>{t("newFeatures.communityChat.typing")}</Text>
             <View style={styles.composer}>
               <View style={styles.attachmentRow}>
                 <Pressable accessibilityRole="button" onPress={() => insertComposerToken("[Photo]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
@@ -423,7 +425,7 @@ export function CommunityChatScreen() {
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
-                placeholder={`Message ${activeChannelName}`}
+                placeholder={t("newFeatures.communityChat.messagePlaceholder", { channel: activeChannelName })}
                 placeholderTextColor="rgba(68,71,78,0.48)"
                 multiline
                 style={styles.input}
@@ -468,22 +470,25 @@ function ChannelList({ activeChannel, onSelect }: { activeChannel: ChannelId; on
 
 function ChannelPill({ channel, active, fullWidth, onPress }: { channel: Channel; active: boolean; fullWidth?: boolean; onPress: () => void }) {
   const Icon = channelIcons[channel.id];
+  const { t } = useTranslation();
 
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.channelPill, fullWidth && styles.channelPillFull, active && styles.channelPillActive, pressed && styles.pressed]}>
       <Icon color={active ? "#FFFFFF" : colors.textSecondary} size={16} strokeWidth={2.5} />
-      <Text style={[styles.channelText, active && styles.channelTextActive]}>{channel.name}</Text>
+      <Text style={[styles.channelText, active && styles.channelTextActive]}>{t(channel.nameKey)}</Text>
       {channel.unread ? <View style={[styles.unreadDot, active && styles.unreadDotActive]} /> : null}
     </Pressable>
   );
 }
 
 function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked: boolean; onReact: () => void }) {
+  const { t } = useTranslation();
+
   if (message.type === "system") {
     return (
       <View style={styles.dateDivider}>
         <View style={styles.dividerLine} />
-        <Text style={styles.dateText}>{message.content}</Text>
+        <Text style={styles.dateText}>{message.contentKey ? t(message.contentKey) : ""}</Text>
         <View style={styles.dividerLine} />
       </View>
     );
@@ -505,7 +510,7 @@ function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked:
             <Text style={styles.timestamp}>{message.timestamp}</Text>
           </View>
           <View style={[styles.messageBubble, creator ? styles.creatorBubble : styles.memberBubble]}>
-            <Text style={[styles.messageText, creator && styles.creatorMessageText]}>{message.message}</Text>
+            <Text style={[styles.messageText, creator && styles.creatorMessageText]}>{message.messageKey ? t(message.messageKey) : message.message}</Text>
             {message.media ? <Image source={{ uri: message.media }} style={styles.mediaImage} /> : null}
           </View>
           <ReactionRow reactions={message.reactions ?? []} liked={liked} onReact={onReact} />
@@ -520,7 +525,7 @@ function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked:
               <Text style={styles.replyUser}>{reply.user.name}</Text>
               <Text style={styles.timestamp}>{reply.timestamp}</Text>
             </View>
-            <Text style={styles.replyText}>{reply.message}</Text>
+            <Text style={styles.replyText}>{reply.id === "reply-1" ? t("newFeatures.communityChat.messages.replyOne") : reply.message}</Text>
             <ReactionRow reactions={reply.reactions ?? []} compact onReact={() => HapticService.selection()} />
           </View>
         </View>
@@ -530,15 +535,17 @@ function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked:
 }
 
 function ReactionRow({ reactions, liked, compact, onReact }: { reactions: Reaction[]; liked?: boolean; compact?: boolean; onReact: () => void }) {
+  const { t } = useTranslation();
+
   return (
     <View style={[styles.reactionRow, compact && styles.reactionRowCompact]}>
       <Pressable accessibilityRole="button" onPress={onReact} style={({ pressed }) => [styles.reactionPill, liked && styles.reactionPillActive, pressed && styles.pressed]}>
         <Heart color={liked ? colors.unread : colors.textSecondary} fill={liked ? colors.unread : "transparent"} size={13} strokeWidth={2.4} />
-        <Text style={[styles.reactionText, liked && styles.reactionTextActive]}>{liked ? "Liked" : "Like"}</Text>
+        <Text style={[styles.reactionText, liked && styles.reactionTextActive]}>{liked ? t("newFeatures.common.liked") : t("newFeatures.common.like")}</Text>
       </Pressable>
       {reactions.map((reaction) => (
-        <View key={`${reaction.label}-${reaction.count}`} style={styles.reactionPill}>
-          <Text style={styles.reactionText}>{reaction.label}</Text>
+        <View key={`${reaction.labelKey}-${reaction.count}`} style={styles.reactionPill}>
+          <Text style={styles.reactionText}>{t(reaction.labelKey)}</Text>
           <Text style={styles.reactionCount}>{reaction.count}</Text>
         </View>
       ))}
@@ -547,6 +554,8 @@ function ReactionRow({ reactions, liked, compact, onReact }: { reactions: Reacti
 }
 
 function MemberSection({ title, type, members }: { title: string; type: MemberGroup; members: Member[] }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.memberSection}>
       <View style={styles.memberSectionHeader}>
@@ -564,7 +573,7 @@ function MemberSection({ title, type, members }: { title: string; type: MemberGr
               <Text numberOfLines={1} style={styles.memberName}>{member.name}</Text>
               {member.isVerified ? <ShieldCheck color={colors.secondary} size={12} fill="#E8F1FF" /> : null}
             </View>
-            <Text numberOfLines={1} style={styles.memberRole}>{member.handle ?? member.role ?? (member.isOnline ? "Online" : "Away")}</Text>
+            <Text numberOfLines={1} style={styles.memberRole}>{member.handle ?? (member.roleKey ? t(member.roleKey) : member.isOnline ? t("newFeatures.communityChat.online") : t("newFeatures.communityChat.away"))}</Text>
           </View>
         </View>
       ))}

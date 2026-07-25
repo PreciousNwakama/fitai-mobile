@@ -1517,5 +1517,357 @@
       "friday": "Friday",
       "saturday": "Saturday"
     }
+  },
+  "newFeatures": {
+    "common": {
+      "activeNow": "Active now",
+      "archived": "Archived",
+      "cancel": "Cancel",
+      "channels": "Channels",
+      "chatOptions": "Chat Options",
+      "chooseAction": "Choose an action for this conversation.",
+      "creator": "Creator",
+      "creators": "Creators",
+      "exclusive": "Exclusive",
+      "feed": "Feed",
+      "free": "Free",
+      "groups": "Groups",
+      "joined": "Joined",
+      "like": "Like",
+      "liked": "Liked",
+      "live": "Live",
+      "members": "Members",
+      "message": "Message",
+      "moderators": "Moderators",
+      "pending": "Pending",
+      "posts": "posts",
+      "premium": "Premium",
+      "private": "Private",
+      "shop": "Shop",
+      "subscribed": "Subscribed",
+      "subscribe": "Subscribe",
+      "verified": "Verified",
+      "vip": "VIP",
+      "you": "You",
+      "follow": "Follow",
+      "following": "Following"
+    },
+    "creatorProfile": {
+      "bio": "Certified Personal Trainer & Nutrition Coach. Helping 10k+ people transform their lives with smart strength, simple meals, and sustainable habits.",
+      "liveNow": "LIVE NOW",
+      "creatorAlerts": "Creator alerts",
+      "alertsOn": "Posts, live sessions, and offers are on.",
+      "alertsMuted": "Muted for this creator.",
+      "notificationPreference": "Notification preference",
+      "notificationPreferenceError": "Could not save this creator alert preference right now.",
+      "creatorOptions": "Creator Options",
+      "shareProfile": "Share Profile",
+      "openCommunity": "Open Community",
+      "shareProfileMessage": "Follow {{name}} on FitAI for workouts, nutrition tips, and creator updates.",
+      "sharePostMessage": "{{name}}: {{content}}\n\nShared from FitAI{{suffix}}",
+      "sharedCreatorSuffix": " creator {{id}}",
+      "unlockCreatorContent": "Unlock creator content",
+      "unlockCreatorText": "Subscribe to see VIP and exclusive training posts from this creator.",
+      "exclusiveContent": "Exclusive Content",
+      "vipContent": "VIP Content",
+      "subscribeToUnlock": "Subscribe to unlock this post",
+      "stats": {
+        "members": "Members",
+        "premium": "Premium",
+        "vip": "VIP",
+        "sold": "Sold"
+      },
+      "tabs": {
+        "feed": "Feed",
+        "exclusive": "Exclusive",
+        "shop": "Shop",
+        "live": "Live",
+        "community": "Community"
+      },
+      "posts": {
+        "mobility": "Quick 10-min morning mobility flow. Perfect before steps, coffee, or your first lift of the day.",
+        "glutes": "VIP lower-body progression: glutes, hamstrings, tempo work, and a recovery finisher.",
+        "mealPrep": "My 4-day lean meal prep template with grocery swaps for busy weeks.",
+        "core": "Live core clinic replay: anti-rotation strength, breathing, and safer planks.",
+        "bands": "Resistance band kit I use for travel workouts. Includes mini plan and warm-up cards."
+      },
+      "timestamps": {
+        "twoHours": "2h ago",
+        "fiveHours": "5h ago",
+        "yesterday": "Yesterday",
+        "twoDays": "2d ago",
+        "threeDays": "3d ago"
+      }
+    },
+    "liveWorkout": {
+      "title": "30-Minute HIIT Burn",
+      "instructorRole": "Lead Coach",
+      "description": "Maximize fat burn with high-intensity intervals, smart rest windows, and coach-led form cues.",
+      "difficulty": "Intermediate",
+      "equipment": "Dumbbells, Mat",
+      "live": "LIVE",
+      "subtitle": "Real-time coaching, form cues, and live energy.",
+      "chatPlaceholder": "Cheer, ask, or react...",
+      "shareMessage": "Join {{name}}'s live workout on FitAI: {{title}}",
+      "chat": {
+        "emily": "Let's do this! Energy is high!",
+        "marcus": "That transition was smooth Sarah!",
+        "sophie": "Already sweating, but still here."
+      }
+    },
+    "referral": {
+      "title": "Invite Friends & Earn Rewards",
+      "subtitle": "The more friends you bring to FitAI, the more exclusive benefits you unlock.",
+      "tier": "{{tier}} Tier",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum",
+      "progressEyebrow": "Referral Progress",
+      "invitedProgress": "{{invited}} of {{goal}} invited",
+      "remainingToGold": "{{count}} more to reach Gold Status",
+      "level": "Level {{level}}",
+      "premiumUnlocked": "Premium unlocked at 10 invites",
+      "rewardMilestones": "Reward Milestones",
+      "rewardSubtitle": "Unlock bigger perks as your circle grows.",
+      "inviteMethods": "Invite Methods",
+      "inviteSubtitle": "Share your FitAI link anywhere.",
+      "inviteLinkLabel": "Your invite link",
+      "shareInviteLink": "Share Invite Link",
+      "qrCode": "QR Code",
+      "qrText": "Let friends scan your code after class, at the gym, or from your story.",
+      "referralHistory": "Referral History",
+      "referralHistorySubtitle": "Track everyone you have invited.",
+      "copied": "Copied",
+      "shareTitle": "Join me on FitAI",
+      "shareMessage": "Join me on FitAI and start your health journey: {{link}}{{method}}",
+      "sharedVia": "\n\nShared via {{method}}",
+      "helpTitle": "Referral Rewards",
+      "helpText": "Invite friends to FitAI. You earn XP, badges, discounts, and free premium months as they join and subscribe.",
+      "alreadyViewing": "You are already viewing your rewards dashboard.",
+      "summary": {
+        "invites": "Invites",
+        "xpEarned": "XP Earned",
+        "nextGoal": "Next Goal"
+      },
+      "nav": {
+        "home": "Home",
+        "workouts": "Workouts",
+        "rewards": "Rewards",
+        "profile": "Profile"
+      },
+      "milestones": {
+        "xp": "50 XP Points",
+        "xpDesc": "For your first friend joined",
+        "badge": "Supporter Badge",
+        "badgeDesc": "3 friends joined",
+        "discount": "20% Off Premium",
+        "discountDesc": "Invite 5 friends",
+        "freeMonth": "1 Month FREE Premium",
+        "freeMonthDesc": "Invite 10 friends"
+      },
+      "history": {
+        "supporter": "Supporter",
+        "xpEarned": "{{xp}} XP earned"
+      },
+      "status": {
+        "joined": "Joined",
+        "subscribed": "Subscribed",
+        "pending": "Pending"
+      }
+    },
+    "notificationSettings": {
+      "title": "Notifications",
+      "edit": "Edit",
+      "editTitle": "Edit Notifications",
+      "editText": "Tap any switch to fine tune alerts. More edit controls are coming soon.",
+      "heroTitle": "Manage Alerts",
+      "heroSubtitle": "Customize how you receive updates from your favorite trainers and the FitAI community.",
+      "active": "active",
+      "activityNotifications": "Activity Notifications",
+      "quickActions": "Quick Actions",
+      "devicePreferences": "Device Preferences",
+      "turnOnAll": "Turn on all creator alerts",
+      "turnOffAll": "Turn off all creator alerts",
+      "infoNote": "Creator-by-creator alerts now live on each creator profile. Use these quick actions for broad creator notification changes.",
+      "bannerStyle": "Banner style",
+      "bannerTitle": "Banner Style",
+      "bannerText": "Choose how FitAI notifications appear.",
+      "detailed": "Detailed",
+      "compact": "Compact",
+      "silent": "Silent",
+      "dailyDigest": "Daily digest at {{time}}",
+      "nav": {
+        "home": "Home",
+        "workout": "Workout",
+        "community": "Community",
+        "profile": "Profile"
+      },
+      "activity": {
+        "newPost": "New Post",
+        "newPostSubtitle": "Creators and community updates",
+        "liveStream": "Live Stream Started",
+        "liveStreamSubtitle": "When trainers go live",
+        "comments": "Comments on your posts",
+        "commentsSubtitle": "Replies and thread updates",
+        "likes": "Likes on your posts",
+        "likesSubtitle": "Engagement milestones",
+        "followers": "New followers",
+        "followersSubtitle": "New people joining your journey"
+      },
+      "device": {
+        "sound": "Sound",
+        "soundSubtitle": "Play a soft tone for alerts",
+        "vibration": "Vibration",
+        "vibrationSubtitle": "Use haptics for important updates",
+        "summary": "Summary notifications"
+      }
+    },
+    "verification": {
+      "title": "Verification",
+      "subtitle": "Creator and trusted profile badge",
+      "heroTitle": "Request your trusted badge",
+      "heroText": "Submit identity details privately so FitAI can review creator and verified account requests.",
+      "loading": "Loading verification...",
+      "uploadTitle": "Upload national ID",
+      "uploadText": "Front image only for v1 review",
+      "legalName": "Legal name",
+      "legalNamePlaceholder": "Name on your ID",
+      "issuingCountry": "Issuing country",
+      "issuingCountryPlaceholder": "Country or region",
+      "reason": "Why should this account be verified?",
+      "reasonPlaceholder": "Creator, trainer, public profile, or identity reason",
+      "privacy": "Documents are stored in a private bucket. Only you and authorized admins should be able to access review metadata.",
+      "submit": "Submit request",
+      "submitting": "Submitting...",
+      "permissionTitle": "Permission needed",
+      "permissionText": "Please allow photo access so you can upload your verification document.",
+      "missingTitle": "Missing details",
+      "missingText": "Please complete your name, issuing country, and verification reason.",
+      "documentTitle": "Document needed",
+      "documentText": "Please upload a clear image of your national ID or approved identity document.",
+      "savedTitle": "Verification saved",
+      "savedText": "Your request is staged locally. Connect Supabase to submit for review.",
+      "submittedTitle": "Submitted",
+      "submittedText": "Your verification request has been submitted for review.",
+      "failedTitle": "Verification failed",
+      "failedFallback": "Could not submit your verification request.",
+      "status": {
+        "notSubmittedTitle": "Not Submitted",
+        "notSubmittedText": "Upload your ID and answer a few questions to request a trusted badge.",
+        "pendingTitle": "Pending Review",
+        "pendingText": "Your verification request is waiting for manual review.",
+        "verifiedTitle": "Verified",
+        "verifiedText": "Your profile has been approved for a verified badge.",
+        "rejectedTitle": "Rejected",
+        "rejectedText": "Your request needs attention. Review details and submit again."
+      }
+    },
+    "directMessages": {
+      "title": "Chats",
+      "subtitle": "Private, group, and creator messages",
+      "searchPlaceholder": "Search chats...",
+      "newMessageTitle": "New Message",
+      "newMessageText": "Start a private chat or create a group.",
+      "messageSarah": "Message Sarah",
+      "createGroup": "Create Group",
+      "followers": "Followers",
+      "followingCreators": "Following & Creators",
+      "getVerified": "Get verified",
+      "verifiedText": "Request a trusted badge for your profile or creator account.",
+      "members": "{{count}} members",
+      "tabs": {
+        "private": "Private",
+        "groups": "Groups",
+        "archived": "Archived"
+      },
+      "roles": {
+        "hiitCoach": "HIIT Coach",
+        "strengthTrainer": "Strength Trainer",
+        "mobilityCoach": "Mobility Coach",
+        "communityGroup": "Community group",
+        "nutritionGroup": "Nutrition group",
+        "archivedChat": "Archived chat",
+        "creatorHiit": "Creator - HIIT",
+        "creatorMobility": "Creator - Mobility",
+        "followsYou": "Follows you",
+        "mutualGoals": "3 mutual goals"
+      },
+      "messages": {
+        "sarah": "I can send you the lower-impact version after class.",
+        "david": "Try 3 sets first, then add volume next week.",
+        "elena": "Your recovery routine looks solid.",
+        "crew": "127 members are planning Sunday workouts.",
+        "mealPrep": "Drop your grocery list wins here.",
+        "archive": "Archived after your last program."
+      }
+    },
+    "chatDetail": {
+      "defaultName": "FitAI Coach",
+      "defaultRole": "Creator",
+      "online": "Online",
+      "chatOptions": "Chat Options",
+      "optionsText": "Choose an action for this conversation.",
+      "viewCreator": "View Creator",
+      "clearLocalChat": "Clear Local Chat",
+      "voiceCallTitle": "Voice Call",
+      "voiceCallText": "Starting a voice call with {{name}} is coming soon.",
+      "videoMessageTitle": "Video Message",
+      "videoMessageText": "Video messaging will be available after realtime media upload is enabled.",
+      "photoToken": "[Photo]",
+      "attachmentToken": "[Attachment]",
+      "messagePlaceholder": "Message...",
+      "clearedTitle": "Chat cleared",
+      "clearedText": "Send a new message to restart this conversation.",
+      "starter": {
+        "one": "Nice work showing up today. What should we adjust for your next workout?",
+        "two": "Can we make the next one lower impact but still intense?",
+        "three": "Absolutely. I will swap jumps for step-back intervals and keep the strength block steady."
+      }
+    },
+    "communityChat": {
+      "channelName": "Sarah's Fitness Academy",
+      "membersOnline": "{{count}} members online",
+      "joined": "Joined",
+      "subscribe": "Subscribe",
+      "chatSubheading": "Creator-led discussion and member support",
+      "typing": "Marcus and 4 others are typing...",
+      "messagePlaceholder": "Message {{channel}}",
+      "newUpdateTitle": "New Community Update",
+      "newUpdateText": "Choose what you want to add to the conversation.",
+      "photo": "Photo",
+      "question": "Question",
+      "motivation": "Motivation",
+      "questionToken": "Question: ",
+      "motivationToken": "Today's win: ",
+      "online": "Online",
+      "away": "Away",
+      "channels": {
+        "general": "General",
+        "workout": "Workout",
+        "nutrition": "Nutrition",
+        "live": "Live",
+        "announcements": "Announcements"
+      },
+      "dates": {
+        "aug242024": "August 24, 2024"
+      },
+      "messages": {
+        "creatorOne": "Good morning Academy. I just uploaded a new High-Intensity Interval Nutrition guide for this week's training block.",
+        "memberOne": "Thanks Sarah. Is this the same one you mentioned in the live yesterday?",
+        "replyOne": "@Marcus yes, it is the updated version with the keto-friendly swaps.",
+        "creatorTwo": "Here is a preview of the recovery bowl. Save this for after today's HIIT class."
+      },
+      "reactions": {
+        "strong": "Strong",
+        "love": "Love",
+        "helpful": "Helpful",
+        "fire": "Fire",
+        "save": "Save"
+      },
+      "memberRoles": {
+        "coach": "Coach",
+        "nutrition": "Nutrition"
+      }
+    }
   }
 }

@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Bell, Bookmark, ChevronLeft, Heart, LockKeyhole, MessageCircle, MoreHorizontal, Play, Radio, Share2, ShoppingBag, Star, UsersRound, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Animated, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../data/auth";
@@ -18,7 +19,7 @@ type CreatorPostType = "free" | "exclusive" | "vip" | "shop" | "live";
 type CreatorPost = {
   id: string;
   type: CreatorPostType;
-  content: string;
+  contentKey: string;
   image: string;
   likes: number;
   comments: number;
@@ -51,7 +52,6 @@ const creatorData = {
   id: "1",
   name: "Sarah Miller",
   handle: "@sarah_fit",
-  bio: "Certified Personal Trainer & Nutrition Coach. Helping 10k+ people transform their lives with smart strength, simple meals, and sustainable habits.",
   avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=360&q=85",
   coverImage: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=85",
   rating: 4.9,
@@ -67,7 +67,7 @@ const creatorData = {
     {
       id: "mobility-flow",
       type: "free",
-      content: "Quick 10-min morning mobility flow. Perfect before steps, coffee, or your first lift of the day.",
+      contentKey: "newFeatures.creatorProfile.posts.mobility",
       image: "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?auto=format&fit=crop&w=900&q=85",
       likes: 1200,
       comments: 48,
@@ -77,7 +77,7 @@ const creatorData = {
     {
       id: "vip-glutes",
       type: "vip",
-      content: "VIP lower-body progression: glutes, hamstrings, tempo work, and a recovery finisher.",
+      contentKey: "newFeatures.creatorProfile.posts.glutes",
       image: "https://images.unsplash.com/photo-1517963628607-235ccdd5476c?auto=format&fit=crop&w=900&q=85",
       likes: 500,
       comments: 20,
@@ -88,7 +88,7 @@ const creatorData = {
     {
       id: "meal-prep",
       type: "exclusive",
-      content: "My 4-day lean meal prep template with grocery swaps for busy weeks.",
+      contentKey: "newFeatures.creatorProfile.posts.mealPrep",
       image: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=85",
       likes: 942,
       comments: 64,
@@ -99,7 +99,7 @@ const creatorData = {
     {
       id: "live-core",
       type: "live",
-      content: "Live core clinic replay: anti-rotation strength, breathing, and safer planks.",
+      contentKey: "newFeatures.creatorProfile.posts.core",
       image: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=900&q=85",
       likes: 2100,
       comments: 184,
@@ -109,7 +109,7 @@ const creatorData = {
     {
       id: "bands-shop",
       type: "shop",
-      content: "Resistance band kit I use for travel workouts. Includes mini plan and warm-up cards.",
+      contentKey: "newFeatures.creatorProfile.posts.bands",
       image: "https://images.unsplash.com/photo-1576678927484-cc907957088c?auto=format&fit=crop&w=900&q=85",
       likes: 378,
       comments: 22,
@@ -119,24 +119,25 @@ const creatorData = {
   ] satisfies CreatorPost[]
 };
 
-const tabs: Array<{ id: CreatorTab; label: string; icon: typeof UsersRound }> = [
-  { id: "feed", label: "Feed", icon: UsersRound },
-  { id: "exclusive", label: "Exclusive", icon: LockKeyhole },
-  { id: "shop", label: "Shop", icon: ShoppingBag },
-  { id: "live", label: "Live", icon: Radio },
-  { id: "community", label: "Community", icon: MessageCircle }
+const tabs: Array<{ id: CreatorTab; labelKey: string; icon: typeof UsersRound }> = [
+  { id: "feed", labelKey: "newFeatures.creatorProfile.tabs.feed", icon: UsersRound },
+  { id: "exclusive", labelKey: "newFeatures.creatorProfile.tabs.exclusive", icon: LockKeyhole },
+  { id: "shop", labelKey: "newFeatures.creatorProfile.tabs.shop", icon: ShoppingBag },
+  { id: "live", labelKey: "newFeatures.creatorProfile.tabs.live", icon: Radio },
+  { id: "community", labelKey: "newFeatures.creatorProfile.tabs.community", icon: MessageCircle }
 ];
 
 const statLabels: Record<CreatorStatKey, string> = {
-  members: "Members",
-  premium: "Premium",
-  vip: "VIP",
-  sold: "Sold"
+  members: "newFeatures.creatorProfile.stats.members",
+  premium: "newFeatures.creatorProfile.stats.premium",
+  vip: "newFeatures.creatorProfile.stats.vip",
+  sold: "newFeatures.creatorProfile.stats.sold"
 };
 
 export function CreatorProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "CreatorProfile">>();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<CreatorTab>("feed");
   const [following, setFollowing] = useState(creatorData.isLive ? false : true);
@@ -248,7 +249,7 @@ export function CreatorProfileScreen() {
       return;
     }
 
-    const { error } = await supabase
+      const { error } = await supabase
       .from("creator_notification_preferences")
       .upsert({
         user_id: user.id,
@@ -259,7 +260,7 @@ export function CreatorProfileScreen() {
 
     if (error) {
       setCreatorNotificationsEnabled(!value);
-      Alert.alert("Notification preference", "Could not save this creator alert preference right now.");
+      Alert.alert(t("newFeatures.creatorProfile.notificationPreference"), t("newFeatures.creatorProfile.notificationPreferenceError"));
     }
   }
 
@@ -277,24 +278,28 @@ export function CreatorProfileScreen() {
     HapticService.selection();
     await Share.share({
       title: `${creator.name} on FitAI`,
-      message: `${creator.name}: ${post.content}\n\nShared from FitAI${route.params?.creatorId ? ` creator ${route.params.creatorId}` : ""}`
+      message: t("newFeatures.creatorProfile.sharePostMessage", {
+        name: creator.name,
+        content: t(post.contentKey),
+        suffix: route.params?.creatorId ? t("newFeatures.creatorProfile.sharedCreatorSuffix", { id: route.params.creatorId }) : ""
+      })
     });
   }
 
   function openCreatorOptions() {
     HapticService.selection();
-    Alert.alert("Creator Options", "Choose an action for this creator.", [
+    Alert.alert(t("newFeatures.creatorProfile.creatorOptions"), t("newFeatures.common.chooseAction"), [
       {
-        text: "Share Profile",
+        text: t("newFeatures.creatorProfile.shareProfile"),
         onPress: () => {
           void Share.share({
             title: `${creator.name} on FitAI`,
-            message: `Follow ${creator.name} on FitAI for workouts, nutrition tips, and creator updates.`
+            message: t("newFeatures.creatorProfile.shareProfileMessage", { name: creator.name })
           });
         }
       },
-      { text: "Open Community", onPress: () => navigation.navigate("CommunityChat", { channelId: "general" }) },
-      { text: "Cancel", style: "cancel" }
+      { text: t("newFeatures.creatorProfile.openCommunity"), onPress: () => navigation.navigate("CommunityChat", { channelId: "general" }) },
+      { text: t("common.cancel"), style: "cancel" }
     ]);
   }
 
@@ -338,7 +343,7 @@ export function CreatorProfileScreen() {
             {creator.isLive ? (
               <BlurView intensity={24} tint="dark" style={styles.liveBadge}>
                 <View style={styles.liveDot} />
-                <Text style={styles.liveText}>LIVE NOW</Text>
+                <Text style={styles.liveText}>{t("newFeatures.creatorProfile.liveNow")}</Text>
               </BlurView>
             ) : null}
             <Text style={styles.channelName}>{creator.name}</Text>
@@ -362,29 +367,29 @@ export function CreatorProfileScreen() {
               <View style={styles.handleRow}>
                 <Text style={styles.creatorHandle}>{creator.handle}</Text>
                 <View style={styles.creatorBadge}>
-                  <Text style={styles.creatorBadgeText}>Creator</Text>
+                  <Text style={styles.creatorBadgeText}>{t("newFeatures.common.creator")}</Text>
                 </View>
               </View>
             </View>
           </View>
 
-          <Text style={styles.bio}>{creator.bio}</Text>
+          <Text style={styles.bio}>{t("newFeatures.creatorProfile.bio")}</Text>
 
           <View style={styles.actionRow}>
             <Pressable accessibilityRole="button" onPress={toggleFollow} style={({ pressed }) => [styles.followButton, pressed && styles.buttonPressed]}>
               <LinearGradient colors={following ? ["#334155", "#0A1E3D"] : ["#0058BE", "#0A1E3D"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.followGradient}>
-                <Text style={styles.followText}>{following ? "Following" : "Follow"}</Text>
+                <Text style={styles.followText}>{following ? t("newFeatures.common.following") : t("newFeatures.common.follow")}</Text>
               </LinearGradient>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={toggleSubscribe} style={({ pressed }) => [styles.subscribeButton, subscribed && styles.subscribeButtonActive, pressed && styles.buttonPressed]}>
-              <Text style={[styles.subscribeText, subscribed && styles.subscribeTextActive]}>{subscribed ? "Subscribed" : "Subscribe"}</Text>
+              <Text style={[styles.subscribeText, subscribed && styles.subscribeTextActive]}>{subscribed ? t("newFeatures.common.subscribed") : t("newFeatures.common.subscribe")}</Text>
             </Pressable>
           </View>
 
           <View style={styles.creatorNotificationRow}>
             <View style={styles.creatorNotificationCopy}>
-              <Text style={styles.creatorNotificationTitle}>Creator alerts</Text>
-              <Text style={styles.creatorNotificationSubtitle}>{creatorNotificationsEnabled ? "Posts, live sessions, and offers are on." : "Muted for this creator."}</Text>
+              <Text style={styles.creatorNotificationTitle}>{t("newFeatures.creatorProfile.creatorAlerts")}</Text>
+              <Text style={styles.creatorNotificationSubtitle}>{creatorNotificationsEnabled ? t("newFeatures.creatorProfile.alertsOn") : t("newFeatures.creatorProfile.alertsMuted")}</Text>
             </View>
             <Switch
               value={creatorNotificationsEnabled}
@@ -400,7 +405,7 @@ export function CreatorProfileScreen() {
           {(Object.keys(creator.stats) as CreatorStatKey[]).map((key) => (
             <View key={key} style={styles.statCard}>
               <Text style={styles.statValue}>{formatCount(creator.stats[key])}</Text>
-              <Text style={styles.statLabel}>{statLabels[key]}</Text>
+              <Text style={styles.statLabel}>{t(statLabels[key])}</Text>
             </View>
           ))}
         </Animated.View>
@@ -412,15 +417,15 @@ export function CreatorProfileScreen() {
             return (
               <Pressable key={tab.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => selectTab(tab.id)} style={({ pressed }) => [styles.tabPill, selected && styles.tabPillActive, pressed && styles.pressed]}>
                 <Icon color={selected ? "#FFFFFF" : creatorColors.textSecondary} size={15} strokeWidth={2.4} />
-                <Text style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text>
+                <Text style={[styles.tabText, selected && styles.tabTextActive]}>{t(tab.labelKey)}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
 
         <View style={styles.feedHeader}>
-          <Text style={styles.feedTitle}>{tabs.find((tab) => tab.id === activeTab)?.label ?? "Feed"}</Text>
-          <Text style={styles.feedSubtitle}>{filteredPosts.length} posts</Text>
+          <Text style={styles.feedTitle}>{t(tabs.find((tab) => tab.id === activeTab)?.labelKey ?? "newFeatures.creatorProfile.tabs.feed")}</Text>
+          <Text style={styles.feedSubtitle}>{filteredPosts.length} {t("newFeatures.common.posts")}</Text>
         </View>
 
         {filteredPosts.map((post, index) => (
@@ -434,6 +439,7 @@ export function CreatorProfileScreen() {
               liked={likedPostIds.includes(post.id)}
               saved={savedPostIds.includes(post.id)}
               subscribed={subscribed}
+              content={t(post.contentKey)}
               onOpen={() => openPost(post)}
               onLike={() => toggleLike(post.id)}
               onSave={() => toggleSave(post.id)}
@@ -450,6 +456,8 @@ export function CreatorProfileScreen() {
         creatorName={creator.name}
         creatorAvatar={creator.avatar}
         subscribed={subscribed}
+        content={selectedPost ? t(selectedPost.contentKey) : ""}
+        timestamp={selectedPost?.timestamp ?? ""}
         onSubscribe={toggleSubscribe}
         onClose={() => setSelectedPost(null)}
       />
@@ -470,6 +478,7 @@ function CreatorPostCard({
   creatorHandle,
   creatorAvatar,
   post,
+  content,
   index,
   liked,
   saved,
@@ -483,6 +492,7 @@ function CreatorPostCard({
   creatorHandle: string;
   creatorAvatar: string;
   post: CreatorPost;
+  content: string;
   index: number;
   liked: boolean;
   saved: boolean;
@@ -508,7 +518,7 @@ function CreatorPostCard({
         <PostTypeTag type={post.type} locked={locked} />
       </View>
 
-      <Text style={styles.postContent}>{post.content}</Text>
+      <Text style={styles.postContent}>{content}</Text>
 
       <View style={styles.mediaWrap}>
         <Image source={{ uri: post.image }} style={[styles.postImage, locked && styles.postImageLocked]} />
@@ -522,8 +532,7 @@ function CreatorPostCard({
             <View style={styles.lockIconWrap}>
               <LockKeyhole color="#FFFFFF" size={22} strokeWidth={2.5} />
             </View>
-            <Text style={styles.lockTitle}>{post.type === "vip" ? "VIP Content" : "Exclusive Content"}</Text>
-            <Text style={styles.lockText}>Subscribe to unlock this post</Text>
+            <LockCopy type={post.type} />
           </BlurView>
         ) : null}
       </View>
@@ -539,7 +548,8 @@ function CreatorPostCard({
 }
 
 function PostTypeTag({ type, locked }: { type: CreatorPostType; locked: boolean }) {
-  const label = type === "vip" ? "VIP" : type === "exclusive" ? "Exclusive" : type === "shop" ? "Shop" : type === "live" ? "Live" : "Free";
+  const { t } = useTranslation();
+  const label = type === "vip" ? t("newFeatures.common.vip") : type === "exclusive" ? t("newFeatures.common.exclusive") : type === "shop" ? t("newFeatures.common.shop") : type === "live" ? t("newFeatures.common.live") : t("newFeatures.common.free");
   const color = type === "vip" ? "#7C3AED" : type === "exclusive" ? "#0058BE" : type === "shop" ? "#0F9F6E" : type === "live" ? "#E5484D" : "#64748B";
 
   return (
@@ -547,6 +557,17 @@ function PostTypeTag({ type, locked }: { type: CreatorPostType; locked: boolean 
       {locked ? <LockKeyhole color={color} size={11} strokeWidth={2.6} /> : null}
       <Text style={[styles.typeTagText, { color }]}>{label}</Text>
     </View>
+  );
+}
+
+function LockCopy({ type }: { type: CreatorPostType }) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <Text style={styles.lockTitle}>{type === "vip" ? t("newFeatures.creatorProfile.vipContent") : t("newFeatures.creatorProfile.exclusiveContent")}</Text>
+      <Text style={styles.lockText}>{t("newFeatures.creatorProfile.subscribeToUnlock")}</Text>
+    </>
   );
 }
 
@@ -585,6 +606,8 @@ function PostDetailModal({
   creatorName,
   creatorAvatar,
   subscribed,
+  content,
+  timestamp,
   onSubscribe,
   onClose
 }: {
@@ -592,9 +615,13 @@ function PostDetailModal({
   creatorName: string;
   creatorAvatar: string;
   subscribed: boolean;
+  content: string;
+  timestamp: string;
   onSubscribe: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
+
   if (!post) {
     return null;
   }
@@ -610,7 +637,7 @@ function PostDetailModal({
             <Image source={{ uri: creatorAvatar }} style={styles.detailAvatar} />
             <View style={styles.detailIdentity}>
               <Text style={styles.detailTitle}>{creatorName}</Text>
-              <Text style={styles.detailSubtitle}>{post.timestamp}</Text>
+              <Text style={styles.detailSubtitle}>{timestamp}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
               <X color={creatorColors.textSecondary} size={20} strokeWidth={2.6} />
@@ -618,17 +645,17 @@ function PostDetailModal({
           </View>
 
           <Image source={{ uri: post.image }} style={[styles.detailImage, locked && styles.detailImageLocked]} />
-          <Text style={styles.detailContent}>{post.content}</Text>
+          <Text style={styles.detailContent}>{content}</Text>
 
           {locked ? (
             <View style={styles.unlockCard}>
               <LockKeyhole color={creatorColors.primaryContainer} size={22} />
               <View style={styles.unlockCopy}>
-                <Text style={styles.unlockTitle}>Unlock creator content</Text>
-                <Text style={styles.unlockText}>Subscribe to see VIP and exclusive training posts from this creator.</Text>
+                <Text style={styles.unlockTitle}>{t("newFeatures.creatorProfile.unlockCreatorContent")}</Text>
+                <Text style={styles.unlockText}>{t("newFeatures.creatorProfile.unlockCreatorText")}</Text>
               </View>
               <Pressable accessibilityRole="button" onPress={onSubscribe} style={({ pressed }) => [styles.unlockButton, pressed && styles.buttonPressed]}>
-                <Text style={styles.unlockButtonText}>Subscribe</Text>
+                <Text style={styles.unlockButtonText}>{t("newFeatures.common.subscribe")}</Text>
               </Pressable>
             </View>
           ) : null}

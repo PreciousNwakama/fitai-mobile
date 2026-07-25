@@ -15,6 +15,7 @@ import {
 } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
@@ -25,9 +26,9 @@ type InboxTab = "private" | "groups" | "archived";
 type DirectMessageThread = {
   id: string;
   name: string;
-  role: string;
+  roleKey: string;
   avatar: string;
-  lastMessage: string;
+  lastMessageKey: string;
   timestamp: string;
   unread: number;
   type: InboxTab;
@@ -40,25 +41,25 @@ type DirectMessageThread = {
 type SocialAccount = {
   id: string;
   name: string;
-  subtitle: string;
+  subtitleKey: string;
   avatar: string;
   creator?: boolean;
   verified?: boolean;
 };
 
-const inboxTabs: Array<{ id: InboxTab; label: string; icon: typeof MessageCircle }> = [
-  { id: "private", label: "Private", icon: MessageCircle },
-  { id: "groups", label: "Groups", icon: UsersRound },
-  { id: "archived", label: "Archived", icon: Archive }
+const inboxTabs: Array<{ id: InboxTab; labelKey: string; icon: typeof MessageCircle }> = [
+  { id: "private", labelKey: "newFeatures.directMessages.tabs.private", icon: MessageCircle },
+  { id: "groups", labelKey: "newFeatures.directMessages.tabs.groups", icon: UsersRound },
+  { id: "archived", labelKey: "newFeatures.directMessages.tabs.archived", icon: Archive }
 ];
 
 const threads: DirectMessageThread[] = [
   {
     id: "sarah-fit",
     name: "Sarah Miller",
-    role: "HIIT Coach",
+    roleKey: "newFeatures.directMessages.roles.hiitCoach",
     avatar: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=320&q=80",
-    lastMessage: "I can send you the lower-impact version after class.",
+    lastMessageKey: "newFeatures.directMessages.messages.sarah",
     timestamp: "2m",
     unread: 2,
     type: "private",
@@ -69,9 +70,9 @@ const threads: DirectMessageThread[] = [
   {
     id: "david-strength",
     name: "David Chen",
-    role: "Strength Trainer",
+    roleKey: "newFeatures.directMessages.roles.strengthTrainer",
     avatar: "https://images.unsplash.com/photo-1534367507873-d2d7e24c797f?auto=format&fit=crop&w=320&q=80",
-    lastMessage: "Try 3 sets first, then add volume next week.",
+    lastMessageKey: "newFeatures.directMessages.messages.david",
     timestamp: "18m",
     unread: 0,
     type: "private",
@@ -81,9 +82,9 @@ const threads: DirectMessageThread[] = [
   {
     id: "elena-flow",
     name: "Elena Rodriguez",
-    role: "Mobility Coach",
+    roleKey: "newFeatures.directMessages.roles.mobilityCoach",
     avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=320&q=80",
-    lastMessage: "Your recovery routine looks solid.",
+    lastMessageKey: "newFeatures.directMessages.messages.elena",
     timestamp: "1h",
     unread: 1,
     type: "private",
@@ -93,9 +94,9 @@ const threads: DirectMessageThread[] = [
   {
     id: "fitai-general",
     name: "FitAI Daily Crew",
-    role: "Community group",
+    roleKey: "newFeatures.directMessages.roles.communityGroup",
     avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=320&q=80",
-    lastMessage: "127 members are planning Sunday workouts.",
+    lastMessageKey: "newFeatures.directMessages.messages.crew",
     timestamp: "12m",
     unread: 8,
     type: "groups",
@@ -104,9 +105,9 @@ const threads: DirectMessageThread[] = [
   {
     id: "meal-prep-group",
     name: "Meal Prep Circle",
-    role: "Nutrition group",
+    roleKey: "newFeatures.directMessages.roles.nutritionGroup",
     avatar: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=320&q=80",
-    lastMessage: "Drop your grocery list wins here.",
+    lastMessageKey: "newFeatures.directMessages.messages.mealPrep",
     timestamp: "2h",
     unread: 0,
     type: "groups",
@@ -115,9 +116,9 @@ const threads: DirectMessageThread[] = [
   {
     id: "old-coach-chat",
     name: "Coach Archive",
-    role: "Archived chat",
+    roleKey: "newFeatures.directMessages.roles.archivedChat",
     avatar: "https://images.unsplash.com/photo-1549060279-7e168fcee0c2?auto=format&fit=crop&w=320&q=80",
-    lastMessage: "Archived after your last program.",
+    lastMessageKey: "newFeatures.directMessages.messages.archive",
     timestamp: "May 14",
     unread: 0,
     type: "archived"
@@ -128,14 +129,14 @@ const followers: SocialAccount[] = [
   {
     id: "mia",
     name: "Mia Carter",
-    subtitle: "Follows you",
+    subtitleKey: "newFeatures.directMessages.roles.followsYou",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80",
     verified: true
   },
   {
     id: "noah",
     name: "Noah James",
-    subtitle: "3 mutual goals",
+    subtitleKey: "newFeatures.directMessages.roles.mutualGoals",
     avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=240&q=80"
   }
 ];
@@ -144,7 +145,7 @@ const following: SocialAccount[] = [
   {
     id: "sarah-fit",
     name: "Sarah Miller",
-    subtitle: "Creator - HIIT",
+    subtitleKey: "newFeatures.directMessages.roles.creatorHiit",
     avatar: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=240&q=80",
     creator: true,
     verified: true
@@ -152,7 +153,7 @@ const following: SocialAccount[] = [
   {
     id: "elena-flow",
     name: "Elena Rodriguez",
-    subtitle: "Creator - Mobility",
+    subtitleKey: "newFeatures.directMessages.roles.creatorMobility",
     avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=240&q=80",
     creator: true,
     verified: true
@@ -161,6 +162,7 @@ const following: SocialAccount[] = [
 
 export function DirectMessagesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<InboxTab>("private");
 
@@ -168,15 +170,15 @@ export function DirectMessagesScreen() {
     const normalizedQuery = query.trim().toLowerCase();
     return threads
       .filter((thread) => thread.type === activeTab)
-      .filter((thread) => !normalizedQuery || `${thread.name} ${thread.role} ${thread.lastMessage}`.toLowerCase().includes(normalizedQuery));
-  }, [activeTab, query]);
+      .filter((thread) => !normalizedQuery || `${thread.name} ${t(thread.roleKey)} ${t(thread.lastMessageKey)}`.toLowerCase().includes(normalizedQuery));
+  }, [activeTab, query, t]);
 
   function openNewMessageActions() {
     HapticService.selection();
-    Alert.alert("New Message", "Start a private chat or create a group.", [
-      { text: "Message Sarah", onPress: () => navigation.navigate("ChatDetail", { threadId: "sarah-fit", recipientName: "Sarah Miller" }) },
-      { text: "Create Group", onPress: () => navigation.navigate("CommunityChat", { channelId: "general" }) },
-      { text: "Cancel", style: "cancel" }
+    Alert.alert(t("newFeatures.directMessages.newMessageTitle"), t("newFeatures.directMessages.newMessageText"), [
+      { text: t("newFeatures.directMessages.messageSarah"), onPress: () => navigation.navigate("ChatDetail", { threadId: "sarah-fit", recipientName: "Sarah Miller" }) },
+      { text: t("newFeatures.directMessages.createGroup"), onPress: () => navigation.navigate("CommunityChat", { channelId: "general" }) },
+      { text: t("common.cancel"), style: "cancel" }
     ]);
   }
 
@@ -197,8 +199,8 @@ export function DirectMessagesScreen() {
           <ChevronLeft color="#64748B" size={22} strokeWidth={2.6} />
         </Pressable>
         <View style={styles.headerCopy}>
-          <Text style={styles.headerTitle}>Chats</Text>
-          <Text style={styles.headerSubtitle}>Private, group, and creator messages</Text>
+          <Text style={styles.headerTitle}>{t("newFeatures.directMessages.title")}</Text>
+          <Text style={styles.headerSubtitle}>{t("newFeatures.directMessages.subtitle")}</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
           <Bell color="#64748B" size={19} strokeWidth={2.5} />
@@ -208,7 +210,7 @@ export function DirectMessagesScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.searchBar}>
           <Search color="#64748B" size={17} strokeWidth={2.5} />
-          <TextInput value={query} onChangeText={setQuery} placeholder="Search chats..." placeholderTextColor="#94A3B8" style={styles.searchInput} />
+          <TextInput value={query} onChangeText={setQuery} placeholder={t("newFeatures.directMessages.searchPlaceholder")} placeholderTextColor="#94A3B8" style={styles.searchInput} />
           <Pressable accessibilityRole="button" onPress={openNewMessageActions} style={({ pressed }) => [styles.newIconButton, pressed && styles.buttonPressed]}>
             <Plus color="#FFFFFF" size={18} strokeWidth={3} />
           </Pressable>
@@ -230,7 +232,7 @@ export function DirectMessagesScreen() {
                 style={({ pressed }) => [styles.segment, selected && styles.segmentActive, pressed && styles.pressed]}
               >
                 <Icon color={selected ? "#FFFFFF" : "#64748B"} size={15} strokeWidth={2.5} />
-                <Text style={[styles.segmentText, selected && styles.segmentTextActive]}>{tab.label}</Text>
+                <Text style={[styles.segmentText, selected && styles.segmentTextActive]}>{t(tab.labelKey)}</Text>
               </Pressable>
             );
           })}
@@ -252,8 +254,8 @@ export function DirectMessagesScreen() {
                   </View>
                   <Text style={styles.threadTime}>{thread.timestamp}</Text>
                 </View>
-                <Text style={styles.threadRole}>{thread.members ? `${thread.members} members` : thread.role}</Text>
-                <Text style={styles.threadMessage} numberOfLines={1}>{thread.lastMessage}</Text>
+                <Text style={styles.threadRole}>{thread.members ? t("newFeatures.directMessages.members", { count: thread.members }) : t(thread.roleKey)}</Text>
+                <Text style={styles.threadMessage} numberOfLines={1}>{t(thread.lastMessageKey)}</Text>
               </View>
               {thread.unread ? (
                 <View style={styles.unreadPill}>
@@ -266,8 +268,8 @@ export function DirectMessagesScreen() {
           ))}
         </View>
 
-        <SocialRail title="Followers" accounts={followers} onPress={(account) => navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
-        <SocialRail title="Following & Creators" accounts={following} onPress={(account) => account.creator ? navigation.navigate("CreatorProfile", { creatorId: account.id }) : navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
+        <SocialRail title={t("newFeatures.directMessages.followers")} accounts={followers} onPress={(account) => navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
+        <SocialRail title={t("newFeatures.directMessages.followingCreators")} accounts={following} onPress={(account) => account.creator ? navigation.navigate("CreatorProfile", { creatorId: account.id }) : navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
 
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Verification")} style={({ pressed }) => [styles.verificationCard, pressed && styles.pressed]}>
           <LinearGradient colors={["#EEF6FF", "#FFFFFF"]} style={styles.verificationGradient}>
@@ -275,8 +277,8 @@ export function DirectMessagesScreen() {
               <ShieldCheck color="#0058BE" size={22} strokeWidth={2.6} />
             </View>
             <View style={styles.threadCopy}>
-              <Text style={styles.verificationTitle}>Get verified</Text>
-              <Text style={styles.verificationText}>Request a trusted badge for your profile or creator account.</Text>
+              <Text style={styles.verificationTitle}>{t("newFeatures.directMessages.getVerified")}</Text>
+              <Text style={styles.verificationText}>{t("newFeatures.directMessages.verifiedText")}</Text>
             </View>
           </LinearGradient>
         </Pressable>
@@ -286,6 +288,8 @@ export function DirectMessagesScreen() {
 }
 
 function SocialRail({ title, accounts, onPress }: { title: string; accounts: SocialAccount[]; onPress: (account: SocialAccount) => void }) {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.socialSection}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -297,7 +301,7 @@ function SocialRail({ title, accounts, onPress }: { title: string; accounts: Soc
               <Text numberOfLines={1} style={styles.socialName}>{account.name}</Text>
               {account.verified ? <VerifiedBadge small /> : null}
             </View>
-            <Text numberOfLines={1} style={styles.socialSubtitle}>{account.subtitle}</Text>
+            <Text numberOfLines={1} style={styles.socialSubtitle}>{t(account.subtitleKey)}</Text>
             {account.creator ? <CreatorBadge /> : null}
           </Pressable>
         ))}
@@ -315,9 +319,11 @@ function VerifiedBadge({ small }: { small?: boolean }) {
 }
 
 function CreatorBadge() {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.creatorBadge}>
-      <Text style={styles.creatorBadgeText}>Creator</Text>
+      <Text style={styles.creatorBadgeText}>{t("newFeatures.common.creator")}</Text>
     </View>
   );
 }

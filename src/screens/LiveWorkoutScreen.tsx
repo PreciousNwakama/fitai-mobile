@@ -36,6 +36,7 @@ import {
   TextInput,
   View
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
@@ -44,7 +45,8 @@ import { HapticService } from "../services/HapticService";
 type ChatMessage = {
   id: string;
   user: string;
-  message: string;
+  message?: string;
+  messageKey?: string;
   avatar: string;
 };
 
@@ -59,36 +61,31 @@ const { width: screenWidth } = Dimensions.get("window");
 
 const liveData = {
   id: "1",
-  title: "30-Minute HIIT Burn",
   videoUrl: "https://videos.pexels.com/video-files/4761426/4761426-uhd_1440_2560_25fps.mp4",
   poster: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=85",
   instructor: {
     name: "Sarah Miller",
-    role: "Lead Coach",
     avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=360&q=85"
   },
-  description: "Maximize fat burn with high-intensity intervals, smart rest windows, and coach-led form cues.",
-  difficulty: "Intermediate",
-  equipment: "Dumbbells, Mat",
   viewers: 1200,
   isLive: true,
   chatMessages: [
     {
       id: "1",
       user: "Emily R.",
-      message: "Let's do this! Energy is high!",
+      messageKey: "newFeatures.liveWorkout.chat.emily",
       avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&q=85"
     },
     {
       id: "2",
       user: "Marcus T.",
-      message: "That transition was smooth Sarah!",
+      messageKey: "newFeatures.liveWorkout.chat.marcus",
       avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=85"
     },
     {
       id: "3",
       user: "Sophie L.",
-      message: "Already sweating, but still here.",
+      messageKey: "newFeatures.liveWorkout.chat.sophie",
       avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=160&q=85"
     }
   ] satisfies ChatMessage[]
@@ -104,6 +101,7 @@ function formatViewerCount(value: number) {
 
 export function LiveWorkoutScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
   const videoRef = useRef<Video>(null);
   const chatScrollRef = useRef<ScrollView>(null);
   const pulse = useRef(new Animated.Value(0)).current;
@@ -229,8 +227,8 @@ export function LiveWorkoutScreen() {
   async function shareLiveWorkout() {
     HapticService.selection();
     await Share.share({
-      title: liveData.title,
-      message: `Join ${liveData.instructor.name}'s live workout on FitAI: ${liveData.title}`
+      title: t("newFeatures.liveWorkout.title"),
+      message: t("newFeatures.liveWorkout.shareMessage", { name: liveData.instructor.name, title: t("newFeatures.liveWorkout.title") })
     });
   }
 
@@ -278,10 +276,10 @@ export function LiveWorkoutScreen() {
     HapticService.selection();
     setChatMessages((current) => [
       ...current,
-      {
-        id: `${Date.now()}`,
-        user: "You",
-        message: trimmed,
+        {
+          id: `${Date.now()}`,
+          user: t("newFeatures.common.you"),
+          message: trimmed,
         avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=160&q=85"
       }
     ]);
@@ -316,7 +314,7 @@ export function LiveWorkoutScreen() {
               <View style={styles.liveMeta}>
                 <BlurView intensity={20} tint="dark" style={styles.liveBadge}>
                   <Animated.View style={[styles.liveDot, pulseStyle]} />
-                  <Text style={styles.liveText}>LIVE</Text>
+                  <Text style={styles.liveText}>{t("newFeatures.liveWorkout.live")}</Text>
                 </BlurView>
                 <BlurView intensity={18} tint="dark" style={styles.viewerBadge}>
                   <UsersRound color="#FFFFFF" size={14} strokeWidth={2.5} />
@@ -330,15 +328,15 @@ export function LiveWorkoutScreen() {
             </View>
 
             <View style={styles.titleBlock}>
-              <Text style={styles.streamTitle}>{liveData.title}</Text>
-              <Text style={styles.streamSubtitle}>Real-time coaching, form cues, and live energy.</Text>
+              <Text style={styles.streamTitle}>{t("newFeatures.liveWorkout.title")}</Text>
+              <Text style={styles.streamSubtitle}>{t("newFeatures.liveWorkout.subtitle")}</Text>
             </View>
 
             <BlurView intensity={22} tint="dark" style={styles.instructorBadge}>
               <Image source={{ uri: liveData.instructor.avatar }} style={styles.instructorAvatar} />
               <View style={styles.instructorCopy}>
                 <Text style={styles.instructorName}>{liveData.instructor.name}</Text>
-                <Text style={styles.instructorRole}>{liveData.instructor.role}</Text>
+                <Text style={styles.instructorRole}>{t("newFeatures.liveWorkout.instructorRole")}</Text>
               </View>
               <Radio color="#FFB4AB" size={17} strokeWidth={2.4} />
             </BlurView>
@@ -352,7 +350,7 @@ export function LiveWorkoutScreen() {
                         <Image source={{ uri: item.avatar }} style={styles.chatAvatar} />
                         <View style={styles.chatTextGroup}>
                           <Text style={styles.chatUser}>{item.user}</Text>
-                          <Text style={styles.chatMessage}>{item.message}</Text>
+                          <Text style={styles.chatMessage}>{item.messageKey ? t(item.messageKey) : item.message}</Text>
                         </View>
                       </BlurView>
                     ))}
@@ -416,8 +414,8 @@ export function LiveWorkoutScreen() {
             <View style={styles.sheetHandle} />
             <View style={styles.sheetHeader}>
               <View style={styles.sheetTitleGroup}>
-                <Text style={styles.classTitle}>{liveData.title}</Text>
-                {detailsExpanded ? <Text style={styles.classDescription}>{liveData.description}</Text> : null}
+                <Text style={styles.classTitle}>{t("newFeatures.liveWorkout.title")}</Text>
+                {detailsExpanded ? <Text style={styles.classDescription}>{t("newFeatures.liveWorkout.description")}</Text> : null}
               </View>
               <Pressable accessibilityRole="button" onPress={() => setDetailsExpanded((current) => !current)} style={({ pressed }) => [styles.sheetToggle, pressed && styles.pressed]}>
                 <ChevronDown color="#44474E" size={22} strokeWidth={2.6} style={!detailsExpanded ? styles.chevronCollapsed : undefined} />
@@ -428,11 +426,11 @@ export function LiveWorkoutScreen() {
               <View style={styles.classMetaRow}>
                 <View style={styles.metaPill}>
                   <Radio color="#0058BE" size={15} strokeWidth={2.5} />
-                  <Text style={styles.metaPillText}>{liveData.difficulty}</Text>
+                  <Text style={styles.metaPillText}>{t("newFeatures.liveWorkout.difficulty")}</Text>
                 </View>
                 <View style={styles.metaPill}>
                   <Dumbbell color="#0058BE" size={15} strokeWidth={2.5} />
-                  <Text style={styles.metaPillText}>{liveData.equipment}</Text>
+                  <Text style={styles.metaPillText}>{t("newFeatures.liveWorkout.equipment")}</Text>
                 </View>
               </View>
             ) : null}
@@ -446,7 +444,7 @@ export function LiveWorkoutScreen() {
                 <TextInput
                   value={chatInput}
                   onChangeText={setChatInput}
-                  placeholder="Cheer, ask, or react..."
+                  placeholder={t("newFeatures.liveWorkout.chatPlaceholder")}
                   placeholderTextColor="rgba(68,71,78,0.52)"
                   style={styles.chatInput}
                   returnKeyType="send"

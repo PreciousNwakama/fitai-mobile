@@ -24,6 +24,7 @@ import {
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Animated, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
@@ -34,8 +35,8 @@ type ReferralStatus = "Joined" | "Subscribed" | "Pending";
 
 type Milestone = {
   id: number;
-  name: string;
-  description: string;
+  nameKey: string;
+  descriptionKey: string;
   icon: typeof Star;
   isReached: boolean;
 };
@@ -47,7 +48,7 @@ type ReferralHistoryItem = {
   xpEarned: number;
   date: string;
   initials: string;
-  badge?: string;
+  badgeKey?: string;
 };
 
 const rewardColors = {
@@ -73,14 +74,14 @@ const referralData = {
   progressPercentage: 30,
   inviteLink: "fitai.app/ref/fit_user_88",
   milestones: [
-    { id: 1, name: "50 XP Points", description: "For your first friend joined", icon: Star, isReached: true },
-    { id: 2, name: "Supporter Badge", description: "3 friends joined", icon: ShieldCheck, isReached: true },
-    { id: 3, name: "20% Off Premium", description: "Invite 5 friends", icon: BadgePercent, isReached: false },
-    { id: 4, name: "1 Month FREE Premium", description: "Invite 10 friends", icon: Crown, isReached: false }
+    { id: 1, nameKey: "newFeatures.referral.milestones.xp", descriptionKey: "newFeatures.referral.milestones.xpDesc", icon: Star, isReached: true },
+    { id: 2, nameKey: "newFeatures.referral.milestones.badge", descriptionKey: "newFeatures.referral.milestones.badgeDesc", icon: ShieldCheck, isReached: true },
+    { id: 3, nameKey: "newFeatures.referral.milestones.discount", descriptionKey: "newFeatures.referral.milestones.discountDesc", icon: BadgePercent, isReached: false },
+    { id: 4, nameKey: "newFeatures.referral.milestones.freeMonth", descriptionKey: "newFeatures.referral.milestones.freeMonthDesc", icon: Crown, isReached: false }
   ] satisfies Milestone[],
   referralHistory: [
     { id: 1, name: "Mike Thompson", status: "Joined", xpEarned: 50, date: "Oct 20", initials: "MT" },
-    { id: 2, name: "Elena Rodriguez", status: "Subscribed", xpEarned: 150, badge: "Supporter", date: "Oct 15", initials: "ER" },
+    { id: 2, name: "Elena Rodriguez", status: "Subscribed", xpEarned: 150, badgeKey: "newFeatures.referral.history.supporter", date: "Oct 15", initials: "ER" },
     { id: 3, name: "James Wilson", status: "Pending", xpEarned: 0, date: "Oct 24", initials: "JW" }
   ] satisfies ReferralHistoryItem[]
 };
@@ -89,6 +90,7 @@ const milestoneMarkers = [1, 3, 5, 10, 25];
 
 export function ReferralScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
   const entrance = useRef(new Animated.Value(0)).current;
   const progress = useRef(new Animated.Value(0)).current;
   const [copied, setCopied] = useState(false);
@@ -142,14 +144,17 @@ export function ReferralScreen() {
   async function shareInvite(method?: string) {
     HapticService.selection();
     await Share.share({
-      title: "Join me on FitAI",
-      message: `Join me on FitAI and start your health journey: ${referralData.inviteLink}${method ? `\n\nShared via ${method}` : ""}`
+      title: t("newFeatures.referral.shareTitle"),
+      message: t("newFeatures.referral.shareMessage", {
+        link: referralData.inviteLink,
+        method: method ? t("newFeatures.referral.sharedVia", { method }) : ""
+      })
     });
   }
 
   function showHelp() {
     HapticService.selection();
-    Alert.alert("Referral Rewards", "Invite friends to FitAI. You earn XP, badges, discounts, and free premium months as they join and subscribe.");
+    Alert.alert(t("newFeatures.referral.helpTitle"), t("newFeatures.referral.helpText"));
   }
 
   return (
@@ -162,7 +167,7 @@ export function ReferralScreen() {
             </Pressable>
             <LinearGradient colors={["#BDC3C7", "#2C3E50"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tierBadge}>
               <Trophy color="#FFFFFF" size={14} strokeWidth={2.7} />
-              <Text style={styles.tierText}>{referralData.tier} Tier</Text>
+              <Text style={styles.tierText}>{t("newFeatures.referral.tier", { tier: t("newFeatures.referral.silver") })}</Text>
             </LinearGradient>
             <Pressable accessibilityRole="button" onPress={showHelp} style={({ pressed }) => [styles.heroIconButton, pressed && styles.pressed]}>
               <HelpCircle color="#FFFFFF" size={22} strokeWidth={2.5} />
@@ -175,20 +180,20 @@ export function ReferralScreen() {
               <Gift color="#FFFFFF" size={34} strokeWidth={2.5} />
             </View>
           </View>
-          <Text style={styles.heroTitle}>Invite Friends & Earn Rewards</Text>
-          <Text style={styles.heroSubtitle}>The more friends you bring to FitAI, the more exclusive benefits you unlock.</Text>
+          <Text style={styles.heroTitle}>{t("newFeatures.referral.title")}</Text>
+          <Text style={styles.heroSubtitle}>{t("newFeatures.referral.subtitle")}</Text>
         </LinearGradient>
 
         <Animated.View style={[styles.progressCard, cardStyle]}>
           <View style={styles.progressHeader}>
             <View>
-              <Text style={styles.progressEyebrow}>Referral Progress</Text>
-              <Text style={styles.progressTitle}>{referralData.invitedCount} of {referralData.goalCount} invited</Text>
-              <Text style={styles.progressSubtitle}>{remainingToGold} more to reach Gold Status</Text>
+              <Text style={styles.progressEyebrow}>{t("newFeatures.referral.progressEyebrow")}</Text>
+              <Text style={styles.progressTitle}>{t("newFeatures.referral.invitedProgress", { invited: referralData.invitedCount, goal: referralData.goalCount })}</Text>
+              <Text style={styles.progressSubtitle}>{t("newFeatures.referral.remainingToGold", { count: remainingToGold })}</Text>
             </View>
             <View style={styles.levelBadge}>
               <Sparkles color={rewardColors.secondary} size={15} strokeWidth={2.6} />
-              <Text style={styles.levelText}>Level {referralData.level}</Text>
+              <Text style={styles.levelText}>{t("newFeatures.referral.level", { level: referralData.level })}</Text>
             </View>
           </View>
 
@@ -208,18 +213,18 @@ export function ReferralScreen() {
 
           <View style={styles.unlockNotice}>
             <Crown color={rewardColors.tertiary} size={18} strokeWidth={2.5} />
-            <Text style={styles.unlockText}>Premium unlocked at 10 invites</Text>
+            <Text style={styles.unlockText}>{t("newFeatures.referral.premiumUnlocked")}</Text>
           </View>
         </Animated.View>
 
         <Animated.View style={[styles.summaryRow, cardStyle]}>
-          <SummaryPill label="Invites" value={`${referralData.invitedCount}`} />
-          <SummaryPill label="XP Earned" value={`${totalXp}`} />
-          <SummaryPill label="Next Goal" value="10" />
+          <SummaryPill label={t("newFeatures.referral.summary.invites")} value={`${referralData.invitedCount}`} />
+          <SummaryPill label={t("newFeatures.referral.summary.xpEarned")} value={`${totalXp}`} />
+          <SummaryPill label={t("newFeatures.referral.summary.nextGoal")} value="10" />
         </Animated.View>
 
         <Animated.View style={cardStyle}>
-          <SectionHeader title="Reward Milestones" subtitle="Unlock bigger perks as your circle grows." />
+          <SectionHeader title={t("newFeatures.referral.rewardMilestones")} subtitle={t("newFeatures.referral.rewardSubtitle")} />
           <View style={styles.milestoneGrid}>
             {referralData.milestones.map((milestone) => (
               <MilestoneCard key={milestone.id} milestone={milestone} />
@@ -228,10 +233,10 @@ export function ReferralScreen() {
         </Animated.View>
 
         <Animated.View style={[styles.inviteCard, cardStyle]}>
-          <SectionHeader title="Invite Methods" subtitle="Share your FitAI link anywhere." compact />
+          <SectionHeader title={t("newFeatures.referral.inviteMethods")} subtitle={t("newFeatures.referral.inviteSubtitle")} compact />
           <View style={styles.linkBox}>
             <View style={styles.linkCopy}>
-              <Text style={styles.linkLabel}>Your invite link</Text>
+              <Text style={styles.linkLabel}>{t("newFeatures.referral.inviteLinkLabel")}</Text>
               <Text numberOfLines={1} style={styles.linkText}>{referralData.inviteLink}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={copyInviteLink} style={({ pressed }) => [styles.copyButton, copied && styles.copyButtonActive, pressed && styles.buttonPressed]}>
@@ -242,7 +247,7 @@ export function ReferralScreen() {
           <Pressable accessibilityRole="button" onPress={() => void shareInvite()} style={({ pressed }) => [styles.shareButton, pressed && styles.buttonPressed]}>
             <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.shareGradient}>
               <Share2 color="#FFFFFF" size={19} strokeWidth={2.6} />
-              <Text style={styles.shareText}>Share Invite Link</Text>
+              <Text style={styles.shareText}>{t("newFeatures.referral.shareInviteLink")}</Text>
             </LinearGradient>
           </Pressable>
 
@@ -253,8 +258,8 @@ export function ReferralScreen() {
               ))}
             </View>
             <View style={styles.qrCopy}>
-              <Text style={styles.qrTitle}>QR Code</Text>
-              <Text style={styles.qrText}>Let friends scan your code after class, at the gym, or from your story.</Text>
+              <Text style={styles.qrTitle}>{t("newFeatures.referral.qrCode")}</Text>
+              <Text style={styles.qrText}>{t("newFeatures.referral.qrText")}</Text>
             </View>
           </View>
 
@@ -267,7 +272,7 @@ export function ReferralScreen() {
         </Animated.View>
 
         <Animated.View style={cardStyle}>
-          <SectionHeader title="Referral History" subtitle="Track everyone you have invited." />
+          <SectionHeader title={t("newFeatures.referral.referralHistory")} subtitle={t("newFeatures.referral.referralHistorySubtitle")} />
           <View style={styles.historyCard}>
             {referralData.referralHistory.map((item, index) => (
               <HistoryRow key={item.id} item={item} last={index === referralData.referralHistory.length - 1} />
@@ -276,18 +281,18 @@ export function ReferralScreen() {
         </Animated.View>
 
         <View style={styles.bottomNavPreview}>
-          <NavPreviewItem label="Home" icon={Star} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
-          <NavPreviewItem label="Workouts" icon={Trophy} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
+          <NavPreviewItem label={t("newFeatures.referral.nav.home")} icon={Star} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
+          <NavPreviewItem label={t("newFeatures.referral.nav.workouts")} icon={Trophy} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
           <NavPreviewItem
-            label="Rewards"
+            label={t("newFeatures.referral.nav.rewards")}
             icon={Gift}
             active
             onPress={() => {
               HapticService.selection();
-              Alert.alert("Rewards", "You are already viewing your rewards dashboard.");
+              Alert.alert(t("newFeatures.referral.nav.rewards"), t("newFeatures.referral.alreadyViewing"));
             }}
           />
-          <NavPreviewItem label="Profile" icon={UsersRound} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
+          <NavPreviewItem label={t("newFeatures.referral.nav.profile")} icon={UsersRound} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
         </View>
 
         <View style={styles.bottomSpacer} />
@@ -316,6 +321,7 @@ function SummaryPill({ label, value }: { label: string; value: string }) {
 
 function MilestoneCard({ milestone }: { milestone: Milestone }) {
   const Icon = milestone.icon;
+  const { t } = useTranslation();
 
   return (
     <BlurView intensity={18} tint="light" style={[styles.milestoneCard, milestone.isReached && styles.milestoneReached]}>
@@ -323,8 +329,8 @@ function MilestoneCard({ milestone }: { milestone: Milestone }) {
         <Icon color={milestone.isReached ? "#FFFFFF" : rewardColors.textSecondary} size={19} strokeWidth={2.6} />
       </View>
       <View style={styles.milestoneCopy}>
-        <Text style={styles.milestoneTitle}>{milestone.name}</Text>
-        <Text style={styles.milestoneDescription}>{milestone.description}</Text>
+        <Text style={styles.milestoneTitle}>{t(milestone.nameKey)}</Text>
+        <Text style={styles.milestoneDescription}>{t(milestone.descriptionKey)}</Text>
       </View>
       <View style={[styles.statusIndicator, milestone.isReached ? styles.statusReached : styles.statusLocked]}>
         {milestone.isReached ? <Check color="#FFFFFF" size={13} strokeWidth={3} /> : <LockKeyhole color={rewardColors.textSecondary} size={13} strokeWidth={2.6} />}
@@ -346,6 +352,7 @@ function SocialButton({ label, icon: Icon, color, onPress }: { label: string; ic
 
 function HistoryRow({ item, last }: { item: ReferralHistoryItem; last: boolean }) {
   const statusStyle = getStatusStyle(item.status);
+  const { t } = useTranslation();
 
   return (
     <View style={[styles.historyRow, last && styles.historyRowLast]}>
@@ -354,13 +361,24 @@ function HistoryRow({ item, last }: { item: ReferralHistoryItem; last: boolean }
       </View>
       <View style={styles.historyCopy}>
         <Text style={styles.historyName}>{item.name}</Text>
-        <Text style={styles.historyMeta}>{item.date} - {item.badge ?? `${item.xpEarned} XP earned`}</Text>
+        <Text style={styles.historyMeta}>{item.date} - {item.badgeKey ? t(item.badgeKey) : t("newFeatures.referral.history.xpEarned", { xp: item.xpEarned })}</Text>
       </View>
       <View style={[styles.statusBadge, { backgroundColor: statusStyle.background }]}>
-        <Text style={[styles.statusText, { color: statusStyle.color }]}>{item.status}</Text>
+        <Text style={[styles.statusText, { color: statusStyle.color }]}>{t(getReferralStatusKey(item.status))}</Text>
       </View>
     </View>
   );
+}
+
+function getReferralStatusKey(status: ReferralStatus) {
+  switch (status) {
+    case "Subscribed":
+      return "newFeatures.referral.status.subscribed";
+    case "Joined":
+      return "newFeatures.referral.status.joined";
+    default:
+      return "newFeatures.referral.status.pending";
+  }
 }
 
 function NavPreviewItem({ label, icon: Icon, active, onPress }: { label: string; icon: typeof Star; active?: boolean; onPress: () => void }) {

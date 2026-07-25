@@ -7,6 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { AlertCircle, BadgeCheck, Camera, ChevronLeft, FileCheck2, ShieldCheck, UploadCloud } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../data/auth";
@@ -16,31 +17,38 @@ import { HapticService } from "../services/HapticService";
 
 type VerificationStatus = "not_submitted" | "pending" | "verified" | "rejected";
 
-const statusCopy: Record<VerificationStatus, { title: string; text: string; color: string }> = {
-  not_submitted: {
-    title: "Not Submitted",
-    text: "Upload your ID and answer a few questions to request a trusted badge.",
-    color: "#64748B"
-  },
-  pending: {
-    title: "Pending Review",
-    text: "Your verification request is waiting for manual review.",
-    color: "#F59E0B"
-  },
-  verified: {
-    title: "Verified",
-    text: "Your profile has been approved for a verified badge.",
-    color: "#10B981"
-  },
-  rejected: {
-    title: "Rejected",
-    text: "Your request needs attention. Review details and submit again.",
-    color: "#EF4444"
+function getVerificationStatusCopy(t: ReturnType<typeof useTranslation>["t"], status: VerificationStatus) {
+  switch (status) {
+    case "pending":
+      return {
+        title: t("newFeatures.verification.status.pendingTitle"),
+        text: t("newFeatures.verification.status.pendingText"),
+        color: "#F59E0B"
+      };
+    case "verified":
+      return {
+        title: t("newFeatures.verification.status.verifiedTitle"),
+        text: t("newFeatures.verification.status.verifiedText"),
+        color: "#10B981"
+      };
+    case "rejected":
+      return {
+        title: t("newFeatures.verification.status.rejectedTitle"),
+        text: t("newFeatures.verification.status.rejectedText"),
+        color: "#EF4444"
+      };
+    default:
+      return {
+        title: t("newFeatures.verification.status.notSubmittedTitle"),
+        text: t("newFeatures.verification.status.notSubmittedText"),
+        color: "#64748B"
+      };
   }
-};
+}
 
 export function VerificationScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const entrance = useRef(new Animated.Value(0)).current;
   const [status, setStatus] = useState<VerificationStatus>("not_submitted");
@@ -101,7 +109,7 @@ export function VerificationScreen() {
     HapticService.selection();
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert("Permission needed", "Please allow photo access so you can upload your verification document.");
+      Alert.alert(t("newFeatures.verification.permissionTitle"), t("newFeatures.verification.permissionText"));
       return;
     }
 
@@ -118,12 +126,12 @@ export function VerificationScreen() {
 
   async function submitVerification() {
     if (!legalName.trim() || !issuingCountry.trim() || !verificationReason.trim()) {
-      Alert.alert("Missing details", "Please complete your name, issuing country, and verification reason.");
+      Alert.alert(t("newFeatures.verification.missingTitle"), t("newFeatures.verification.missingText"));
       return;
     }
 
     if (!documentUri) {
-      Alert.alert("Document needed", "Please upload a clear image of your national ID or approved identity document.");
+      Alert.alert(t("newFeatures.verification.documentTitle"), t("newFeatures.verification.documentText"));
       return;
     }
 
@@ -133,7 +141,7 @@ export function VerificationScreen() {
     try {
       if (!supabase || !user) {
         setStatus("pending");
-        Alert.alert("Verification saved", "Your request is staged locally. Connect Supabase to submit for review.");
+        Alert.alert(t("newFeatures.verification.savedTitle"), t("newFeatures.verification.savedText"));
         return;
       }
 
@@ -165,15 +173,15 @@ export function VerificationScreen() {
       }
 
       setStatus("pending");
-      Alert.alert("Submitted", "Your verification request has been submitted for review.");
+      Alert.alert(t("newFeatures.verification.submittedTitle"), t("newFeatures.verification.submittedText"));
     } catch (error) {
-      Alert.alert("Verification failed", error instanceof Error ? error.message : "Could not submit your verification request.");
+      Alert.alert(t("newFeatures.verification.failedTitle"), error instanceof Error ? error.message : t("newFeatures.verification.failedFallback"));
     } finally {
       setSubmitting(false);
     }
   }
 
-  const copy = statusCopy[status];
+  const copy = getVerificationStatusCopy(t, status);
   const animatedStyle = {
     opacity: entrance,
     transform: [
@@ -191,7 +199,7 @@ export function VerificationScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.loading}>
           <ActivityIndicator color="#0058BE" />
-          <Text style={styles.loadingText}>Loading verification...</Text>
+          <Text style={styles.loadingText}>{t("newFeatures.verification.loading")}</Text>
         </View>
       </SafeAreaView>
     );
@@ -204,8 +212,8 @@ export function VerificationScreen() {
           <ChevronLeft color="#64748B" size={22} strokeWidth={2.6} />
         </Pressable>
         <View style={styles.headerCopy}>
-          <Text style={styles.headerTitle}>Verification</Text>
-          <Text style={styles.headerSubtitle}>Creator and trusted profile badge</Text>
+          <Text style={styles.headerTitle}>{t("newFeatures.verification.title")}</Text>
+          <Text style={styles.headerSubtitle}>{t("newFeatures.verification.subtitle")}</Text>
         </View>
       </View>
 
@@ -215,8 +223,8 @@ export function VerificationScreen() {
             <View style={styles.heroIcon}>
               <BadgeCheck color="#FFFFFF" size={32} strokeWidth={2.7} />
             </View>
-            <Text style={styles.heroTitle}>Request your trusted badge</Text>
-            <Text style={styles.heroText}>Submit identity details privately so FitAI can review creator and verified account requests.</Text>
+            <Text style={styles.heroTitle}>{t("newFeatures.verification.heroTitle")}</Text>
+            <Text style={styles.heroText}>{t("newFeatures.verification.heroText")}</Text>
           </LinearGradient>
         </Animated.View>
 
@@ -237,8 +245,8 @@ export function VerificationScreen() {
             ) : (
               <View style={styles.documentPlaceholder}>
                 <UploadCloud color="#0058BE" size={32} strokeWidth={2.5} />
-                <Text style={styles.documentTitle}>Upload national ID</Text>
-                <Text style={styles.documentText}>Front image only for v1 review</Text>
+                <Text style={styles.documentTitle}>{t("newFeatures.verification.uploadTitle")}</Text>
+                <Text style={styles.documentText}>{t("newFeatures.verification.uploadText")}</Text>
               </View>
             )}
             <View style={styles.cameraBadge}>
@@ -246,19 +254,19 @@ export function VerificationScreen() {
             </View>
           </Pressable>
 
-          <VerificationField label="Legal name" value={legalName} onChangeText={setLegalName} placeholder="Name on your ID" />
-          <VerificationField label="Issuing country" value={issuingCountry} onChangeText={setIssuingCountry} placeholder="Country or region" />
-          <VerificationField label="Why should this account be verified?" value={verificationReason} onChangeText={setVerificationReason} placeholder="Creator, trainer, public profile, or identity reason" multiline />
+          <VerificationField label={t("newFeatures.verification.legalName")} value={legalName} onChangeText={setLegalName} placeholder={t("newFeatures.verification.legalNamePlaceholder")} />
+          <VerificationField label={t("newFeatures.verification.issuingCountry")} value={issuingCountry} onChangeText={setIssuingCountry} placeholder={t("newFeatures.verification.issuingCountryPlaceholder")} />
+          <VerificationField label={t("newFeatures.verification.reason")} value={verificationReason} onChangeText={setVerificationReason} placeholder={t("newFeatures.verification.reasonPlaceholder")} multiline />
 
           <View style={styles.privacyNote}>
             <ShieldCheck color="#0058BE" size={18} strokeWidth={2.6} />
-            <Text style={styles.privacyText}>Documents are stored in a private bucket. Only you and authorized admins should be able to access review metadata.</Text>
+            <Text style={styles.privacyText}>{t("newFeatures.verification.privacy")}</Text>
           </View>
 
           <Pressable accessibilityRole="button" disabled={submitting} onPress={submitVerification} style={({ pressed }) => [styles.submitButton, submitting && styles.submitButtonDisabled, pressed && styles.buttonPressed]}>
             <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.submitGradient}>
               {submitting ? <ActivityIndicator color="#FFFFFF" /> : <FileCheck2 color="#FFFFFF" size={18} strokeWidth={2.6} />}
-              <Text style={styles.submitText}>{submitting ? "Submitting..." : "Submit request"}</Text>
+              <Text style={styles.submitText}>{submitting ? t("newFeatures.verification.submitting") : t("newFeatures.verification.submit")}</Text>
             </LinearGradient>
           </Pressable>
         </Animated.View>

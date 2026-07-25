@@ -1502,5 +1502,357 @@
   },
   "exercise": {
     "animatedFormPlaceholder": "애니메이션 자세 안내 표시자"
+  },
+  "newFeatures": {
+    "common": {
+      "activeNow": "Active now",
+      "archived": "Archived",
+      "cancel": "Cancel",
+      "channels": "Channels",
+      "chatOptions": "Chat Options",
+      "chooseAction": "Choose an action for this conversation.",
+      "creator": "크리에이터",
+      "creators": "크리에이터",
+      "exclusive": "독점",
+      "feed": "Feed",
+      "free": "무료",
+      "groups": "그룹",
+      "joined": "참여함",
+      "like": "Like",
+      "liked": "Liked",
+      "live": "라이브",
+      "members": "멤버",
+      "message": "Message",
+      "moderators": "Moderators",
+      "pending": "Pending",
+      "posts": "posts",
+      "premium": "Premium",
+      "private": "개인",
+      "shop": "샵",
+      "subscribed": "구독 중",
+      "subscribe": "구독하기",
+      "verified": "인증됨",
+      "vip": "VIP",
+      "you": "나",
+      "follow": "팔로우",
+      "following": "팔로잉"
+    },
+    "creatorProfile": {
+      "bio": "Certified Personal Trainer & Nutrition Coach. Helping 10k+ people transform their lives with smart strength, simple meals, and sustainable habits.",
+      "liveNow": "지금 라이브",
+      "creatorAlerts": "크리에이터 알림",
+      "alertsOn": "게시물, 라이브 세션, 혜택 알림이 켜져 있습니다.",
+      "alertsMuted": "이 크리에이터는 음소거되었습니다.",
+      "notificationPreference": "Notification preference",
+      "notificationPreferenceError": "Could not save this creator alert preference right now.",
+      "creatorOptions": "Creator Options",
+      "shareProfile": "Share Profile",
+      "openCommunity": "Open Community",
+      "shareProfileMessage": "Follow {{name}} on FitAI for workouts, nutrition tips, and creator updates.",
+      "sharePostMessage": "{{name}}: {{content}}\n\nShared from FitAI{{suffix}}",
+      "sharedCreatorSuffix": " creator {{id}}",
+      "unlockCreatorContent": "Unlock creator content",
+      "unlockCreatorText": "Subscribe to see VIP and exclusive training posts from this creator.",
+      "exclusiveContent": "Exclusive Content",
+      "vipContent": "VIP Content",
+      "subscribeToUnlock": "Subscribe to unlock this post",
+      "stats": {
+        "members": "멤버",
+        "premium": "프리미엄",
+        "vip": "VIP",
+        "sold": "판매"
+      },
+      "tabs": {
+        "feed": "피드",
+        "exclusive": "독점",
+        "shop": "샵",
+        "live": "라이브",
+        "community": "커뮤니티"
+      },
+      "posts": {
+        "mobility": "Quick 10-min morning mobility flow. Perfect before steps, coffee, or your first lift of the day.",
+        "glutes": "VIP lower-body progression: glutes, hamstrings, tempo work, and a recovery finisher.",
+        "mealPrep": "My 4-day lean meal prep template with grocery swaps for busy weeks.",
+        "core": "Live core clinic replay: anti-rotation strength, breathing, and safer planks.",
+        "bands": "Resistance band kit I use for travel workouts. Includes mini plan and warm-up cards."
+      },
+      "timestamps": {
+        "twoHours": "2h ago",
+        "fiveHours": "5h ago",
+        "yesterday": "Yesterday",
+        "twoDays": "2d ago",
+        "threeDays": "3d ago"
+      }
+    },
+    "liveWorkout": {
+      "title": "30분 HIIT 번",
+      "instructorRole": "리드 코치",
+      "description": "Maximize fat burn with high-intensity intervals, smart rest windows, and coach-led form cues.",
+      "difficulty": "중급",
+      "equipment": "덤벨, 매트",
+      "live": "라이브",
+      "subtitle": "Real-time coaching, form cues, and live energy.",
+      "chatPlaceholder": "응원, 질문 또는 반응...",
+      "shareMessage": "Join {{name}}'s live workout on FitAI: {{title}}",
+      "chat": {
+        "emily": "Let's do this! Energy is high!",
+        "marcus": "That transition was smooth Sarah!",
+        "sophie": "Already sweating, but still here."
+      }
+    },
+    "referral": {
+      "title": "친구 초대하고 보상 받기",
+      "subtitle": "The more friends you bring to FitAI, the more exclusive benefits you unlock.",
+      "tier": "{{tier}} Tier",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum",
+      "progressEyebrow": "Referral Progress",
+      "invitedProgress": "{{invited}} of {{goal}} invited",
+      "remainingToGold": "{{count}} more to reach Gold Status",
+      "level": "Level {{level}}",
+      "premiumUnlocked": "Premium unlocked at 10 invites",
+      "rewardMilestones": "보상 마일스톤",
+      "rewardSubtitle": "Unlock bigger perks as your circle grows.",
+      "inviteMethods": "초대 방법",
+      "inviteSubtitle": "Share your FitAI link anywhere.",
+      "inviteLinkLabel": "Your invite link",
+      "shareInviteLink": "Share Invite Link",
+      "qrCode": "QR Code",
+      "qrText": "Let friends scan your code after class, at the gym, or from your story.",
+      "referralHistory": "추천 기록",
+      "referralHistorySubtitle": "Track everyone you have invited.",
+      "copied": "Copied",
+      "shareTitle": "Join me on FitAI",
+      "shareMessage": "Join me on FitAI and start your health journey: {{link}}{{method}}",
+      "sharedVia": "\n\nShared via {{method}}",
+      "helpTitle": "Referral Rewards",
+      "helpText": "Invite friends to FitAI. You earn XP, badges, discounts, and free premium months as they join and subscribe.",
+      "alreadyViewing": "You are already viewing your rewards dashboard.",
+      "summary": {
+        "invites": "Invites",
+        "xpEarned": "XP Earned",
+        "nextGoal": "Next Goal"
+      },
+      "nav": {
+        "home": "홈",
+        "workouts": "운동",
+        "rewards": "보상",
+        "profile": "프로필"
+      },
+      "milestones": {
+        "xp": "50 XP Points",
+        "xpDesc": "For your first friend joined",
+        "badge": "Supporter Badge",
+        "badgeDesc": "3 friends joined",
+        "discount": "20% Off Premium",
+        "discountDesc": "Invite 5 friends",
+        "freeMonth": "1 Month FREE Premium",
+        "freeMonthDesc": "Invite 10 friends"
+      },
+      "history": {
+        "supporter": "Supporter",
+        "xpEarned": "{{xp}} XP earned"
+      },
+      "status": {
+        "joined": "참여함",
+        "subscribed": "구독함",
+        "pending": "대기 중"
+      }
+    },
+    "notificationSettings": {
+      "title": "알림",
+      "edit": "편집",
+      "editTitle": "Edit Notifications",
+      "editText": "Tap any switch to fine tune alerts. More edit controls are coming soon.",
+      "heroTitle": "알림 관리",
+      "heroSubtitle": "Customize how you receive updates from your favorite trainers and the FitAI community.",
+      "active": "active",
+      "activityNotifications": "활동 알림",
+      "quickActions": "빠른 작업",
+      "devicePreferences": "기기 설정",
+      "turnOnAll": "모든 크리에이터 알림 켜기",
+      "turnOffAll": "모든 크리에이터 알림 끄기",
+      "infoNote": "Creator-by-creator alerts now live on each creator profile. Use these quick actions for broad creator notification changes.",
+      "bannerStyle": "Banner style",
+      "bannerTitle": "Banner Style",
+      "bannerText": "Choose how FitAI notifications appear.",
+      "detailed": "Detailed",
+      "compact": "Compact",
+      "silent": "Silent",
+      "dailyDigest": "Daily digest at {{time}}",
+      "nav": {
+        "home": "홈",
+        "workout": "운동",
+        "community": "커뮤니티",
+        "profile": "프로필"
+      },
+      "activity": {
+        "newPost": "New Post",
+        "newPostSubtitle": "Creators and community updates",
+        "liveStream": "Live Stream Started",
+        "liveStreamSubtitle": "When trainers go live",
+        "comments": "Comments on your posts",
+        "commentsSubtitle": "Replies and thread updates",
+        "likes": "Likes on your posts",
+        "likesSubtitle": "Engagement milestones",
+        "followers": "New followers",
+        "followersSubtitle": "New people joining your journey"
+      },
+      "device": {
+        "sound": "Sound",
+        "soundSubtitle": "Play a soft tone for alerts",
+        "vibration": "Vibration",
+        "vibrationSubtitle": "Use haptics for important updates",
+        "summary": "Summary notifications"
+      }
+    },
+    "verification": {
+      "title": "인증",
+      "subtitle": "크리에이터 및 신뢰 프로필 배지",
+      "heroTitle": "신뢰 배지 요청",
+      "heroText": "Submit identity details privately so FitAI can review creator and verified account requests.",
+      "loading": "인증 불러오는 중...",
+      "uploadTitle": "신분증 업로드",
+      "uploadText": "Front image only for v1 review",
+      "legalName": "법적 이름",
+      "legalNamePlaceholder": "Name on your ID",
+      "issuingCountry": "발급 국가",
+      "issuingCountryPlaceholder": "Country or region",
+      "reason": "Why should this account be verified?",
+      "reasonPlaceholder": "Creator, trainer, public profile, or identity reason",
+      "privacy": "Documents are stored in a private bucket. Only you and authorized admins should be able to access review metadata.",
+      "submit": "요청 제출",
+      "submitting": "제출 중...",
+      "permissionTitle": "Permission needed",
+      "permissionText": "Please allow photo access so you can upload your verification document.",
+      "missingTitle": "Missing details",
+      "missingText": "Please complete your name, issuing country, and verification reason.",
+      "documentTitle": "Document needed",
+      "documentText": "Please upload a clear image of your national ID or approved identity document.",
+      "savedTitle": "Verification saved",
+      "savedText": "Your request is staged locally. Connect Supabase to submit for review.",
+      "submittedTitle": "Submitted",
+      "submittedText": "Your verification request has been submitted for review.",
+      "failedTitle": "Verification failed",
+      "failedFallback": "Could not submit your verification request.",
+      "status": {
+        "notSubmittedTitle": "Not Submitted",
+        "notSubmittedText": "Upload your ID and answer a few questions to request a trusted badge.",
+        "pendingTitle": "Pending Review",
+        "pendingText": "Your verification request is waiting for manual review.",
+        "verifiedTitle": "Verified",
+        "verifiedText": "Your profile has been approved for a verified badge.",
+        "rejectedTitle": "Rejected",
+        "rejectedText": "Your request needs attention. Review details and submit again."
+      }
+    },
+    "directMessages": {
+      "title": "채팅",
+      "subtitle": "개인, 그룹 및 크리에이터 메시지",
+      "searchPlaceholder": "채팅 검색...",
+      "newMessageTitle": "New Message",
+      "newMessageText": "Start a private chat or create a group.",
+      "messageSarah": "Message Sarah",
+      "createGroup": "Create Group",
+      "followers": "팔로워",
+      "followingCreators": "팔로잉 및 크리에이터",
+      "getVerified": "인증 받기",
+      "verifiedText": "Request a trusted badge for your profile or creator account.",
+      "members": "{{count}} members",
+      "tabs": {
+        "private": "개인",
+        "groups": "그룹",
+        "archived": "보관됨"
+      },
+      "roles": {
+        "hiitCoach": "HIIT Coach",
+        "strengthTrainer": "Strength Trainer",
+        "mobilityCoach": "Mobility Coach",
+        "communityGroup": "Community group",
+        "nutritionGroup": "Nutrition group",
+        "archivedChat": "Archived chat",
+        "creatorHiit": "Creator - HIIT",
+        "creatorMobility": "Creator - Mobility",
+        "followsYou": "Follows you",
+        "mutualGoals": "3 mutual goals"
+      },
+      "messages": {
+        "sarah": "I can send you the lower-impact version after class.",
+        "david": "Try 3 sets first, then add volume next week.",
+        "elena": "Your recovery routine looks solid.",
+        "crew": "127 members are planning Sunday workouts.",
+        "mealPrep": "Drop your grocery list wins here.",
+        "archive": "Archived after your last program."
+      }
+    },
+    "chatDetail": {
+      "defaultName": "FitAI Coach",
+      "defaultRole": "Creator",
+      "online": "온라인",
+      "chatOptions": "채팅 옵션",
+      "optionsText": "Choose an action for this conversation.",
+      "viewCreator": "크리에이터 보기",
+      "clearLocalChat": "로컬 채팅 지우기",
+      "voiceCallTitle": "Voice Call",
+      "voiceCallText": "Starting a voice call with {{name}} is coming soon.",
+      "videoMessageTitle": "Video Message",
+      "videoMessageText": "Video messaging will be available after realtime media upload is enabled.",
+      "photoToken": "[Photo]",
+      "attachmentToken": "[Attachment]",
+      "messagePlaceholder": "메시지...",
+      "clearedTitle": "Chat cleared",
+      "clearedText": "Send a new message to restart this conversation.",
+      "starter": {
+        "one": "Nice work showing up today. What should we adjust for your next workout?",
+        "two": "Can we make the next one lower impact but still intense?",
+        "three": "Absolutely. I will swap jumps for step-back intervals and keep the strength block steady."
+      }
+    },
+    "communityChat": {
+      "channelName": "Sarah의 피트니스 아카데미",
+      "membersOnline": "{{count}}명 온라인",
+      "joined": "참여함",
+      "subscribe": "구독하기",
+      "chatSubheading": "Creator-led discussion and member support",
+      "typing": "Marcus 외 4명이 입력 중...",
+      "messagePlaceholder": "Message {{channel}}",
+      "newUpdateTitle": "New Community Update",
+      "newUpdateText": "Choose what you want to add to the conversation.",
+      "photo": "Photo",
+      "question": "Question",
+      "motivation": "Motivation",
+      "questionToken": "Question: ",
+      "motivationToken": "Today's win: ",
+      "online": "온라인",
+      "away": "자리 비움",
+      "channels": {
+        "general": "일반",
+        "workout": "운동",
+        "nutrition": "영양",
+        "live": "라이브",
+        "announcements": "공지"
+      },
+      "dates": {
+        "aug242024": "August 24, 2024"
+      },
+      "messages": {
+        "creatorOne": "Good morning Academy. I just uploaded a new High-Intensity Interval Nutrition guide for this week's training block.",
+        "memberOne": "Thanks Sarah. Is this the same one you mentioned in the live yesterday?",
+        "replyOne": "@Marcus yes, it is the updated version with the keto-friendly swaps.",
+        "creatorTwo": "Here is a preview of the recovery bowl. Save this for after today's HIIT class."
+      },
+      "reactions": {
+        "strong": "Strong",
+        "love": "Love",
+        "helpful": "Helpful",
+        "fire": "Fire",
+        "save": "Save"
+      },
+      "memberRoles": {
+        "coach": "Coach",
+        "nutrition": "Nutrition"
+      }
+    }
   }
 }

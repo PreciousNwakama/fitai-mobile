@@ -68,16 +68,16 @@ void hydrateSavedLanguage();
 
 export const languageOptions: Array<{ label: SupportedLanguageLabel; code: SupportedLanguageCode; nativeName: string }> = [
   { label: "English", code: "en", nativeName: "English" },
-  { label: "Chinese", code: "zh", nativeName: "中文" },
-  { label: "Spanish", code: "es", nativeName: "Español" },
-  { label: "French", code: "fr", nativeName: "Français" },
+  { label: "Chinese", code: "zh", nativeName: "??" },
+  { label: "Spanish", code: "es", nativeName: "Espa?ol" },
+  { label: "French", code: "fr", nativeName: "Fran?ais" },
   { label: "German", code: "de", nativeName: "Deutsch" },
   { label: "Italian", code: "it", nativeName: "Italiano" },
-  { label: "Turkish", code: "tr", nativeName: "Türkçe" },
-  { label: "Russian", code: "ru", nativeName: "Русский" },
-  { label: "Hindi", code: "hi", nativeName: "हिन्दी" },
+  { label: "Turkish", code: "tr", nativeName: "T?rk?e" },
+  { label: "Russian", code: "ru", nativeName: "???????" },
+  { label: "Hindi", code: "hi", nativeName: "??????" },
   { label: "Polish", code: "pl", nativeName: "Polski" },
-  { label: "Korean", code: "ko", nativeName: "한국어" }
+  { label: "Korean", code: "ko", nativeName: "???" }
 ];
 
 export function getLanguageCodeFromPreference(language: string | undefined): SupportedLanguageCode {

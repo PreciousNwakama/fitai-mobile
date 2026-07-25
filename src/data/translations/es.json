@@ -1495,5 +1495,357 @@
       "friday": "Viernes",
       "saturday": "Sabado"
     }
+  },
+  "newFeatures": {
+    "common": {
+      "activeNow": "Activo ahora",
+      "archived": "Archivados",
+      "cancel": "Cancelar",
+      "channels": "Canales",
+      "chatOptions": "Opciones de chat",
+      "chooseAction": "Elige una accion para esta conversacion.",
+      "creator": "Creador",
+      "creators": "Creadores",
+      "exclusive": "Exclusivo",
+      "feed": "Feed",
+      "free": "Gratis",
+      "groups": "Grupos",
+      "joined": "Unido",
+      "like": "Me gusta",
+      "liked": "Te gusta",
+      "live": "En vivo",
+      "members": "Miembros",
+      "message": "Mensaje",
+      "moderators": "Moderadores",
+      "pending": "Pendiente",
+      "posts": "publicaciones",
+      "premium": "Premium",
+      "private": "Privado",
+      "shop": "Tienda",
+      "subscribed": "Suscrito",
+      "subscribe": "Suscribirse",
+      "verified": "Verificado",
+      "vip": "VIP",
+      "you": "Tu",
+      "follow": "Seguir",
+      "following": "Siguiendo"
+    },
+    "creatorProfile": {
+      "bio": "Entrenadora personal certificada y coach de nutricion. Ayuda a mas de 10 mil personas a transformar su vida con fuerza inteligente, comidas simples y habitos sostenibles.",
+      "liveNow": "EN VIVO",
+      "creatorAlerts": "Alertas del creador",
+      "alertsOn": "Publicaciones, directos y ofertas activados.",
+      "alertsMuted": "Silenciado para este creador.",
+      "notificationPreference": "Preferencia de notificacion",
+      "notificationPreferenceError": "No se pudo guardar esta alerta del creador ahora.",
+      "creatorOptions": "Opciones del creador",
+      "shareProfile": "Compartir perfil",
+      "openCommunity": "Abrir comunidad",
+      "shareProfileMessage": "Sigue a {{name}} en FitAI para entrenamientos, consejos de nutricion y novedades.",
+      "sharePostMessage": "{{name}}: {{content}}\n\nCompartido desde FitAI{{suffix}}",
+      "sharedCreatorSuffix": " creador {{id}}",
+      "unlockCreatorContent": "Desbloquear contenido",
+      "unlockCreatorText": "Suscribete para ver publicaciones VIP y exclusivas de este creador.",
+      "exclusiveContent": "Contenido exclusivo",
+      "vipContent": "Contenido VIP",
+      "subscribeToUnlock": "Suscribete para desbloquear esta publicacion",
+      "stats": {
+        "members": "Miembros",
+        "premium": "Premium",
+        "vip": "VIP",
+        "sold": "Vendidos"
+      },
+      "tabs": {
+        "feed": "Feed",
+        "exclusive": "Exclusivo",
+        "shop": "Tienda",
+        "live": "En vivo",
+        "community": "Comunidad"
+      },
+      "posts": {
+        "mobility": "Flujo rapido de movilidad de 10 min. Perfecto antes de pasos, cafe o tu primer levantamiento del dia.",
+        "glutes": "Progresion VIP de tren inferior: gluteos, isquios, tempo y final de recuperacion.",
+        "mealPrep": "Mi plantilla de preparacion de comidas de 4 dias con cambios de compra para semanas ocupadas.",
+        "core": "Replay de clinica de core en vivo: fuerza antirotacion, respiracion y planchas mas seguras.",
+        "bands": "Kit de bandas que uso para entrenar viajando. Incluye mini plan y tarjetas de calentamiento."
+      },
+      "timestamps": {
+        "twoHours": "hace 2 h",
+        "fiveHours": "hace 5 h",
+        "yesterday": "Ayer",
+        "twoDays": "hace 2 d",
+        "threeDays": "hace 3 d"
+      }
+    },
+    "liveWorkout": {
+      "title": "HIIT quema grasa de 30 minutos",
+      "instructorRole": "Coach principal",
+      "description": "Maximiza la quema de grasa con intervalos intensos, descansos inteligentes e indicaciones de forma.",
+      "difficulty": "Intermedio",
+      "equipment": "Mancuernas, esterilla",
+      "live": "EN VIVO",
+      "subtitle": "Coaching en tiempo real, tecnica y energia en directo.",
+      "chatPlaceholder": "Anima, pregunta o reacciona...",
+      "shareMessage": "Unete al entrenamiento en vivo de {{name}} en FitAI: {{title}}",
+      "chat": {
+        "emily": "¡Vamos! La energia esta alta.",
+        "marcus": "Esa transicion fue muy fluida, Sarah.",
+        "sophie": "Ya estoy sudando, pero sigo aqui."
+      }
+    },
+    "referral": {
+      "title": "Invita amigos y gana recompensas",
+      "subtitle": "Cuantos mas amigos traigas a FitAI, mas beneficios exclusivos desbloqueas.",
+      "tier": "Nivel {{tier}}",
+      "silver": "Plata",
+      "gold": "Oro",
+      "platinum": "Platino",
+      "progressEyebrow": "Progreso de referidos",
+      "invitedProgress": "{{invited}} de {{goal}} invitados",
+      "remainingToGold": "Faltan {{count}} para alcanzar Oro",
+      "level": "Nivel {{level}}",
+      "premiumUnlocked": "Premium se desbloquea con 10 invitaciones",
+      "rewardMilestones": "Hitos de recompensa",
+      "rewardSubtitle": "Desbloquea beneficios mayores a medida que crece tu circulo.",
+      "inviteMethods": "Metodos de invitacion",
+      "inviteSubtitle": "Comparte tu enlace de FitAI donde quieras.",
+      "inviteLinkLabel": "Tu enlace de invitacion",
+      "shareInviteLink": "Compartir enlace",
+      "qrCode": "Codigo QR",
+      "qrText": "Deja que tus amigos escaneen tu codigo despues de clase, en el gimnasio o desde tu historia.",
+      "referralHistory": "Historial de referidos",
+      "referralHistorySubtitle": "Sigue a todas las personas que invitaste.",
+      "copied": "Copiado",
+      "shareTitle": "Unete a FitAI conmigo",
+      "shareMessage": "Unete a FitAI y empieza tu viaje de salud: {{link}}{{method}}",
+      "sharedVia": "\n\nCompartido por {{method}}",
+      "helpTitle": "Recompensas por referidos",
+      "helpText": "Invita amigos a FitAI. Ganas XP, insignias, descuentos y meses gratis de premium cuando se unen y se suscriben.",
+      "alreadyViewing": "Ya estas viendo tu panel de recompensas.",
+      "summary": {
+        "invites": "Invitaciones",
+        "xpEarned": "XP ganado",
+        "nextGoal": "Proxima meta"
+      },
+      "nav": {
+        "home": "Inicio",
+        "workouts": "Entrenos",
+        "rewards": "Recompensas",
+        "profile": "Perfil"
+      },
+      "milestones": {
+        "xp": "50 puntos XP",
+        "xpDesc": "Por tu primer amigo unido",
+        "badge": "Insignia de apoyo",
+        "badgeDesc": "3 amigos unidos",
+        "discount": "20% de descuento Premium",
+        "discountDesc": "Invita 5 amigos",
+        "freeMonth": "1 mes Premium GRATIS",
+        "freeMonthDesc": "Invita 10 amigos"
+      },
+      "history": {
+        "supporter": "Apoyo",
+        "xpEarned": "{{xp}} XP ganados"
+      },
+      "status": {
+        "joined": "Unido",
+        "subscribed": "Suscrito",
+        "pending": "Pendiente"
+      }
+    },
+    "notificationSettings": {
+      "title": "Notificaciones",
+      "edit": "Editar",
+      "editTitle": "Editar notificaciones",
+      "editText": "Toca cualquier interruptor para ajustar alertas. Pronto llegaran mas controles.",
+      "heroTitle": "Gestionar alertas",
+      "heroSubtitle": "Personaliza como recibes novedades de tus entrenadores favoritos y la comunidad FitAI.",
+      "active": "activas",
+      "activityNotifications": "Notificaciones de actividad",
+      "quickActions": "Acciones rapidas",
+      "devicePreferences": "Preferencias del dispositivo",
+      "turnOnAll": "Activar todas las alertas de creadores",
+      "turnOffAll": "Desactivar todas las alertas de creadores",
+      "infoNote": "Las alertas por creador ahora estan en cada perfil. Usa estas acciones para cambios generales.",
+      "bannerStyle": "Estilo de banner",
+      "bannerTitle": "Estilo de banner",
+      "bannerText": "Elige como aparecen las notificaciones de FitAI.",
+      "detailed": "Detallado",
+      "compact": "Compacto",
+      "silent": "Silencioso",
+      "dailyDigest": "Resumen diario a las {{time}}",
+      "nav": {
+        "home": "Inicio",
+        "workout": "Entreno",
+        "community": "Comunidad",
+        "profile": "Perfil"
+      },
+      "activity": {
+        "newPost": "Nueva publicacion",
+        "newPostSubtitle": "Actualizaciones de creadores y comunidad",
+        "liveStream": "Directo iniciado",
+        "liveStreamSubtitle": "Cuando los entrenadores salen en vivo",
+        "comments": "Comentarios en tus publicaciones",
+        "commentsSubtitle": "Respuestas y actualizaciones de hilos",
+        "likes": "Me gusta en tus publicaciones",
+        "likesSubtitle": "Hitos de interaccion",
+        "followers": "Nuevos seguidores",
+        "followersSubtitle": "Personas nuevas que se unen a tu camino"
+      },
+      "device": {
+        "sound": "Sonido",
+        "soundSubtitle": "Reproducir un tono suave para alertas",
+        "vibration": "Vibracion",
+        "vibrationSubtitle": "Usar hapticos para actualizaciones importantes",
+        "summary": "Notificaciones resumen"
+      }
+    },
+    "verification": {
+      "title": "Verificacion",
+      "subtitle": "Insignia de creador y perfil confiable",
+      "heroTitle": "Solicita tu insignia confiable",
+      "heroText": "Envia datos de identidad de forma privada para que FitAI revise solicitudes de creador y cuenta verificada.",
+      "loading": "Cargando verificacion...",
+      "uploadTitle": "Subir documento nacional",
+      "uploadText": "Solo imagen frontal para revision v1",
+      "legalName": "Nombre legal",
+      "legalNamePlaceholder": "Nombre en tu documento",
+      "issuingCountry": "Pais emisor",
+      "issuingCountryPlaceholder": "Pais o region",
+      "reason": "¿Por que debe verificarse esta cuenta?",
+      "reasonPlaceholder": "Creador, entrenador, perfil publico o motivo de identidad",
+      "privacy": "Los documentos se guardan en un bucket privado. Solo tu y administradores autorizados deberian acceder a los metadatos.",
+      "submit": "Enviar solicitud",
+      "submitting": "Enviando...",
+      "permissionTitle": "Permiso necesario",
+      "permissionText": "Permite el acceso a fotos para subir tu documento de verificacion.",
+      "missingTitle": "Faltan datos",
+      "missingText": "Completa tu nombre, pais emisor y motivo de verificacion.",
+      "documentTitle": "Documento necesario",
+      "documentText": "Sube una imagen clara de tu documento nacional o identidad aprobada.",
+      "savedTitle": "Verificacion guardada",
+      "savedText": "Tu solicitud quedo preparada localmente. Conecta Supabase para enviarla a revision.",
+      "submittedTitle": "Enviada",
+      "submittedText": "Tu solicitud de verificacion fue enviada para revision.",
+      "failedTitle": "Error de verificacion",
+      "failedFallback": "No se pudo enviar tu solicitud.",
+      "status": {
+        "notSubmittedTitle": "No enviada",
+        "notSubmittedText": "Sube tu documento y responde unas preguntas para solicitar una insignia confiable.",
+        "pendingTitle": "Pendiente de revision",
+        "pendingText": "Tu solicitud espera revision manual.",
+        "verifiedTitle": "Verificado",
+        "verifiedText": "Tu perfil fue aprobado para una insignia verificada.",
+        "rejectedTitle": "Rechazada",
+        "rejectedText": "Tu solicitud necesita atencion. Revisa los detalles y vuelve a enviarla."
+      }
+    },
+    "directMessages": {
+      "title": "Chats",
+      "subtitle": "Mensajes privados, grupos y creadores",
+      "searchPlaceholder": "Buscar chats...",
+      "newMessageTitle": "Nuevo mensaje",
+      "newMessageText": "Inicia un chat privado o crea un grupo.",
+      "messageSarah": "Enviar mensaje a Sarah",
+      "createGroup": "Crear grupo",
+      "followers": "Seguidores",
+      "followingCreators": "Siguiendo y creadores",
+      "getVerified": "Verificate",
+      "verifiedText": "Solicita una insignia confiable para tu perfil o cuenta de creador.",
+      "members": "{{count}} miembros",
+      "tabs": {
+        "private": "Privado",
+        "groups": "Grupos",
+        "archived": "Archivados"
+      },
+      "roles": {
+        "hiitCoach": "Coach HIIT",
+        "strengthTrainer": "Entrenador de fuerza",
+        "mobilityCoach": "Coach de movilidad",
+        "communityGroup": "Grupo comunitario",
+        "nutritionGroup": "Grupo de nutricion",
+        "archivedChat": "Chat archivado",
+        "creatorHiit": "Creadora - HIIT",
+        "creatorMobility": "Creadora - movilidad",
+        "followsYou": "Te sigue",
+        "mutualGoals": "3 metas en comun"
+      },
+      "messages": {
+        "sarah": "Puedo enviarte la version de menor impacto despues de clase.",
+        "david": "Prueba 3 series primero y aumenta volumen la proxima semana.",
+        "elena": "Tu rutina de recuperacion se ve solida.",
+        "crew": "127 miembros estan planeando entrenamientos del domingo.",
+        "mealPrep": "Comparte aqui tus logros de lista de compras.",
+        "archive": "Archivado despues de tu ultimo programa."
+      }
+    },
+    "chatDetail": {
+      "defaultName": "Coach FitAI",
+      "defaultRole": "Creador",
+      "online": "En linea",
+      "chatOptions": "Opciones de chat",
+      "optionsText": "Elige una accion para esta conversacion.",
+      "viewCreator": "Ver creador",
+      "clearLocalChat": "Borrar chat local",
+      "voiceCallTitle": "Llamada de voz",
+      "voiceCallText": "Iniciar llamada de voz con {{name}} estara disponible pronto.",
+      "videoMessageTitle": "Mensaje de video",
+      "videoMessageText": "Los mensajes de video estaran disponibles cuando se active la carga multimedia en tiempo real.",
+      "photoToken": "[Foto]",
+      "attachmentToken": "[Adjunto]",
+      "messagePlaceholder": "Mensaje...",
+      "clearedTitle": "Chat borrado",
+      "clearedText": "Envia un nuevo mensaje para reiniciar esta conversacion.",
+      "starter": {
+        "one": "Buen trabajo presentandote hoy. ¿Que ajustamos para tu proximo entrenamiento?",
+        "two": "¿Podemos hacer el siguiente de menor impacto pero intenso?",
+        "three": "Claro. Cambiare saltos por intervalos con paso atras y mantendre el bloque de fuerza estable."
+      }
+    },
+    "communityChat": {
+      "channelName": "Academia Fitness de Sarah",
+      "membersOnline": "{{count}} miembros en linea",
+      "joined": "Unido",
+      "subscribe": "Suscribirse",
+      "chatSubheading": "Conversacion guiada por creadores y apoyo de miembros",
+      "typing": "Marcus y 4 personas mas estan escribiendo...",
+      "messagePlaceholder": "Mensaje a {{channel}}",
+      "newUpdateTitle": "Nueva actualizacion comunitaria",
+      "newUpdateText": "Elige que quieres agregar a la conversacion.",
+      "photo": "Foto",
+      "question": "Pregunta",
+      "motivation": "Motivacion",
+      "questionToken": "Pregunta: ",
+      "motivationToken": "Logro de hoy: ",
+      "online": "En linea",
+      "away": "Ausente",
+      "channels": {
+        "general": "General",
+        "workout": "Entreno",
+        "nutrition": "Nutricion",
+        "live": "En vivo",
+        "announcements": "Anuncios"
+      },
+      "dates": {
+        "aug242024": "24 de agosto de 2024"
+      },
+      "messages": {
+        "creatorOne": "Buenos dias, Academia. Acabo de subir una nueva guia de nutricion para intervalos de alta intensidad de esta semana.",
+        "memberOne": "Gracias Sarah. ¿Es la misma que mencionaste en el directo de ayer?",
+        "replyOne": "@Marcus si, es la version actualizada con cambios aptos para keto.",
+        "creatorTwo": "Aqui tienes una vista previa del bowl de recuperacion. Guardalo para despues de la clase HIIT de hoy."
+      },
+      "reactions": {
+        "strong": "Fuerte",
+        "love": "Me encanta",
+        "helpful": "Util",
+        "fire": "Fuego",
+        "save": "Guardar"
+      },
+      "memberRoles": {
+        "coach": "Coach",
+        "nutrition": "Nutricion"
+      }
+    }
   }
 }

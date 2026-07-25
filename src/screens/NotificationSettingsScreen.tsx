@@ -20,6 +20,7 @@ import {
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
@@ -57,13 +58,6 @@ const notificationColors = {
 };
 
 const notificationSettings = {
-  activityTypes: [
-    { id: "new_post", label: "New Post", subtitle: "Creators and community updates", icon: BellRing, isEnabled: true },
-    { id: "live_stream", label: "Live Stream Started", subtitle: "When trainers go live", icon: Radio, isEnabled: true },
-    { id: "comments", label: "Comments on your posts", subtitle: "Replies and thread updates", icon: MessageCircle, isEnabled: true },
-    { id: "likes", label: "Likes on your posts", subtitle: "Engagement milestones", icon: ThumbsUp, isEnabled: true },
-    { id: "followers", label: "New followers", subtitle: "New people joining your journey", icon: UserPlus, isEnabled: false }
-  ] satisfies ActivityPreference[],
   devicePreferences: {
     sound: true,
     vibration: true,
@@ -73,10 +67,32 @@ const notificationSettings = {
   }
 };
 
+function getActivityPreferences(t: ReturnType<typeof useTranslation>["t"]): ActivityPreference[] {
+  return [
+    { id: "new_post", label: t("newFeatures.notificationSettings.activity.newPost"), subtitle: t("newFeatures.notificationSettings.activity.newPostSubtitle"), icon: BellRing, isEnabled: true },
+    { id: "live_stream", label: t("newFeatures.notificationSettings.activity.liveStream"), subtitle: t("newFeatures.notificationSettings.activity.liveStreamSubtitle"), icon: Radio, isEnabled: true },
+    { id: "comments", label: t("newFeatures.notificationSettings.activity.comments"), subtitle: t("newFeatures.notificationSettings.activity.commentsSubtitle"), icon: MessageCircle, isEnabled: true },
+    { id: "likes", label: t("newFeatures.notificationSettings.activity.likes"), subtitle: t("newFeatures.notificationSettings.activity.likesSubtitle"), icon: ThumbsUp, isEnabled: true },
+    { id: "followers", label: t("newFeatures.notificationSettings.activity.followers"), subtitle: t("newFeatures.notificationSettings.activity.followersSubtitle"), icon: UserPlus, isEnabled: false }
+  ];
+}
+
+function getBannerStyleLabel(t: ReturnType<typeof useTranslation>["t"], style: DevicePreferences["bannerStyle"]) {
+  switch (style) {
+    case "Compact":
+      return t("newFeatures.notificationSettings.compact");
+    case "Silent":
+      return t("newFeatures.notificationSettings.silent");
+    default:
+      return t("newFeatures.notificationSettings.detailed");
+  }
+}
+
 export function NotificationSettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
   const entrance = useRef(new Animated.Value(0)).current;
-  const [activityTypes, setActivityTypes] = useState<ActivityPreference[]>(notificationSettings.activityTypes);
+  const [activityTypes, setActivityTypes] = useState<ActivityPreference[]>(() => getActivityPreferences(t));
   const [devicePreferences, setDevicePreferences] = useState<DevicePreferences>(notificationSettings.devicePreferences);
 
   const enabledCount = activityTypes.filter((activity) => activity.isEnabled).length
@@ -94,6 +110,16 @@ export function NotificationSettingsScreen() {
       }
     ]
   };
+
+  useEffect(() => {
+    setActivityTypes((current) => {
+      const localized = getActivityPreferences(t);
+      return localized.map((activity) => ({
+        ...activity,
+        isEnabled: current.find((item) => item.id === activity.id)?.isEnabled ?? activity.isEnabled
+      }));
+    });
+  }, [t]);
 
   useEffect(() => {
     Animated.spring(entrance, {
@@ -136,17 +162,17 @@ export function NotificationSettingsScreen() {
 
   function chooseBannerStyle() {
     HapticService.selection();
-    Alert.alert("Banner Style", "Choose how FitAI notifications appear.", [
-      { text: "Detailed", onPress: () => updateDevicePreference("bannerStyle", "Detailed") },
-      { text: "Compact", onPress: () => updateDevicePreference("bannerStyle", "Compact") },
-      { text: "Silent", onPress: () => updateDevicePreference("bannerStyle", "Silent") },
-      { text: "Cancel", style: "cancel" }
+    Alert.alert(t("newFeatures.notificationSettings.bannerTitle"), t("newFeatures.notificationSettings.bannerText"), [
+      { text: t("newFeatures.notificationSettings.detailed"), onPress: () => updateDevicePreference("bannerStyle", "Detailed") },
+      { text: t("newFeatures.notificationSettings.compact"), onPress: () => updateDevicePreference("bannerStyle", "Compact") },
+      { text: t("newFeatures.notificationSettings.silent"), onPress: () => updateDevicePreference("bannerStyle", "Silent") },
+      { text: t("common.cancel"), style: "cancel" }
     ]);
   }
 
   function editPreferences() {
     HapticService.selection();
-    Alert.alert("Edit Notifications", "Tap any switch to fine tune alerts. More edit controls are coming soon.");
+    Alert.alert(t("newFeatures.notificationSettings.editTitle"), t("newFeatures.notificationSettings.editText"));
   }
 
   return (
@@ -155,9 +181,9 @@ export function NotificationSettingsScreen() {
         <Pressable accessibilityRole="button" onPress={goBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
           <ArrowLeft color={notificationColors.primary} size={22} strokeWidth={2.7} />
         </Pressable>
-        <Text style={styles.headerTitle}>Notifications</Text>
+        <Text style={styles.headerTitle}>{t("newFeatures.notificationSettings.title")}</Text>
         <Pressable accessibilityRole="button" onPress={editPreferences} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
-          <Text style={styles.editText}>Edit</Text>
+          <Text style={styles.editText}>{t("newFeatures.notificationSettings.edit")}</Text>
         </Pressable>
       </View>
 
@@ -167,17 +193,17 @@ export function NotificationSettingsScreen() {
             <BellRing color="#FFFFFF" size={30} strokeWidth={2.5} />
           </View>
           <View style={styles.heroCopy}>
-            <Text style={styles.heroTitle}>Manage Alerts</Text>
-            <Text style={styles.heroSubtitle}>Customize how you receive updates from your favorite trainers and the FitAI community.</Text>
+            <Text style={styles.heroTitle}>{t("newFeatures.notificationSettings.heroTitle")}</Text>
+            <Text style={styles.heroSubtitle}>{t("newFeatures.notificationSettings.heroSubtitle")}</Text>
           </View>
           <View style={styles.enabledBadge}>
             <Text style={styles.enabledValue}>{enabledCount}</Text>
-            <Text style={styles.enabledLabel}>active</Text>
+            <Text style={styles.enabledLabel}>{t("newFeatures.notificationSettings.active")}</Text>
           </View>
         </Animated.View>
 
         <Animated.View style={animatedStyle}>
-          <SectionTitle title="Activity Notifications" />
+          <SectionTitle title={t("newFeatures.notificationSettings.activityNotifications")} />
           <View style={styles.card}>
             {activityTypes.map((activity, index) => (
               <ActivityRow
@@ -191,37 +217,37 @@ export function NotificationSettingsScreen() {
         </Animated.View>
 
         <Animated.View style={animatedStyle}>
-          <SectionTitle title="Quick Actions" />
+          <SectionTitle title={t("newFeatures.notificationSettings.quickActions")} />
           <View style={styles.quickGrid}>
             <Pressable accessibilityRole="button" onPress={() => setAllNotifications(true)} style={({ pressed }) => [styles.actionButton, styles.actionButtonPrimary, pressed && styles.buttonPressed]}>
               <BellRing color="#FFFFFF" size={18} strokeWidth={2.6} />
-              <Text style={styles.actionTextPrimary}>Turn on all creator alerts</Text>
+              <Text style={styles.actionTextPrimary}>{t("newFeatures.notificationSettings.turnOnAll")}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => setAllNotifications(false)} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
               <Bell color={notificationColors.secondary} size={18} strokeWidth={2.6} />
-              <Text style={styles.actionText}>Turn off all creator alerts</Text>
+              <Text style={styles.actionText}>{t("newFeatures.notificationSettings.turnOffAll")}</Text>
             </Pressable>
           </View>
           <BlurView intensity={18} tint="light" style={styles.infoNote}>
             <Sparkles color={notificationColors.secondary} size={18} strokeWidth={2.6} />
-            <Text style={styles.infoText}>Creator-by-creator alerts now live on each creator profile. Use these quick actions for broad creator notification changes.</Text>
+            <Text style={styles.infoText}>{t("newFeatures.notificationSettings.infoNote")}</Text>
           </BlurView>
         </Animated.View>
 
         <Animated.View style={animatedStyle}>
-          <SectionTitle title="Device Preferences" />
+          <SectionTitle title={t("newFeatures.notificationSettings.devicePreferences")} />
           <View style={styles.card}>
             <DeviceSwitchRow
               icon={Volume2}
-              label="Sound"
-              subtitle="Play a soft tone for alerts"
+              label={t("newFeatures.notificationSettings.device.sound")}
+              subtitle={t("newFeatures.notificationSettings.device.soundSubtitle")}
               value={devicePreferences.sound}
               onValueChange={(value) => updateDevicePreference("sound", value)}
             />
             <DeviceSwitchRow
               icon={Waves}
-              label="Vibration"
-              subtitle="Use haptics for important updates"
+              label={t("newFeatures.notificationSettings.device.vibration")}
+              subtitle={t("newFeatures.notificationSettings.device.vibrationSubtitle")}
               value={devicePreferences.vibration}
               onValueChange={(value) => updateDevicePreference("vibration", value)}
             />
@@ -231,16 +257,16 @@ export function NotificationSettingsScreen() {
                   <Bell color={notificationColors.secondary} size={19} strokeWidth={2.5} />
                 </View>
                 <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle}>Banner style</Text>
-                  <Text style={styles.rowSubtitle}>{devicePreferences.bannerStyle}</Text>
+                  <Text style={styles.rowTitle}>{t("newFeatures.notificationSettings.bannerStyle")}</Text>
+                  <Text style={styles.rowSubtitle}>{getBannerStyleLabel(t, devicePreferences.bannerStyle)}</Text>
                 </View>
               </View>
               <ChevronRight color={notificationColors.onSurfaceVariant} size={20} strokeWidth={2.6} />
             </Pressable>
             <DeviceSwitchRow
               icon={Clock3}
-              label="Summary notifications"
-              subtitle={`Daily digest at ${devicePreferences.summaryTime}`}
+              label={t("newFeatures.notificationSettings.device.summary")}
+              subtitle={t("newFeatures.notificationSettings.dailyDigest", { time: devicePreferences.summaryTime })}
               value={devicePreferences.summaryNotifications}
               onValueChange={(value) => updateDevicePreference("summaryNotifications", value)}
               last
@@ -249,10 +275,10 @@ export function NotificationSettingsScreen() {
         </Animated.View>
 
         <View style={styles.bottomNavPreview}>
-          <NavPreviewItem label="Home" icon={Bell} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
-          <NavPreviewItem label="Workout" icon={Radio} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
-          <NavPreviewItem label="Community" icon={UsersRound} active onPress={() => navigation.navigate("Community")} />
-          <NavPreviewItem label="Profile" icon={Heart} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
+          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.home")} icon={Bell} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
+          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.workout")} icon={Radio} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
+          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.community")} icon={UsersRound} active onPress={() => navigation.navigate("Community")} />
+          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.profile")} icon={Heart} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
         </View>
 
         <View style={styles.bottomSpacer} />
