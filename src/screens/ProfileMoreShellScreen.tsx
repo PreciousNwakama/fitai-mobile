@@ -273,14 +273,7 @@ export function ProfileMoreShellScreen() {
               <ProgressMiniStat label={t("progress.caloriesBurned", { defaultValue: "Calories Burned" })} value="774" trend="up" />
               <ProgressMiniStat label={t("progress.workouts", { defaultValue: "Workouts" })} value="3" trend="flat" />
             </View>
-            <View style={styles.miniChartCard}>
-              <View style={[styles.chartBar, { height: 30 }]} />
-              <View style={[styles.chartBar, { height: 46 }]} />
-              <View style={[styles.chartBar, styles.chartBarAccent, { height: 58 }]} />
-              <View style={[styles.chartBar, { height: 38 }]} />
-              <View style={[styles.chartBar, styles.chartBarTeal, { height: 52 }]} />
-              <View style={[styles.chartBar, { height: 34 }]} />
-            </View>
+            <ProgressPreviewChart />
             <View style={styles.progressOpenRow}>
               <Text style={styles.progressOpenText}>{t("profile.openProgress", { defaultValue: "Open full progress report" })}</Text>
               <ChevronRight color={profileColors.accent} size={18} />
@@ -326,6 +319,48 @@ function ProgressMiniStat({ label, value, trend }: { label: string; value: strin
       <View style={styles.progressMiniValueRow}>
         <Text style={styles.progressMiniValue}>{value}</Text>
         {trend === "up" ? <TrendingUp color={profileColors.success} size={14} strokeWidth={3} /> : <View style={styles.progressFlatDot} />}
+      </View>
+    </View>
+  );
+}
+
+function ProgressPreviewChart() {
+  const { t } = useTranslation();
+  const bars = [38, 54, 72, 48, 66, 58, 76];
+  const labels = ["M", "T", "W", "T", "F", "S", "S"];
+
+  return (
+    <View style={styles.miniChartCard}>
+      <View style={styles.chartHeaderRow}>
+        <View>
+          <Text style={styles.chartPreviewTitle}>{t("profile.weeklyMomentum", { defaultValue: "Weekly Momentum" })}</Text>
+          <Text style={styles.chartPreviewSubtitle}>{t("profile.stepsAndActiveEnergy", { defaultValue: "Steps and active energy" })}</Text>
+        </View>
+        <View style={styles.chartPreviewBadge}>
+          <TrendingUp color={profileColors.success} size={13} strokeWidth={3} />
+          <Text style={styles.chartPreviewBadgeText}>+18%</Text>
+        </View>
+      </View>
+      <View style={styles.chartPlotArea}>
+        <View style={styles.chartGridLine} />
+        <View style={[styles.chartLineSegment, styles.chartLineOne]} />
+        <View style={[styles.chartLineSegment, styles.chartLineTwo]} />
+        <View style={[styles.chartLineSegment, styles.chartLineThree]} />
+        <View style={styles.chartBarsRow}>
+          {bars.map((height, index) => (
+            <View key={`${labels[index]}-${height}`} style={styles.chartColumn}>
+              <View style={styles.chartBarTrack}>
+                <LinearGradient
+                  colors={index === 4 ? [profileColors.teal, profileColors.success] : [profileColors.accent, "#9CC3FF"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 0, y: 1 }}
+                  style={[styles.chartBar, { height }]}
+                />
+              </View>
+              <Text style={styles.chartDayLabel}>{labels[index]}</Text>
+            </View>
+          ))}
+        </View>
       </View>
     </View>
   );
@@ -862,27 +897,117 @@ const styles = StyleSheet.create({
     backgroundColor: profileColors.textMuted
   },
   miniChartCard: {
-    height: 74,
+    overflow: "hidden",
+    minHeight: 126,
+    padding: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    backgroundColor: "#F8FAFC",
+    marginBottom: 12
+  },
+  chartHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: 10
+  },
+  chartPreviewTitle: {
+    color: profileColors.primary,
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  chartPreviewSubtitle: {
+    color: profileColors.textSecondary,
+    marginTop: 2,
+    fontSize: 10,
+    fontWeight: "700",
+    lineHeight: 13
+  },
+  chartPreviewBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "rgba(16,185,129,0.12)"
+  },
+  chartPreviewBadgeText: {
+    color: profileColors.success,
+    fontSize: 10,
+    fontWeight: "900"
+  },
+  chartPlotArea: {
+    position: "relative",
+    minHeight: 72,
+    justifyContent: "flex-end"
+  },
+  chartGridLine: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 27,
+    height: 1,
+    backgroundColor: "rgba(10,30,61,0.06)"
+  },
+  chartLineSegment: {
+    position: "absolute",
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: profileColors.purple,
+    opacity: 0.72
+  },
+  chartLineOne: {
+    left: "10%",
+    top: 36,
+    width: "28%",
+    transform: [{ rotate: "-16deg" }]
+  },
+  chartLineTwo: {
+    left: "36%",
+    top: 27,
+    width: "28%",
+    transform: [{ rotate: "12deg" }],
+    backgroundColor: profileColors.accent
+  },
+  chartLineThree: {
+    left: "62%",
+    top: 24,
+    width: "26%",
+    transform: [{ rotate: "-10deg" }],
+    backgroundColor: profileColors.teal
+  },
+  chartBarsRow: {
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    gap: 8,
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: "rgba(59,130,246,0.08)",
-    marginBottom: 12
+    gap: 7
+  },
+  chartColumn: {
+    flex: 1,
+    alignItems: "center",
+    gap: 5
+  },
+  chartBarTrack: {
+    width: "100%",
+    height: 78,
+    justifyContent: "flex-end",
+    overflow: "hidden",
+    borderRadius: 999,
+    backgroundColor: "rgba(226,232,240,0.76)"
   },
   chartBar: {
-    flex: 1,
-    minWidth: 0,
-    borderRadius: 999,
-    backgroundColor: "rgba(59,130,246,0.42)"
+    width: "100%",
+    borderRadius: 999
   },
-  chartBarAccent: {
-    backgroundColor: profileColors.purple
-  },
-  chartBarTeal: {
-    backgroundColor: profileColors.teal
+  chartDayLabel: {
+    color: profileColors.textMuted,
+    fontSize: 9,
+    fontWeight: "900",
+    lineHeight: 11
   },
   progressOpenRow: {
     flexDirection: "row",

@@ -608,7 +608,9 @@
     "name": "이름",
     "notConnected": "Yeongyeol an doem",
     "healthConnectedStatus": "Hyudaeponeseo georeum suga donggihwadoeeotseumnida.",
-    "healthDisconnectedStatus": "Yeongyeol an doem. Seoljeongeseo hyudaepon gwonhaneul kyeoseyo."
+    "healthDisconnectedStatus": "Yeongyeol an doem. Seoljeongeseo hyudaepon gwonhaneul kyeoseyo.",
+    "weeklyMomentum": "주간 흐름",
+    "stepsAndActiveEnergy": "걸음 수와 활동 에너지"
   },
   "settings": {
     "title": "설정",

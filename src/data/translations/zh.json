@@ -608,7 +608,9 @@
     "name": "姓名",
     "notConnected": "Wei lianjie",
     "healthConnectedStatus": "Bushu yi cong shouji tongbu.",
-    "healthDisconnectedStatus": "Wei lianjie. Qing zai shezhi zhong kaiqi shouji quanxian."
+    "healthDisconnectedStatus": "Wei lianjie. Qing zai shezhi zhong kaiqi shouji quanxian.",
+    "weeklyMomentum": "每周趋势",
+    "stepsAndActiveEnergy": "步数与活动能量"
   },
   "settings": {
     "title": "设置",

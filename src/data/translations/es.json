@@ -608,7 +608,9 @@
     "name": "Nombre",
     "notConnected": "No conectado",
     "healthConnectedStatus": "Pasos sincronizados desde tu telefono.",
-    "healthDisconnectedStatus": "No conectado. Activa los permisos del telefono en Ajustes."
+    "healthDisconnectedStatus": "No conectado. Activa los permisos del telefono en Ajustes.",
+    "weeklyMomentum": "Impulso semanal",
+    "stepsAndActiveEnergy": "Pasos y energía activa"
   },
   "settings": {
     "title": "Ajustes",

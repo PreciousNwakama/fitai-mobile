@@ -608,7 +608,9 @@
     "name": "Имя",
     "notConnected": "Ne podklyucheno",
     "healthConnectedStatus": "Shagi sinkhronizirovany s telefona.",
-    "healthDisconnectedStatus": "Ne podklyucheno. Vklyuchite razresheniya telefona v nastroykakh."
+    "healthDisconnectedStatus": "Ne podklyucheno. Vklyuchite razresheniya telefona v nastroykakh.",
+    "weeklyMomentum": "Недельная динамика",
+    "stepsAndActiveEnergy": "Шаги и активная энергия"
   },
   "settings": {
     "title": "Настройки",

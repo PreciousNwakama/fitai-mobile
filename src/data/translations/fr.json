@@ -608,7 +608,9 @@
     "name": "Nom",
     "notConnected": "Non connecte",
     "healthConnectedStatus": "Pas synchronises depuis votre telephone.",
-    "healthDisconnectedStatus": "Non connecte. Activez les autorisations du telephone dans les reglages."
+    "healthDisconnectedStatus": "Non connecte. Activez les autorisations du telephone dans les reglages.",
+    "weeklyMomentum": "Dynamique hebdomadaire",
+    "stepsAndActiveEnergy": "Pas et énergie active"
   },
   "settings": {
     "title": "Réglages",

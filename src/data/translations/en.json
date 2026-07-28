@@ -631,7 +631,9 @@
     "name": "Name",
     "notConnected": "Not Connected",
     "healthConnectedStatus": "Steps synced from your phone.",
-    "healthDisconnectedStatus": "Not connected. Enable phone permissions in Settings."
+    "healthDisconnectedStatus": "Not connected. Enable phone permissions in Settings.",
+    "weeklyMomentum": "Weekly Momentum",
+    "stepsAndActiveEnergy": "Steps and active energy"
   },
   "settings": {
     "title": "Settings",

@@ -2,7 +2,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowDown, ArrowUp, Bell, CalendarRange, Dumbbell, FileDown, Flame, Footprints, Settings, TrendingUp } from "lucide-react-native";
+import { ArrowDown, ArrowUp, Bell, CalendarRange, ChevronLeft, Dumbbell, FileDown, Flame, Footprints, Settings, TrendingUp } from "lucide-react-native";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -167,6 +167,14 @@ export function ProgressScreen() {
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.back", { defaultValue: "Back" })}
+              onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Profile" })}
+              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+            >
+              <ChevronLeft color={progressColors.primary} size={21} strokeWidth={2.7} />
+            </Pressable>
             <View style={styles.avatarContainer}>
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             </View>
@@ -700,8 +708,23 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 9,
     paddingRight: 12
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: progressColors.border,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    shadowColor: progressColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    elevation: 3
   },
   headerActions: {
     flexDirection: "row",

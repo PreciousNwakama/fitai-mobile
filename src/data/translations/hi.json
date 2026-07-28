@@ -608,7 +608,9 @@
     "name": "नाम",
     "notConnected": "Connected nahin",
     "healthConnectedStatus": "Phone se steps sync hue.",
-    "healthDisconnectedStatus": "Connected nahin. Settings me phone permissions chalu karein."
+    "healthDisconnectedStatus": "Connected nahin. Settings me phone permissions chalu karein.",
+    "weeklyMomentum": "साप्ताहिक गति",
+    "stepsAndActiveEnergy": "कदम और सक्रिय ऊर्जा"
   },
   "settings": {
     "title": "सेटिंग्स",

@@ -608,7 +608,9 @@
     "name": "İsim",
     "notConnected": "Bagli degil",
     "healthConnectedStatus": "Adimlar telefonundan senkronize edildi.",
-    "healthDisconnectedStatus": "Bagli degil. Ayarlarda telefon izinlerini ac."
+    "healthDisconnectedStatus": "Bagli degil. Ayarlarda telefon izinlerini ac.",
+    "weeklyMomentum": "Haftalık ivme",
+    "stepsAndActiveEnergy": "Adımlar ve aktif enerji"
   },
   "settings": {
     "title": "Ayarlar",

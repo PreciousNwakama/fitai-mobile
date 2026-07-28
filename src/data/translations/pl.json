@@ -608,7 +608,9 @@
     "name": "Nazwa",
     "notConnected": "Nie polaczono",
     "healthConnectedStatus": "Kroki zsynchronizowane z telefonu.",
-    "healthDisconnectedStatus": "Nie polaczono. Wlacz uprawnienia telefonu w Ustawieniach."
+    "healthDisconnectedStatus": "Nie polaczono. Wlacz uprawnienia telefonu w Ustawieniach.",
+    "weeklyMomentum": "Tygodniowy trend",
+    "stepsAndActiveEnergy": "Kroki i energia aktywna"
   },
   "settings": {
     "title": "Ustawienia",
