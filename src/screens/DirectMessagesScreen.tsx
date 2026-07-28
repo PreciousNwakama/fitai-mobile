@@ -12,7 +12,7 @@ import {
   Video
 } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -163,6 +163,7 @@ export function DirectMessagesScreen() {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<InboxTab>("private");
+  const [socialList, setSocialList] = useState<"followers" | "following" | null>(null);
 
   const filteredThreads = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -183,7 +184,7 @@ export function DirectMessagesScreen() {
   function openThread(thread: DirectMessageThread) {
     HapticService.selection();
     if (thread.type === "groups") {
-      navigation.navigate("CommunityChat", { channelId: thread.id });
+      navigation.navigate("CommunityChat", { channelId: getGroupChannelId(thread.id) });
       return;
     }
 
@@ -266,34 +267,97 @@ export function DirectMessagesScreen() {
           ))}
         </View>
 
-        <SocialRail title={t("newFeatures.directMessages.followers")} accounts={followers} onPress={(account) => navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
-        <SocialRail title={t("newFeatures.directMessages.followingCreators")} accounts={following} onPress={(account) => account.creator ? navigation.navigate("CreatorProfile", { creatorId: account.id }) : navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
+        <SocialStats
+          followersCount={followers.length}
+          followingCount={following.length}
+          onFollowers={() => setSocialList("followers")}
+          onFollowing={() => setSocialList("following")}
+          followersLabel={t("newFeatures.directMessages.followers")}
+          followingLabel={t("newFeatures.directMessages.followingCreators")}
+        />
 
       </ScrollView>
+
+      <SocialListModal
+        visible={Boolean(socialList)}
+        title={socialList === "followers" ? t("newFeatures.directMessages.followers") : t("newFeatures.directMessages.followingCreators")}
+        accounts={socialList === "followers" ? followers : following}
+        onClose={() => setSocialList(null)}
+        onPress={(account) => {
+          setSocialList(null);
+          account.creator ? navigation.navigate("CreatorProfile", { creatorId: account.id }) : navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name });
+        }}
+      />
     </SafeAreaView>
   );
 }
 
-function SocialRail({ title, accounts, onPress }: { title: string; accounts: SocialAccount[]; onPress: (account: SocialAccount) => void }) {
+function getGroupChannelId(threadId: string) {
+  if (threadId === "meal-prep-group") {
+    return "nutrition";
+  }
+
+  return "general";
+}
+
+function SocialStats({
+  followersCount,
+  followingCount,
+  followersLabel,
+  followingLabel,
+  onFollowers,
+  onFollowing
+}: {
+  followersCount: number;
+  followingCount: number;
+  followersLabel: string;
+  followingLabel: string;
+  onFollowers: () => void;
+  onFollowing: () => void;
+}) {
+  return (
+    <View style={styles.socialStatsRow}>
+      <Pressable accessibilityRole="button" onPress={onFollowers} style={({ pressed }) => [styles.socialStatBox, pressed && styles.pressed]}>
+        <Text style={styles.socialStatNumber}>{followersCount}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.socialStatLabel}>{followersLabel}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={onFollowing} style={({ pressed }) => [styles.socialStatBox, pressed && styles.pressed]}>
+        <Text style={styles.socialStatNumber}>{followingCount}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.socialStatLabel}>{followingLabel}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function SocialListModal({ visible, title, accounts, onClose, onPress }: { visible: boolean; title: string; accounts: SocialAccount[]; onClose: () => void; onPress: (account: SocialAccount) => void }) {
   const { t } = useTranslation();
 
   return (
-    <View style={styles.socialSection}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.socialRail}>
-        {accounts.map((account) => (
-          <Pressable key={account.id} accessibilityRole="button" onPress={() => onPress(account)} style={({ pressed }) => [styles.socialCard, pressed && styles.pressed]}>
-            <Image source={{ uri: account.avatar }} style={styles.socialAvatar} />
-            <View style={styles.socialNameRow}>
-              <Text numberOfLines={1} style={styles.socialName}>{account.name}</Text>
-              {account.verified ? <VerifiedBadge small /> : null}
-            </View>
-            <Text numberOfLines={1} style={styles.socialSubtitle}>{t(account.subtitleKey)}</Text>
-            {account.creator ? <CreatorBadge /> : null}
-          </Pressable>
-        ))}
-      </ScrollView>
-    </View>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.socialModalOverlay}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={StyleSheet.absoluteFill} />
+        <View style={styles.socialModalSheet}>
+          <View style={styles.modalHandle} />
+          <Text style={styles.socialModalTitle}>{title}</Text>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.socialListContent}>
+            {accounts.map((account) => (
+              <Pressable key={account.id} accessibilityRole="button" onPress={() => onPress(account)} style={({ pressed }) => [styles.socialListRow, pressed && styles.pressed]}>
+                <Image source={{ uri: account.avatar }} style={styles.socialListAvatar} />
+                <View style={styles.socialListCopy}>
+                  <View style={styles.socialNameRow}>
+                    <Text numberOfLines={1} style={styles.socialListName}>{account.name}</Text>
+                    {account.verified ? <VerifiedBadge small /> : null}
+                    {account.creator ? <CreatorBadge /> : null}
+                  </View>
+                  <Text numberOfLines={1} style={styles.socialListSubtitle}>{t(account.subtitleKey)}</Text>
+                </View>
+                <Text style={styles.socialListAction}>{account.creator ? t("profile.view", { defaultValue: "View" }) : t("newFeatures.directMessages.message", { defaultValue: "Message" })}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -363,17 +427,17 @@ const styles = StyleSheet.create({
     paddingBottom: 28
   },
   searchBar: {
-    minHeight: 48,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
-    gap: 9,
-    paddingLeft: 14,
-    paddingRight: 6,
-    borderRadius: 18,
+    gap: 8,
+    paddingLeft: 13,
+    paddingRight: 5,
+    borderRadius: 16,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.05)",
-    marginBottom: 12,
+    marginBottom: 10,
     shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
@@ -383,15 +447,15 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     color: "#0A1E3D",
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "700"
   },
   newIconButton: {
-    width: 38,
-    height: 38,
+    width: 32,
+    height: 32,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
+    borderRadius: 14,
     backgroundColor: "#0A1E3D"
   },
   segmented: {
@@ -547,29 +611,18 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7
   },
-  socialSection: {
-    marginTop: 16
-  },
-  sectionTitle: {
-    color: "#64748B",
-    marginBottom: 8,
-    paddingHorizontal: 2,
-    fontSize: 11,
-    fontWeight: "900",
-    lineHeight: 15,
-    letterSpacing: 0.5,
-    textTransform: "uppercase"
-  },
-  socialRail: {
+  socialStatsRow: {
+    flexDirection: "row",
     gap: 10,
-    paddingRight: 8
+    marginTop: 14
   },
-  socialCard: {
-    width: 126,
-    minHeight: 154,
+  socialStatBox: {
+    flex: 1,
+    minHeight: 72,
     alignItems: "center",
-    padding: 12,
-    borderRadius: 22,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.05)",
@@ -579,11 +632,76 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 3
   },
-  socialAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 20,
-    marginBottom: 8
+  socialStatNumber: {
+    color: "#0A1E3D",
+    fontSize: 19,
+    fontWeight: "900",
+    lineHeight: 23
+  },
+  socialStatLabel: {
+    color: "#64748B",
+    marginTop: 2,
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13,
+    textAlign: "center",
+    textTransform: "uppercase"
+  },
+  socialModalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(10,30,61,0.22)"
+  },
+  socialModalSheet: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    maxHeight: "72%",
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 24,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.06)"
+  },
+  modalHandle: {
+    width: 46,
+    height: 4,
+    alignSelf: "center",
+    borderRadius: 2,
+    backgroundColor: "rgba(100,116,139,0.28)",
+    marginBottom: 14
+  },
+  socialModalTitle: {
+    color: "#0A1E3D",
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 23,
+    marginBottom: 10
+  },
+  socialListContent: {
+    paddingBottom: 12
+  },
+  socialListRow: {
+    minHeight: 68,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.05)"
+  },
+  socialListAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 18,
+    backgroundColor: "#E8EDF5"
+  },
+  socialListCopy: {
+    flex: 1,
+    minWidth: 0
   },
   socialNameRow: {
     maxWidth: "100%",
@@ -591,22 +709,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4
   },
-  socialName: {
+  socialListName: {
     color: "#0A1E3D",
     flexShrink: 1,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "900",
-    lineHeight: 16,
-    textAlign: "center"
+    lineHeight: 17
   },
-  socialSubtitle: {
+  socialListSubtitle: {
     color: "#64748B",
     marginTop: 2,
-    marginBottom: 7,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
-    lineHeight: 14,
-    textAlign: "center"
+    lineHeight: 15
+  },
+  socialListAction: {
+    color: "#3B82F6",
+    fontSize: 11,
+    fontWeight: "900"
   },
   pressed: {
     opacity: 0.78,

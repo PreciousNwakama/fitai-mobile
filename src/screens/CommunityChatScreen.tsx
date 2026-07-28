@@ -275,7 +275,7 @@ export function CommunityChatScreen() {
       return;
     }
 
-    navigation.navigate("CreatorProfile");
+    navigation.navigate("DirectMessages");
   }
 
   function selectChannel(channelId: ChannelId) {
@@ -450,11 +450,11 @@ export function CommunityChatScreen() {
 
 function ChannelTabs({ activeChannel, onSelect }: { activeChannel: ChannelId; onSelect: (channelId: ChannelId) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mobileChannels}>
+    <View style={styles.mobileChannels}>
       {chatData.channels.map((channel) => (
         <ChannelPill key={channel.id} channel={channel} active={activeChannel === channel.id} onPress={() => onSelect(channel.id)} />
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -474,8 +474,8 @@ function ChannelPill({ channel, active, fullWidth, onPress }: { channel: Channel
 
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.channelPill, fullWidth && styles.channelPillFull, active && styles.channelPillActive, pressed && styles.pressed]}>
-      <Icon color={active ? "#FFFFFF" : colors.textSecondary} size={16} strokeWidth={2.5} />
-      <Text style={[styles.channelText, active && styles.channelTextActive]}>{t(channel.nameKey)}</Text>
+      <Icon color={active ? "#FFFFFF" : colors.textSecondary} size={13} strokeWidth={2.5} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[styles.channelText, active && styles.channelTextActive]}>{t(channel.nameKey)}</Text>
       {channel.unread ? <View style={[styles.unreadDot, active && styles.unreadDotActive]} /> : null}
     </Pressable>
   );
@@ -668,6 +668,8 @@ const styles = StyleSheet.create({
     color: "#FFFFFF"
   },
   mobileChannels: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
     paddingTop: 12,
     paddingBottom: 9,
@@ -707,13 +709,17 @@ const styles = StyleSheet.create({
     gap: 8
   },
   channelPill: {
-    minHeight: 42,
+    minHeight: 34,
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    borderRadius: 999,
+    justifyContent: "center",
+    gap: 5,
+    flexGrow: 1,
+    flexBasis: "30%",
+    maxWidth: "48%",
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 15,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: "rgba(197,198,207,0.72)"
@@ -727,17 +733,18 @@ const styles = StyleSheet.create({
   },
   channelText: {
     color: colors.textSecondary,
-    fontSize: 12,
-    lineHeight: 16,
+    flexShrink: 1,
+    fontSize: 10,
+    lineHeight: 13,
     fontWeight: "900"
   },
   channelTextActive: {
     color: "#FFFFFF"
   },
   unreadDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: colors.unread
   },
   unreadDotActive: {
