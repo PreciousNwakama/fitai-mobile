@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, Droplets, Dumbbell, Flame, Footprints, Pencil, Plus, Trash2, Utensils } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Easing, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
@@ -18,7 +18,7 @@ import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { buildLocalizedWeekdayLabels, formatDurationMinutes, formatLocalizedCompactNumber, formatLocalizedDate, formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
 
-type CalendarEventType = "workout" | "meal" | "reminder";
+type CalendarEventType = "workout" | "meal" | "reminder" | "recovery" | "appointment";
 
 type CalendarEventRow = {
   id: string;
@@ -56,10 +56,12 @@ const calendarLight = {
   textMuted: "#94A3B8"
 };
 
-const eventTypes: Record<CalendarEventType, { labelKey: string; color: string; icon: typeof Dumbbell; background: string }> = {
-  workout: { labelKey: "calendar.workout", color: calendarLight.purple, icon: Dumbbell, background: "rgba(139,92,246,0.1)" },
-  meal: { labelKey: "calendar.meal", color: calendarLight.accent, icon: Utensils, background: "rgba(59,130,246,0.1)" },
-  reminder: { labelKey: "calendar.reminder", color: calendarLight.warning, icon: Droplets, background: "rgba(245,158,11,0.12)" }
+const eventTypes: Record<CalendarEventType, { labelKey: string; fallback: string; color: string; icon: typeof Dumbbell; background: string }> = {
+  workout: { labelKey: "calendar.workout", fallback: "Workout", color: calendarLight.purple, icon: Dumbbell, background: "rgba(139,92,246,0.1)" },
+  meal: { labelKey: "calendar.meal", fallback: "Meal", color: calendarLight.accent, icon: Utensils, background: "rgba(59,130,246,0.1)" },
+  reminder: { labelKey: "calendar.reminder", fallback: "Reminder", color: calendarLight.warning, icon: Droplets, background: "rgba(245,158,11,0.12)" },
+  recovery: { labelKey: "calendar.recovery", fallback: "Recovery", color: calendarLight.success, icon: HeartPulse, background: "rgba(16,185,129,0.12)" },
+  appointment: { labelKey: "calendar.appointment", fallback: "Appointment", color: calendarLight.primaryLight, icon: CalendarDays, background: "rgba(10,30,61,0.08)" }
 };
 const defaultDraft: DraftCalendarEvent = { title: "", type: "workout", time: "08:00", notes: "" };
 
@@ -79,6 +81,7 @@ export function CalendarScreen() {
   const [editingEventId, setEditingEventId] = useState<string>();
   const [draft, setDraft] = useState<DraftCalendarEvent>(defaultDraft);
   const [timePickerOpen, setTimePickerOpen] = useState(false);
+  const [eventTypePickerOpen, setEventTypePickerOpen] = useState(false);
   const [eventDrawerExpanded, setEventDrawerExpanded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
@@ -223,6 +226,7 @@ export function CalendarScreen() {
     setEditingEventId(undefined);
     setDraft(defaultDraft);
     setTimePickerOpen(false);
+    setEventTypePickerOpen(false);
     setEventDrawerExpanded(false);
     setModalVisible(true);
   }
@@ -238,6 +242,7 @@ export function CalendarScreen() {
       notes: event.notes ?? event.description ?? ""
     });
     setTimePickerOpen(false);
+    setEventTypePickerOpen(false);
     setEventDrawerExpanded(false);
     setModalVisible(true);
   }
@@ -245,6 +250,7 @@ export function CalendarScreen() {
   function closeEventModal() {
     setModalVisible(false);
     setTimePickerOpen(false);
+    setEventTypePickerOpen(false);
     setEventDrawerExpanded(false);
     setEditingEventId(undefined);
     setDraft(defaultDraft);
@@ -270,7 +276,7 @@ export function CalendarScreen() {
     setSubmitting(true);
     try {
       const startsAt = new Date(`${selectedDate}T${normalizedTime}:00`);
-      const eventType = draft.type === "meal" ? "meal" : draft.type;
+      const eventType = draft.type;
       const eventPayload = {
         title: draft.title.trim(),
         description: draft.notes.trim() || null,
@@ -486,20 +492,30 @@ export function CalendarScreen() {
       </Pressable>
 
       <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={closeEventModal}>
-        <View style={styles.modalOverlay}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeEventModal} style={styles.modalOverlay}>
           <BlurView intensity={30} tint="light" style={styles.modalBackdrop}>
-            <View style={[styles.modalContainer, eventDrawerExpanded && styles.modalContainerExpanded]}>
+            <Pressable onPress={(event) => event.stopPropagation()} style={[styles.modalContainer, eventDrawerExpanded && styles.modalContainerExpanded]}>
               <View style={styles.modalHandle} />
               <View style={styles.modalTitleRow}>
                 <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={eventDrawerExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })}
-                  onPress={() => setEventDrawerExpanded((expanded) => !expanded)}
-                  style={({ pressed }) => [styles.modalExpandButton, pressed && styles.pressed]}
-                >
-                  {eventDrawerExpanded ? <ChevronDown color="#6D3ADE" size={21} strokeWidth={2.6} /> : <ChevronUp color="#6D3ADE" size={21} strokeWidth={2.6} />}
-                </Pressable>
+                <View style={styles.modalHeaderActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={eventDrawerExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })}
+                    onPress={() => setEventDrawerExpanded((expanded) => !expanded)}
+                    style={({ pressed }) => [styles.modalIconButton, pressed && styles.pressed]}
+                  >
+                    {eventDrawerExpanded ? <ChevronDown color="#6D3ADE" size={20} strokeWidth={2.6} /> : <ChevronUp color="#6D3ADE" size={20} strokeWidth={2.6} />}
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.close", { defaultValue: "Close" })}
+                    onPress={closeEventModal}
+                    style={({ pressed }) => [styles.modalCloseButton, pressed && styles.pressed]}
+                  >
+                    <X color={calendarLight.primary} size={19} strokeWidth={2.7} />
+                  </Pressable>
+                </View>
               </View>
 
               <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalScrollContent}>
@@ -525,27 +541,41 @@ export function CalendarScreen() {
 
                   <View style={styles.modalHalfField}>
                     <Text style={styles.modalLabel}>{t("calendar.eventType")}</Text>
-                    <View style={styles.categoryField}>
-                      <Text style={styles.categoryFieldText}>{t(eventTypes[draft.type].labelKey)}</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: eventTypePickerOpen }}
+                      onPress={() => setEventTypePickerOpen((open) => !open)}
+                      style={({ pressed }) => [styles.categoryField, eventTypePickerOpen && styles.categoryFieldActive, pressed && styles.pressed]}
+                    >
+                      <Text style={styles.categoryFieldText}>{getEventTypeLabel(t, draft.type)}</Text>
                       <ChevronDown color={calendarLight.textSecondary} size={20} strokeWidth={2.4} />
-                    </View>
+                    </Pressable>
                   </View>
                 </View>
 
                 {timePickerOpen ? <TimePicker selectedTime={draft.time} onSelectTime={(time) => setDraft((current) => ({ ...current, time }))} /> : null}
 
-                <View style={styles.modalTypeContainer}>
+                {eventTypePickerOpen ? <View style={styles.modalTypeContainer}>
                   {(Object.keys(eventTypes) as CalendarEventType[]).map((type) => {
                     const Icon = eventTypes[type].icon;
                     const active = draft.type === type;
                     return (
-                      <Pressable key={type} accessibilityRole="button" onPress={() => setDraft((current) => ({ ...current, type }))} style={({ pressed }) => [styles.modalTypeButton, active && styles.modalTypeButtonActive, pressed && styles.pressed]}>
+                      <Pressable
+                        key={type}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => {
+                          setDraft((current) => ({ ...current, type }));
+                          setEventTypePickerOpen(false);
+                        }}
+                        style={({ pressed }) => [styles.modalTypeButton, active && styles.modalTypeButtonActive, pressed && styles.pressed]}
+                      >
                         <Icon color={active ? calendarLight.accent : calendarLight.textSecondary} size={16} />
-                        <Text style={[styles.modalTypeText, active && styles.modalTypeTextActive]}>{t(eventTypes[type].labelKey)}</Text>
+                        <Text style={[styles.modalTypeText, active && styles.modalTypeTextActive]}>{getEventTypeLabel(t, type)}</Text>
                       </Pressable>
                     );
                   })}
-                </View>
+                </View> : null}
 
                 <View style={styles.modalField}>
                   <Text style={styles.modalLabel}>{t("calendar.eventNotes")}</Text>
@@ -570,9 +600,9 @@ export function CalendarScreen() {
                   </Pressable>
                 </View>
               </ScrollView>
-            </View>
+            </Pressable>
           </BlurView>
-        </View>
+        </Pressable>
       </Modal>
     </AppScreen>
   );
@@ -709,7 +739,7 @@ function EventCard({ event, onEdit, onDelete }: { event: CalendarEventRow; onEdi
         </View>
         <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.eventInfo, pressed && styles.pressed]}>
           <Text style={styles.eventTitle}>{event.title}</Text>
-          <Text style={styles.eventDetails}>{formatEventTime(event, i18n.language)} - {t(typeInfo.labelKey)}</Text>
+          <Text style={styles.eventDetails}>{formatEventTime(event, i18n.language)} - {getEventTypeLabel(t, eventType)}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.eventDelete, pressed && styles.pressed]}>
           <Trash2 color={calendarLight.textMuted} size={17} />
@@ -858,7 +888,14 @@ function normalizeTime(value: string) {
 function normalizeEventType(value?: string | null): CalendarEventType {
   if (value === "meal" || value === "meal_plan") return "meal";
   if (value === "reminder") return "reminder";
+  if (value === "recovery") return "recovery";
+  if (value === "appointment") return "appointment";
   return "workout";
+}
+
+function getEventTypeLabel(t: ReturnType<typeof useTranslation>["t"], type: CalendarEventType) {
+  const eventType = eventTypes[type];
+  return t(eventType.labelKey, { defaultValue: eventType.fallback });
 }
 
 const styles = StyleSheet.create({
@@ -1358,15 +1395,30 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 18
   },
-  modalExpandButton: {
-    width: 38,
-    height: 38,
+  modalHeaderActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  modalIconButton: {
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "rgba(107,56,212,0.18)",
-    borderRadius: 19,
+    borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.52)"
+  },
+  modalCloseButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.08)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.66)"
   },
   modalScrollContent: {
     paddingBottom: 6
@@ -1443,6 +1495,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.5)"
   },
+  categoryFieldActive: {
+    borderColor: "rgba(107,56,212,0.34)",
+    backgroundColor: "rgba(255,255,255,0.72)"
+  },
   categoryFieldText: {
     flex: 1,
     minWidth: 0,
@@ -1500,12 +1556,15 @@ const styles = StyleSheet.create({
   },
   modalTypeContainer: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 7,
     marginBottom: 14
   },
   modalTypeButton: {
-    flex: 1,
+    width: "31.8%",
+    minHeight: 58,
     alignItems: "center",
+    justifyContent: "center",
     gap: 3,
     paddingHorizontal: 6,
     paddingVertical: 7,

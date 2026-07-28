@@ -20,13 +20,16 @@ import {
   Sparkles,
   Star,
   Trophy,
-  UsersRound
+  UsersRound,
+  X
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
+import { Alert, Animated, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
+import QRCode from "react-native-qrcode-svg";
 
+import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 
@@ -91,12 +94,18 @@ const milestoneMarkers = [1, 3, 5, 10, 25];
 export function ReferralScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const entrance = useRef(new Animated.Value(0)).current;
   const progress = useRef(new Animated.Value(0)).current;
   const [copied, setCopied] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const remainingToGold = Math.max(0, referralData.goalCount - referralData.invitedCount);
   const totalXp = useMemo(() => referralData.referralHistory.reduce((sum, item) => sum + item.xpEarned, 0), []);
+  const profileCodeLink = useMemo(() => {
+    const profileId = user?.id ?? "fit_user_88";
+    return `https://fitai.app/profile/${profileId}?ref=${encodeURIComponent(referralData.inviteLink)}`;
+  }, [user?.id]);
 
   const cardStyle = {
     opacity: entrance,
@@ -148,6 +157,17 @@ export function ReferralScreen() {
       message: t("newFeatures.referral.shareMessage", {
         link: referralData.inviteLink,
         method: method ? t("newFeatures.referral.sharedVia", { method }) : ""
+      })
+    });
+  }
+
+  async function shareProfileCode() {
+    HapticService.selection();
+    await Share.share({
+      title: t("newFeatures.referral.qrCode", { defaultValue: "QR Code" }),
+      message: t("newFeatures.referral.shareProfileQrMessage", {
+        defaultValue: "Scan or open my FitAI profile to follow me and connect: {{link}}",
+        link: profileCodeLink
       })
     });
   }
@@ -251,17 +271,16 @@ export function ReferralScreen() {
             </LinearGradient>
           </Pressable>
 
-          <View style={styles.qrRow}>
+          <Pressable accessibilityRole="button" onPress={() => setQrOpen(true)} style={({ pressed }) => [styles.qrRow, pressed && styles.buttonPressed]}>
             <View style={styles.qrCode}>
-              {Array.from({ length: 49 }).map((_, index) => (
-                <View key={index} style={[styles.qrCell, shouldFillQrCell(index) && styles.qrCellFilled]} />
-              ))}
+              <QRCode value={profileCodeLink} size={74} color={rewardColors.primary} backgroundColor="#FFFFFF" />
             </View>
             <View style={styles.qrCopy}>
               <Text style={styles.qrTitle}>{t("newFeatures.referral.qrCode")}</Text>
               <Text style={styles.qrText}>{t("newFeatures.referral.qrText")}</Text>
+              <Text style={styles.qrHint}>{t("newFeatures.referral.tapQrToOpen", { defaultValue: "Tap to enlarge or share your profile code." })}</Text>
             </View>
-          </View>
+          </Pressable>
 
           <View style={styles.socialGrid}>
             <SocialButton label="WhatsApp" icon={MessageCircle} color="#10B981" onPress={() => void shareInvite("WhatsApp")} />
@@ -297,6 +316,29 @@ export function ReferralScreen() {
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
+
+      <Modal transparent visible={qrOpen} animationType="fade" onRequestClose={() => setQrOpen(false)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => setQrOpen(false)} style={styles.qrModalOverlay}>
+          <BlurView intensity={26} tint="light" style={styles.qrModalBackdrop}>
+            <Pressable onPress={(event) => event.stopPropagation()} style={styles.qrModalCard}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => setQrOpen(false)} style={({ pressed }) => [styles.qrCloseButton, pressed && styles.pressed]}>
+                <X color={rewardColors.primary} size={20} strokeWidth={2.7} />
+              </Pressable>
+              <View style={styles.qrModalCode}>
+                <QRCode value={profileCodeLink} size={210} color={rewardColors.primary} backgroundColor="#FFFFFF" />
+              </View>
+              <Text style={styles.qrModalTitle}>{t("newFeatures.referral.profileQrTitle", { defaultValue: "Your FitAI Profile Code" })}</Text>
+              <Text style={styles.qrModalText}>{t("newFeatures.referral.profileQrSubtitle", { defaultValue: "Friends can scan this to open your profile, follow you, and connect inside FitAI." })}</Text>
+              <Pressable accessibilityRole="button" onPress={() => void shareProfileCode()} style={({ pressed }) => [styles.qrModalShareButton, pressed && styles.buttonPressed]}>
+                <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qrModalShareGradient}>
+                  <Share2 color="#FFFFFF" size={18} strokeWidth={2.6} />
+                  <Text style={styles.qrModalShareText}>{t("common.share", { defaultValue: "Share" })}</Text>
+                </LinearGradient>
+              </Pressable>
+            </Pressable>
+          </BlurView>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -388,10 +430,6 @@ function NavPreviewItem({ label, icon: Icon, active, onPress }: { label: string;
       <Text style={[styles.navPreviewText, active && styles.navPreviewTextActive]}>{label}</Text>
     </Pressable>
   );
-}
-
-function shouldFillQrCell(index: number) {
-  return [0, 1, 2, 4, 6, 7, 8, 10, 13, 14, 16, 18, 20, 21, 24, 27, 28, 30, 32, 34, 35, 36, 38, 40, 42, 44, 46, 47, 48].includes(index);
 }
 
 function getStatusStyle(status: ReferralStatus) {
@@ -789,20 +827,10 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 10,
     backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 3,
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: rewardColors.border
-  },
-  qrCell: {
-    width: 8,
-    height: 8,
-    borderRadius: 2,
-    backgroundColor: "#E2E8F0"
-  },
-  qrCellFilled: {
-    backgroundColor: rewardColors.primary
   },
   qrCopy: {
     flex: 1
@@ -818,6 +846,92 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     fontWeight: "600",
     marginTop: 3
+  },
+  qrHint: {
+    color: rewardColors.secondary,
+    marginTop: 7,
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15
+  },
+  qrModalOverlay: {
+    flex: 1
+  },
+  qrModalBackdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 22,
+    backgroundColor: "rgba(10,30,61,0.26)"
+  },
+  qrModalCard: {
+    width: "100%",
+    maxWidth: 360,
+    alignItems: "center",
+    padding: 22,
+    borderRadius: 30,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.72)",
+    backgroundColor: "rgba(255,255,255,0.92)",
+    shadowColor: rewardColors.primary,
+    shadowOffset: { width: 0, height: 22 },
+    shadowOpacity: 0.18,
+    shadowRadius: 34,
+    elevation: 10
+  },
+  qrCloseButton: {
+    position: "absolute",
+    top: 14,
+    right: 14,
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 19,
+    backgroundColor: "#F1F5F9"
+  },
+  qrModalCode: {
+    padding: 16,
+    borderRadius: 28,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: rewardColors.border,
+    marginTop: 20
+  },
+  qrModalTitle: {
+    color: rewardColors.primary,
+    marginTop: 18,
+    textAlign: "center",
+    fontSize: 20,
+    fontWeight: "900",
+    lineHeight: 25
+  },
+  qrModalText: {
+    color: rewardColors.textSecondary,
+    marginTop: 8,
+    maxWidth: 280,
+    textAlign: "center",
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 19
+  },
+  qrModalShareButton: {
+    width: "100%",
+    marginTop: 18,
+    borderRadius: 22,
+    overflow: "hidden"
+  },
+  qrModalShareGradient: {
+    minHeight: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8
+  },
+  qrModalShareText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "900"
   },
   socialGrid: {
     flexDirection: "row",
