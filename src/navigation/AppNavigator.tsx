@@ -22,6 +22,7 @@ import { CommunityScreen } from "../screens/CommunityScreen";
 import { CommunityChatScreen } from "../screens/CommunityChatScreen";
 import { DirectMessagesScreen } from "../screens/DirectMessagesScreen";
 import { ChatDetailScreen } from "../screens/ChatDetailScreen";
+import { ProfileConnectionsScreen } from "../screens/ProfileConnectionsScreen";
 import { CreatorProfileScreen } from "../screens/CreatorProfileScreen";
 import { UserProfileScreen } from "../screens/UserProfileScreen";
 import { LiveWorkoutScreen } from "../screens/LiveWorkoutScreen";
@@ -241,6 +242,7 @@ export function AppNavigator() {
             <RootStack.Screen name="CommunityChat" component={CommunityChatScreen} options={modalOptions} />
             <RootStack.Screen name="DirectMessages" component={DirectMessagesScreen} options={modalOptions} />
             <RootStack.Screen name="ChatDetail" component={ChatDetailScreen} options={modalOptions} />
+            <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
             <RootStack.Screen name="UserProfile" component={UserProfileScreen} options={modalOptions} />
             <RootStack.Screen name="CreatorProfile" component={CreatorProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />
@@ -315,6 +317,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       CommunityChat: "community-chat/:channelId",
       DirectMessages: "messages",
       ChatDetail: "messages/:threadId",
+      ProfileConnections: "profile-connections/:initialTab",
       UserProfile: "profile/:userId",
       CreatorProfile: "creator/:creatorId",
       LiveWorkout: "live-workout/:streamId",

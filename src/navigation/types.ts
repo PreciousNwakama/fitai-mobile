@@ -37,6 +37,7 @@ export type RootStackParamList = {
   CommunityChat: { channelId?: string } | undefined;
   DirectMessages: undefined;
   ChatDetail: { threadId?: string; recipientName?: string } | undefined;
+  ProfileConnections: { initialTab?: "followers" | "following" | "subscribers" } | undefined;
   UserProfile: { userId?: string } | undefined;
   CreatorProfile: { creatorId?: string } | undefined;
   LiveWorkout: { streamId?: string } | undefined;

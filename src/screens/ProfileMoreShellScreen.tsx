@@ -19,7 +19,9 @@ import {
   Scale,
   Settings,
   Sparkles,
-  TrendingUp
+  TrendingUp,
+  UserPlus,
+  UsersRound
 } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -222,6 +224,27 @@ export function ProfileMoreShellScreen() {
           </View>
         </View>
 
+        <View style={styles.socialStatsRow}>
+          <ProfileSocialStat
+            label={t("newFeatures.directMessages.followers", { defaultValue: "Followers" })}
+            value="1.2k"
+            icon={<UsersRound color={profileColors.accent} size={16} strokeWidth={2.8} />}
+            onPress={() => navigation.navigate("ProfileConnections", { initialTab: "followers" })}
+          />
+          <ProfileSocialStat
+            label={t("newFeatures.directMessages.followingCreators", { defaultValue: "Following" })}
+            value="312"
+            icon={<UserPlus color={profileColors.teal} size={16} strokeWidth={2.8} />}
+            onPress={() => navigation.navigate("ProfileConnections", { initialTab: "following" })}
+          />
+          <ProfileSocialStat
+            label={t("newFeatures.profileConnections.subscribers", { defaultValue: "Subscribers" })}
+            value="86"
+            icon={<Sparkles color={profileColors.purple} size={16} strokeWidth={2.8} />}
+            onPress={() => navigation.navigate("ProfileConnections", { initialTab: "subscribers" })}
+          />
+        </View>
+
         <View style={styles.statsRow}>
           <ProfileStat label={t("profile.weight")} value={weight ? `${weight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} />
           <ProfileStat label={t("profile.height")} value={height ? `${height}` : "--"} unit={t("profile.cm", { defaultValue: "cm" })} />
@@ -309,6 +332,16 @@ function ProfileStat({ label, value, unit, accent }: { label: string; value: str
         </View>
       </View>
     </View>
+  );
+}
+
+function ProfileSocialStat({ label, value, icon, onPress }: { label: string; value: string; icon: ReactNode; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.socialStatItem, pressed && styles.pressed]}>
+      <View style={styles.socialIconBubble}>{icon}</View>
+      <Text style={styles.socialStatValue}>{value}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={styles.socialStatLabel}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -656,6 +689,51 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     color: profileColors.accent
+  },
+  socialStatsRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 14
+  },
+  socialStatItem: {
+    flex: 1,
+    minHeight: 76,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: profileColors.card,
+    borderWidth: 1,
+    borderColor: profileColors.border,
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 3
+  },
+  socialIconBubble: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(59,130,246,0.08)",
+    marginBottom: 4
+  },
+  socialStatValue: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: profileColors.primary,
+    letterSpacing: -0.2
+  },
+  socialStatLabel: {
+    maxWidth: "92%",
+    marginTop: 1,
+    fontSize: 10,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 0.25,
+    color: profileColors.textSecondary,
+    textAlign: "center"
   },
   statsRow: {
     flexDirection: "row",
