@@ -1,7 +1,8 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { Camera, ChevronLeft, MoreHorizontal, Paperclip, Phone, Send, Video } from "lucide-react-native";
+import { Camera, ChevronLeft, MoreHorizontal, Paperclip, Phone, Send, Video, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -15,6 +16,14 @@ type ChatMessage = {
   sender: "me" | "them";
   text: string;
   timestamp: string;
+  attachments?: ChatAttachment[];
+};
+
+type ChatAttachment = {
+  id: string;
+  type: "image" | "video" | "file";
+  uri?: string;
+  label: string;
 };
 
 const profileLookup: Record<string, { name: string; role: string; avatar: string }> = {
@@ -69,12 +78,16 @@ export function ChatDetailScreen() {
   };
   const [messages, setMessages] = useState<ChatMessage[]>(() => getStarterMessages(t));
   const [draft, setDraft] = useState("");
+  const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [callActive, setCallActive] = useState(false);
 
   const groupedDate = useMemo(() => new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }), []);
 
   function sendMessage() {
     const text = draft.trim();
-    if (!text) {
+    if (!text && !pendingAttachments.length) {
       return;
     }
 
@@ -82,28 +95,94 @@ export function ChatDetailScreen() {
     const nextMessage: ChatMessage = {
       id: `${Date.now()}`,
       sender: "me",
-      text,
+      text: text || t("newFeatures.chatDetail.attachmentMessage", { defaultValue: "Sent an attachment" }),
+      attachments: pendingAttachments,
       timestamp: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
     };
     setMessages((current) => [...current, nextMessage]);
     setDraft("");
+    setPendingAttachments([]);
   }
 
-  function insertToken(token: string) {
+  function addAttachment(attachment: Omit<ChatAttachment, "id">) {
     HapticService.selection();
-    setDraft((current) => `${current}${current.trim() ? " " : ""}${token}`);
+    setPendingAttachments((current) => [...current, { id: `${Date.now()}-${current.length}`, ...attachment }].slice(0, 5));
+  }
+
+  async function capturePhoto() {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(t("fuel.cameraPermissionTitle", { defaultValue: "Camera permission needed" }), t("fuel.cameraPermissionMessage", { defaultValue: "Please allow camera access to take a photo." }));
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ["images"],
+      quality: 0.82,
+      allowsEditing: true
+    });
+
+    if (!result.canceled && result.assets[0]?.uri) {
+      addAttachment({ type: "image", uri: result.assets[0].uri, label: t("newFeatures.chatDetail.photoToken", { defaultValue: "Photo" }) });
+    }
+  }
+
+  async function pickAttachment() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(t("profile.photoPermissionTitle", { defaultValue: "Permission needed" }), t("newFeatures.chatDetail.libraryPermissionText", { defaultValue: "Please allow photo library access to attach media." }));
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images", "videos"],
+      allowsMultipleSelection: true,
+      quality: 0.82
+    });
+
+    if (!result.canceled) {
+      result.assets.slice(0, 5).forEach((asset) => {
+        addAttachment({
+          type: asset.type === "video" ? "video" : "image",
+          uri: asset.uri,
+          label: asset.type === "video"
+            ? t("newFeatures.chatDetail.videoToken", { defaultValue: "Video" })
+            : t("newFeatures.chatDetail.attachmentToken", { defaultValue: "Attachment" })
+        });
+      });
+    }
+  }
+
+  async function pickVideo() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(t("profile.photoPermissionTitle", { defaultValue: "Permission needed" }), t("newFeatures.chatDetail.libraryPermissionText", { defaultValue: "Please allow photo library access to attach media." }));
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["videos"],
+      quality: 0.82
+    });
+
+    if (!result.canceled && result.assets[0]?.uri) {
+      addAttachment({ type: "video", uri: result.assets[0].uri, label: t("newFeatures.chatDetail.videoToken", { defaultValue: "Video" }) });
+    }
+  }
+
+  function removePendingAttachment(id: string) {
+    setPendingAttachments((current) => current.filter((attachment) => attachment.id !== id));
   }
 
   function showThreadOptions() {
-    Alert.alert(t("newFeatures.chatDetail.chatOptions"), t("newFeatures.chatDetail.optionsText"), [
-      { text: t("newFeatures.chatDetail.viewCreator"), onPress: () => navigation.navigate("CreatorProfile", { creatorId: threadId }) },
-      {
-        text: t("newFeatures.chatDetail.clearLocalChat"),
-        style: "destructive",
-        onPress: () => setMessages([])
-      },
-      { text: t("common.cancel"), style: "cancel" }
-    ]);
+    HapticService.selection();
+    setMenuOpen((open) => !open);
+  }
+
+  function startVoiceCall() {
+    HapticService.selection();
+    setMenuOpen(false);
+    setCallActive(true);
   }
 
   return (
@@ -121,7 +200,7 @@ export function ChatDetailScreen() {
             </View>
           </Pressable>
           <View style={styles.headerActions}>
-            <Pressable accessibilityRole="button" onPress={() => Alert.alert(t("newFeatures.chatDetail.voiceCallTitle"), t("newFeatures.chatDetail.voiceCallText", { name: recipient.name }))} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={startVoiceCall} style={({ pressed }) => [styles.smallIconButton, callActive && styles.smallIconButtonActive, pressed && styles.pressed]}>
               <Phone color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
             <Pressable accessibilityRole="button" onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
@@ -130,6 +209,45 @@ export function ChatDetailScreen() {
           </View>
         </View>
 
+        {menuOpen ? (
+          <View style={styles.threadMenu}>
+            <Pressable accessibilityRole="button" onPress={() => {
+              setMenuOpen(false);
+              navigation.navigate("CreatorProfile", { creatorId: threadId });
+            }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
+              <Text style={styles.threadMenuText}>{t("newFeatures.chatDetail.viewCreator")}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => {
+              HapticService.selection();
+              setMuted((current) => !current);
+              setMenuOpen(false);
+            }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
+              <Text style={styles.threadMenuText}>{muted ? t("notifications.turnOn", { defaultValue: "Turn on notifications" }) : t("notifications.turnOff", { defaultValue: "Turn off notifications" })}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => {
+              setMessages([]);
+              setMenuOpen(false);
+            }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
+              <Text style={styles.threadMenuDangerText}>{t("newFeatures.chatDetail.clearLocalChat")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {callActive ? (
+          <View style={styles.callBanner}>
+            <View style={styles.callPulse}>
+              <Phone color="#FFFFFF" size={16} strokeWidth={2.6} />
+            </View>
+            <View style={styles.callCopy}>
+              <Text style={styles.callTitle}>{t("newFeatures.chatDetail.voiceCallTitle", { defaultValue: "Voice call" })}</Text>
+              <Text style={styles.callText}>{t("newFeatures.chatDetail.voiceCallText", { name: recipient.name, defaultValue: "Calling {{name}}..." })}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => setCallActive(false)} style={({ pressed }) => [styles.endCallButton, pressed && styles.pressed]}>
+              <Text style={styles.endCallText}>{t("common.end", { defaultValue: "End" })}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
           <Text style={styles.datePill}>{groupedDate}</Text>
           {messages.length ? messages.map((message) => {
@@ -137,6 +255,22 @@ export function ChatDetailScreen() {
             return (
               <View key={message.id} style={[styles.messageRow, mine && styles.messageRowMine]}>
                 <View style={[styles.messageBubble, mine && styles.messageBubbleMine]}>
+                  {message.attachments?.length ? (
+                    <View style={styles.messageAttachmentGrid}>
+                      {message.attachments.map((attachment) => (
+                        <View key={attachment.id} style={styles.messageAttachment}>
+                          {attachment.type === "image" && attachment.uri ? (
+                            <Image source={{ uri: attachment.uri }} style={styles.messageAttachmentImage} />
+                          ) : (
+                            <View style={styles.messageAttachmentFile}>
+                              {attachment.type === "video" ? <Video color={mine ? "#FFFFFF" : "#64748B"} size={18} strokeWidth={2.6} /> : <Paperclip color={mine ? "#FFFFFF" : "#64748B"} size={18} strokeWidth={2.6} />}
+                              <Text style={[styles.messageAttachmentText, mine && styles.messageAttachmentTextMine]}>{attachment.label}</Text>
+                            </View>
+                          )}
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
                   <Text style={[styles.messageText, mine && styles.messageTextMine]}>{message.text}</Text>
                   <Text style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.timestamp}</Text>
                 </View>
@@ -152,19 +286,38 @@ export function ChatDetailScreen() {
 
         <View style={styles.composerWrap}>
           <View style={styles.composerActions}>
-            <Pressable accessibilityRole="button" onPress={() => insertToken(t("newFeatures.chatDetail.photoToken"))} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={capturePhoto} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Camera color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => insertToken(t("newFeatures.chatDetail.attachmentToken"))} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={pickAttachment} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Paperclip color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => Alert.alert(t("newFeatures.chatDetail.videoMessageTitle"), t("newFeatures.chatDetail.videoMessageText"))} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={pickVideo} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Video color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
           </View>
+          {pendingAttachments.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingAttachmentRow}>
+              {pendingAttachments.map((attachment) => (
+                <View key={attachment.id} style={styles.pendingAttachment}>
+                  {attachment.type === "image" && attachment.uri ? (
+                    <Image source={{ uri: attachment.uri }} style={styles.pendingAttachmentImage} />
+                  ) : (
+                    <View style={styles.pendingAttachmentFile}>
+                      {attachment.type === "video" ? <Video color="#64748B" size={18} strokeWidth={2.5} /> : <Paperclip color="#64748B" size={18} strokeWidth={2.5} />}
+                    </View>
+                  )}
+                  <Text numberOfLines={1} style={styles.pendingAttachmentText}>{attachment.label}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => removePendingAttachment(attachment.id)} style={styles.pendingAttachmentRemove}>
+                    <X color="#FFFFFF" size={12} strokeWidth={3} />
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
           <View style={styles.composer}>
             <TextInput value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor="#94A3B8" style={styles.input} multiline />
-            <Pressable accessibilityRole="button" onPress={sendMessage} disabled={!draft.trim()} style={({ pressed }) => [styles.sendButton, !draft.trim() && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
+            <Pressable accessibilityRole="button" onPress={sendMessage} disabled={!draft.trim() && !pendingAttachments.length} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
               <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.sendGradient}>
                 <Send color="#FFFFFF" size={17} strokeWidth={2.7} />
               </LinearGradient>
@@ -244,6 +397,95 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: "rgba(59,130,246,0.08)"
   },
+  smallIconButtonActive: {
+    backgroundColor: "rgba(16,185,129,0.14)"
+  },
+  threadMenu: {
+    position: "absolute",
+    top: 62,
+    right: 14,
+    zIndex: 30,
+    width: 190,
+    overflow: "hidden",
+    borderRadius: 18,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.08)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.12,
+    shadowRadius: 28,
+    elevation: 10
+  },
+  threadMenuItem: {
+    minHeight: 46,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.05)"
+  },
+  threadMenuText: {
+    color: "#0A1E3D",
+    fontSize: 13,
+    fontWeight: "800"
+  },
+  threadMenuDangerText: {
+    color: "#EF4444",
+    fontSize: 13,
+    fontWeight: "900"
+  },
+  callBanner: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 22,
+    backgroundColor: "#0A1E3D",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    elevation: 6
+  },
+  callPulse: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 17,
+    backgroundColor: "#10B981"
+  },
+  callCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  callTitle: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "900"
+  },
+  callText: {
+    color: "rgba(255,255,255,0.68)",
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: "700"
+  },
+  endCallButton: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(239,68,68,0.92)"
+  },
+  endCallText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "900"
+  },
   messagesContent: {
     width: "100%",
     maxWidth: 428,
@@ -283,6 +525,38 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 7,
     backgroundColor: "#0A1E3D"
+  },
+  messageAttachmentGrid: {
+    gap: 8,
+    marginBottom: 8
+  },
+  messageAttachment: {
+    overflow: "hidden",
+    borderRadius: 14
+  },
+  messageAttachmentImage: {
+    width: 190,
+    height: 140,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.12)"
+  },
+  messageAttachmentFile: {
+    minWidth: 150,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: "rgba(100,116,139,0.12)"
+  },
+  messageAttachmentText: {
+    color: "#64748B",
+    fontSize: 12,
+    fontWeight: "900"
+  },
+  messageAttachmentTextMine: {
+    color: "#FFFFFF"
   },
   messageText: {
     color: "#0A1E3D",
@@ -339,6 +613,51 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
     marginBottom: 8
+  },
+  pendingAttachmentRow: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    gap: 8,
+    paddingBottom: 8
+  },
+  pendingAttachment: {
+    width: 88,
+    minHeight: 88,
+    overflow: "hidden",
+    borderRadius: 16,
+    backgroundColor: "#F0F4F8",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.06)"
+  },
+  pendingAttachmentImage: {
+    width: "100%",
+    height: 62,
+    backgroundColor: "#E2E8F0"
+  },
+  pendingAttachmentFile: {
+    height: 62,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#E2E8F0"
+  },
+  pendingAttachmentText: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    color: "#64748B",
+    fontSize: 10,
+    fontWeight: "900"
+  },
+  pendingAttachmentRemove: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    width: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: "rgba(10,30,61,0.72)"
   },
   composerIcon: {
     width: 38,

@@ -1,6 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { LinearGradient } from "expo-linear-gradient";
 import {
   Archive,
   BadgeCheck,
@@ -9,7 +8,6 @@ import {
   MessageCircle,
   Plus,
   Search,
-  ShieldCheck,
   UsersRound,
   Video
 } from "lucide-react-native";
@@ -271,17 +269,6 @@ export function DirectMessagesScreen() {
         <SocialRail title={t("newFeatures.directMessages.followers")} accounts={followers} onPress={(account) => navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
         <SocialRail title={t("newFeatures.directMessages.followingCreators")} accounts={following} onPress={(account) => account.creator ? navigation.navigate("CreatorProfile", { creatorId: account.id }) : navigation.navigate("ChatDetail", { threadId: account.id, recipientName: account.name })} />
 
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Verification")} style={({ pressed }) => [styles.verificationCard, pressed && styles.pressed]}>
-          <LinearGradient colors={["#EEF6FF", "#FFFFFF"]} style={styles.verificationGradient}>
-            <View style={styles.verificationIcon}>
-              <ShieldCheck color="#0058BE" size={22} strokeWidth={2.6} />
-            </View>
-            <View style={styles.threadCopy}>
-              <Text style={styles.verificationTitle}>{t("newFeatures.directMessages.getVerified")}</Text>
-              <Text style={styles.verificationText}>{t("newFeatures.directMessages.verifiedText")}</Text>
-            </View>
-          </LinearGradient>
-        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -620,41 +607,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     lineHeight: 14,
     textAlign: "center"
-  },
-  verificationCard: {
-    overflow: "hidden",
-    marginTop: 16,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)"
-  },
-  verificationGradient: {
-    minHeight: 76,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14
-  },
-  verificationIcon: {
-    width: 46,
-    height: 46,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 17,
-    backgroundColor: "rgba(0,88,190,0.1)"
-  },
-  verificationTitle: {
-    color: "#0A1E3D",
-    fontSize: 13,
-    fontWeight: "900",
-    lineHeight: 17
-  },
-  verificationText: {
-    color: "#64748B",
-    marginTop: 2,
-    fontSize: 11,
-    fontWeight: "600",
-    lineHeight: 16
   },
   pressed: {
     opacity: 0.78,

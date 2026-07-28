@@ -90,6 +90,15 @@ const communityMessageThreads = [
     message: "Recovery routine looks solid.",
     unread: 1,
     verified: true
+  },
+  {
+    id: "coach-archive",
+    name: "Coach Archive",
+    role: "Archived - Training history",
+    avatar: "https://images.unsplash.com/photo-1549060279-7e168fcee0c2?auto=format&fit=crop&w=240&q=80",
+    message: "Archived after your last program.",
+    unread: 0,
+    archived: true
   }
 ];
 
@@ -425,11 +434,9 @@ export function CommunityScreen() {
 
         {activeHubTab === "chat" ? (
           <CommunityMessagesPreview
-            onOpenMessages={() => navigation.navigate("DirectMessages")}
             onOpenThread={(threadId, name, group) => group
               ? navigation.navigate("CommunityChat", { channelId: threadId })
               : navigation.navigate("ChatDetail", { threadId, recipientName: name })}
-            onVerify={() => navigation.navigate("Verification")}
           />
         ) : null}
 
@@ -510,30 +517,21 @@ function CommunityHubTabs({ activeTab, onSelect }: { activeTab: CommunityHubTab;
   );
 }
 
-function CommunityMessagesPreview({
-  onOpenMessages,
-  onOpenThread,
-  onVerify
-}: {
-  onOpenMessages: () => void;
-  onOpenThread: (threadId: string, name: string, group?: boolean) => void;
-  onVerify: () => void;
-}) {
+function CommunityMessagesPreview({ onOpenThread }: { onOpenThread: (threadId: string, name: string, group?: boolean) => void }) {
   const [activeInbox, setActiveInbox] = useState<"private" | "groups" | "archived">("private");
-  const visibleThreads = communityMessageThreads.filter((thread) => activeInbox === "groups" ? thread.group : activeInbox === "private" ? !thread.group : false);
+  const visibleThreads = communityMessageThreads.filter((thread) => {
+    if (activeInbox === "groups") {
+      return thread.group;
+    }
+    if (activeInbox === "archived") {
+      return thread.archived;
+    }
+
+    return !thread.group && !thread.archived;
+  });
 
   return (
-    <View style={styles.chatPreviewCard}>
-      <View style={styles.hubPanelHeader}>
-        <View style={styles.hubPanelIcon}>
-          <MessageCircle color="#3B82F6" size={22} strokeWidth={2.6} />
-        </View>
-        <View style={styles.hubPanelCopy}>
-          <Text style={styles.hubPanelTitle}>Chats</Text>
-          <Text style={styles.hubPanelSubtitle}>Private messages open first. Switch into groups or archived chats anytime.</Text>
-        </View>
-      </View>
-
+    <View style={styles.inboxSurface}>
       <View style={styles.inboxSegments}>
         {[
           { id: "private", label: "Private", icon: MessageCircle },
@@ -575,17 +573,6 @@ function CommunityMessagesPreview({
             <Text style={styles.emptyInboxText}>Older or muted conversations will appear here.</Text>
           </View>
         )}
-      </View>
-
-      <View style={styles.hubPanelActions}>
-        <Pressable accessibilityRole="button" onPress={onVerify} style={({ pressed }) => [styles.hubSecondaryButton, pressed && styles.pressed]}>
-          <Text style={styles.hubSecondaryText}>Get verified</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={onOpenMessages} style={({ pressed }) => [styles.hubPrimaryButton, pressed && styles.fabPressed]}>
-          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hubPrimaryGradient}>
-            <Text style={styles.hubPrimaryText}>Open inbox</Text>
-          </LinearGradient>
-        </Pressable>
       </View>
     </View>
   );
@@ -1212,18 +1199,8 @@ const styles = StyleSheet.create({
     shadowRadius: 30,
     elevation: 6
   },
-  chatPreviewCard: {
-    overflow: "hidden",
-    padding: 14,
-    borderRadius: 22,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)",
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.08,
-    shadowRadius: 26,
-    elevation: 5
+  inboxSurface: {
+    gap: 10
   },
   hubPanelHeader: {
     flexDirection: "row",
@@ -1261,8 +1238,9 @@ const styles = StyleSheet.create({
     gap: 6,
     padding: 5,
     borderRadius: 18,
-    backgroundColor: "#F0F4F8",
-    marginBottom: 12
+    backgroundColor: "rgba(255,255,255,0.82)",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)"
   },
   inboxSegment: {
     flex: 1,
@@ -1287,9 +1265,10 @@ const styles = StyleSheet.create({
   },
   previewThreadList: {
     overflow: "hidden",
-    borderRadius: 18,
-    backgroundColor: "#F8FAFC",
-    marginBottom: 12
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.78)",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)"
   },
   previewThreadRow: {
     minHeight: 70,
