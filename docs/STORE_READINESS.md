@@ -45,3 +45,10 @@ Warnings are acceptable for optional services during internal testing. Failures 
 - Gym Finder falls back to local preview data if Google Places/Routes proxy keys are not configured.
 - Health sync uses preview/manual data until native platform permissions are tested.
 - Some social/creator/live/referral flows use demo data until backend moderation and marketplace rules are finalized.
+
+## Current Production Blockers
+
+- Supabase CLI is not available in this workspace, so migrations/functions must be deployed from an authenticated local shell or CI runner.
+- `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SPOONACULAR_API_KEY`, and `EXPO_PUBLIC_UNSPLASH_ACCESS_KEY` are not configured in the local `.env`; those features fall back safely but are not production-complete.
+- Store/support URLs currently use the `fitai.app` domain. Confirm the pages are live and owned before submitting.
+- Camera, health, notification, voice, and map behavior still need real-device QA on iOS and Android.

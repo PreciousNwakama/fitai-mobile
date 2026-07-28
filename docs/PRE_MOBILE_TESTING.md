@@ -27,6 +27,7 @@ Confirm these storage buckets exist:
 - `avatars`
 - `food_photos`
 - `verification_documents`
+- `message_media`
 
 Confirm these feature areas have database support:
 
@@ -37,6 +38,7 @@ Confirm these feature areas have database support:
 - community posts/comments/likes/saves
 - creator notification preferences
 - verification requests
+- message thread memberships, media messages, followers, and friend requests
 - calendar events
 - exercise dataset and favorites
 
@@ -53,6 +55,7 @@ Recommended for full feature testing:
 - `EXPO_PUBLIC_SPOONACULAR_API_KEY`
 - `EXPO_PUBLIC_USDA_API_KEY`
 - `EXPO_PUBLIC_UNSPLASH_ACCESS_KEY`
+- `EXPO_PUBLIC_APP_ENV`
 
 Keep server-only keys in Supabase secrets, not in `.env`:
 
@@ -95,4 +98,5 @@ Use physical devices for camera, microphone, health data, notifications, maps, a
 - Some creator, live workout, marketplace, and referral data is still demo-seeded for product validation.
 - Public community launch still needs moderation/reporting/blocking policy hardening.
 - Full production store release still needs live public support, privacy, and terms URLs.
-- `npm audit` still reports transitive Expo/voice package advisories; do not use `npm audit fix --force` without a full native retest.
+- `npm audit` is currently clean after package overrides. Keep running `npm.cmd audit --audit-level=moderate` after dependency changes.
+- Supabase CLI must be available and authenticated before remote migrations/functions can be deployed.
