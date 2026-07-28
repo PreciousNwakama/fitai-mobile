@@ -45,10 +45,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+    void withTimeout(supabase.auth.getSession(), 8000)
+      .then(({ data }) => {
+        setSession(data.session);
+      })
+      .catch((error) => {
+        captureApiError(error, {
+          service: "AuthProvider",
+          operation: "getInitialSession"
+        });
+        setSession(null);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
@@ -363,6 +373,21 @@ function getAuthParams(url: string) {
 
 function getParam(params: URLSearchParams, key: string) {
   return params.get(key) ?? undefined;
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number) {
+  return new Promise<T>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error("Authentication startup timed out."));
+    }, timeoutMs);
+
+    promise
+      .then(resolve)
+      .catch(reject)
+      .finally(() => {
+        clearTimeout(timeout);
+      });
+  });
 }
 
 export function useAuth() {

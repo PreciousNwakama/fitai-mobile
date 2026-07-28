@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { CalendarDays, CircleUserRound, Dumbbell, UsersRound, Utensils } from "lucide-react-native";
 import { useRef } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
@@ -188,7 +189,7 @@ export function AppNavigator() {
   const needsAuthFlow = !session || recoveringPassword || needsOnboarding;
 
   if (isLoading) {
-    return null;
+    return <BootLoadingScreen />;
   }
 
   return (
@@ -258,6 +259,20 @@ export function AppNavigator() {
   );
 }
 
+function BootLoadingScreen() {
+  const { theme } = useFitAITheme();
+
+  return (
+    <View style={[styles.bootContainer, { backgroundColor: theme.colors.background }]}>
+      <View style={[styles.bootCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}>
+        <Text style={[styles.bootLogo, { color: theme.colors.primary }]}>FitAI</Text>
+        <ActivityIndicator color={theme.colors.primary} size="small" />
+        <Text style={[styles.bootText, { color: theme.colors.onSurfaceVariant }]}>Loading your health dashboard...</Text>
+      </View>
+    </View>
+  );
+}
+
 const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ["fitai://", "https://fitai.app", "http://localhost:8081", "http://localhost:8082", "http://localhost:19006", "http://localhost:3000"],
   config: {
@@ -313,3 +328,36 @@ const linking: LinkingOptions<RootStackParamList> = {
     }
   }
 };
+
+const styles = StyleSheet.create({
+  bootContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24
+  },
+  bootCard: {
+    width: "100%",
+    maxWidth: 360,
+    alignItems: "center",
+    gap: 12,
+    padding: 24,
+    borderRadius: 24,
+    borderWidth: 1,
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.08,
+    shadowRadius: 28,
+    elevation: 6
+  },
+  bootLogo: {
+    fontSize: 28,
+    fontWeight: "900",
+    letterSpacing: -0.4
+  },
+  bootText: {
+    fontSize: 13,
+    fontWeight: "700",
+    textAlign: "center"
+  }
+});
