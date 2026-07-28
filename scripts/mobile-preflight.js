@@ -90,7 +90,8 @@ function checkFiles() {
     "supabase/migrations/20260725010000_food_log_images.sql",
     "supabase/migrations/20260725000000_social_verification_preferences.sql",
     "supabase/migrations/20260723000000_direct_messaging.sql",
-    "supabase/migrations/20260715070000_exercises_dataset.sql"
+    "supabase/migrations/20260715070000_exercises_dataset.sql",
+    "supabase/migrations/20260728000000_social_production_readiness.sql"
   ];
 
   for (const file of requiredFiles) {

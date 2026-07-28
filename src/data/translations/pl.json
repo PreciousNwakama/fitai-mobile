@@ -131,7 +131,13 @@
     "apple": "Apple",
     "failed": "Uwierzytelnienie nie powiodło się.",
     "rateLimit": "Osiągnięto limit e-maili w Supabase. Poczekaj kilka minut, zanim poprosisz o kolejny e-mail.",
-    "signInRequired": "Wymagane zalogowanie się"
+    "signInRequired": "Wymagane zalogowanie się",
+    "noAccountPrompt": "Nie masz konta?",
+    "secureAccess": "Bezpieczny dost?p",
+    "minimumPasswordHint": "co najmniej 6 znak?w",
+    "togglePassword": "Poka? lub ukryj has?o",
+    "secureLightFit": "bezpiecznie - lekko - fit",
+    "invalidCredentials": "Nieprawid?owy e-mail lub has?o. Sprawd? dane i spr?buj ponownie."
   },
   "onboarding": {
     "eyebrow": "Konfiguracja profilu",
@@ -182,7 +188,15 @@
       "moderatelyActiveDesc": "Umiarkowane ćwiczenia 3-5 dni w tygodniu",
       "veryActiveDesc": "Ciężkie ćwiczenia 6-7 dni w tygodniu",
       "extraActiveDesc": "Bardzo intensywne ćwiczenia lub praca fizyczna",
-      "premium": "FITAI PREMIUM"
+      "premium": "FITAI PREMIUM",
+      "aiInsight": "Wskaz?wka FitAI",
+      "insights": {
+        "sedentary": "FitAI zacznie ?agodnie od osi?galnych cel?w ruchu i kalorii wspieraj?cych regeneracj?.",
+        "lightlyActive": "Lekka aktywność pomaga FitAI łączyć proste dni ruchu ze stabilnym odżywianiem.",
+        "moderatelyActive": "To mocna baza. FitAI zaplanuje trening, kroki i zbilansowane paliwo wokół regularności.",
+        "veryActive": "FitAI uwzględni większą objętość treningu, aby kalorie i regeneracja były spójne.",
+        "extraActive": "Plan b?dzie priorytetowo traktowa? energi?, nawodnienie i regeneracj? na wymagaj?ce dni."
+      }
     },
     "profileSetup": "Konfiguracja profilu",
     "personalInfo": {
@@ -206,7 +220,9 @@
       "placeholderName": "Johna Doe",
       "placeholderAge": "25",
       "placeholderHeight": "180",
-      "placeholderWeight": "75"
+      "placeholderWeight": "75",
+      "secureTitle": "Bezpieczny profil",
+      "secureText": "Twoje dane pozostają prywatne i służą tylko do personalizacji rekomendacji FitAI."
     },
     "goal": {
       "title": "Jaki jest Twój cel fitness?",
@@ -218,7 +234,14 @@
       "maintain": "Utrzymuj",
       "maintainDesc": "Bądź w dobrej formie",
       "improveEndurance": "Popraw wytrzymałość",
-      "improveEnduranceDesc": "Lepsze kardio"
+      "improveEnduranceDesc": "Lepsze kardio",
+      "aiRecommendation": "Rekomendacja AI",
+      "recommendations": {
+        "loseFat": "FitAI skupi si? na sta?ych celach kalorii, bia?ku, codziennych krokach i trwa?ych nawykach redukcji t?uszczu.",
+        "buildMuscle": "FitAI zaleca progresywny trening si?owy, wi?cej bia?ka i od?ywianie wspieraj?ce regeneracj? dla szczup?ej masy.",
+        "maintain": "FitAI pomo?e utrzyma? bilans energii dzi?ki elastycznym posi?kom, ruchowi i stabilnym rutynom tygodniowym.",
+        "improveEndurance": "FitAI zrównoważy progres cardio, nawodnienie i regenerację, aby wytrzymałość rosła bez przemęczenia."
+      }
     },
     "errors": {
       "completePersonal": "Proszę podać imię i nazwisko, wiek, płeć, wzrost i wagę.",

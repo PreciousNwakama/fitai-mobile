@@ -13,7 +13,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
-    "check": "npm run typecheck && npx expo install --check",
+    "audit:translations": "node scripts/audit-translations.js",
+    "check": "npm run typecheck && npm run audit:translations && npx expo install --check",
     "preflight:mobile": "node scripts/mobile-preflight.js"
   },
   "dependencies": {
@@ -100,6 +101,8 @@
     }
   },
   "overrides": {
+    "brace-expansion": "5.0.8",
+    "uuid": "11.1.1",
     "@react-native-voice/voice": {
       "xml2js": "0.6.2"
     },

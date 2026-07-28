@@ -131,7 +131,13 @@
     "apple": "Apple",
     "failed": "Kimlik doğrulama başarısız oldu.",
     "rateLimit": "Supabase e-posta sınırına ulaşıldı. Başka bir e-posta istemeden önce lütfen birkaç dakika bekleyin.",
-    "signInRequired": "Oturum açmanız gerekiyor"
+    "signInRequired": "Oturum açmanız gerekiyor",
+    "noAccountPrompt": "Hesab?n yok mu?",
+    "secureAccess": "G?venli eri?im",
+    "minimumPasswordHint": "en az 6 karakter",
+    "togglePassword": "Parola görünürlüğünü değiştir",
+    "secureLightFit": "g?venli - hafif - fit",
+    "invalidCredentials": "E-posta veya parola ge?ersiz. Bilgilerini kontrol edip tekrar dene."
   },
   "onboarding": {
     "eyebrow": "Profil kurulumu",
@@ -182,7 +188,15 @@
       "moderatelyActiveDesc": "Haftada 3-5 gün orta derecede egzersiz",
       "veryActiveDesc": "Haftada 6-7 gün ağır egzersiz",
       "extraActiveDesc": "Çok yoğun egzersiz veya fiziksel iş",
-      "premium": "FITAI PREMIUM"
+      "premium": "FITAI PREMIUM",
+      "aiInsight": "FitAI İçgörüsü",
+      "insights": {
+        "sedentary": "FitAI ulaşılabilir hareket hedefleri ve toparlanma dostu kalori hedefleriyle yumuşak başlar.",
+        "lightlyActive": "Hafif aktif bir temel, FitAI’ın kolay hareket günlerini düzenli beslenmeyle dengelemesine yardımcı olur.",
+        "moderatelyActive": "Bu güçlü bir temel. FitAI düzenli antrenman, adımlar ve dengeli yakıt etrafında plan yapar.",
+        "veryActive": "FitAI daha y?ksek antrenman hacmini hesaba katar, b?ylece kalori ve toparlanma uyumlu kal?r.",
+        "extraActive": "Plan?n yo?un aktivite g?nlerini desteklemek i?in yak?t, hidrasyon ve toparlanmay? ?nceliklendirir."
+      }
     },
     "profileSetup": "Profil kurulumu",
     "personalInfo": {
@@ -206,7 +220,9 @@
       "placeholderName": "John Doe",
       "placeholderAge": "25",
       "placeholderHeight": "180",
-      "placeholderWeight": "75"
+      "placeholderWeight": "75",
+      "secureTitle": "G?venli profil",
+      "secureText": "Bilgilerin gizli kal?r ve yaln?zca FitAI ?nerilerini ?ekillendirir."
     },
     "goal": {
       "title": "Fitness hedefiniz nedir?",
@@ -218,7 +234,14 @@
       "maintain": "Bakım",
       "maintainDesc": "Formda kalın",
       "improveEndurance": "Dayanıklılığı Artırın",
-      "improveEnduranceDesc": "Daha iyi kardiyo"
+      "improveEnduranceDesc": "Daha iyi kardiyo",
+      "aiRecommendation": "AI ?nerisi",
+      "recommendations": {
+        "loseFat": "FitAI sabit kalori hedefleri, protein, günlük adımlar ve sürdürülebilir yağ kaybı alışkanlıklarına odaklanır.",
+        "buildMuscle": "FitAI ya?s?z kas i?in a?amal? kuvvet antrenman?, daha y?ksek protein ve toparlanma odakl? beslenme ?nerir.",
+        "maintain": "FitAI esnek öğünler, hareket ve dengeli haftalık rutinlerle enerji dengesini korumana yardım eder.",
+        "improveEndurance": "FitAI dayanıklılığı tükenmeden artırmak için kardiyo ilerlemesi, hidrasyon ve toparlanmayı dengeler."
+      }
     },
     "errors": {
       "completePersonal": "Lütfen tam adınızı, yaşınızı, cinsiyetinizi, boyunuzu ve kilonuzu girin.",
@@ -511,7 +534,7 @@
     "rangeDays": "{{count}} days",
     "up": "Yukarı",
     "down": "Aşağı",
-    "exportFailed": "?lerleme raporu d??a aktar?lamad?.",
+    "exportFailed": "İlerleme raporu dışa aktarılamadı.",
     "insights": "FitAI İçgörüleri",
     "loadFailed": "?lerleme analizleri y?klenemedi.",
     "preparing": "Haz?rlan?yor..."
@@ -635,7 +658,7 @@
     "syncLocalReminders": "Yerel Hat?rlat?c?lar? Senkronize Et",
     "browserPreviewMode": "Tarayıcı Önizleme Modu",
     "checkingReminderSupport": "Hat?rlat?c? deste?i kontrol ediliyor...",
-    "cancelScheduledReminders": "Planlanm?? Hat?rlat?c?lar? ?ptal Et",
+    "cancelScheduledReminders": "Planlanmış hatırlatıcıları iptal et",
     "healthConnect": "HealthKit / Sağlık Bağlantısı",
     "healthConnectSubtitle": "Desteklenen cihaz adım kaynaklarını bağlayın.",
     "stepTracking": "Adım Takibi",
@@ -1173,7 +1196,7 @@
     "stepRecap": "Adım Özeti",
     "stepRecapMessage": "Sen yürüdün{{steps}}bugün adım at!{{percent}}Hedefinizin yüzdesi.",
     "stepGoalMessage": "İnanılmaz! Bugün adım hedefinize ulaştınız!{{steps}}adımlar - devam edin!",
-    "stepReminder": "Hedefine {{remaining}} ad?m kald?! K?sa bir y?r?y?? seni oraya ula?t?rabilir!",
+    "stepReminder": "Ad?m hat?rlat?c?s?",
     "mealReminder": "Yemeğinizi kaydetmeyi unutmayın! Bugün ne yiyorsun?",
     "workoutReminder": "Antrenmana haz?r m?s?n? Hadi hareket edelim!",
     "title": "Bildirimler",

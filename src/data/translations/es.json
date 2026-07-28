@@ -131,7 +131,13 @@
     "apple": "Apple",
     "failed": "Error de autenticación.",
     "rateLimit": "Se ha alcanzado el límite de correo electrónico de Supabase. Espera unos minutos antes de solicitar otro correo electrónico.",
-    "signInRequired": "Es necesario iniciar sesión"
+    "signInRequired": "Es necesario iniciar sesión",
+    "noAccountPrompt": "?No tienes una cuenta?",
+    "secureAccess": "Acceso seguro",
+    "minimumPasswordHint": "al menos 6 caracteres",
+    "togglePassword": "Mostrar u ocultar contrase?a",
+    "secureLightFit": "seguro - ligero - fit",
+    "invalidCredentials": "Correo o contrase?a inv?lidos. Revisa tus datos e int?ntalo de nuevo."
   },
   "onboarding": {
     "eyebrow": "Configuración del perfil",
@@ -182,7 +188,15 @@
       "moderatelyActiveDesc": "Ejercicio moderado 3-5 días/semana",
       "veryActiveDesc": "Ejercicio intenso 6-7 días/semana",
       "extraActiveDesc": "Ejercicio muy intenso o trabajo físico",
-      "premium": "FITAI PREMIUM"
+      "premium": "FITAI PREMIUM",
+      "aiInsight": "Insight de FitAI",
+      "insights": {
+        "sedentary": "FitAI empezar? con metas de movimiento alcanzables y objetivos cal?ricos que respeten tu recuperaci?n.",
+        "lightlyActive": "Una base de actividad ligera ayuda a FitAI a equilibrar d?as de movimiento suave con nutrici?n constante.",
+        "moderatelyActive": "Es una base s?lida. FitAI planificar? alrededor de entrenamiento constante, pasos y combustible equilibrado.",
+        "veryActive": "FitAI tendr? en cuenta un mayor volumen de entrenamiento para alinear calor?as y recuperaci?n.",
+        "extraActive": "Tu plan priorizar? energ?a, hidrataci?n y recuperaci?n para d?as de alta exigencia."
+      }
     },
     "profileSetup": "Configuración del perfil",
     "personalInfo": {
@@ -206,7 +220,9 @@
       "placeholderName": "Juan Pérez",
       "placeholderAge": "25",
       "placeholderHeight": "180",
-      "placeholderWeight": "75"
+      "placeholderWeight": "75",
+      "secureTitle": "Perfil seguro",
+      "secureText": "Tus datos se mantienen privados y solo dan forma a tus recomendaciones de FitAI."
     },
     "goal": {
       "title": "¿Cuál es tu objetivo de fitness?",
@@ -218,7 +234,14 @@
       "maintain": "Mantener",
       "maintainDesc": "Mantenerse en forma",
       "improveEndurance": "Mejorar resistencia",
-      "improveEnduranceDesc": "Mejor cardio"
+      "improveEnduranceDesc": "Mejor cardio",
+      "aiRecommendation": "Recomendaci?n de AI",
+      "recommendations": {
+        "loseFat": "FitAI priorizar? objetivos cal?ricos constantes, prote?na, pasos diarios y h?bitos sostenibles para perder grasa.",
+        "buildMuscle": "FitAI recomienda fuerza progresiva, m?s prote?na y nutrici?n centrada en recuperaci?n para ganar m?sculo magro.",
+        "maintain": "FitAI te ayudar? a mantener el equilibrio energ?tico con comidas flexibles, movimiento y rutinas semanales estables.",
+        "improveEndurance": "FitAI equilibrar? progresi?n cardiovascular, hidrataci?n y recuperaci?n para mejorar resistencia sin agotarte."
+      }
     },
     "errors": {
       "completePersonal": "Por favor, complete el nombre completo, la edad, el sexo, la altura y el peso.",

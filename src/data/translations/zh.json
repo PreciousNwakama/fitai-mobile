@@ -131,7 +131,13 @@
     "apple": "Apple",
     "failed": "认证失败。",
     "rateLimit": "Supabase 邮件额度已达上限。请稍等几分钟再请求。",
-    "signInRequired": "需要登录"
+    "signInRequired": "需要登录",
+    "noAccountPrompt": "还没有账户？",
+    "secureAccess": "安全访问",
+    "minimumPasswordHint": "至少 6 个字符",
+    "togglePassword": "切换密码可见性",
+    "secureLightFit": "安全 - 轻盈 - 健身",
+    "invalidCredentials": "邮箱或密码无效。请检查信息后重试。"
   },
   "onboarding": {
     "eyebrow": "资料设置",
@@ -182,7 +188,15 @@
       "moderatelyActiveDesc": "每周中等运动 3-5 天",
       "veryActiveDesc": "每周高强度运动 6-7 天",
       "extraActiveDesc": "高强度训练或体力工作",
-      "premium": "FITAI PREMIUM"
+      "premium": "FITAI PREMIUM",
+      "aiInsight": "FitAI 洞察",
+      "insights": {
+        "sedentary": "FitAI 会从可实现的活动目标和有利恢复的热量目标开始。",
+        "lightlyActive": "轻度活动基础能帮助 FitAI 平衡轻松运动日和稳定营养。",
+        "moderatelyActive": "这是很好的基础。FitAI 会围绕稳定训练、步数和均衡补给制定计划。",
+        "veryActive": "FitAI 会考虑更高训练量，让热量和恢复保持一致。",
+        "extraActive": "你的计划会优先支持高强度活动日所需的能量、补水和恢复。"
+      }
     },
     "profileSetup": "资料设置",
     "personalInfo": {
@@ -206,7 +220,9 @@
       "placeholderName": "约翰·多伊",
       "placeholderAge": "25",
       "placeholderHeight": "180",
-      "placeholderWeight": "75"
+      "placeholderWeight": "75",
+      "secureTitle": "安全档案",
+      "secureText": "你的信息会保持私密，只用于生成 FitAI 推荐。"
     },
     "goal": {
       "title": "你的健身目标是什么？",
@@ -218,7 +234,14 @@
       "maintain": "保持",
       "maintainDesc": "保持健康",
       "improveEndurance": "提升耐力",
-      "improveEnduranceDesc": "改善心肺"
+      "improveEnduranceDesc": "改善心肺",
+      "aiRecommendation": "AI 建议",
+      "recommendations": {
+        "loseFat": "FitAI 会强调稳定热量目标、蛋白质、每日步数和可持续减脂习惯。",
+        "buildMuscle": "FitAI 建议渐进力量训练、更高蛋白和注重恢复的营养来增长精瘦肌肉。",
+        "maintain": "FitAI 会通过灵活饮食、运动和稳定周计划帮助你保持能量平衡。",
+        "improveEndurance": "FitAI 会平衡有氧进阶、补水和恢复，让耐力提升而不过度疲劳。"
+      }
     },
     "errors": {
       "completePersonal": "请填写姓名、年龄、性别、身高和体重。",

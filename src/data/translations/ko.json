@@ -131,7 +131,13 @@
     "apple": "Apple",
     "failed": "인증에 실패했습니다.",
     "rateLimit": "Supabase 이메일 한도에 도달했습니다. 다른 이메일을 요청하기 전에 몇 분 정도 기다려 주십시오.",
-    "signInRequired": "로그인이 필요합니다"
+    "signInRequired": "로그인이 필요합니다",
+    "noAccountPrompt": "계정이 없으신가요?",
+    "secureAccess": "보안 접속",
+    "minimumPasswordHint": "최소 6자",
+    "togglePassword": "비밀번호 표시 전환",
+    "secureLightFit": "안전 - 가벼움 - 핏",
+    "invalidCredentials": "이메일 또는 비밀번호가 올바르지 않습니다. 정보를 확인하고 다시 시도하세요."
   },
   "onboarding": {
     "eyebrow": "프로필 설정",
@@ -182,7 +188,15 @@
       "moderatelyActiveDesc": "적당한 운동은 일주일에 3~5일",
       "veryActiveDesc": "일주일에 6~7일 고강도 운동",
       "extraActiveDesc": "매우 강렬한 운동이나 육체 노동",
-      "premium": "FITAI PREMIUM"
+      "premium": "FITAI PREMIUM",
+      "aiInsight": "FitAI 인사이트",
+      "insights": {
+        "sedentary": "FitAI는 달성 가능한 움직임 목표와 회복 친화적인 칼로리 목표로 부드럽게 시작합니다.",
+        "lightlyActive": "가벼운 활동 기준은 FitAI가 쉬운 움직임 날과 안정적인 영양을 균형 있게 맞추는 데 도움을 줍니다.",
+        "moderatelyActive": "좋은 기준입니다. FitAI는 꾸준한 운동, 걸음 수, 균형 잡힌 에너지 섭취를 중심으로 계획합니다.",
+        "veryActive": "FitAI는 더 높은 운동량을 반영해 칼로리와 회복이 잘 맞도록 합니다.",
+        "extraActive": "계획은 높은 활동일을 지원하기 위해 에너지, 수분, 회복을 우선합니다."
+      }
     },
     "profileSetup": "프로필 설정",
     "personalInfo": {
@@ -206,7 +220,9 @@
       "placeholderName": "존 도우",
       "placeholderAge": "25",
       "placeholderHeight": "180",
-      "placeholderWeight": "75"
+      "placeholderWeight": "75",
+      "secureTitle": "보안 프로필",
+      "secureText": "정보는 비공개로 유지되며 FitAI 추천을 개인화하는 데만 사용됩니다."
     },
     "goal": {
       "title": "당신의 피트니스 목표는 무엇입니까?",
@@ -218,7 +234,14 @@
       "maintain": "유지하다",
       "maintainDesc": "건강을 유지하세요",
       "improveEndurance": "지구력 향상",
-      "improveEnduranceDesc": "더 나은 심장 강화"
+      "improveEnduranceDesc": "더 나은 심장 강화",
+      "aiRecommendation": "AI 추천",
+      "recommendations": {
+        "loseFat": "FitAI는 안정적인 칼로리 목표, 단백질, 매일의 걸음 수, 지속 가능한 체지방 감량 습관에 집중합니다.",
+        "buildMuscle": "FitAI는 탄탄한 근육을 위해 점진적 근력 운동, 더 높은 단백질, 회복 중심 영양을 추천합니다.",
+        "maintain": "FitAI는 유연한 식사, 움직임, 안정적인 주간 루틴으로 에너지 균형을 유지하도록 돕습니다.",
+        "improveEndurance": "FitAI는 지치지 않고 지구력을 높이도록 유산소 진행, 수분, 회복을 균형 있게 조정합니다."
+      }
     },
     "errors": {
       "completePersonal": "이름, 나이, 성별, 키, 몸무게를 모두 작성해주세요.",
@@ -626,15 +649,15 @@
     "units": "단위",
     "dailyStepRecap": "일일 걸음 수 요약",
     "dailyStepRecapSubtitle": "오후 9시 일일 목표 대비 걸음 수 요약.",
-    "workoutReminders": "?? ??",
-    "workoutRemindersSubtitle": "{{time}}? ?? ?? ??.",
-    "workoutReminderTime": "?? ?? ??",
-    "mealReminders": "?? ??",
-    "mealRemindersSubtitle": "{{time}}? ?? ?? ?? ??.",
-    "mealReminderTime": "?? ?? ??",
+    "workoutReminders": "운동 알림",
+    "workoutRemindersSubtitle": "운동 시간 알림 받기",
+    "workoutReminderTime": "운동 알림 시간",
+    "mealReminders": "식사 알림",
+    "mealRemindersSubtitle": "식사 기록 알림 받기",
+    "mealReminderTime": "식사 알림 시간",
     "syncLocalReminders": "로컬 알림 동기화",
     "browserPreviewMode": "브라우저 미리보기 모드",
-    "checkingReminderSupport": "?? ?? ?? ?...",
+    "checkingReminderSupport": "알림 지원 확인 중",
     "cancelScheduledReminders": "예약된 알림 취소",
     "healthConnect": "HealthKit / 헬스 커넥트",
     "healthConnectSubtitle": "지원되는 장치 단계 소스를 연결합니다.",
@@ -713,7 +736,7 @@
     "saveEvent": "이벤트 저장",
     "workout": "운동",
     "meal": "식사",
-    "reminder": "??",
+    "reminder": "알림",
     "deleteEvent": "이벤트 삭제",
     "deleteConfirm": "이 일정을 삭제하시겠습니까?",
     "weeklyActivity": "주간 활동",
