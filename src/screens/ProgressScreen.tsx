@@ -173,7 +173,8 @@ export function ProgressScreen() {
               onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Profile" })}
               style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
             >
-              <ChevronLeft color={progressColors.primary} size={21} strokeWidth={2.7} />
+              <ChevronLeft color="#FFFFFF" size={18} strokeWidth={2.8} />
+              <Text style={styles.backButtonText}>{t("common.back", { defaultValue: "Back" })}</Text>
             </Pressable>
             <View style={styles.avatarContainer}>
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
@@ -712,19 +713,26 @@ const styles = StyleSheet.create({
     paddingRight: 12
   },
   backButton: {
-    width: 36,
+    minWidth: 68,
     height: 36,
     alignItems: "center",
     justifyContent: "center",
+    flexDirection: "row",
+    gap: 3,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: progressColors.border,
-    backgroundColor: "rgba(255,255,255,0.82)",
+    borderColor: "rgba(10,30,61,0.08)",
+    backgroundColor: progressColors.primary,
     shadowColor: progressColors.primary,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
+    shadowOpacity: 0.14,
     shadowRadius: 14,
     elevation: 3
+  },
+  backButtonText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "900"
   },
   headerActions: {
     flexDirection: "row",

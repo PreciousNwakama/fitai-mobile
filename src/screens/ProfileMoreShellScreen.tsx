@@ -326,8 +326,9 @@ function ProgressMiniStat({ label, value, trend }: { label: string; value: strin
 
 function ProgressPreviewChart() {
   const { t } = useTranslation();
-  const bars = [38, 54, 72, 48, 66, 58, 76];
-  const labels = ["M", "T", "W", "T", "F", "S", "S"];
+  const bars = [42, 58, 76, 55, 82, 69, 88];
+  const activeEnergy = [30, 44, 62, 49, 70, 58, 74];
+  const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
   return (
     <View style={styles.miniChartCard}>
@@ -342,24 +343,36 @@ function ProgressPreviewChart() {
         </View>
       </View>
       <View style={styles.chartPlotArea}>
+        <View style={styles.chartScaleLabels}>
+          <Text style={styles.chartScaleText}>12k</Text>
+          <Text style={styles.chartScaleText}>0</Text>
+        </View>
         <View style={styles.chartGridLine} />
-        <View style={[styles.chartLineSegment, styles.chartLineOne]} />
-        <View style={[styles.chartLineSegment, styles.chartLineTwo]} />
-        <View style={[styles.chartLineSegment, styles.chartLineThree]} />
         <View style={styles.chartBarsRow}>
           {bars.map((height, index) => (
             <View key={`${labels[index]}-${height}`} style={styles.chartColumn}>
               <View style={styles.chartBarTrack}>
+                <View style={[styles.chartEnergyLine, { bottom: `${Math.min(activeEnergy[index] ?? 0, 88)}%` }]} />
                 <LinearGradient
-                  colors={index === 4 ? [profileColors.teal, profileColors.success] : [profileColors.accent, "#9CC3FF"]}
+                  colors={index === 4 || index === 6 ? [profileColors.teal, profileColors.success] : [profileColors.accent, "#9CC3FF"]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 0, y: 1 }}
                   style={[styles.chartBar, { height }]}
                 />
               </View>
-              <Text style={styles.chartDayLabel}>{labels[index]}</Text>
+              <Text style={styles.chartDayLabel}>{labels[index].slice(0, 1)}</Text>
             </View>
           ))}
+        </View>
+      </View>
+      <View style={styles.chartLegendRow}>
+        <View style={styles.chartLegendItem}>
+          <View style={[styles.chartLegendDot, { backgroundColor: profileColors.accent }]} />
+          <Text style={styles.chartLegendText}>{t("today.steps", { defaultValue: "Steps" })}</Text>
+        </View>
+        <View style={styles.chartLegendItem}>
+          <View style={[styles.chartLegendDot, { backgroundColor: profileColors.teal }]} />
+          <Text style={styles.chartLegendText}>{t("progress.activeEnergy", { defaultValue: "Active energy" })}</Text>
         </View>
       </View>
     </View>
@@ -898,7 +911,7 @@ const styles = StyleSheet.create({
   },
   miniChartCard: {
     overflow: "hidden",
-    minHeight: 126,
+    minHeight: 148,
     padding: 12,
     borderRadius: 18,
     borderWidth: 1,
@@ -942,43 +955,37 @@ const styles = StyleSheet.create({
   },
   chartPlotArea: {
     position: "relative",
-    minHeight: 72,
-    justifyContent: "flex-end"
+    minHeight: 82,
+    justifyContent: "flex-end",
+    paddingLeft: 24
+  },
+  chartScaleLabels: {
+    position: "absolute",
+    left: 0,
+    top: 2,
+    bottom: 16,
+    justifyContent: "space-between"
+  },
+  chartScaleText: {
+    color: profileColors.textMuted,
+    fontSize: 8,
+    fontWeight: "900"
   },
   chartGridLine: {
     position: "absolute",
-    left: 0,
+    left: 24,
     right: 0,
-    top: 27,
+    top: 34,
     height: 1,
     backgroundColor: "rgba(10,30,61,0.06)"
   },
-  chartLineSegment: {
+  chartEnergyLine: {
     position: "absolute",
+    left: 3,
+    right: 3,
     height: 3,
     borderRadius: 2,
-    backgroundColor: profileColors.purple,
-    opacity: 0.72
-  },
-  chartLineOne: {
-    left: "10%",
-    top: 36,
-    width: "28%",
-    transform: [{ rotate: "-16deg" }]
-  },
-  chartLineTwo: {
-    left: "36%",
-    top: 27,
-    width: "28%",
-    transform: [{ rotate: "12deg" }],
-    backgroundColor: profileColors.accent
-  },
-  chartLineThree: {
-    left: "62%",
-    top: 24,
-    width: "26%",
-    transform: [{ rotate: "-10deg" }],
-    backgroundColor: profileColors.teal
+    backgroundColor: "rgba(20,184,166,0.54)"
   },
   chartBarsRow: {
     flexDirection: "row",
@@ -989,25 +996,49 @@ const styles = StyleSheet.create({
   chartColumn: {
     flex: 1,
     alignItems: "center",
-    gap: 5
+    gap: 6
   },
   chartBarTrack: {
-    width: "100%",
+    width: "76%",
     height: 78,
     justifyContent: "flex-end",
     overflow: "hidden",
-    borderRadius: 999,
+    borderRadius: 8,
     backgroundColor: "rgba(226,232,240,0.76)"
   },
   chartBar: {
     width: "100%",
-    borderRadius: 999
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8
   },
   chartDayLabel: {
     color: profileColors.textMuted,
     fontSize: 9,
     fontWeight: "900",
     lineHeight: 11
+  },
+  chartLegendRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 8,
+    paddingLeft: 24
+  },
+  chartLegendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
+  chartLegendDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4
+  },
+  chartLegendText: {
+    color: profileColors.textSecondary,
+    fontSize: 9,
+    fontWeight: "800"
   },
   progressOpenRow: {
     flexDirection: "row",
