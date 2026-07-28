@@ -30,6 +30,7 @@ export type RootStackParamList = {
   Verification: undefined;
   AIChat: undefined;
   BodyReport: undefined;
+  BloodPressureCamera: undefined;
   Calendar: undefined;
   GymFinder: undefined;
   Progress: undefined;

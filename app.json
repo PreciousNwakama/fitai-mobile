@@ -20,7 +20,7 @@
         "com.apple.developer.healthkit": true
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "FitAI uses the camera to scan food barcodes and capture meal photos for food logging.",
+        "NSCameraUsageDescription": "FitAI uses the camera to scan food barcodes, capture meal photos, and run optional camera-light wellness checks.",
         "NSCalendarsUsageDescription": "FitAI uses calendar access to sync your logged workouts and meals.",
         "NSCalendarsFullAccessUsageDescription": "FitAI uses calendar access to create and update FitAI activity events.",
         "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
@@ -61,7 +61,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow FitAI to scan food barcodes and capture meal photos for food logging."
+          "cameraPermission": "Allow FitAI to scan food barcodes, capture meal photos, and run optional camera-light wellness checks."
         }
       ],
       [

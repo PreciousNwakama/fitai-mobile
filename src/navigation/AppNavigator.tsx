@@ -30,6 +30,7 @@ import { ReferralScreen } from "../screens/ReferralScreen";
 import { CalendarScreen } from "../screens/CalendarScreen";
 import { GymFinderScreen } from "../screens/GymFinderScreen";
 import { BodyReportScreen } from "../screens/BodyReportScreen";
+import { BloodPressureCameraScreen } from "../screens/BloodPressureCameraScreen";
 import { EditProfileScreen } from "../screens/EditProfileScreen";
 import { EmailVerificationScreen, ForgotPasswordScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
 import { TodayScreen } from "../screens/TodayScreen";
@@ -235,6 +236,7 @@ export function AppNavigator() {
             <RootStack.Screen name="Verification" component={VerificationScreen} options={modalOptions} />
             <RootStack.Screen name="AIChat" component={AIChatScreen} options={transparentModalOptions} />
             <RootStack.Screen name="BodyReport" component={BodyReportScreen} options={modalOptions} />
+            <RootStack.Screen name="BloodPressureCamera" component={BloodPressureCameraScreen} options={modalOptions} />
             <RootStack.Screen name="Calendar" component={CalendarScreen} options={modalOptions} />
             <RootStack.Screen name="GymFinder" component={GymFinderScreen} options={modalOptions} />
             <RootStack.Screen name="Progress" component={ProgressScreen} options={modalOptions} />
@@ -310,6 +312,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Verification: "verification",
       AIChat: "ai-chat",
       BodyReport: "body-report",
+      BloodPressureCamera: "blood-pressure-camera",
       Calendar: "calendar",
       GymFinder: "gyms",
       Progress: "progress",
