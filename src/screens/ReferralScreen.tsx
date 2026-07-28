@@ -335,6 +335,18 @@ export function ReferralScreen() {
                   <Text style={styles.qrModalShareText}>{t("common.share", { defaultValue: "Share" })}</Text>
                 </LinearGradient>
               </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  HapticService.selection();
+                  setQrOpen(false);
+                  navigation.navigate("UserProfile", { userId: user?.id ?? "fit_user_88" });
+                }}
+                style={({ pressed }) => [styles.qrModalPreviewButton, pressed && styles.pressed]}
+              >
+                <UsersRound color={rewardColors.secondary} size={18} strokeWidth={2.6} />
+                <Text style={styles.qrModalPreviewText}>{t("newFeatures.referral.previewProfile", { defaultValue: "Preview Profile" })}</Text>
+              </Pressable>
             </Pressable>
           </BlurView>
         </Pressable>
@@ -931,6 +943,24 @@ const styles = StyleSheet.create({
   qrModalShareText: {
     color: "#FFFFFF",
     fontSize: 14,
+    fontWeight: "900"
+  },
+  qrModalPreviewButton: {
+    width: "100%",
+    minHeight: 48,
+    marginTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 20,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: rewardColors.border
+  },
+  qrModalPreviewText: {
+    color: rewardColors.secondary,
+    fontSize: 13,
     fontWeight: "900"
   },
   socialGrid: {

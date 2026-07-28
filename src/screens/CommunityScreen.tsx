@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Archive, BadgeCheck, Bell, Bookmark, ChevronLeft, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Send, Share2, ShoppingBag, UsersRound, Video, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
@@ -237,6 +237,30 @@ export function CommunityScreen() {
     });
   }
 
+  function handlePostMore(post: CommunityPost) {
+    HapticService.selection();
+    Alert.alert(post.title, t("community.postActions", { defaultValue: "Choose what you want to do with this post." }), [
+      {
+        text: t("community.viewCreator", { defaultValue: "View Creator" }),
+        onPress: () => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })
+      },
+      {
+        text: post.saved ? t("community.unsavePost", { defaultValue: "Unsave Post" }) : t("community.savePost", { defaultValue: "Save Post" }),
+        onPress: () => void handleSave(post.id)
+      },
+      {
+        text: t("common.share", { defaultValue: "Share" }),
+        onPress: () => void handleSharePost(post)
+      },
+      {
+        text: t("community.reportPost", { defaultValue: "Report Post" }),
+        style: "destructive",
+        onPress: () => setStatus(t("community.reportedPost", { defaultValue: "Thanks. We will review this post." }))
+      },
+      { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" }
+    ]);
+  }
+
   async function handleAddComment(postId: string) {
     const text = commentDrafts[postId]?.trim();
     if (!text) {
@@ -344,7 +368,7 @@ export function CommunityScreen() {
                 onSave={() => handleSave(item.post.id)}
                 onShare={() => handleSharePost(item.post)}
                 onAddComment={() => handleAddComment(item.post.id)}
-                onMore={() => setStatus(t("community.moreOptionsComingSoon", { defaultValue: "More post options are coming soon." }))}
+                onMore={() => handlePostMore(item.post)}
                 onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: item.post.userId ?? item.post.id })}
               />
             ) : (
@@ -424,7 +448,7 @@ export function CommunityScreen() {
               onSave={() => handleSave(post.id)}
               onShare={() => handleSharePost(post)}
               onAddComment={() => handleAddComment(post.id)}
-              onMore={() => setStatus(t("community.moreOptionsComingSoon", { defaultValue: "More post options are coming soon." }))}
+              onMore={() => handlePostMore(post)}
               onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })}
             />
           )) : (
