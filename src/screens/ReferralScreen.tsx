@@ -104,7 +104,7 @@ export function ReferralScreen() {
   const totalXp = useMemo(() => referralData.referralHistory.reduce((sum, item) => sum + item.xpEarned, 0), []);
   const profileCodeLink = useMemo(() => {
     const profileId = user?.id ?? "fit_user_88";
-    return `https://fitai.app/profile/${profileId}?ref=${encodeURIComponent(referralData.inviteLink)}`;
+    return `https://fitai.app/profile/${profileId}`;
   }, [user?.id]);
 
   const cardStyle = {

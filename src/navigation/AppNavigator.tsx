@@ -22,6 +22,7 @@ import { CommunityChatScreen } from "../screens/CommunityChatScreen";
 import { DirectMessagesScreen } from "../screens/DirectMessagesScreen";
 import { ChatDetailScreen } from "../screens/ChatDetailScreen";
 import { CreatorProfileScreen } from "../screens/CreatorProfileScreen";
+import { UserProfileScreen } from "../screens/UserProfileScreen";
 import { LiveWorkoutScreen } from "../screens/LiveWorkoutScreen";
 import { ReferralScreen } from "../screens/ReferralScreen";
 import { CalendarScreen } from "../screens/CalendarScreen";
@@ -239,6 +240,7 @@ export function AppNavigator() {
             <RootStack.Screen name="CommunityChat" component={CommunityChatScreen} options={modalOptions} />
             <RootStack.Screen name="DirectMessages" component={DirectMessagesScreen} options={modalOptions} />
             <RootStack.Screen name="ChatDetail" component={ChatDetailScreen} options={modalOptions} />
+            <RootStack.Screen name="UserProfile" component={UserProfileScreen} options={modalOptions} />
             <RootStack.Screen name="CreatorProfile" component={CreatorProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />
             <RootStack.Screen name="Referral" component={ReferralScreen} options={modalOptions} />
@@ -257,7 +259,7 @@ export function AppNavigator() {
 }
 
 const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ["fitai://", "http://localhost:8081", "http://localhost:8082", "http://localhost:19006", "http://localhost:3000"],
+  prefixes: ["fitai://", "https://fitai.app", "http://localhost:8081", "http://localhost:8082", "http://localhost:19006", "http://localhost:3000"],
   config: {
     screens: {
       Auth: {
@@ -298,6 +300,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       CommunityChat: "community-chat/:channelId",
       DirectMessages: "messages",
       ChatDetail: "messages/:threadId",
+      UserProfile: "profile/:userId",
       CreatorProfile: "creator/:creatorId",
       LiveWorkout: "live-workout/:streamId",
       Referral: "rewards",
