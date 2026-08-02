@@ -11,18 +11,23 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   ChevronRight,
+  Film,
   Gift,
+  Grid3X3,
   HeartPulse,
+  ImagePlus,
   MapPin,
   MessageCircle,
   Pencil,
+  Plus,
+  Radio,
   Scale,
   Settings,
   Sparkles,
   TrendingUp
 } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 
@@ -60,6 +65,7 @@ export function ProfileMoreShellScreen() {
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [healthConnected, setHealthConnected] = useState(false);
+  const [createSheetOpen, setCreateSheetOpen] = useState(false);
 
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
   const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
@@ -138,6 +144,39 @@ export function ProfileMoreShellScreen() {
     }
   }
 
+  async function handleCreateAction(type: "reel" | "post" | "story" | "highlight" | "live") {
+    setCreateSheetOpen(false);
+
+    if (type === "live") {
+      navigation.navigate("LiveWorkout", { streamId: "profile-live-preview" });
+      return;
+    }
+
+    if (type === "post") {
+      navigation.navigate("Main", { screen: "Community" });
+      return;
+    }
+
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(t("profile.photoPermissionTitle", { defaultValue: "Permission needed" }), t("profile.photoPermissionMessage", { defaultValue: "Please allow photo access to choose media." }));
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images", "videos"],
+      allowsMultipleSelection: type !== "story",
+      quality: 0.85
+    });
+
+    if (!result.canceled) {
+      Alert.alert(
+        t("profile.createReadyTitle", { defaultValue: "Media selected" }),
+        t("profile.createReadyMessage", { defaultValue: "{{count}} item(s) are ready. Publishing sync will be connected in the social backend pass.", count: result.assets.length })
+      );
+    }
+  }
+
   async function uploadAvatar(uri: string, userId: string) {
     if (!supabase) {
       throw new Error(t("profile.avatarSupabaseRequired", { defaultValue: "Supabase must be configured before profile photos can upload." }));
@@ -183,6 +222,9 @@ export function ProfileMoreShellScreen() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{t("appName")}</Text>
           <View style={styles.headerRight}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("profile.create", { defaultValue: "Create" })} onPress={() => setCreateSheetOpen(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+              <Plus color={profileColors.primary} size={20} strokeWidth={2.7} />
+            </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <Bell color={profileColors.textSecondary} size={20} />
             </Pressable>
@@ -316,7 +358,51 @@ export function ProfileMoreShellScreen() {
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
+      <ProfileCreateSheet visible={createSheetOpen} onClose={() => setCreateSheetOpen(false)} onSelect={handleCreateAction} />
     </AppScreen>
+  );
+}
+
+function ProfileCreateSheet({
+  visible,
+  onClose,
+  onSelect
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSelect: (type: "reel" | "post" | "story" | "highlight" | "live") => void;
+}) {
+  const { t } = useTranslation();
+  const options = [
+    { id: "reel" as const, label: t("profile.createReel", { defaultValue: "Reel" }), icon: <Film color={profileColors.primary} size={22} strokeWidth={2.5} /> },
+    { id: "post" as const, label: t("profile.createPost", { defaultValue: "Post" }), icon: <Grid3X3 color={profileColors.primary} size={22} strokeWidth={2.5} /> },
+    { id: "story" as const, label: t("profile.createStory", { defaultValue: "Story" }), icon: <ImagePlus color={profileColors.primary} size={22} strokeWidth={2.5} /> },
+    { id: "highlight" as const, label: t("profile.createHighlight", { defaultValue: "Highlight" }), icon: <Sparkles color={profileColors.primary} size={22} strokeWidth={2.5} /> },
+    { id: "live" as const, label: t("profile.createLive", { defaultValue: "Live" }), icon: <Radio color={profileColors.primary} size={22} strokeWidth={2.5} /> }
+  ];
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={styles.createOverlay}>
+        <Pressable style={styles.createSheet}>
+          <View style={styles.createHandle} />
+          <Text style={styles.createTitle}>{t("profile.create", { defaultValue: "Create" })}</Text>
+          <View style={styles.createList}>
+            {options.map((option) => (
+              <Pressable key={option.id} accessibilityRole="button" onPress={() => onSelect(option.id)} style={({ pressed }) => [styles.createOption, pressed && styles.pressed]}>
+                <View style={styles.createIconWrap}>{option.icon}</View>
+                <Text style={styles.createOptionText}>{option.label}</Text>
+                {option.id === "reel" ? (
+                  <View style={styles.createNewBadge}>
+                    <Text style={styles.createNewText}>{t("common.new", { defaultValue: "New" })}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -554,12 +640,12 @@ const styles = StyleSheet.create({
   headerRight: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14
+    gap: 8
   },
   headerButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.86)",
     alignItems: "center",
     justifyContent: "center",
@@ -1203,5 +1289,77 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 28
+  },
+  createOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(10,18,32,0.54)"
+  },
+  createSheet: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    paddingTop: 10,
+    paddingBottom: 28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.98)",
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: -16 },
+    shadowOpacity: 0.16,
+    shadowRadius: 30,
+    elevation: 12
+  },
+  createHandle: {
+    width: 42,
+    height: 4,
+    alignSelf: "center",
+    borderRadius: 999,
+    backgroundColor: "rgba(10,30,61,0.18)",
+    marginBottom: 18
+  },
+  createTitle: {
+    color: profileColors.primary,
+    fontSize: 18,
+    fontWeight: "900",
+    textAlign: "center",
+    lineHeight: 24,
+    marginBottom: 8
+  },
+  createList: {
+    borderTopWidth: 1,
+    borderTopColor: "rgba(10,30,61,0.06)"
+  },
+  createOption: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingHorizontal: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.06)"
+  },
+  createIconWrap: {
+    width: 30,
+    alignItems: "center"
+  },
+  createOptionText: {
+    flex: 1,
+    color: profileColors.primary,
+    fontSize: 17,
+    fontWeight: "700",
+    lineHeight: 23
+  },
+  createNewBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: profileColors.accent
+  },
+  createNewText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 14
   }
 });

@@ -165,9 +165,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background
   },
   content: {
-    padding: 20,
+    padding: 14,
     paddingBottom: 120,
-    maxWidth: 520,
+    maxWidth: 430,
     width: "100%",
     alignSelf: "center"
   },
@@ -178,11 +178,11 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   headerButton: {
-    width: 42,
-    height: 42,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 21,
+    borderRadius: 18,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: colors.border
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     overflow: "hidden",
-    borderRadius: 30,
+    borderRadius: 26,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -205,15 +205,15 @@ const styles = StyleSheet.create({
     elevation: 8
   },
   cover: {
-    height: 126
+    height: 106
   },
   avatarWrap: {
-    width: 104,
-    height: 104,
-    marginTop: -52,
-    marginLeft: 20,
-    borderRadius: 52,
-    borderWidth: 5,
+    width: 88,
+    height: 88,
+    marginTop: -44,
+    marginLeft: 18,
+    borderRadius: 44,
+    borderWidth: 4,
     borderColor: "#FFFFFF",
     backgroundColor: "#FFFFFF",
     overflow: "hidden"
@@ -223,8 +223,8 @@ const styles = StyleSheet.create({
     height: "100%"
   },
   profileCopy: {
-    paddingHorizontal: 20,
-    paddingTop: 12
+    paddingHorizontal: 18,
+    paddingTop: 10
   },
   nameRow: {
     flexDirection: "row",
@@ -233,8 +233,9 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.primary,
-    fontSize: 24,
-    fontWeight: "900"
+    fontSize: 22,
+    fontWeight: "900",
+    letterSpacing: -0.3
   },
   handle: {
     color: colors.textSecondary,
@@ -244,22 +245,23 @@ const styles = StyleSheet.create({
   },
   bio: {
     color: colors.textSecondary,
-    marginTop: 10,
-    fontSize: 14,
+    marginTop: 8,
+    fontSize: 13,
     fontWeight: "600",
     lineHeight: 20
   },
   statsRow: {
     flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingTop: 18
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingTop: 14
   },
   statItem: {
     flex: 1,
     alignItems: "center",
-    padding: 12,
-    borderRadius: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 16,
     backgroundColor: "#F8FAFC"
   },
   statValue: {
@@ -276,18 +278,18 @@ const styles = StyleSheet.create({
   },
   actionsRow: {
     flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingTop: 16
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingTop: 14
   },
   primaryAction: {
     flex: 1,
-    minHeight: 50,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 7,
-    borderRadius: 20,
+    gap: 6,
+    borderRadius: 14,
     backgroundColor: colors.primary
   },
   primaryActionActive: {
@@ -295,17 +297,17 @@ const styles = StyleSheet.create({
   },
   primaryActionText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "900"
   },
   secondaryAction: {
     flex: 1,
-    minHeight: 50,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 7,
-    borderRadius: 20,
+    gap: 6,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: "#F8FAFC"
@@ -316,7 +318,7 @@ const styles = StyleSheet.create({
   },
   secondaryActionText: {
     color: colors.primary,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "900"
   },
   secondaryActionTextActive: {
@@ -324,22 +326,24 @@ const styles = StyleSheet.create({
   },
   utilityRow: {
     flexDirection: "row",
-    gap: 10,
-    padding: 20
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 18
   },
   utilityButton: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 7,
-    borderRadius: 18,
+    gap: 6,
+    borderRadius: 14,
     backgroundColor: "#EEF2F7"
   },
   utilityText: {
     color: colors.primary,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "900"
   },
   noteCard: {

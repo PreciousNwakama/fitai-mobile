@@ -507,7 +507,7 @@ export function CommunityScreen() {
       {activeHubTab === "feed" ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t("community.createPost", { defaultValue: "Create Post" })} onPress={() => setComposerOpen(true)} style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
           <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
-            <Plus color="#ffffff" size={30} strokeWidth={2.6} />
+            <Plus color="#ffffff" size={24} strokeWidth={2.7} />
           </LinearGradient>
         </Pressable>
       ) : null}
@@ -934,6 +934,24 @@ function CreatePostModal({
     }
   }
 
+  async function addVideo() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(t("fuel.photoPermissionTitle", { defaultValue: "Photo access needed" }), t("fuel.photoPermissionMessage", { defaultValue: "Please allow photo access to choose meal images." }));
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["videos"],
+      allowsMultipleSelection: false,
+      quality: 0.8
+    });
+
+    if (!result.canceled) {
+      Alert.alert(t("community.videoSelectedTitle", { defaultValue: "Video selected" }), t("community.videoSelectedMessage", { defaultValue: "Video posting is queued for the realtime media backend pass. You can still publish text and image posts now." }));
+    }
+  }
+
   function applyIdea(idea: string) {
     setTitle((current) => current || idea);
     setBody((current) => current || `Sharing a quick ${idea.toLowerCase()} with the FitAI community.`);
@@ -974,8 +992,9 @@ function CreatePostModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={styles.modalOverlay}>
+        <Pressable style={styles.modalCard}>
+          <View style={styles.modalHandle} />
           <View style={styles.modalHeader}>
             <View style={styles.modalTitleWrap}>
               <Text style={styles.modalTitle}>{t("community.createPost", { defaultValue: "Create Post" })}</Text>
@@ -1024,7 +1043,11 @@ function CreatePostModal({
           <View style={styles.modalActions}>
             <Pressable accessibilityRole="button" onPress={addImage} style={({ pressed }) => [styles.addImageButton, pressed && styles.pressed]}>
               <ImagePlus color="#3B82F6" size={18} strokeWidth={2.4} />
-              <Text style={styles.addImageText}>{t("community.addImages", { defaultValue: "Add Images" })}</Text>
+              <Text style={styles.addImageText}>{t("community.addImages", { defaultValue: "Images" })}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={addVideo} style={({ pressed }) => [styles.addImageButton, pressed && styles.pressed]}>
+              <Video color="#3B82F6" size={18} strokeWidth={2.4} />
+              <Text style={styles.addImageText}>{t("community.addVideo", { defaultValue: "Video" })}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" disabled={saving || !title.trim() || !body.trim()} onPress={submit} style={({ pressed }) => [styles.submitButton, (!title.trim() || !body.trim()) && styles.submitButtonDisabled, pressed && styles.pressed]}>
               <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.submitGradient}>
@@ -1037,8 +1060,8 @@ function CreatePostModal({
               </LinearGradient>
             </Pressable>
           </View>
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 }
@@ -1174,27 +1197,27 @@ const styles = StyleSheet.create({
   },
   hubTabRow: {
     flexDirection: "row",
-    gap: 6,
+    gap: 5,
     paddingBottom: 12
   },
   hubTabPill: {
     flex: 1,
     minWidth: 0,
-    minHeight: 38,
+    minHeight: 34,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
-    paddingHorizontal: 4,
+    gap: 3,
+    paddingHorizontal: 3,
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "rgba(10,30,61,0.05)",
     shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
-    shadowRadius: 22,
-    elevation: 3
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 1
   },
   hubTabPillActive: {
     backgroundColor: "#0A1E3D",
@@ -1202,7 +1225,7 @@ const styles = StyleSheet.create({
   },
   hubTabText: {
     color: "#64748B",
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: "900",
     lineHeight: 12,
     textAlign: "center"
@@ -1888,17 +1911,17 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: "absolute",
-    right: 24,
-    bottom: 28,
-    width: 60,
-    height: 60,
+    right: 20,
+    bottom: 22,
+    width: 52,
+    height: 52,
     overflow: "hidden",
-    borderRadius: 18,
+    borderRadius: 16,
     shadowColor: "#3B82F6",
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 32,
-    elevation: 8
+    shadowOpacity: 0.24,
+    shadowRadius: 24,
+    elevation: 6
   },
   fabGradient: {
     flex: 1,
@@ -1911,14 +1934,26 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(10,30,61,0.22)"
+    backgroundColor: "rgba(10,30,61,0.34)"
   },
   modalCard: {
-    maxHeight: "90%",
-    padding: 18,
+    width: "100%",
+    maxWidth: 428,
+    maxHeight: "88%",
+    alignSelf: "center",
+    padding: 16,
+    paddingTop: 10,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     backgroundColor: "#FFFFFF"
+  },
+  modalHandle: {
+    width: 42,
+    height: 4,
+    alignSelf: "center",
+    marginBottom: 14,
+    borderRadius: 999,
+    backgroundColor: "rgba(10,30,61,0.16)"
   },
   modalHeader: {
     flexDirection: "row",
@@ -2051,16 +2086,17 @@ const styles = StyleSheet.create({
   modalActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10
+    gap: 8
   },
   addImageButton: {
-    flex: 1,
-    minHeight: 48,
+    minWidth: 82,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 7,
-    borderRadius: 16,
+    gap: 6,
+    paddingHorizontal: 10,
+    borderRadius: 14,
     backgroundColor: "rgba(59,130,246,0.08)"
   },
   addImageText: {
@@ -2071,16 +2107,16 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 42,
     overflow: "hidden",
-    borderRadius: 16
+    borderRadius: 14
   },
   submitButtonDisabled: {
     opacity: 0.45
   },
   submitGradient: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

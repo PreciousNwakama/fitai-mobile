@@ -1,16 +1,14 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { LinearGradient } from "expo-linear-gradient";
 import {
   BadgeCheck,
-  Bell,
   ChevronLeft,
   Crown,
   MessageCircle,
   Search,
   Sparkles,
   UserPlus,
-  UsersRound
+  X
 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -184,45 +182,38 @@ export function ProfileConnectionsScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <ChevronLeft color={colors.textSecondary} size={22} strokeWidth={2.6} />
+          <ChevronLeft color={colors.primary} size={24} strokeWidth={2.7} />
         </Pressable>
-        <View style={styles.headerCopy}>
-          <Text style={styles.headerTitle}>{t("newFeatures.profileConnections.title", { defaultValue: "Profile Network" })}</Text>
-          <Text style={styles.headerSubtitle}>{t("newFeatures.profileConnections.subtitle", { defaultValue: "Followers, following, and subscribers" })}</Text>
-        </View>
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <Bell color={colors.textSecondary} size={19} strokeWidth={2.5} />
-        </Pressable>
+        <Text numberOfLines={1} style={styles.headerTitle}>iamfitai</Text>
+        <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <LinearGradient colors={["#FFFFFF", "#EEF6FF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroCard}>
-          <View style={styles.heroIcon}>
-            <UsersRound color="#FFFFFF" size={24} strokeWidth={2.8} />
-          </View>
-          <View style={styles.heroCopy}>
-            <Text style={styles.heroTitle}>{t("newFeatures.profileConnections.heroTitle", { defaultValue: "Your FitAI Circle" })}</Text>
-            <Text style={styles.heroText}>{t("newFeatures.profileConnections.heroText", { defaultValue: "People who follow your journey, creators you learn from, and members subscribed to your updates." })}</Text>
-          </View>
-        </LinearGradient>
-
+      <View style={styles.tabShell}>
         <View style={styles.tabRow}>
           {connectionTabs.map((tab) => {
             const selected = activeTab === tab.id;
             return (
-              <Pressable key={tab.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => selectTab(tab.id)} style={({ pressed }) => [styles.tabButton, selected && styles.tabButtonActive, pressed && styles.pressed]}>
+              <Pressable key={tab.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => selectTab(tab.id)} style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}>
                 <Text style={[styles.tabCount, selected && styles.tabCountActive]}>{tab.count}</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={[styles.tabLabel, selected && styles.tabLabelActive]}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} style={[styles.tabLabel, selected && styles.tabLabelActive]}>
                   {t(tab.labelKey, { defaultValue: tab.defaultLabel })}
                 </Text>
+                <View style={[styles.tabIndicator, selected && styles.tabIndicatorActive]} />
               </Pressable>
             );
           })}
         </View>
+      </View>
 
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.searchBar}>
           <Search color={colors.textSecondary} size={17} strokeWidth={2.5} />
           <TextInput value={query} onChangeText={setQuery} placeholder={t("common.search", { defaultValue: "Search" })} placeholderTextColor={colors.textMuted} style={styles.searchInput} />
+        </View>
+
+        <View style={styles.sortRow}>
+          <Text style={styles.sortText}>{t("newFeatures.profileConnections.sortBy", { defaultValue: "Sort by" })} <Text style={styles.sortStrong}>{t("newFeatures.profileConnections.defaultSort", { defaultValue: "Default" })}</Text></Text>
+          <Text style={styles.sortIcon}>↓↑</Text>
         </View>
 
         <View style={styles.listCard}>
@@ -247,6 +238,9 @@ export function ProfileConnectionsScreen() {
                       ? t("newFeatures.profileConnections.follow", { defaultValue: "Follow" })
                       : t("newFeatures.directMessages.message", { defaultValue: "Message" })}
                 </Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("common.remove", { defaultValue: "Remove" })} onPress={() => HapticService.selection()} hitSlop={8} style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
+                <X color={colors.textSecondary} size={18} strokeWidth={2.4} />
               </Pressable>
             </Pressable>
           ))}
@@ -289,39 +283,42 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 12,
-    backgroundColor: colors.background
+    justifyContent: "space-between",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 10,
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.06)"
   },
   iconButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EAF0F7",
-    borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.04)"
-  },
-  headerCopy: {
-    flex: 1
+    backgroundColor: "transparent"
   },
   headerTitle: {
-    fontSize: 20,
+    flex: 1,
+    textAlign: "center",
+    fontSize: 18,
     fontWeight: "900",
     color: colors.primary,
     letterSpacing: -0.2
   },
-  headerSubtitle: {
-    marginTop: 1,
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.textSecondary
+  headerSpacer: {
+    width: 36,
+    height: 36
+  },
+  tabShell: {
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.06)"
   },
   content: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     paddingBottom: 32
   },
   heroCard: {
@@ -363,55 +360,55 @@ const styles = StyleSheet.create({
   },
   tabRow: {
     flexDirection: "row",
-    gap: 8,
-    marginTop: 16
+    alignItems: "flex-end",
+    paddingHorizontal: 8
   },
   tabButton: {
     flex: 1,
-    minHeight: 64,
+    minHeight: 58,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 8,
-    borderRadius: 20,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border
-  },
-  tabButtonActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary
+    paddingHorizontal: 4
   },
   tabCount: {
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: "900",
-    color: colors.primary
+    color: colors.textMuted
   },
   tabCountActive: {
-    color: "#FFFFFF"
+    color: colors.primary
   },
   tabLabel: {
     marginTop: 2,
     maxWidth: "96%",
-    fontSize: 10,
-    fontWeight: "900",
-    textTransform: "uppercase",
-    letterSpacing: 0.2,
+    fontSize: 11,
+    fontWeight: "800",
     color: colors.textSecondary
   },
   tabLabelActive: {
-    color: "#EAF2FF"
+    color: colors.primary
+  },
+  tabIndicator: {
+    position: "absolute",
+    bottom: 0,
+    left: 10,
+    right: 10,
+    height: 2,
+    borderRadius: 2,
+    backgroundColor: "transparent"
+  },
+  tabIndicatorActive: {
+    backgroundColor: colors.primary
   },
   searchBar: {
-    height: 46,
+    height: 42,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
+    gap: 9,
+    paddingHorizontal: 12,
     marginTop: 14,
-    borderRadius: 18,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border
+    borderRadius: 13,
+    backgroundColor: "#E9EEF5"
   },
   searchInput: {
     flex: 1,
@@ -421,35 +418,43 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   listCard: {
-    marginTop: 14,
-    borderRadius: 24,
-    overflow: "hidden",
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.07,
-    shadowRadius: 22,
-    elevation: 4
+    marginTop: 8
   },
-  accountRow: {
-    minHeight: 78,
+  sortRow: {
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.06)"
+    justifyContent: "space-between",
+    paddingTop: 12
+  },
+  sortText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: "600"
+  },
+  sortStrong: {
+    fontWeight: "900"
+  },
+  sortIcon: {
+    color: colors.primary,
+    fontSize: 24,
+    fontWeight: "600",
+    lineHeight: 26
+  },
+  accountRow: {
+    minHeight: 72,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 8
   },
   accountRowLast: {
     borderBottomWidth: 0
   },
   avatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 18,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: "#E2E8F0"
   },
   accountCopy: {
@@ -463,7 +468,7 @@ const styles = StyleSheet.create({
   },
   accountName: {
     flexShrink: 1,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "900",
     color: colors.primary
   },
@@ -474,29 +479,32 @@ const styles = StyleSheet.create({
     color: colors.textSecondary
   },
   rowAction: {
-    minWidth: 44,
-    minHeight: 36,
+    minWidth: 84,
+    minHeight: 34,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
     paddingHorizontal: 10,
-    borderRadius: 16,
-    backgroundColor: "#F0F4F8",
-    borderWidth: 1,
-    borderColor: colors.border
+    borderRadius: 10,
+    backgroundColor: "#E9EEF5"
   },
   rowActionPrimary: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary
+    backgroundColor: colors.accent
   },
   rowActionText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "900",
     color: colors.primary
   },
   rowActionTextPrimary: {
     color: "#FFFFFF"
+  },
+  removeButton: {
+    width: 24,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center"
   },
   verifiedBadge: {
     width: 17,
