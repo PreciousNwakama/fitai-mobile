@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-na
 import { theme } from "../theme";
 import { useFitAITheme } from "../theme/ThemeProvider";
 import { Card } from "./Card";
+import { EducationInfoButton, type EducationTerm } from "./education";
 
 type MetricCardProps = {
   icon: LucideIcon;
@@ -12,9 +13,10 @@ type MetricCardProps = {
   unit?: string;
   color?: string;
   style?: StyleProp<ViewStyle>;
+  educationTerm?: EducationTerm;
 };
 
-export function MetricCard({ icon: Icon, label, value, unit, color = theme.colors.primary, style }: MetricCardProps) {
+export function MetricCard({ icon: Icon, label, value, unit, color = theme.colors.primary, style, educationTerm }: MetricCardProps) {
   const { theme: activeTheme } = useFitAITheme();
 
   return (
@@ -24,6 +26,7 @@ export function MetricCard({ icon: Icon, label, value, unit, color = theme.color
           <Icon color={color} size={18} strokeWidth={2.2} />
         </View>
         <Text style={[styles.label, { color: activeTheme.colors.onSurfaceVariant }]}>{label}</Text>
+        {educationTerm ? <EducationInfoButton term={educationTerm} label={label} compact /> : null}
       </View>
       <Text style={[styles.value, { color: activeTheme.colors.onSurface }]}>
         {value}
@@ -40,6 +43,7 @@ const styles = StyleSheet.create({
   labelRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: theme.spacing.sm
   },
   iconWrap: {
@@ -50,6 +54,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md
   },
   label: {
+    flexShrink: 1,
     color: theme.colors.onSurfaceVariant,
     fontSize: theme.typography.labelSm.fontSize,
     fontWeight: theme.typography.labelSm.fontWeight,

@@ -10,6 +10,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, w
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
+import { EducationInfoButton, type EducationTerm } from "../components/education";
 import { useAuth } from "../data/auth";
 import { RestTimer, SetTracker } from "../components/workouts";
 import type { RootStackParamList } from "../navigation";
@@ -328,10 +329,10 @@ export function ExerciseDetailScreen() {
 
         <BlurView intensity={20} tint="light" style={styles.statsCard}>
           <View style={styles.statsRow}>
-            <Stat label={t("exerciseDetail.sets")} value={`${entry.sets}`} />
-            <Stat label={t("exerciseDetail.reps")} value={`${entry.reps}`} bordered />
-            <Stat label={t("exerciseDetail.rest")} value={`${entry.rest_seconds}s`} bordered />
-            <Stat label={t("exerciseDetail.lvl", { defaultValue: t("exerciseDetail.level") })} value={localizeDifficulty(i18n.language, workout.difficulty)} />
+            <Stat label={t("exerciseDetail.sets")} value={`${entry.sets}`} educationTerm="sets" />
+            <Stat label={t("exerciseDetail.reps")} value={`${entry.reps}`} bordered educationTerm="reps" />
+            <Stat label={t("exerciseDetail.rest")} value={`${entry.rest_seconds}s`} bordered educationTerm="rest" />
+            <Stat label={t("exerciseDetail.lvl", { defaultValue: t("exerciseDetail.level") })} value={localizeDifficulty(i18n.language, workout.difficulty)} educationTerm="level" />
           </View>
         </BlurView>
 
@@ -351,6 +352,7 @@ export function ExerciseDetailScreen() {
           <View style={styles.sectionHeader}>
             <Target color="#3B82F6" size={17} />
             <Text style={styles.sectionTitle}>{t("exerciseDetail.alsoWorks")}</Text>
+            <EducationInfoButton term="targetMuscles" label={t("exerciseDetail.alsoWorks")} compact />
           </View>
           <View style={styles.tagRow}>
             {entry.exercise.muscle_group.map((muscle) => (
@@ -640,10 +642,10 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
 
             <BlurView intensity={20} tint="light" style={styles.statsCard}>
               <View style={styles.statsRow}>
-                <Stat label={t("exerciseDetail.sets")} value={`${sets}`} />
-                <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered />
-                <Stat label={t("exerciseDetail.rest")} value={`${restRemaining || rest}s`} bordered />
-                <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} />
+                <Stat label={t("exerciseDetail.sets")} value={`${sets}`} educationTerm="sets" />
+                <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered educationTerm="reps" />
+                <Stat label={t("exerciseDetail.rest")} value={`${restRemaining || rest}s`} bordered educationTerm="rest" />
+                <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} educationTerm="level" />
               </View>
             </BlurView>
 
@@ -666,6 +668,7 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
           <View style={styles.sectionHeader}>
             <Target color="#3B82F6" size={17} />
             <Text style={styles.sectionTitle}>{t("exerciseDetail.targetMuscles", { defaultValue: "Target Muscles" })}</Text>
+            <EducationInfoButton term="targetMuscles" label={t("exerciseDetail.targetMuscles", { defaultValue: "Target Muscles" })} compact />
           </View>
           <View style={styles.tagRow}>
             {targetMuscles.map((muscle) => (
@@ -694,10 +697,10 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
         {!workoutActive ? (
           <BlurView intensity={20} tint="light" style={styles.statsCard}>
             <View style={styles.statsRow}>
-              <Stat label={t("exerciseDetail.sets")} value={`${sets}`} />
-              <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered />
-              <Stat label={t("exerciseDetail.rest")} value={`${rest}s`} bordered />
-              <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} />
+              <Stat label={t("exerciseDetail.sets")} value={`${sets}`} educationTerm="sets" />
+              <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered educationTerm="reps" />
+              <Stat label={t("exerciseDetail.rest")} value={`${rest}s`} bordered educationTerm="rest" />
+              <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} educationTerm="level" />
             </View>
           </BlurView>
         ) : null}
@@ -756,11 +759,14 @@ function Badge({ label, tone }: { label: string; tone: "primary" | "blue" | "neu
   );
 }
 
-function Stat({ label, value, bordered }: { label: string; value: string; bordered?: boolean }) {
+function Stat({ label, value, bordered, educationTerm }: { label: string; value: string; bordered?: boolean; educationTerm?: EducationTerm }) {
   return (
     <View style={[styles.statItem, bordered && styles.statBorder]}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue}>{value}</Text>
+      <View style={styles.statLabelRow}>
+        <Text numberOfLines={1} style={styles.statLabel}>{label}</Text>
+        {educationTerm ? <EducationInfoButton term={educationTerm} label={label} compact /> : null}
+      </View>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={styles.statValue}>{value}</Text>
     </View>
   );
 }
@@ -1175,7 +1181,15 @@ const styles = StyleSheet.create({
     borderLeftWidth: 1,
     borderLeftColor: "rgba(10,30,61,0.06)"
   },
+  statLabelRow: {
+    maxWidth: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4
+  },
   statLabel: {
+    flexShrink: 1,
     color: "#64748B",
     fontSize: 10,
     fontWeight: "800",

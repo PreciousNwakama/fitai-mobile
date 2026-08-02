@@ -12,6 +12,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
+import { EducationInfoButton, type EducationTerm } from "../components/education";
 import {
   FoodDetailModal as EnhancedFoodDetailModal,
   FoodPhotoScanner,
@@ -535,7 +536,10 @@ export function FuelScreen() {
 
       <View style={styles.fuelSummaryCard}>
         <View style={styles.ringHeader}>
-          <Text style={styles.ringHeaderTitle}>{t("fuel.caloriesLeft", { defaultValue: "Calories Left" })}</Text>
+          <View style={styles.educationLabelRow}>
+            <Text style={styles.ringHeaderTitle}>{t("fuel.caloriesLeft", { defaultValue: "Calories Left" })}</Text>
+            <EducationInfoButton term="caloriesLeft" label={t("fuel.caloriesLeft", { defaultValue: "Calories Left" })} compact />
+          </View>
           <View style={styles.targetPill}>
             <Text style={styles.targetText}>{t("fuel.goalWithValue", { value: formatLocalizedNumber(calorieTarget, i18n.language), defaultValue: `Goal: ${formatLocalizedNumber(calorieTarget, i18n.language)}` })}</Text>
           </View>
@@ -551,9 +555,9 @@ export function FuelScreen() {
             overLabel={t("fuel.kcalOver", { defaultValue: "kcal over" })}
           />
           <View style={styles.ringStats}>
-            <MacroLine label={t("fuel.protein")} value={`${summary.protein}g`} progress={summary.protein / macroTargets.protein} color={fuelColors.success} />
-            <MacroLine label={t("fuel.carbs")} value={`${summary.carbs}g`} progress={summary.carbs / macroTargets.carbs} color={fuelColors.warning} />
-            <MacroLine label={t("fuel.fat")} value={`${summary.fat}g`} progress={summary.fat / macroTargets.fat} color={fuelColors.danger} />
+            <MacroLine label={t("fuel.protein")} value={`${summary.protein}g`} progress={summary.protein / macroTargets.protein} color={fuelColors.success} term="protein" />
+            <MacroLine label={t("fuel.carbs")} value={`${summary.carbs}g`} progress={summary.carbs / macroTargets.carbs} color={fuelColors.warning} term="carbs" />
+            <MacroLine label={t("fuel.fat")} value={`${summary.fat}g`} progress={summary.fat / macroTargets.fat} color={fuelColors.danger} term="fat" />
           </View>
         </View>
       </View>
@@ -631,7 +635,7 @@ export function FuelScreen() {
       </AnimatedGlassPanel>
 
       <AnimatedGlassPanel style={styles.barcodeCard} sheenColors={["rgba(255,255,255,0)", "rgba(255,255,255,0.52)", "rgba(255,255,255,0)"]}>
-        <FuelSectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts")} />
+        <FuelSectionHeader title={t("fuel.barcode", { defaultValue: "Barcode" })} actionLabel={t("fuel.openFoodFacts")} educationTerm="calories" />
         <View style={styles.barcodeRow}>
           <View style={[styles.barcodeInput, barcodeFocused && styles.searchBoxFocused]}>
             <Barcode color={fuelColors.teal} size={19} />
@@ -712,7 +716,10 @@ export function FuelScreen() {
             <Droplets color={fuelColors.accent} fill={fuelColors.accent} size={25} />
           </View>
           <View>
-            <Text style={styles.waterLabel}>{t("fuel.hydration", { defaultValue: "Hydration" })}</Text>
+            <View style={styles.educationLabelRow}>
+              <Text style={styles.waterLabel}>{t("fuel.hydration", { defaultValue: "Hydration" })}</Text>
+              <EducationInfoButton term="hydration" label={t("fuel.hydration", { defaultValue: "Hydration" })} compact />
+            </View>
             <Text style={styles.waterTitle}>
               {formatWaterLiters(waterIntakeMl)} <Text style={styles.waterGoalText}>/ {formatWaterLiters(waterGoalMl)} L</Text>
             </Text>
@@ -832,10 +839,13 @@ function AnimatedGlassPanel({
   );
 }
 
-function FuelSectionHeader({ title, actionLabel }: { title: string; actionLabel?: string }) {
+function FuelSectionHeader({ title, actionLabel, educationTerm }: { title: string; actionLabel?: string; educationTerm?: EducationTerm }) {
   return (
     <View style={styles.fuelSectionHeader}>
-      <Text style={styles.fuelSectionTitle}>{title}</Text>
+      <View style={styles.educationLabelRow}>
+        <Text style={styles.fuelSectionTitle}>{title}</Text>
+        {educationTerm ? <EducationInfoButton term={educationTerm} label={title} compact /> : null}
+      </View>
       {actionLabel ? <Text style={styles.fuelSectionAction}>{actionLabel}</Text> : null}
     </View>
   );
@@ -911,12 +921,15 @@ function sanitizeKcalLabel(label: string) {
   return label.replace(/\{\{\s*kcal\s*\}\}/g, "").replace(/\s+/g, " ").trim();
 }
 
-function MacroLine({ label, value, progress, color }: { label: string; value: string; progress: number; color: string }) {
+function MacroLine({ label, value, progress, color, term }: { label: string; value: string; progress: number; color: string; term?: EducationTerm }) {
   return (
     <View style={styles.macroLine}>
       <View style={styles.macroLineHeader}>
         <View style={[styles.macroDot, { backgroundColor: color }]} />
-        <Text style={styles.macroLineLabel}>{label}</Text>
+        <View style={styles.macroLineLabelRow}>
+          <Text style={styles.macroLineLabel}>{label}</Text>
+          {term ? <EducationInfoButton term={term} label={label} compact /> : null}
+        </View>
         <Text style={styles.macroLineValue}>{value}</Text>
       </View>
       <View style={styles.macroLineTrack}>
@@ -1468,6 +1481,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: theme.spacing.md
   },
+  educationLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
   ringHeaderTitle: {
     color: fuelColors.muted,
     fontSize: 13,
@@ -1536,13 +1554,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8
   },
+  macroLineLabelRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
   macroDot: {
     width: 8,
     height: 8,
     borderRadius: 4
   },
   macroLineLabel: {
-    flex: 1,
+    flexShrink: 1,
     color: fuelColors.muted,
     fontSize: 13,
     fontWeight: "700"

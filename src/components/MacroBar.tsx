@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { theme } from "../theme";
+import { EducationInfoButton, type EducationTerm } from "./education";
 
 type MacroBarProps = {
   label: string;
@@ -8,15 +9,19 @@ type MacroBarProps = {
   goal: number;
   unit: string;
   color?: string;
+  educationTerm?: EducationTerm;
 };
 
-export function MacroBar({ label, current, goal, unit, color = theme.colors.primary }: MacroBarProps) {
+export function MacroBar({ label, current, goal, unit, color = theme.colors.primary, educationTerm }: MacroBarProps) {
   const progress = goal > 0 ? Math.min(current / goal, 1) : 0;
 
   return (
     <View style={styles.container}>
       <View style={styles.row}>
-        <Text style={styles.label}>{label}</Text>
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>{label}</Text>
+          {educationTerm ? <EducationInfoButton term={educationTerm} label={label} compact /> : null}
+        </View>
         <Text style={[styles.value, { color }]}>
           {current}
           {unit}/{goal}
@@ -37,10 +42,19 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: theme.spacing.xs
   },
+  labelRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
   label: {
+    flexShrink: 1,
     color: theme.colors.onSurfaceVariant,
     fontSize: 10,
     fontWeight: "800",

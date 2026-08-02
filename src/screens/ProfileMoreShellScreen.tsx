@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppScreen } from "../components";
+import { EducationInfoButton, type EducationTerm } from "../components/education";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import { supabase } from "../lib/supabase";
@@ -243,9 +244,9 @@ export function ProfileMoreShellScreen() {
         </View>
 
         <View style={styles.statsRow}>
-          <ProfileStat label={t("profile.weight")} value={weight ? `${weight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} />
-          <ProfileStat label={t("profile.height")} value={height ? `${height}` : "--"} unit={t("profile.cm", { defaultValue: "cm" })} />
-          <ProfileStat label={t("profile.goal")} value={goalWeight ? `${goalWeight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} accent />
+          <ProfileStat label={t("profile.weight")} value={weight ? `${weight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} educationTerm="weight" />
+          <ProfileStat label={t("profile.height")} value={height ? `${height}` : "--"} unit={t("profile.cm", { defaultValue: "cm" })} educationTerm="height" />
+          <ProfileStat label={t("profile.goal")} value={goalWeight ? `${goalWeight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} accent educationTerm="goalWeight" />
         </View>
 
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Pricing")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
@@ -290,9 +291,9 @@ export function ProfileMoreShellScreen() {
               </View>
             </View>
             <View style={styles.progressMetricRow}>
-              <ProgressMiniStat label={t("progress.totalSteps", { defaultValue: "Total Steps" })} value="12.2k" trend="up" />
-              <ProgressMiniStat label={t("progress.caloriesBurned", { defaultValue: "Calories Burned" })} value="774" trend="up" />
-              <ProgressMiniStat label={t("progress.workouts", { defaultValue: "Workouts" })} value="3" trend="flat" />
+              <ProgressMiniStat label={t("progress.totalSteps", { defaultValue: "Total Steps" })} value="12.2k" trend="up" educationTerm="steps" />
+              <ProgressMiniStat label={t("progress.caloriesBurned", { defaultValue: "Calories Burned" })} value="774" trend="up" educationTerm="burned" />
+              <ProgressMiniStat label={t("progress.workouts", { defaultValue: "Workouts" })} value="3" trend="flat" educationTerm="workouts" />
             </View>
             <ProgressPreviewChart />
             <View style={styles.progressOpenRow}>
@@ -319,11 +320,14 @@ export function ProfileMoreShellScreen() {
   );
 }
 
-function ProfileStat({ label, value, unit, accent }: { label: string; value: string; unit: string; accent?: boolean }) {
+function ProfileStat({ label, value, unit, accent, educationTerm }: { label: string; value: string; unit: string; accent?: boolean; educationTerm?: EducationTerm }) {
   return (
     <View style={styles.statItem}>
       <View style={[styles.statBox, accent && styles.statBoxAccent]}>
-        <Text style={styles.statLabel}>{label}</Text>
+        <View style={styles.educationLabelRow}>
+          <Text style={styles.statLabel}>{label}</Text>
+          {educationTerm ? <EducationInfoButton term={educationTerm} label={label} compact /> : null}
+        </View>
         <View style={styles.statValueRow}>
           <Text style={[styles.statValue, accent && styles.statValueAccent]}>{value}</Text>
           <Text style={styles.statUnit}>{unit}</Text>
@@ -342,10 +346,13 @@ function ProfileSocialStat({ label, value, onPress }: { label: string; value: st
   );
 }
 
-function ProgressMiniStat({ label, value, trend }: { label: string; value: string; trend: "up" | "flat" }) {
+function ProgressMiniStat({ label, value, trend, educationTerm }: { label: string; value: string; trend: "up" | "flat"; educationTerm?: EducationTerm }) {
   return (
     <View style={styles.progressMiniStat}>
-      <Text style={styles.progressMiniLabel} numberOfLines={2}>{label}</Text>
+      <View style={styles.educationLabelRow}>
+        <Text style={styles.progressMiniLabel} numberOfLines={2}>{label}</Text>
+        {educationTerm ? <EducationInfoButton term={educationTerm} label={label} compact /> : null}
+      </View>
       <View style={styles.progressMiniValueRow}>
         <Text style={styles.progressMiniValue}>{value}</Text>
         {trend === "up" ? <TrendingUp color={profileColors.success} size={14} strokeWidth={3} /> : <View style={styles.progressFlatDot} />}
@@ -761,7 +768,14 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 0.5,
-    color: profileColors.textSecondary,
+    color: profileColors.textSecondary
+  },
+  educationLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: 5,
     marginBottom: 4
   },
   statValueRow: {

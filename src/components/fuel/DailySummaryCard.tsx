@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Card } from "..";
+import { EducationInfoButton } from "../education";
 import { useFitAITheme } from "../../theme/ThemeProvider";
 
 type DailySummaryCardProps = {
@@ -52,7 +53,10 @@ export function DailySummaryCard({
             <Flame color={theme.colors.onPrimary} size={20} />
           </View>
           <View>
-            <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>{t("fuel.calorieIntake")}</Text>
+            <View style={styles.educationLabelRow}>
+              <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>{t("fuel.calorieIntake")}</Text>
+              <EducationInfoButton term="calories" label={t("fuel.calorieIntake")} compact />
+            </View>
             <Text style={[styles.title, { color: theme.colors.onSurface }]}>
               {calories.toLocaleString()} <Text style={[styles.titleMuted, { color: theme.colors.onSurfaceVariant }]}>/ {calorieGoal.toLocaleString()} {t("fuel.kcal")}</Text>
             </Text>
@@ -70,22 +74,25 @@ export function DailySummaryCard({
       </View>
 
       <View style={styles.macros}>
-        <MacroLine label={t("fuel.protein")} current={protein} goal={proteinGoal} color={theme.colors.primary} />
-        <MacroLine label={t("fuel.carbs")} current={carbs} goal={carbsGoal} color={theme.colors.secondary} />
-        <MacroLine label={t("fuel.fat")} current={fat} goal={fatGoal} color={theme.colors.tertiary} />
+        <MacroLine label={t("fuel.protein")} current={protein} goal={proteinGoal} color={theme.colors.primary} term="protein" />
+        <MacroLine label={t("fuel.carbs")} current={carbs} goal={carbsGoal} color={theme.colors.secondary} term="carbs" />
+        <MacroLine label={t("fuel.fat")} current={fat} goal={fatGoal} color={theme.colors.tertiary} term="fat" />
       </View>
     </Card>
   );
 }
 
-function MacroLine({ label, current, goal, color }: { label: string; current: number; goal: number; color: string }) {
+function MacroLine({ label, current, goal, color, term }: { label: string; current: number; goal: number; color: string; term: "protein" | "carbs" | "fat" }) {
   const { theme } = useFitAITheme();
   const percentage = Math.min(current / Math.max(goal, 1), 1);
 
   return (
     <View style={styles.macro}>
       <View style={styles.macroHeader}>
-        <Text style={[styles.macroLabel, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
+        <View style={styles.educationLabelRow}>
+          <Text style={[styles.macroLabel, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
+          <EducationInfoButton term={term} label={label} compact />
+        </View>
         <Text style={[styles.macroValue, { color: theme.colors.onSurface }]}>{Math.round(current)}g / {Math.round(goal)}g</Text>
       </View>
       <View style={[styles.macroTrack, { backgroundColor: theme.colors.surfaceContainerHigh }]}>
@@ -109,6 +116,11 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexDirection: "row",
     gap: 12
+  },
+  educationLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
   },
   iconWrap: {
     width: 42,
@@ -161,6 +173,7 @@ const styles = StyleSheet.create({
   },
   macroHeader: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between"
   },
   macroLabel: {

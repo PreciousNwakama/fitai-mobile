@@ -6,10 +6,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import { CalendarDays, CheckCircle2, ChevronLeft, Download, Flame, HeartPulse, History, Maximize2, Minimize2, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue, type StyleProp, type TextStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
+import { EducationInfoButton, type EducationTerm } from "../components/education";
 import { useAuth } from "../data/auth";
 import { useProfile, type ActivityLevelId, type Gender } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
@@ -959,7 +960,7 @@ function BodyReportSummaryMetric({
 
   return (
     <View style={styles.summaryMetricCard}>
-      <Text style={styles.summaryMetricLabel}>{label}</Text>
+      <ReportEducationLabel label={label} textStyle={styles.summaryMetricLabel} />
       <Text style={styles.summaryMetricValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
         {value} {unit ? <Text style={styles.summaryMetricUnit}>{unit}</Text> : null}
       </Text>
@@ -987,7 +988,7 @@ function BodyReportRiskSummaryRow({
       <View style={styles.riskSummaryLeft}>
         <View style={[styles.riskSummaryIcon, { backgroundColor: `${color}18` }]}>{icon}</View>
         <View style={styles.riskSummaryCopy}>
-          <Text style={styles.riskSummaryTitle}>{title}</Text>
+          <ReportEducationLabel label={title} textStyle={styles.riskSummaryTitle} />
           <Text style={styles.riskSummarySubtitle}>{subtitle}</Text>
         </View>
       </View>
@@ -1213,7 +1214,7 @@ function ReportMetricCard({ icon, label, value, unit, valueColor }: { icon: Reac
     <View style={styles.reportMetricCard}>
       <View style={styles.reportMetricHeader}>
         {icon}
-        <Text style={styles.reportMetricLabel} numberOfLines={2}>{label}</Text>
+        <ReportEducationLabel label={label} textStyle={styles.reportMetricLabel} numberOfLines={2} />
       </View>
       <Text style={[styles.reportMetricValue, { color: valueColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76}>{value}</Text>
       <Text style={styles.reportMetricUnit} numberOfLines={2}>{unit}</Text>
@@ -1225,7 +1226,7 @@ function ReportMacroBar({ label, grams, percent, color, language }: { label: str
   return (
     <View style={styles.reportMacroRow}>
       <View style={styles.reportMacroHeader}>
-        <Text style={styles.reportMacroLabel}>{label}</Text>
+        <ReportEducationLabel label={label} textStyle={styles.reportMacroLabel} />
         <Text style={styles.reportMacroValue}>{formatLocalizedNumber(grams, language)}g ({percent}%)</Text>
       </View>
       <View style={styles.reportMacroTrack}>
@@ -1239,7 +1240,7 @@ function CompositionMetric({ label, value, progress, color, note }: { label: str
   return (
     <View style={styles.compositionMetric}>
       <View style={styles.compositionMetricHeader}>
-        <Text style={styles.compositionMetricLabel}>{label}</Text>
+        <ReportEducationLabel label={label} textStyle={styles.compositionMetricLabel} />
         <Text style={[styles.compositionMetricValue, { color }]}>{value}</Text>
       </View>
       <View style={styles.compositionMetricTrack}>
@@ -1256,7 +1257,7 @@ function ReportRiskRow({ label, value }: { label: string; value: BodyReportResul
 
   return (
     <View style={styles.reportRiskRow}>
-      <Text style={styles.reportRiskLabel} numberOfLines={2}>{label}</Text>
+      <ReportEducationLabel label={label} textStyle={styles.reportRiskLabel} numberOfLines={2} />
       <View style={[styles.reportRiskBadge, { backgroundColor: `${color}24`, borderColor: `${color}66` }]}>
         <Text style={[styles.reportRiskBadgeText, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{translateBodyReportLabel(value, t)}</Text>
       </View>
@@ -1267,7 +1268,7 @@ function ReportRiskRow({ label, value }: { label: string; value: BodyReportResul
 function InfoTile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <View style={styles.infoTile}>
-      <Text style={styles.infoLabel}>{label}</Text>
+      <ReportEducationLabel label={label} textStyle={styles.infoLabel} />
       <Text style={styles.infoValue}>{value}</Text>
       {note ? <Text style={styles.infoNote}>{note}</Text> : null}
     </View>
@@ -1280,7 +1281,7 @@ function RiskBadge({ label, value }: { label: string; value: BodyReportResult["c
 
   return (
     <View style={[styles.riskBadge, { borderColor: `${color}55`, backgroundColor: `${color}16` }]}>
-      <Text style={styles.riskLabel}>{label}</Text>
+      <ReportEducationLabel label={label} textStyle={styles.riskLabel} />
       <Text style={[styles.riskValue, { color }]}>{translateBodyReportLabel(value, t)}</Text>
     </View>
   );
@@ -1343,12 +1344,44 @@ function MetricGlassCard({ icon, label, value, unit, valueColor = bodyReportLigh
     <BlurView intensity={20} tint="light" style={styles.metricCard}>
       <View style={styles.metricHeader}>
         {icon}
-        <Text style={styles.metricLabel}>{label}</Text>
+        <ReportEducationLabel label={label} textStyle={styles.metricLabel} />
       </View>
       <Text style={[styles.metricValue, { color: valueColor }]}>{value}</Text>
       <Text style={styles.metricUnit}>{unit}</Text>
     </BlurView>
   );
+}
+
+function ReportEducationLabel({ label, textStyle, numberOfLines }: { label: string; textStyle: StyleProp<TextStyle>; numberOfLines?: number }) {
+  const term = getBodyReportEducationTerm(label);
+
+  return (
+    <View style={styles.reportEducationLabelRow}>
+      <Text style={textStyle} numberOfLines={numberOfLines}>{label}</Text>
+      {term ? <EducationInfoButton term={term} label={label} compact /> : null}
+    </View>
+  );
+}
+
+function getBodyReportEducationTerm(label: string): EducationTerm | undefined {
+  const normalized = label.toLowerCase();
+  if (normalized.includes("bmi") || normalized.includes("body mass")) return "bmi";
+  if (normalized.includes("bmr")) return "bmr";
+  if (normalized.includes("tdee")) return "tdee";
+  if (normalized.includes("body fat")) return "bodyFat";
+  if (normalized.includes("visceral")) return "visceralFat";
+  if (normalized.includes("waist-to-height")) return "waistHeightRatio";
+  if (normalized.includes("waist") && normalized.includes("height")) return "waistHeightRatio";
+  if (normalized.includes("waist") || normalized.includes("hip")) return "waistHeightRatio";
+  if (normalized.includes("risk") || normalized.includes("score")) return "riskScore";
+  if (normalized.includes("target calories")) return "targetCalories";
+  if (normalized.includes("maintenance")) return "tdee";
+  if (normalized.includes("protein")) return "protein";
+  if (normalized.includes("carbs")) return "carbs";
+  if (normalized.includes("fat")) return "fat";
+  if (normalized.includes("weight")) return "weight";
+  if (normalized.includes("height")) return "height";
+  return undefined;
 }
 
 function HistoryRow({ item, previous, onPress }: { item: SavedBodyReport; previous?: SavedBodyReport; onPress: () => void }) {
@@ -2079,6 +2112,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
     lineHeight: 14,
     textTransform: "uppercase"
+  },
+  reportEducationLabelRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 5
   },
   summaryMetricValue: {
     color: bodyReportLight.primary,

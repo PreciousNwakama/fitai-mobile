@@ -11,6 +11,7 @@ import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop, Tex
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
+import { EducationInfoButton, type EducationTerm } from "../components/education";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
@@ -247,6 +248,7 @@ export function ProgressScreen() {
                 subtext={t("progress.avg", { steps: formatLocalizedNumber(Math.round(analytics.summary.totalSteps / analytics.days), i18n.language), defaultValue: `Avg: ${Math.round(analytics.summary.totalSteps / analytics.days).toLocaleString()}/day` })}
                 change={analytics.summary.stepChangePercent}
                 color={progressColors.primary}
+                educationTerm="steps"
               />
               <StatCard
                 cardWidth={statCardWidth}
@@ -256,6 +258,7 @@ export function ProgressScreen() {
                 subtext={t("progress.activeEnergy", { defaultValue: "Active energy" })}
                 change={analytics.summary.calorieChangePercent}
                 color={progressColors.primary}
+                educationTerm="burned"
               />
               <StatCard
                 cardWidth={statCardWidth}
@@ -265,6 +268,7 @@ export function ProgressScreen() {
                 subtext={t("progress.thisWeek", { period: t(`progress.${range}`), defaultValue: `This ${range}` })}
                 change={analytics.summary.workoutChangePercent}
                 color={progressColors.primary}
+                educationTerm="workouts"
               />
             </View>
 
@@ -272,7 +276,10 @@ export function ProgressScreen() {
               <BlurView intensity={22} tint="light" style={styles.chartCard}>
                 <View style={styles.chartHeader}>
                   <View>
-                    <Text style={styles.chartTitle}>{t("progress.stepTrends", { defaultValue: t("progress.stepsTrend") })}</Text>
+                    <View style={styles.educationLabelRow}>
+                      <Text style={styles.chartTitle}>{t("progress.stepTrends", { defaultValue: t("progress.stepsTrend") })}</Text>
+                      <EducationInfoButton term="steps" label={t("progress.stepTrends", { defaultValue: t("progress.stepsTrend") })} compact />
+                    </View>
                   </View>
                   <Text style={styles.chartDateRange}>{dateRange}</Text>
                 </View>
@@ -284,7 +291,10 @@ export function ProgressScreen() {
               <Animated.View style={[styles.chartMotionWrap, calorieChartFloatStyle]}>
                 <BlurView intensity={22} tint="light" style={styles.calorieChartCard}>
                   <View style={styles.chartHeader}>
-                    <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
+                    <View style={styles.educationLabelRow}>
+                      <Text style={styles.chartTitle}>{t("progress.calorieBalance")}</Text>
+                      <EducationInfoButton term="netEnergy" label={t("progress.calorieBalance")} compact />
+                    </View>
                     <Text style={styles.chartDateRange}>{dateRange}</Text>
                   </View>
                   <AnimatedCalorieChart
@@ -344,7 +354,8 @@ function StatCard({
   value,
   subtext,
   change,
-  color
+  color,
+  educationTerm
 }: {
   cardWidth: number;
   icon: React.ReactNode;
@@ -353,6 +364,7 @@ function StatCard({
   subtext: string;
   change: number;
   color: string;
+  educationTerm?: EducationTerm;
 }) {
   const { i18n } = useTranslation();
   const isPositive = change >= 0;
@@ -370,7 +382,10 @@ function StatCard({
           </Text>
         </View>
       </View>
-      <Text style={styles.statCardLabel}>{label}</Text>
+      <View style={[styles.educationLabelRow, styles.statEducationRow]}>
+        <Text style={styles.statCardLabel}>{label}</Text>
+        {educationTerm ? <EducationInfoButton term={educationTerm} label={label} compact /> : null}
+      </View>
       <Text style={[styles.statCardValue, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
         {value}
       </Text>
@@ -538,10 +553,12 @@ function AnimatedCalorieChart({ width, consumed, burned, labels }: { width: numb
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: progressColors.accent }]} />
           <Text style={styles.legendText}>{t("today.consumed", { defaultValue: "Consumed" })}</Text>
+          <EducationInfoButton term="consumed" label={t("today.consumed", { defaultValue: "Consumed" })} compact />
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: progressColors.success }]} />
           <Text style={styles.legendText}>{t("today.burned", { defaultValue: "Burned" })}</Text>
+          <EducationInfoButton term="burned" label={t("today.burned", { defaultValue: "Burned" })} compact />
         </View>
       </View>
     </View>
@@ -886,12 +903,20 @@ const styles = StyleSheet.create({
     gap: 6
   },
   statCardLabel: {
-    marginTop: 8,
     color: progressColors.secondaryText,
     fontSize: 9,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4
+  },
+  educationLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 5
+  },
+  statEducationRow: {
+    marginTop: 8
   },
   statCardValue: {
     marginTop: 4,
@@ -953,6 +978,7 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   chartTitle: {
+    flexShrink: 1,
     color: progressColors.primary,
     fontSize: 18,
     fontWeight: "900"

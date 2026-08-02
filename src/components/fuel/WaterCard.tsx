@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Card } from "..";
+import { EducationInfoButton } from "../education";
 import { HapticService } from "../../services/HapticService";
 import { getTodayWater, getWaterGoal, logWater } from "../../services/WaterService";
 import { useFitAITheme } from "../../theme/ThemeProvider";
@@ -81,7 +82,10 @@ export function WaterCard({ userId, weightKg, onChange }: WaterCardProps) {
             <Droplets color={theme.colors.secondary} size={22} />
           </View>
           <View>
-            <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>{t("fuel.hydration", { defaultValue: "Hydration" })}</Text>
+            <View style={styles.educationLabelRow}>
+              <Text style={[styles.label, { color: theme.colors.onSurfaceVariant }]}>{t("fuel.hydration", { defaultValue: "Hydration" })}</Text>
+              <EducationInfoButton term="hydration" label={t("fuel.hydration", { defaultValue: "Hydration" })} compact />
+            </View>
             <Text style={[styles.title, { color: theme.colors.onSurface }]}>{waterIntake} ml</Text>
           </View>
         </View>
@@ -134,6 +138,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12
+  },
+  educationLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
   },
   iconWrap: {
     width: 44,
