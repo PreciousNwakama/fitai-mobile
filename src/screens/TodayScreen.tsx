@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Bell, Bike, Bot, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInUp, useAnimatedProps, useAnimatedScrollHandler, useSharedValue, withSpring } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
@@ -37,6 +37,8 @@ const todayColors = {
   coral: "#EA7A66"
 };
 
+type TodayInfoTerm = "netEnergy" | "consumed" | "burned" | "balanceStatus" | "balanceMeter";
+
 export function TodayScreen() {
   const { t, i18n } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -50,6 +52,7 @@ export function TodayScreen() {
   const [manualSteps, setManualSteps] = useState("");
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [error, setError] = useState<string | undefined>();
+  const [activeInfoTerm, setActiveInfoTerm] = useState<TodayInfoTerm | undefined>();
 
   const refreshToday = useCallback(async () => {
     setLoading(true);
@@ -235,21 +238,28 @@ export function TodayScreen() {
 
         <GlassPanel style={styles.netEnergyCard}>
           <View style={styles.netHeader}>
-            <Text style={styles.sectionTitle}>{t("today.netEnergy")}</Text>
-            <View style={[styles.netBadge, getNetEnergyBadgeStyle(today?.netEnergyStatus)]}>
-              <Text style={[styles.netBadgeText, { color: getNetEnergyTextColor(today?.netEnergyStatus) }]}>
-                {today ? getNetEnergyLabel(t, today.netEnergyStatus, Math.abs(today.netEnergy)) : t("common.syncing", { defaultValue: "Syncing" })}
-              </Text>
+            <View style={styles.termTitleRow}>
+              <Text style={styles.sectionTitle}>{t("today.netEnergy")}</Text>
+              <InfoButton label={t("today.netEnergy")} onPress={() => setActiveInfoTerm("netEnergy")} />
+            </View>
+            <View style={styles.netBadgeRow}>
+              <View style={[styles.netBadge, getNetEnergyBadgeStyle(today?.netEnergyStatus)]}>
+                <Text style={[styles.netBadgeText, { color: getNetEnergyTextColor(today?.netEnergyStatus) }]}>
+                  {today ? getNetEnergyLabel(t, today.netEnergyStatus, Math.abs(today.netEnergy)) : t("common.syncing", { defaultValue: "Syncing" })}
+                </Text>
+              </View>
+              <InfoButton label={t("today.netEnergyStatus", { defaultValue: "Energy status" })} onPress={() => setActiveInfoTerm("balanceStatus")} />
             </View>
           </View>
 
           <View style={styles.energyBars}>
-            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.primary, "#A78BFA"]} />
-            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.tertiary, "#38BDF8"]} />
+            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.primary, "#A78BFA"]} onInfoPress={() => setActiveInfoTerm("consumed")} />
+            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.tertiary, "#38BDF8"]} onInfoPress={() => setActiveInfoTerm("burned")} />
           </View>
           <MiniEnergyChart
             consumed={today?.caloriesConsumed ?? 0}
             burned={today?.caloriesBurned ?? 0}
+            onInfoPress={setActiveInfoTerm}
           />
         </GlassPanel>
 
@@ -308,6 +318,8 @@ export function TodayScreen() {
           <Text style={styles.quoteMeta}>{t("today.motivation", { defaultValue: "Motivation for Today" })}</Text>
         </View>
       </Animated.ScrollView>
+
+      <TermInfoModal term={activeInfoTerm} onClose={() => setActiveInfoTerm(undefined)} />
     </SafeAreaView>
   );
 }
@@ -390,13 +402,16 @@ function GlassPanel({ children, style }: { children: React.ReactNode; style?: ob
   );
 }
 
-function EnergyBar({ label, value, max, colors, unit }: { label: string; value: number; max: number; colors: readonly [string, string]; unit: string }) {
+function EnergyBar({ label, value, max, colors, unit, onInfoPress }: { label: string; value: number; max: number; colors: readonly [string, string]; unit: string; onInfoPress: () => void }) {
   const progress = Math.min(value / Math.max(max, 1), 1);
 
   return (
     <View style={styles.energyBarBlock}>
       <View style={styles.energyBarHeader}>
-        <Text style={styles.energyLabel}>{label}</Text>
+        <View style={styles.energyLabelRow}>
+          <Text style={styles.energyLabel}>{label}</Text>
+          <InfoButton label={label} onPress={onInfoPress} compact />
+        </View>
         <Text style={styles.energyValue}>{formatLocalizedNumber(value)} {unit}</Text>
       </View>
       <View style={styles.energyTrack}>
@@ -408,7 +423,7 @@ function EnergyBar({ label, value, max, colors, unit }: { label: string; value: 
   );
 }
 
-function MiniEnergyChart({ consumed, burned }: { consumed: number; burned: number }) {
+function MiniEnergyChart({ consumed, burned, onInfoPress }: { consumed: number; burned: number; onInfoPress: (term: TodayInfoTerm) => void }) {
   const { t } = useTranslation();
   const largestValue = Math.max(consumed, burned, 1);
   const balance = consumed - burned;
@@ -418,12 +433,18 @@ function MiniEnergyChart({ consumed, burned }: { consumed: number; burned: numbe
     <View style={styles.energyMeterCard}>
       <View style={styles.energyMeterHeader}>
         <View>
-          <Text style={styles.energyMeterLabel}>{t("today.consumed", { defaultValue: "Consumed" })}</Text>
+          <View style={styles.energyMeterLabelRow}>
+            <Text style={styles.energyMeterLabel}>{t("today.consumed", { defaultValue: "Consumed" })}</Text>
+            <InfoButton label={t("today.consumed", { defaultValue: "Consumed" })} onPress={() => onInfoPress("consumed")} compact />
+          </View>
           <Text style={styles.energyMeterValue}>{formatLocalizedNumber(consumed)} kcal</Text>
         </View>
         <View style={styles.energyMeterDivider} />
         <View style={styles.energyMeterRight}>
-          <Text style={styles.energyMeterLabel}>{t("today.burned", { defaultValue: "Burned" })}</Text>
+          <View style={[styles.energyMeterLabelRow, styles.energyMeterLabelRowRight]}>
+            <Text style={styles.energyMeterLabel}>{t("today.burned", { defaultValue: "Burned" })}</Text>
+            <InfoButton label={t("today.burned", { defaultValue: "Burned" })} onPress={() => onInfoPress("burned")} compact />
+          </View>
           <Text style={styles.energyMeterValue}>{formatLocalizedNumber(burned)} kcal</Text>
         </View>
       </View>
@@ -435,12 +456,100 @@ function MiniEnergyChart({ consumed, burned }: { consumed: number; burned: numbe
       </View>
 
       <View style={styles.energyMeterLegend}>
-        <Text style={styles.energyMeterLegendText}>{t("today.deficitShort", { defaultValue: "Deficit" })}</Text>
-        <Text style={styles.energyMeterLegendText}>{t("today.balanced", { defaultValue: "Balanced" })}</Text>
-        <Text style={styles.energyMeterLegendText}>{t("today.surplusShort", { defaultValue: "Surplus" })}</Text>
+        <Pressable accessibilityRole="button" onPress={() => onInfoPress("balanceMeter")} style={({ pressed }) => [styles.energyLegendButton, pressed && styles.pressed]}>
+          <Text style={styles.energyMeterLegendText}>{t("today.deficitShort", { defaultValue: "Deficit" })}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onInfoPress("balanceMeter")} style={({ pressed }) => [styles.energyLegendButton, pressed && styles.pressed]}>
+          <Text style={styles.energyMeterLegendText}>{t("today.balanced", { defaultValue: "Balanced" })}</Text>
+          <InfoButton label={t("today.balanceMeter", { defaultValue: "Balance meter" })} onPress={() => onInfoPress("balanceMeter")} compact />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onInfoPress("balanceMeter")} style={({ pressed }) => [styles.energyLegendButton, pressed && styles.pressed]}>
+          <Text style={styles.energyMeterLegendText}>{t("today.surplusShort", { defaultValue: "Surplus" })}</Text>
+        </Pressable>
       </View>
     </View>
   );
+}
+
+function InfoButton({ label, onPress, compact = false }: { label: string; onPress: () => void; compact?: boolean }) {
+  const { t } = useTranslation();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("today.infoAccessibility", { term: label, defaultValue: "Learn about {{term}}" })}
+      hitSlop={10}
+      onPress={onPress}
+      style={({ pressed }) => [styles.infoButton, compact && styles.infoButtonCompact, pressed && styles.pressed]}
+    >
+      <Text style={[styles.infoButtonText, compact && styles.infoButtonTextCompact]}>i</Text>
+    </Pressable>
+  );
+}
+
+function TermInfoModal({ term, onClose }: { term?: TodayInfoTerm; onClose: () => void }) {
+  const { t } = useTranslation();
+  const info = term ? getTodayInfoContent(t, term) : undefined;
+
+  return (
+    <Modal visible={Boolean(term)} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.infoModalRoot}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <BlurView intensity={28} tint="light" style={styles.infoModalCard}>
+          <View style={styles.infoModalHandle} />
+          <View style={styles.infoModalHeader}>
+            <View style={styles.infoModalIcon}>
+              <Text style={styles.infoModalIconText}>i</Text>
+            </View>
+            <View style={styles.infoModalCopy}>
+              <Text style={styles.infoModalTitle}>{info?.title}</Text>
+              <Text style={styles.infoModalBody}>{info?.body}</Text>
+            </View>
+          </View>
+          <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.infoModalButton, pressed && styles.pressed]}>
+            <Text style={styles.infoModalButtonText}>{t("common.gotIt", { defaultValue: "Got it" })}</Text>
+          </Pressable>
+        </BlurView>
+      </View>
+    </Modal>
+  );
+}
+
+function getTodayInfoContent(t: ReturnType<typeof useTranslation>["t"], term: TodayInfoTerm) {
+  const copy = {
+    netEnergy: {
+      title: t("today.education.netEnergyTitle", { defaultValue: "Net Energy" }),
+      body: t("today.education.netEnergyBody", {
+        defaultValue: "Net energy compares calories you ate with calories your body used. It helps you understand whether today is leaning toward fat loss, maintenance, or extra fuel."
+      })
+    },
+    consumed: {
+      title: t("today.education.consumedTitle", { defaultValue: "Consumed" }),
+      body: t("today.education.consumedBody", {
+        defaultValue: "Consumed means the calories you logged from meals, snacks, drinks, and photo or barcode scans today."
+      })
+    },
+    burned: {
+      title: t("today.education.burnedTitle", { defaultValue: "Burned" }),
+      body: t("today.education.burnedBody", {
+        defaultValue: "Burned means calories your body used from movement, workouts, steps, and basic daily activity. It is an estimate, not a medical measurement."
+      })
+    },
+    balanceStatus: {
+      title: t("today.education.balanceStatusTitle", { defaultValue: "Surplus, deficit, or balanced" }),
+      body: t("today.education.balanceStatusBody", {
+        defaultValue: "Surplus means you ate more than you burned. Deficit means you burned more than you ate. Balanced means both sides are close."
+      })
+    },
+    balanceMeter: {
+      title: t("today.education.balanceMeterTitle", { defaultValue: "Energy balance meter" }),
+      body: t("today.education.balanceMeterBody", {
+        defaultValue: "The marker shows where your day sits between deficit, balanced, and surplus. Use it as a simple guide, not a strict rule."
+      })
+    }
+  } satisfies Record<TodayInfoTerm, { title: string; body: string }>;
+
+  return copy[term];
 }
 
 function InputStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
@@ -741,11 +850,24 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: theme.spacing.md
   },
+  termTitleRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs
+  },
   sectionTitle: {
     color: todayColors.textPrimary,
     fontSize: theme.typography.bodyLg.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  netBadgeRow: {
+    flexShrink: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs
   },
   netBadge: {
     paddingHorizontal: theme.spacing.sm,
@@ -768,7 +890,15 @@ const styles = StyleSheet.create({
   energyBarHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     gap: theme.spacing.md
+  },
+  energyLabelRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs
   },
   energyLabel: {
     color: todayColors.textSecondary,
@@ -821,6 +951,14 @@ const styles = StyleSheet.create({
     lineHeight: 13,
     textTransform: "uppercase"
   },
+  energyMeterLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
+  energyMeterLabelRowRight: {
+    justifyContent: "flex-end"
+  },
   energyMeterValue: {
     marginTop: 2,
     color: todayColors.textPrimary,
@@ -862,11 +1000,116 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between"
   },
+  energyLegendButton: {
+    minHeight: 28,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
   energyMeterLegendText: {
     color: todayColors.textMuted,
     fontSize: 10,
     fontWeight: "800",
     lineHeight: 13
+  },
+  infoButton: {
+    width: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.22)",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(107,56,212,0.08)"
+  },
+  infoButtonCompact: {
+    width: 15,
+    height: 15
+  },
+  infoButtonText: {
+    color: todayColors.primary,
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 13
+  },
+  infoButtonTextCompact: {
+    fontSize: 9,
+    lineHeight: 11
+  },
+  infoModalRoot: {
+    flex: 1,
+    justifyContent: "flex-end",
+    padding: theme.spacing.containerPadding,
+    backgroundColor: "rgba(26,26,46,0.18)"
+  },
+  infoModalCard: {
+    overflow: "hidden",
+    gap: theme.spacing.md,
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.48)",
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    shadowColor: "rgba(26,26,46,0.22)",
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.18,
+    shadowRadius: 32,
+    elevation: 8
+  },
+  infoModalHandle: {
+    alignSelf: "center",
+    width: 42,
+    height: 4,
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(26,26,46,0.16)"
+  },
+  infoModalHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing.md
+  },
+  infoModalIcon: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(107,56,212,0.12)"
+  },
+  infoModalIconText: {
+    color: todayColors.primary,
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 22
+  },
+  infoModalCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: theme.spacing.xs
+  },
+  infoModalTitle: {
+    color: todayColors.textPrimary,
+    fontSize: theme.typography.bodyLg.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyLg.lineHeight
+  },
+  infoModalBody: {
+    color: todayColors.textSecondary,
+    fontSize: theme.typography.bodyMd.fontSize,
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  infoModalButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.full,
+    backgroundColor: todayColors.textPrimary
+  },
+  infoModalButtonText: {
+    color: "#FFFFFF",
+    fontSize: theme.typography.labelMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelMd.lineHeight
   },
   aiCard: {
     flexDirection: "row",
