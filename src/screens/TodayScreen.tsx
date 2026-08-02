@@ -1,8 +1,8 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Bell, Bike, Bot, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInUp, useAnimatedProps, useAnimatedScrollHandler, useSharedValue, withSpring } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
@@ -38,6 +38,8 @@ const todayColors = {
 };
 
 type TodayInfoTerm = "netEnergy" | "consumed" | "burned" | "balanceStatus" | "balanceMeter";
+type TodayInfoAnchor = { x: number; y: number; width: number; height: number };
+type ActiveTodayInfo = { term: TodayInfoTerm; anchor: TodayInfoAnchor };
 
 export function TodayScreen() {
   const { t, i18n } = useTranslation();
@@ -52,7 +54,7 @@ export function TodayScreen() {
   const [manualSteps, setManualSteps] = useState("");
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [error, setError] = useState<string | undefined>();
-  const [activeInfoTerm, setActiveInfoTerm] = useState<TodayInfoTerm | undefined>();
+  const [activeInfo, setActiveInfo] = useState<ActiveTodayInfo | undefined>();
 
   const refreshToday = useCallback(async () => {
     setLoading(true);
@@ -155,6 +157,7 @@ export function TodayScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={todayColors.primary} />}
         onScroll={scrollHandler}
+        onScrollBeginDrag={() => setActiveInfo(undefined)}
         scrollEventThrottle={16}
       >
         {loading && !today ? (
@@ -240,7 +243,7 @@ export function TodayScreen() {
           <View style={styles.netHeader}>
             <View style={styles.termTitleRow}>
               <Text style={styles.sectionTitle}>{t("today.netEnergy")}</Text>
-              <InfoButton label={t("today.netEnergy")} onPress={() => setActiveInfoTerm("netEnergy")} />
+              <InfoButton label={t("today.netEnergy")} onPress={(anchor) => setActiveInfo({ term: "netEnergy", anchor })} />
             </View>
             <View style={styles.netBadgeRow}>
               <View style={[styles.netBadge, getNetEnergyBadgeStyle(today?.netEnergyStatus)]}>
@@ -248,18 +251,18 @@ export function TodayScreen() {
                   {today ? getNetEnergyLabel(t, today.netEnergyStatus, Math.abs(today.netEnergy)) : t("common.syncing", { defaultValue: "Syncing" })}
                 </Text>
               </View>
-              <InfoButton label={t("today.netEnergyStatus", { defaultValue: "Energy status" })} onPress={() => setActiveInfoTerm("balanceStatus")} />
+              <InfoButton label={t("today.netEnergyStatus", { defaultValue: "Energy status" })} onPress={(anchor) => setActiveInfo({ term: "balanceStatus", anchor })} />
             </View>
           </View>
 
           <View style={styles.energyBars}>
-            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.primary, "#A78BFA"]} onInfoPress={() => setActiveInfoTerm("consumed")} />
-            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.tertiary, "#38BDF8"]} onInfoPress={() => setActiveInfoTerm("burned")} />
+            <EnergyBar label={t("today.consumed")} unit={t("today.kcal")} value={today?.caloriesConsumed ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.primary, "#A78BFA"]} onInfoPress={(anchor) => setActiveInfo({ term: "consumed", anchor })} />
+            <EnergyBar label={t("today.burned")} unit={t("today.kcal")} value={today?.caloriesBurned ?? 0} max={Math.max(today?.caloriesConsumed ?? 1, today?.caloriesBurned ?? 1)} colors={[todayColors.tertiary, "#38BDF8"]} onInfoPress={(anchor) => setActiveInfo({ term: "burned", anchor })} />
           </View>
           <MiniEnergyChart
             consumed={today?.caloriesConsumed ?? 0}
             burned={today?.caloriesBurned ?? 0}
-            onInfoPress={setActiveInfoTerm}
+            onInfoPress={setActiveInfo}
           />
         </GlassPanel>
 
@@ -319,7 +322,7 @@ export function TodayScreen() {
         </View>
       </Animated.ScrollView>
 
-      <TermInfoModal term={activeInfoTerm} onClose={() => setActiveInfoTerm(undefined)} />
+      <TermInfoPopover activeInfo={activeInfo} onClose={() => setActiveInfo(undefined)} />
     </SafeAreaView>
   );
 }
@@ -402,7 +405,7 @@ function GlassPanel({ children, style }: { children: React.ReactNode; style?: ob
   );
 }
 
-function EnergyBar({ label, value, max, colors, unit, onInfoPress }: { label: string; value: number; max: number; colors: readonly [string, string]; unit: string; onInfoPress: () => void }) {
+function EnergyBar({ label, value, max, colors, unit, onInfoPress }: { label: string; value: number; max: number; colors: readonly [string, string]; unit: string; onInfoPress: (anchor: TodayInfoAnchor) => void }) {
   const progress = Math.min(value / Math.max(max, 1), 1);
 
   return (
@@ -423,7 +426,7 @@ function EnergyBar({ label, value, max, colors, unit, onInfoPress }: { label: st
   );
 }
 
-function MiniEnergyChart({ consumed, burned, onInfoPress }: { consumed: number; burned: number; onInfoPress: (term: TodayInfoTerm) => void }) {
+function MiniEnergyChart({ consumed, burned, onInfoPress }: { consumed: number; burned: number; onInfoPress: (info: ActiveTodayInfo) => void }) {
   const { t } = useTranslation();
   const largestValue = Math.max(consumed, burned, 1);
   const balance = consumed - burned;
@@ -435,7 +438,7 @@ function MiniEnergyChart({ consumed, burned, onInfoPress }: { consumed: number; 
         <View>
           <View style={styles.energyMeterLabelRow}>
             <Text style={styles.energyMeterLabel}>{t("today.consumed", { defaultValue: "Consumed" })}</Text>
-            <InfoButton label={t("today.consumed", { defaultValue: "Consumed" })} onPress={() => onInfoPress("consumed")} compact />
+            <InfoButton label={t("today.consumed", { defaultValue: "Consumed" })} onPress={(anchor) => onInfoPress({ term: "consumed", anchor })} compact />
           </View>
           <Text style={styles.energyMeterValue}>{formatLocalizedNumber(consumed)} kcal</Text>
         </View>
@@ -443,7 +446,7 @@ function MiniEnergyChart({ consumed, burned, onInfoPress }: { consumed: number; 
         <View style={styles.energyMeterRight}>
           <View style={[styles.energyMeterLabelRow, styles.energyMeterLabelRowRight]}>
             <Text style={styles.energyMeterLabel}>{t("today.burned", { defaultValue: "Burned" })}</Text>
-            <InfoButton label={t("today.burned", { defaultValue: "Burned" })} onPress={() => onInfoPress("burned")} compact />
+            <InfoButton label={t("today.burned", { defaultValue: "Burned" })} onPress={(anchor) => onInfoPress({ term: "burned", anchor })} compact />
           </View>
           <Text style={styles.energyMeterValue}>{formatLocalizedNumber(burned)} kcal</Text>
         </View>
@@ -456,30 +459,38 @@ function MiniEnergyChart({ consumed, burned, onInfoPress }: { consumed: number; 
       </View>
 
       <View style={styles.energyMeterLegend}>
-        <Pressable accessibilityRole="button" onPress={() => onInfoPress("balanceMeter")} style={({ pressed }) => [styles.energyLegendButton, pressed && styles.pressed]}>
+        <View style={styles.energyLegendButton}>
           <Text style={styles.energyMeterLegendText}>{t("today.deficitShort", { defaultValue: "Deficit" })}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onInfoPress("balanceMeter")} style={({ pressed }) => [styles.energyLegendButton, pressed && styles.pressed]}>
+        </View>
+        <View style={styles.energyLegendButton}>
           <Text style={styles.energyMeterLegendText}>{t("today.balanced", { defaultValue: "Balanced" })}</Text>
-          <InfoButton label={t("today.balanceMeter", { defaultValue: "Balance meter" })} onPress={() => onInfoPress("balanceMeter")} compact />
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onInfoPress("balanceMeter")} style={({ pressed }) => [styles.energyLegendButton, pressed && styles.pressed]}>
+          <InfoButton label={t("today.balanceMeter", { defaultValue: "Balance meter" })} onPress={(anchor) => onInfoPress({ term: "balanceMeter", anchor })} compact />
+        </View>
+        <View style={styles.energyLegendButton}>
           <Text style={styles.energyMeterLegendText}>{t("today.surplusShort", { defaultValue: "Surplus" })}</Text>
-        </Pressable>
+        </View>
       </View>
     </View>
   );
 }
 
-function InfoButton({ label, onPress, compact = false }: { label: string; onPress: () => void; compact?: boolean }) {
+function InfoButton({ label, onPress, compact = false }: { label: string; onPress: (anchor: TodayInfoAnchor) => void; compact?: boolean }) {
   const { t } = useTranslation();
+  const buttonRef = useRef<View | null>(null);
+
+  function handlePress() {
+    buttonRef.current?.measureInWindow((x, y, width, height) => {
+      onPress({ x, y, width, height });
+    });
+  }
 
   return (
     <Pressable
+      ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={t("today.infoAccessibility", { term: label, defaultValue: "Learn about {{term}}" })}
       hitSlop={10}
-      onPress={onPress}
+      onPress={handlePress}
       style={({ pressed }) => [styles.infoButton, compact && styles.infoButtonCompact, pressed && styles.pressed]}
     >
       <Text style={[styles.infoButtonText, compact && styles.infoButtonTextCompact]}>i</Text>
@@ -487,31 +498,36 @@ function InfoButton({ label, onPress, compact = false }: { label: string; onPres
   );
 }
 
-function TermInfoModal({ term, onClose }: { term?: TodayInfoTerm; onClose: () => void }) {
+function TermInfoPopover({ activeInfo, onClose }: { activeInfo?: ActiveTodayInfo; onClose: () => void }) {
   const { t } = useTranslation();
-  const info = term ? getTodayInfoContent(t, term) : undefined;
+  const { width, height } = useWindowDimensions();
+  const info = activeInfo ? getTodayInfoContent(t, activeInfo.term) : undefined;
+
+  if (!activeInfo || !info) {
+    return null;
+  }
+
+  const popoverWidth = 252;
+  const left = Math.max(14, Math.min(activeInfo.anchor.x + activeInfo.anchor.width / 2 - popoverWidth / 2, width - popoverWidth - 14));
+  const wantsAbove = activeInfo.anchor.y > height - 220;
+  const top = wantsAbove ? Math.max(14, activeInfo.anchor.y - 150) : activeInfo.anchor.y + activeInfo.anchor.height + 8;
 
   return (
-    <Modal visible={Boolean(term)} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.infoModalRoot}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} style={StyleSheet.absoluteFill} onPress={onClose} />
-        <BlurView intensity={28} tint="light" style={styles.infoModalCard}>
-          <View style={styles.infoModalHandle} />
-          <View style={styles.infoModalHeader}>
-            <View style={styles.infoModalIcon}>
-              <Text style={styles.infoModalIconText}>i</Text>
-            </View>
-            <View style={styles.infoModalCopy}>
-              <Text style={styles.infoModalTitle}>{info?.title}</Text>
-              <Text style={styles.infoModalBody}>{info?.body}</Text>
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Animated.View entering={FadeInUp.duration(180)} style={[styles.infoPopoverShell, { left, top, width: popoverWidth }]}>
+        <View style={styles.infoPopoverArrow} />
+        <BlurView intensity={30} tint="light" style={styles.infoPopoverCard}>
+          <View style={styles.infoPopoverHeader}>
+            <Text style={styles.infoPopoverTitle}>{info.title}</Text>
+            <View style={styles.infoPopoverBadge}>
+              <Text style={styles.infoPopoverBadgeText}>i</Text>
             </View>
           </View>
-          <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.infoModalButton, pressed && styles.pressed]}>
-            <Text style={styles.infoModalButtonText}>{t("common.gotIt", { defaultValue: "Got it" })}</Text>
-          </Pressable>
+          <Text style={styles.infoPopoverBody}>{info.body}</Text>
         </BlurView>
-      </View>
-    </Modal>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -1036,80 +1052,68 @@ const styles = StyleSheet.create({
     fontSize: 9,
     lineHeight: 11
   },
-  infoModalRoot: {
-    flex: 1,
-    justifyContent: "flex-end",
-    padding: theme.spacing.containerPadding,
-    backgroundColor: "rgba(26,26,46,0.18)"
-  },
-  infoModalCard: {
-    overflow: "hidden",
-    gap: theme.spacing.md,
-    padding: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.48)",
-    borderRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.82)",
-    shadowColor: "rgba(26,26,46,0.22)",
-    shadowOffset: { width: 0, height: 18 },
+  infoPopoverShell: {
+    position: "absolute",
+    zIndex: 30,
+    shadowColor: "rgba(26,26,46,0.28)",
+    shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.18,
-    shadowRadius: 32,
-    elevation: 8
+    shadowRadius: 26,
+    elevation: 12
   },
-  infoModalHandle: {
+  infoPopoverArrow: {
     alignSelf: "center",
-    width: 42,
-    height: 4,
-    borderRadius: theme.radii.full,
-    backgroundColor: "rgba(26,26,46,0.16)"
+    width: 14,
+    height: 14,
+    marginBottom: -7,
+    transform: [{ rotate: "45deg" }],
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderColor: "rgba(107,56,212,0.16)",
+    backgroundColor: "rgba(255,255,255,0.88)"
   },
-  infoModalHeader: {
+  infoPopoverCard: {
+    overflow: "hidden",
+    gap: 8,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.16)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.88)"
+  },
+  infoPopoverHeader: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.spacing.md
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.sm
   },
-  infoModalIcon: {
-    width: 36,
-    height: 36,
+  infoPopoverTitle: {
+    flex: 1,
+    minWidth: 0,
+    color: todayColors.textPrimary,
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  infoPopoverBadge: {
+    width: 20,
+    height: 20,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.full,
     backgroundColor: "rgba(107,56,212,0.12)"
   },
-  infoModalIconText: {
+  infoPopoverBadgeText: {
     color: todayColors.primary,
-    fontSize: 18,
+    fontSize: 12,
     fontWeight: "900",
-    lineHeight: 22
+    lineHeight: 15
   },
-  infoModalCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: theme.spacing.xs
-  },
-  infoModalTitle: {
-    color: todayColors.textPrimary,
-    fontSize: theme.typography.bodyLg.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.bodyLg.lineHeight
-  },
-  infoModalBody: {
+  infoPopoverBody: {
     color: todayColors.textSecondary,
-    fontSize: theme.typography.bodyMd.fontSize,
-    lineHeight: theme.typography.bodyMd.lineHeight
-  },
-  infoModalButton: {
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.full,
-    backgroundColor: todayColors.textPrimary
-  },
-  infoModalButtonText: {
-    color: "#FFFFFF",
-    fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.labelMd.lineHeight
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17
   },
   aiCard: {
     flexDirection: "row",
