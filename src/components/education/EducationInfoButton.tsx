@@ -59,9 +59,9 @@ export function EducationInfoButton({ term, label, compact = false, tint = "ligh
   const [anchor, setAnchor] = useState<Anchor | undefined>();
   const copy = getEducationCopy(term, t);
   const popoverWidth = Math.min(compact ? 236 : 264, width - 28);
-  const left = anchor ? Math.max(14, Math.min(anchor.x + anchor.width / 2 - popoverWidth / 2, width - popoverWidth - 14)) : 14;
+  const left = anchor ? Math.max(14, Math.min(anchor.x + anchor.width / 2 - popoverWidth / 2, width - popoverWidth - 14)) : undefined;
   const wantsAbove = anchor ? anchor.y > height - 220 : false;
-  const top = anchor ? (wantsAbove ? Math.max(14, anchor.y - 150) : anchor.y + anchor.height + 8) : 72;
+  const top = anchor ? (wantsAbove ? Math.max(14, anchor.y - 150) : anchor.y + anchor.height + 8) : undefined;
   const iconColor = tint === "dark" ? activeTheme.colors.primary : "#6B38D4";
 
   function openPopover() {
@@ -91,18 +91,20 @@ export function EducationInfoButton({ term, label, compact = false, tint = "ligh
       <Modal visible={Boolean(anchor)} transparent animationType="fade" onRequestClose={() => setAnchor(undefined)} statusBarTranslucent>
         <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} style={StyleSheet.absoluteFill} onPress={() => setAnchor(undefined)} />
-          <Animated.View entering={FadeInUp.duration(180)} style={[styles.popoverShell, { left, top, width: popoverWidth }]}>
-            <View style={styles.popoverArrow} />
-            <BlurView intensity={30} tint={tint} style={[styles.popoverCard, { borderColor: `${iconColor}26` }]}>
-              <View style={styles.popoverHeader}>
-                <Text style={[styles.popoverTitle, { color: activeTheme.colors.onSurface }]}>{copy.title}</Text>
-                <View style={[styles.popoverBadge, { backgroundColor: `${iconColor}18` }]}>
-                  <Text style={[styles.popoverBadgeText, { color: iconColor }]}>i</Text>
+          {anchor ? (
+            <Animated.View entering={FadeInUp.duration(180)} style={[styles.popoverShell, { left, top, width: popoverWidth }]}>
+              <View style={styles.popoverArrow} />
+              <BlurView intensity={30} tint={tint} style={[styles.popoverCard, { borderColor: `${iconColor}26` }]}>
+                <View style={styles.popoverHeader}>
+                  <Text style={[styles.popoverTitle, { color: activeTheme.colors.onSurface }]}>{copy.title}</Text>
+                  <View style={[styles.popoverBadge, { backgroundColor: `${iconColor}18` }]}>
+                    <Text style={[styles.popoverBadgeText, { color: iconColor }]}>i</Text>
+                  </View>
                 </View>
-              </View>
-              <Text style={[styles.popoverBody, { color: activeTheme.colors.onSurfaceVariant }]}>{copy.body}</Text>
-            </BlurView>
-          </Animated.View>
+                <Text style={[styles.popoverBody, { color: activeTheme.colors.onSurfaceVariant }]}>{copy.body}</Text>
+              </BlurView>
+            </Animated.View>
+          ) : null}
         </View>
       </Modal>
     </>
