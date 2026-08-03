@@ -2,7 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { Archive, BadgeCheck, Bell, Bookmark, ChevronLeft, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Send, Share2, ShoppingBag, UsersRound, Video, X } from "lucide-react-native";
+import { Archive, BadgeCheck, Bell, Bookmark, BookOpen, ChevronLeft, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Send, Share2, ShieldCheck, UsersRound, Video, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
@@ -10,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../data/auth";
+import { formatChannelCount, getEducatorLevel, loadChannels, type Channel } from "../data/channels";
 import {
   addCommunityComment,
   createCommunityPost,
@@ -38,7 +39,7 @@ import { HapticService } from "../services/HapticService";
 import { getFruitEmoji } from "../utils/avatar";
 
 type FeedTab = "posts" | "motivation" | "saved" | "myPosts";
-type CommunityHubTab = "feed" | "chat" | "live" | "creators" | "marketplace";
+type CommunityHubTab = "feed" | "chat" | "channels" | "live" | "creators";
 
 type CommunityFeedItem =
   | { id: string; type: "post"; post: CommunityPost }
@@ -58,9 +59,9 @@ const feedTabs: Array<{ id: FeedTab; labelKey: string; defaultLabel: string }> =
 const communityHubTabs: Array<{ id: CommunityHubTab; label: string; icon: typeof UsersRound }> = [
   { id: "feed", label: "Feed", icon: UsersRound },
   { id: "chat", label: "Chat", icon: MessageCircle },
+  { id: "channels", label: "Channels", icon: BookOpen },
   { id: "live", label: "Live", icon: Radio },
-  { id: "creators", label: "Creators", icon: Video },
-  { id: "marketplace", label: "Shop", icon: ShoppingBag }
+  { id: "creators", label: "Creators", icon: Video }
 ];
 
 const communityMessageThreads = [
@@ -464,6 +465,17 @@ export function CommunityScreen() {
           />
         ) : null}
 
+        {activeHubTab === "channels" ? (
+          <ChannelsPreview
+            userId={user?.id ?? "local-user"}
+            onOpenChannel={(channelId) => navigation.navigate("ChannelDetail", { channelId })}
+            onOpenChannels={() => navigation.navigate("Channels")}
+            onCreateChannel={() => navigation.navigate("CreateChannel")}
+            onOpenRequests={(channelId) => navigation.navigate("ChannelRequests", { channelId })}
+            onOpenDashboard={(channelId) => navigation.navigate("ChannelOwnerDashboard", { channelId })}
+          />
+        ) : null}
+
         {activeHubTab === "live" ? (
           <CommunityCompactPanel
             title="Live Now: Sarah's HIIT Class"
@@ -490,18 +502,6 @@ export function CommunityScreen() {
           />
         ) : null}
 
-        {activeHubTab === "marketplace" ? (
-          <CommunityCompactPanel
-            title="Creator Marketplace"
-            subtitle="Browse coaching programs, VIP content, referrals, and premium rewards."
-            icon={<ShoppingBag color="#10B981" size={24} strokeWidth={2.6} />}
-            primaryLabel="Rewards"
-            secondaryLabel="Premium"
-            onPrimary={() => navigation.navigate("Referral")}
-            onSecondary={() => navigation.navigate("Pricing")}
-            stats={[["4", "offers"], ["20%", "off"], ["1 mo", "free"]]}
-          />
-        ) : null}
       </ScrollView>
 
       {activeHubTab === "feed" ? (
@@ -599,6 +599,131 @@ function CommunityMessagesPreview({ onOpenThread }: { onOpenThread: (threadId: s
         )}
       </View>
     </View>
+  );
+}
+
+function ChannelsPreview({
+  userId,
+  onOpenChannel,
+  onOpenChannels,
+  onCreateChannel,
+  onOpenRequests,
+  onOpenDashboard
+}: {
+  userId: string;
+  onOpenChannel: (channelId: string) => void;
+  onOpenChannels: () => void;
+  onCreateChannel: () => void;
+  onOpenRequests: (channelId: string) => void;
+  onOpenDashboard: (channelId: string) => void;
+}) {
+  const [channels, setChannels] = useState<Channel[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    void loadChannels(userId).then((nextChannels) => {
+      if (mounted) {
+        setChannels(nextChannels);
+      }
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
+
+  const ownedChannels = channels.filter((channel) => channel.isOwner);
+  const joinedChannels = channels.filter((channel) => channel.isJoined || channel.isOwner).slice(0, 3);
+  const trendingChannels = [...channels].sort((a, b) => b.memberCount - a.memberCount).slice(0, 3);
+
+  return (
+    <View style={styles.channelsSurface}>
+      <View style={styles.channelsHero}>
+        <View style={styles.channelsHeroIcon}>
+          <BookOpen color="#3B82F6" size={22} strokeWidth={2.6} />
+        </View>
+        <View style={styles.hubPanelCopy}>
+          <Text style={styles.hubPanelTitle}>FitAI Channels</Text>
+          <Text style={styles.hubPanelSubtitle}>Owner-led education spaces for nutrition, movement, recovery, and challenges.</Text>
+        </View>
+      </View>
+
+      <View style={styles.hubPreviewStats}>
+        <View style={styles.hubStatPill}>
+          <Text style={styles.hubStatValue}>{channels.length}</Text>
+          <Text style={styles.hubStatLabel}>channels</Text>
+        </View>
+        <View style={styles.hubStatPill}>
+          <Text style={styles.hubStatValue}>{ownedChannels.length}</Text>
+          <Text style={styles.hubStatLabel}>owned</Text>
+        </View>
+        <View style={styles.hubStatPill}>
+          <Text style={styles.hubStatValue}>1k</Text>
+          <Text style={styles.hubStatLabel}>educator</Text>
+        </View>
+      </View>
+
+      <View style={styles.channelsActions}>
+        <Pressable accessibilityRole="button" onPress={onCreateChannel} style={({ pressed }) => [styles.channelCreateButton, pressed && styles.pressed]}>
+          <Plus color="#FFFFFF" size={16} strokeWidth={3} />
+          <Text style={styles.channelCreateText}>Create</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onOpenChannels} style={({ pressed }) => [styles.channelBrowseButton, pressed && styles.pressed]}>
+          <Text style={styles.channelBrowseText}>Browse All</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Joined</Text>
+        <Text style={styles.sectionMeta}>{joinedChannels.length}</Text>
+      </View>
+      {joinedChannels.map((channel) => (
+        <CommunityChannelRow
+          key={channel.id}
+          channel={channel}
+          onPress={() => onOpenChannel(channel.id)}
+          onOwnerAction={() => onOpenDashboard(channel.id)}
+        />
+      ))}
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Trending</Text>
+        <Text style={styles.sectionMeta}>Discover</Text>
+      </View>
+      {trendingChannels.map((channel) => (
+        <CommunityChannelRow
+          key={`trending-${channel.id}`}
+          channel={channel}
+          onPress={() => onOpenChannel(channel.id)}
+          onOwnerAction={() => channel.isOwner ? onOpenRequests(channel.id) : onOpenChannel(channel.id)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function CommunityChannelRow({ channel, onPress, onOwnerAction }: { channel: Channel; onPress: () => void; onOwnerAction: () => void }) {
+  const level = getEducatorLevel(channel.memberCount);
+
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.communityChannelRow, pressed && styles.pressed]}>
+      <Image source={{ uri: channel.avatarImage }} style={styles.communityChannelAvatar} />
+      <View style={styles.previewThreadCopy}>
+        <View style={styles.previewThreadNameRow}>
+          <Text style={styles.previewThreadName} numberOfLines={1}>{channel.title}</Text>
+          {channel.educatorEligible ? <ShieldCheck color="#3B82F6" size={14} strokeWidth={2.6} /> : channel.isVerified ? <BadgeCheck color="#3B82F6" size={14} strokeWidth={2.6} /> : null}
+        </View>
+        <Text style={styles.previewThreadRole}>{channel.handle} - {formatChannelCount(channel.memberCount)} members</Text>
+        <Text style={styles.previewThreadMessage} numberOfLines={1}>{level.name} - {channel.category}</Text>
+      </View>
+      <Pressable accessibilityRole="button" onPress={(event) => {
+        event.stopPropagation();
+        onOwnerAction();
+      }} style={styles.channelMiniButton}>
+        <Text style={styles.channelMiniButtonText}>{channel.isOwner ? "Tools" : channel.isJoined ? "Open" : "Join"}</Text>
+      </Pressable>
+    </Pressable>
   );
 }
 
@@ -1245,6 +1370,114 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 30,
     elevation: 6
+  },
+  channelsSurface: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.08,
+    shadowRadius: 28,
+    elevation: 5
+  },
+  channelsHero: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  channelsHeroIcon: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: "rgba(59,130,246,0.1)"
+  },
+  channelsActions: {
+    flexDirection: "row",
+    gap: 8
+  },
+  sectionHeader: {
+    minHeight: 26,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 2,
+    marginBottom: 4
+  },
+  sectionTitle: {
+    color: "#0A1E3D",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  sectionMeta: {
+    color: "#64748B",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14
+  },
+  channelCreateButton: {
+    flex: 1,
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    borderRadius: 14,
+    backgroundColor: "#0A1E3D"
+  },
+  channelCreateText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
+  },
+  channelBrowseButton: {
+    flex: 1,
+    minHeight: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: "#F0F4F8"
+  },
+  channelBrowseText: {
+    color: "#0A1E3D",
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
+  },
+  communityChannelRow: {
+    minHeight: 68,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)"
+  },
+  communityChannelAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: "#E8EDF5"
+  },
+  channelMiniButton: {
+    minHeight: 30,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: "rgba(59,130,246,0.1)"
+  },
+  channelMiniButtonText: {
+    color: "#3B82F6",
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14
   },
   inboxSurface: {
     gap: 10

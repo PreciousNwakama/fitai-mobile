@@ -20,6 +20,14 @@ import {
 } from "../screens/SecondaryFeatureScreens";
 import { CommunityScreen } from "../screens/CommunityScreen";
 import { CommunityChatScreen } from "../screens/CommunityChatScreen";
+import {
+  ChannelComposerScreen,
+  ChannelDetailScreen,
+  ChannelOwnerDashboardScreen,
+  ChannelRequestsScreen,
+  ChannelsScreen,
+  CreateChannelScreen
+} from "../screens/ChannelScreens";
 import { DirectMessagesScreen } from "../screens/DirectMessagesScreen";
 import { ChatDetailScreen } from "../screens/ChatDetailScreen";
 import { ProfileConnectionsScreen } from "../screens/ProfileConnectionsScreen";
@@ -242,6 +250,12 @@ export function AppNavigator() {
             <RootStack.Screen name="Progress" component={ProgressScreen} options={modalOptions} />
             <RootStack.Screen name="Community" component={CommunityScreen} options={modalOptions} />
             <RootStack.Screen name="CommunityChat" component={CommunityChatScreen} options={modalOptions} />
+            <RootStack.Screen name="Channels" component={ChannelsScreen} options={modalOptions} />
+            <RootStack.Screen name="ChannelDetail" component={ChannelDetailScreen} options={modalOptions} />
+            <RootStack.Screen name="CreateChannel" component={CreateChannelScreen} options={modalOptions} />
+            <RootStack.Screen name="ChannelComposer" component={ChannelComposerScreen} options={modalOptions} />
+            <RootStack.Screen name="ChannelRequests" component={ChannelRequestsScreen} options={modalOptions} />
+            <RootStack.Screen name="ChannelOwnerDashboard" component={ChannelOwnerDashboardScreen} options={modalOptions} />
             <RootStack.Screen name="DirectMessages" component={DirectMessagesScreen} options={modalOptions} />
             <RootStack.Screen name="ChatDetail" component={ChatDetailScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
@@ -318,6 +332,12 @@ const linking: LinkingOptions<RootStackParamList> = {
       Progress: "progress",
       Community: "community-modal",
       CommunityChat: "community-chat/:channelId",
+      Channels: "channels",
+      CreateChannel: "channels/create",
+      ChannelDetail: "channels/:channelId",
+      ChannelComposer: "channels/:channelId/compose",
+      ChannelRequests: "channels/:channelId/requests",
+      ChannelOwnerDashboard: "channels/:channelId/dashboard",
       DirectMessages: "messages",
       ChatDetail: "messages/:threadId",
       ProfileConnections: "profile-connections/:initialTab",

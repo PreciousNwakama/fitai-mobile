@@ -36,6 +36,12 @@ export type RootStackParamList = {
   Progress: undefined;
   Community: undefined;
   CommunityChat: { channelId?: string } | undefined;
+  Channels: undefined;
+  ChannelDetail: { channelId?: string } | undefined;
+  CreateChannel: undefined;
+  ChannelComposer: { channelId?: string } | undefined;
+  ChannelRequests: { channelId?: string } | undefined;
+  ChannelOwnerDashboard: { channelId?: string } | undefined;
   DirectMessages: undefined;
   ChatDetail: { threadId?: string; recipientName?: string } | undefined;
   ProfileConnections: { initialTab?: "followers" | "following" | "subscribers" } | undefined;
