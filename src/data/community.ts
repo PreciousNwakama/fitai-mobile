@@ -29,6 +29,7 @@ export type CommunityPost = {
   avatarUrl?: string;
   imageUrl?: string;
   imageTall?: boolean;
+  repostedFrom?: string;
 };
 
 export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Workouts", "Nutrition", "Motivation", "General"];
@@ -170,6 +171,51 @@ export async function createCommunityPost(input: {
     imageUrl: input.imageUris?.[0]
   };
   const nextPosts = [nextPost, ...currentPosts];
+
+  await saveCommunityPosts(nextPosts);
+  return nextPosts;
+}
+
+export async function repostCommunityPost(postId: string, authorName: string) {
+  const currentPosts = await loadCommunityPosts();
+  const originalPost = currentPosts.find((post) => post.id === postId);
+
+  if (!originalPost) {
+    return currentPosts;
+  }
+
+  const user = await getCurrentSupabaseUser();
+  if (supabase && user) {
+    const { error } = await supabase.from("community_posts").insert({
+      user_id: user.id,
+      content: `${originalPost.title.trim()}\n\n${originalPost.body.trim()}`,
+      media_urls: originalPost.imageUrl ? [originalPost.imageUrl] : null,
+      category: toDbCategory(originalPost.category),
+      post_type: toDbPostType(originalPost.category),
+      likes_count: 0,
+      comments_count: 0,
+      updated_at: new Date().toISOString()
+    });
+
+    if (!error) {
+      return loadCommunityPosts();
+    }
+  }
+
+  const repost: CommunityPost = {
+    ...originalPost,
+    id: `repost-${Date.now()}`,
+    userId: user?.id,
+    authorName,
+    authorInitials: buildInitials(authorName),
+    createdAt: new Date().toISOString(),
+    likes: 0,
+    comments: [],
+    saved: false,
+    liked: false,
+    repostedFrom: originalPost.authorName
+  };
+  const nextPosts = [repost, ...currentPosts];
 
   await saveCommunityPosts(nextPosts);
   return nextPosts;

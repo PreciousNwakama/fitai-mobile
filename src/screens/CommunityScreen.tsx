@@ -2,7 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { Archive, BadgeCheck, Bell, Bookmark, BookOpen, ChevronLeft, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Send, Share2, ShieldCheck, UsersRound, Video, X } from "lucide-react-native";
+import { Archive, BadgeCheck, Bell, Bookmark, BookOpen, ChevronLeft, Flag, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Repeat2, Send, Share2, ShieldCheck, UsersRound, Video, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
@@ -16,6 +16,7 @@ import {
   createCommunityPost,
   formatCommunityTime,
   loadCommunityPosts,
+  repostCommunityPost,
   toggleCommunityLike,
   toggleCommunitySave,
   type CommunityCategory,
@@ -132,6 +133,7 @@ export function CommunityScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [tabMenuOpen, setTabMenuOpen] = useState(false);
+  const [postMenuPost, setPostMenuPost] = useState<CommunityPost | null>(null);
   const [status, setStatus] = useState("");
 
   const authorName = profile.fullName || user?.email?.split("@")[0] || "FitAI Member";
@@ -220,12 +222,21 @@ export function CommunityScreen() {
     setSavedQuoteIds(next.savedQuoteIds);
   }
 
-  async function handleSharePost(post: CommunityPost) {
+  async function handleExternalSharePost(post: CommunityPost) {
     HapticService.selection();
     await Share.share({
       title: post.title,
       message: `${post.title}\n\n${post.body}\n\nShared from FitAI`
     });
+  }
+
+  async function handleRepostPost(post: CommunityPost) {
+    HapticService.selection();
+    setPosts(shuffleCommunityPosts(await repostCommunityPost(post.id, authorName)));
+    setActiveHubTab("feed");
+    setActiveTab("posts");
+    setPostMenuPost(null);
+    setStatus(t("community.reposted", { defaultValue: "Reposted to your feed." }));
   }
 
   async function handleShareQuote(quote: MotivationQuote) {
@@ -240,26 +251,7 @@ export function CommunityScreen() {
 
   function handlePostMore(post: CommunityPost) {
     HapticService.selection();
-    Alert.alert(post.title, t("community.postActions", { defaultValue: "Choose what you want to do with this post." }), [
-      {
-        text: t("community.viewCreator", { defaultValue: "View Creator" }),
-        onPress: () => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })
-      },
-      {
-        text: post.saved ? t("community.unsavePost", { defaultValue: "Unsave Post" }) : t("community.savePost", { defaultValue: "Save Post" }),
-        onPress: () => void handleSave(post.id)
-      },
-      {
-        text: t("common.share", { defaultValue: "Share" }),
-        onPress: () => void handleSharePost(post)
-      },
-      {
-        text: t("community.reportPost", { defaultValue: "Report Post" }),
-        style: "destructive",
-        onPress: () => setStatus(t("community.reportedPost", { defaultValue: "Thanks. We will review this post." }))
-      },
-      { text: t("common.cancel", { defaultValue: "Cancel" }), style: "cancel" }
-    ]);
+    setPostMenuPost(post);
   }
 
   async function handleAddComment(postId: string) {
@@ -367,7 +359,7 @@ export function CommunityScreen() {
                 onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [item.post.id]: text }))}
                 onLike={() => handleLike(item.post.id)}
                 onSave={() => handleSave(item.post.id)}
-                onShare={() => handleSharePost(item.post)}
+                onShare={() => handleRepostPost(item.post)}
                 onAddComment={() => handleAddComment(item.post.id)}
                 onMore={() => handlePostMore(item.post)}
                 onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: item.post.userId ?? item.post.id })}
@@ -430,7 +422,7 @@ export function CommunityScreen() {
             onOpen={setSelectedSavedItem}
             onPostLike={handleLike}
             onPostSave={handleSave}
-            onPostShare={handleSharePost}
+            onPostShare={handleRepostPost}
             onAuthorPress={(post) => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })}
             onQuoteLike={handleQuoteLike}
             onQuoteSave={handleQuoteSave}
@@ -447,7 +439,7 @@ export function CommunityScreen() {
               onCommentDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
               onLike={() => handleLike(post.id)}
               onSave={() => handleSave(post.id)}
-              onShare={() => handleSharePost(post)}
+              onShare={() => handleRepostPost(post)}
               onAddComment={() => handleAddComment(post.id)}
               onMore={() => handlePostMore(post)}
               onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })}
@@ -514,6 +506,27 @@ export function CommunityScreen() {
 
       <CreatePostModal visible={composerOpen} authorName={authorName} onClose={() => setComposerOpen(false)} onCreate={handleCreatePost} />
       <SavedDetailModal item={selectedSavedItem} onClose={() => setSelectedSavedItem(null)} />
+      <PostActionsSheet
+        post={postMenuPost}
+        onClose={() => setPostMenuPost(null)}
+        onViewCreator={(post) => {
+          setPostMenuPost(null);
+          navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id });
+        }}
+        onRepost={handleRepostPost}
+        onToggleSave={async (post) => {
+          await handleSave(post.id);
+          setPostMenuPost(null);
+        }}
+        onExternalShare={async (post) => {
+          setPostMenuPost(null);
+          await handleExternalSharePost(post);
+        }}
+        onReport={(post) => {
+          setPostMenuPost(null);
+          setStatus(t("community.reportedPost", { defaultValue: "Thanks. We will review this post." }));
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -815,6 +828,7 @@ function CommunityPostCard({
           <Text style={styles.postMeta}>
             {t("community.timeAgo", { time: formatCommunityTime(post.createdAt), defaultValue: `${formatCommunityTime(post.createdAt)} ago` })} <Text style={styles.metaDot}>-</Text> <Text style={styles.categoryText}>{category}</Text>
           </Text>
+          {post.repostedFrom ? <Text style={styles.repostMeta}>Reposted from {post.repostedFrom}</Text> : null}
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onMore} style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}>
           <MoreHorizontal color="#64748B" size={21} strokeWidth={2.4} />
@@ -852,7 +866,7 @@ function CommunityPostCard({
         </View>
         <View style={styles.actionRight}>
           <Pressable accessibilityRole="button" onPress={onShare} style={({ pressed }) => [styles.iconAction, pressed && styles.pressed]}>
-            <Share2 color="#64748B" size={20} strokeWidth={2.4} />
+            <Repeat2 color="#64748B" size={20} strokeWidth={2.4} />
           </Pressable>
           <Pressable accessibilityRole="button" onPress={onSave} style={({ pressed }) => [styles.iconAction, pressed && styles.pressed]}>
             <Bookmark color={post.saved ? "#3B82F6" : "#64748B"} fill={post.saved ? "#3B82F6" : "transparent"} size={20} strokeWidth={2.4} />
@@ -1021,6 +1035,67 @@ function SavedDetailModal({ item, onClose }: { item: SavedCommunityItem | null; 
         </View>
       </View>
     </Modal>
+  );
+}
+
+function PostActionsSheet({
+  post,
+  onClose,
+  onViewCreator,
+  onRepost,
+  onToggleSave,
+  onExternalShare,
+  onReport
+}: {
+  post: CommunityPost | null;
+  onClose: () => void;
+  onViewCreator: (post: CommunityPost) => void;
+  onRepost: (post: CommunityPost) => void;
+  onToggleSave: (post: CommunityPost) => void;
+  onExternalShare: (post: CommunityPost) => void;
+  onReport: (post: CommunityPost) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <Modal visible={Boolean(post)} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.actionSheetOverlay} onPress={onClose}>
+        <Pressable style={styles.actionSheetCard} onPress={(event) => event.stopPropagation()}>
+          <View style={styles.modalHandle} />
+          <View style={styles.modalHeader}>
+            <View style={styles.modalTitleWrap}>
+              <Text style={styles.modalTitle}>{t("community.postActions", { defaultValue: "Post Actions" })}</Text>
+              <Text numberOfLines={1} style={styles.modalSubtitle}>{post?.title}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.modalClose, pressed && styles.pressed]}>
+              <X color="#64748B" size={20} strokeWidth={2.6} />
+            </Pressable>
+          </View>
+
+          {post ? (
+            <View style={styles.actionSheetList}>
+              <PostActionRow icon={<UsersRound color="#3B82F6" size={21} strokeWidth={2.5} />} title={t("community.viewCreator", { defaultValue: "View Creator" })} subtitle={post.authorName} onPress={() => onViewCreator(post)} />
+              <PostActionRow icon={<Repeat2 color="#10B981" size={21} strokeWidth={2.5} />} title={t("community.repostToFeed", { defaultValue: "Repost to your feed" })} subtitle={t("community.repostHint", { defaultValue: "Share this post with your followers inside FitAI." })} onPress={() => onRepost(post)} />
+              <PostActionRow icon={<Bookmark color="#8B5CF6" size={21} strokeWidth={2.5} />} title={post.saved ? t("community.unsavePost", { defaultValue: "Unsave Post" }) : t("community.savePost", { defaultValue: "Save Post" })} subtitle={t("community.savePostHint", { defaultValue: "Keep this post in your saved collection." })} onPress={() => onToggleSave(post)} />
+              <PostActionRow icon={<Share2 color="#64748B" size={21} strokeWidth={2.5} />} title={t("common.share", { defaultValue: "Share outside FitAI" })} subtitle={t("community.externalShareHint", { defaultValue: "Use your phone share sheet." })} onPress={() => onExternalShare(post)} />
+              <PostActionRow icon={<Flag color="#EF4444" size={21} strokeWidth={2.5} />} title={t("community.reportPost", { defaultValue: "Report Post" })} subtitle={t("community.reportPostHint", { defaultValue: "Tell us if something feels unsafe or misleading." })} onPress={() => onReport(post)} danger />
+            </View>
+          ) : null}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function PostActionRow({ icon, title, subtitle, onPress, danger = false }: { icon: ReactNode; title: string; subtitle: string; onPress: () => void; danger?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionSheetRow, pressed && styles.pressed]}>
+      <View style={[styles.actionSheetIcon, danger && styles.actionSheetIconDanger]}>{icon}</View>
+      <View style={styles.actionSheetCopy}>
+        <Text style={[styles.actionSheetTitle, danger && styles.actionSheetTitleDanger]}>{title}</Text>
+        <Text numberOfLines={1} style={styles.actionSheetSubtitle}>{subtitle}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -1879,6 +1954,13 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 16
   },
+  repostMeta: {
+    color: "#10B981",
+    marginTop: 2,
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 14
+  },
   metaDot: {
     color: "#94A3B8"
   },
@@ -2168,6 +2250,74 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-end",
     backgroundColor: "rgba(10,30,61,0.34)"
+  },
+  actionSheetOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(10,30,61,0.28)"
+  },
+  actionSheetCard: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    padding: 16,
+    paddingTop: 10,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    backgroundColor: "rgba(255,255,255,0.98)",
+    shadowColor: "#0A1E3D",
+    shadowOffset: { width: 0, height: -12 },
+    shadowOpacity: 0.12,
+    shadowRadius: 28,
+    elevation: 12
+  },
+  actionSheetList: {
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.05)",
+    borderRadius: 18,
+    backgroundColor: "#F8FAFC"
+  },
+  actionSheetRow: {
+    minHeight: 62,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(10,30,61,0.04)"
+  },
+  actionSheetIcon: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: "#FFFFFF"
+  },
+  actionSheetIconDanger: {
+    backgroundColor: "rgba(239,68,68,0.08)"
+  },
+  actionSheetCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  actionSheetTitle: {
+    color: "#0A1E3D",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  actionSheetTitleDanger: {
+    color: "#EF4444"
+  },
+  actionSheetSubtitle: {
+    color: "#64748B",
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 15
   },
   modalCard: {
     width: "100%",
