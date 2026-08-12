@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node node_modules/expo/bin/cli start --dev-client",
     "start:go": "node node_modules/expo/bin/cli start --go --lan --port 8081",
-    "start:tunnel": "node node_modules/expo/bin/cli start --go --tunnel",
+    "start:tunnel": "node node_modules/expo/bin/cli start --dev-client --tunnel --clear",
+    "start:go:tunnel": "node node_modules/expo/bin/cli start --go --tunnel",
     "start:dev-client": "node node_modules/expo/bin/cli start --dev-client --lan",
     "start:dev-client:clear": "node node_modules/expo/bin/cli start --dev-client --lan --clear",
     "start:android:usb": "adb reverse tcp:8081 tcp:8081 && node node_modules/expo/bin/cli start --dev-client --localhost --clear",
