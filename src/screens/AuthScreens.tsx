@@ -459,7 +459,6 @@ export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
 export function EmailVerificationScreen({ navigation, route }: EmailVerificationProps) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const initialEmail = route.params?.email ?? "";
   const [email, setEmail] = useState(initialEmail);
   const [message, setMessage] = useState(t("auth.checkEmailVerify", { defaultValue: "Check your email to verify your FitAI account." }));
@@ -539,10 +538,6 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
                 <Text style={styles.signupLoginText}>
                   <Text style={styles.signupLoginHighlight}>{t("auth.alreadyVerified")}</Text>
                 </Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => rootNavigation?.replace("Main")} style={({ pressed }) => [styles.lightPreviewButton, pressed && styles.signupPressed]}>
-                <Eye color="#1a2b4f" size={16} />
-                <Text style={styles.lightPreviewText}>{t("auth.previewMode", { defaultValue: "Preview mode" })}</Text>
               </Pressable>
             </View>
           </View>

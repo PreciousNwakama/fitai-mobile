@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
+import { NativeModules, Platform } from "react-native";
 
 import { supabase } from "../lib/supabase";
 
@@ -48,20 +48,22 @@ const healthPermissionKey = "fitai:health:permission";
 
 export async function isHealthAvailable(): Promise<HealthAvailability> {
   if (Platform.OS === "ios") {
+    const healthKit = getAppleHealthKit();
     return {
-      available: Boolean(getAppleHealthKit()),
+      available: Boolean(healthKit),
       source: "healthkit",
-      message: getAppleHealthKit()
+      message: healthKit
         ? "HealthKit is available in this iOS build."
         : "HealthKit native module is not available in this build. Use manual steps."
     };
   }
 
   if (Platform.OS === "android") {
+    const healthConnect = getHealthConnectModule();
     return {
-      available: Boolean(getHealthConnectModule()),
+      available: Boolean(healthConnect),
       source: "healthconnect",
-      message: getHealthConnectModule()
+      message: healthConnect
         ? "Health Connect is available in this Android build."
         : "Health Connect native module is not available in this build. Use manual steps."
     };
@@ -500,15 +502,11 @@ function getHealthConnectModule(): any | undefined {
     return undefined;
   }
 
-  try {
-    return loadOptionalNativeModule("expo-health-connect");
-  } catch {
-    try {
-      return loadOptionalNativeModule("react-native-health-connect");
-    } catch {
-      return undefined;
-    }
+  if (!hasHealthConnectNativeModule()) {
+    return undefined;
   }
+
+  return loadOptionalNativeModule("react-native-health-connect");
 }
 
 function loadOptionalNativeModule(moduleName: string) {
@@ -521,6 +519,10 @@ function loadOptionalNativeModule(moduleName: string) {
   } catch {
     return undefined;
   }
+}
+
+function hasHealthConnectNativeModule() {
+  return Object.keys(NativeModules ?? {}).some((moduleName) => moduleName.toLowerCase().includes("healthconnect"));
 }
 
 function mapDailyStepsRow(row: DailyStepsRow): DailyStepRecord {

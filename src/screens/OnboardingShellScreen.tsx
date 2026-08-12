@@ -1168,10 +1168,10 @@ const styles = StyleSheet.create({
   },
   personalGlassCard: {
     overflow: "hidden",
-    padding: 24,
+    padding: 18,
     borderWidth: 1,
     borderColor: personalLightColors.cardBorder,
-    borderRadius: 28,
+    borderRadius: 24,
     backgroundColor: personalLightColors.card,
     shadowColor: "rgba(26,26,46,0.22)",
     shadowOffset: { width: 0, height: 14 },
@@ -1183,12 +1183,10 @@ const styles = StyleSheet.create({
     width: "100%"
   },
   personalRow: {
-    flexDirection: "row",
-    gap: 14
+    gap: 16
   },
   personalHalfField: {
-    flex: 0.82,
-    minWidth: 110
+    width: "100%"
   },
   field: {
     flex: 1,
@@ -1229,34 +1227,38 @@ const styles = StyleSheet.create({
     lineHeight: 22
   },
   genderGroup: {
-    flex: 1,
-    minWidth: 170,
+    width: "100%",
     gap: 7
   },
   genderCard: {
-    minHeight: 56,
+    minHeight: 52,
     flexDirection: "row",
     gap: 4,
     padding: 4,
     borderWidth: 1,
     borderColor: personalLightColors.inputBorder,
-    borderRadius: theme.radii.lg,
+    borderRadius: 18,
     backgroundColor: personalLightColors.input
   },
   choicePill: {
-    minHeight: 46,
+    minHeight: 42,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: theme.radii.md,
+    borderRadius: 15,
     borderWidth: 1,
     borderColor: "transparent",
     backgroundColor: "transparent",
     paddingHorizontal: theme.spacing.sm
   },
   choicePillSelected: {
-    borderColor: personalLightColors.primary,
-    backgroundColor: personalLightColors.primary
+    borderColor: "rgba(107,56,212,0.16)",
+    backgroundColor: personalLightColors.primary,
+    shadowColor: personalLightColors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+    elevation: 2
   },
   choiceText: {
     color: personalLightColors.textSecondary,
@@ -1445,8 +1447,7 @@ const styles = StyleSheet.create({
   activityOptionSelected: {
     borderWidth: 2,
     borderColor: personalLightColors.primary,
-    backgroundColor: "rgba(107,56,212,0.08)",
-    transform: [{ scale: 1.01 }],
+    backgroundColor: "#F2ECFF",
     shadowColor: personalLightColors.primary,
     shadowOpacity: 0.12
   },

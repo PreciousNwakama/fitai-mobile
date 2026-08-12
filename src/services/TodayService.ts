@@ -40,11 +40,12 @@ export type TodayMacro = {
 type LoadTodayDataInput = {
   userId?: string;
   email?: string;
+  fullName?: string;
   profile: UserProfile;
   now?: Date;
 };
 
-export async function loadTodayData({ userId, email, profile, now = new Date() }: LoadTodayDataInput): Promise<TodayData> {
+export async function loadTodayData({ userId, email, fullName, profile, now = new Date() }: LoadTodayDataInput): Promise<TodayData> {
   const [healthSummary, stepRecord, foodLogs, workouts] = await Promise.all([
     loadTodayHealthSummary(),
     userId ? syncStepsToSupabase(userId).catch(() => getTodaySteps(userId, now)) : getTodaySteps(undefined, now),
@@ -71,7 +72,7 @@ export async function loadTodayData({ userId, email, profile, now = new Date() }
       goal: profile.dailyFatGoal ?? 65
     }
   };
-  const profileName = getProfileName(profile, email);
+  const profileName = getProfileName(profile, email, fullName);
   const netEnergy = caloriesConsumed - caloriesBurned;
   const dataWithoutInsight = {
     greeting: buildGreeting(now),
@@ -116,8 +117,8 @@ function buildGreeting(now: Date) {
   return "Good Evening";
 }
 
-function getProfileName(profile: UserProfile, email?: string) {
-  return profile.fullName?.trim() || email?.split("@")[0] || "FitAI Member";
+function getProfileName(profile: UserProfile, email?: string, fullName?: string) {
+  return profile.fullName?.trim() || fullName?.trim() || email?.split("@")[0] || "FitAI Member";
 }
 
 function getNetEnergyStatus(netEnergy: number): TodayData["netEnergyStatus"] {

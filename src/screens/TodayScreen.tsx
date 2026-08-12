@@ -64,6 +64,7 @@ export function TodayScreen() {
       const nextToday = await loadTodayData({
         userId: user?.id,
         email: user?.email,
+        fullName: typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : undefined,
         profile
       });
       setToday(nextToday);

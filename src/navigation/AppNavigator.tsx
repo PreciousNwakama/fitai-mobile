@@ -4,6 +4,7 @@ import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@
 import { CalendarDays, CircleUserRound, Dumbbell, UsersRound, Utensils } from "lucide-react-native";
 import { useRef } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
@@ -110,6 +111,8 @@ function AuthNavigator() {
 function MainTabNavigator() {
   const { t } = useTranslation();
   const { theme, isDark } = useFitAITheme();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 10);
 
   return (
     <MainTabs.Navigator
@@ -118,9 +121,9 @@ function MainTabNavigator() {
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
         tabBarStyle: {
-          height: 66,
+          height: 62 + bottomInset,
           paddingTop: 4,
-          paddingBottom: 6,
+          paddingBottom: bottomInset,
           borderTopWidth: 1,
           borderTopColor: theme.glass.borderColor,
           backgroundColor: isDark ? "rgba(20,18,27,0.98)" : "rgba(255,255,255,0.98)",
@@ -131,7 +134,7 @@ function MainTabNavigator() {
           elevation: 8
         },
         tabBarLabelStyle: {
-          fontSize: 9,
+          fontSize: 8.5,
           fontWeight: "800",
           letterSpacing: 0.2,
           textTransform: "uppercase"
@@ -150,7 +153,7 @@ function MainTabNavigator() {
         component={TodayScreen}
         options={{
           tabBarLabel: t("today.title"),
-          tabBarIcon: ({ color }) => <CalendarDays color={color} size={21} />
+          tabBarIcon: ({ color }) => <CalendarDays color={color} size={20} />
         }}
       />
       <MainTabs.Screen
@@ -158,7 +161,7 @@ function MainTabNavigator() {
         component={FuelScreen}
         options={{
           tabBarLabel: t("fuel.title"),
-          tabBarIcon: ({ color }) => <Utensils color={color} size={21} />
+          tabBarIcon: ({ color }) => <Utensils color={color} size={20} />
         }}
       />
       <MainTabs.Screen
@@ -166,7 +169,7 @@ function MainTabNavigator() {
         component={MoveScreen}
         options={{
           tabBarLabel: t("move.title"),
-          tabBarIcon: ({ color }) => <Dumbbell color={color} size={21} />
+          tabBarIcon: ({ color }) => <Dumbbell color={color} size={20} />
         }}
       />
       <MainTabs.Screen
@@ -174,7 +177,7 @@ function MainTabNavigator() {
         component={CommunityScreen}
         options={{
           tabBarLabel: t("community.title", { defaultValue: "Community" }),
-          tabBarIcon: ({ color }) => <UsersRound color={color} size={21} />
+          tabBarIcon: ({ color }) => <UsersRound color={color} size={20} />
         }}
       />
       <MainTabs.Screen
@@ -182,7 +185,7 @@ function MainTabNavigator() {
         component={ProfileTabScreen}
         options={{
           tabBarLabel: t("profile.title"),
-          tabBarIcon: ({ color }) => <CircleUserRound color={color} size={21} />
+          tabBarIcon: ({ color }) => <CircleUserRound color={color} size={20} />
         }}
       />
     </MainTabs.Navigator>
