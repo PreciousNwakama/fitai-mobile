@@ -137,7 +137,12 @@
     "minimumPasswordHint": "co najmniej 6 znak?w",
     "togglePassword": "Poka? lub ukryj has?o",
     "secureLightFit": "bezpiecznie - lekko - fit",
-    "invalidCredentials": "Nieprawid?owy e-mail lub has?o. Sprawd? dane i spr?buj ponownie."
+    "invalidCredentials": "Nieprawid?owy e-mail lub has?o. Sprawd? dane i spr?buj ponownie.",
+    "nameRequired": "Wpisz swoje imie i nazwisko.",
+    "validEmailRequired": "Wpisz prawidlowy adres e-mail.",
+    "passwordTooShort": "Haslo musi miec co najmniej 6 znakow.",
+    "accountCreated": "Konto zostalo utworzone. Sprawdz e-mail, jesli wymagana jest weryfikacja.",
+    "networkTimeout": "Siec odpowiada zbyt dlugo. Sprawdz polaczenie i sprobuj ponownie."
   },
   "onboarding": {
     "eyebrow": "Konfiguracja profilu",

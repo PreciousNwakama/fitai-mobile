@@ -137,7 +137,12 @@
     "minimumPasswordHint": "au moins 6 caract?res",
     "togglePassword": "Afficher ou masquer le mot de passe",
     "secureLightFit": "s?curis? - l?ger - fit",
-    "invalidCredentials": "E-mail ou mot de passe invalide. V?rifiez vos informations et r?essayez."
+    "invalidCredentials": "E-mail ou mot de passe invalide. V?rifiez vos informations et r?essayez.",
+    "nameRequired": "Veuillez saisir votre nom complet.",
+    "validEmailRequired": "Veuillez saisir une adresse e-mail valide.",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 6 caracteres.",
+    "accountCreated": "Compte cree. Verifiez votre e-mail si une confirmation est requise.",
+    "networkTimeout": "Le reseau prend trop de temps. Verifiez votre connexion et reessayez."
   },
   "onboarding": {
     "eyebrow": "Configuration du profil",

@@ -107,6 +107,10 @@
     "repeatPassword": "Repeat password",
     "togglePassword": "Toggle password visibility",
     "creating": "Creating...",
+    "nameRequired": "Please enter your full name.",
+    "validEmailRequired": "Please enter a valid email address.",
+    "passwordTooShort": "Password must be at least 6 characters.",
+    "accountCreated": "Account created. Check your email if verification is required.",
     "accountRecovery": "Account recovery",
     "resetPasswordTitle": "Reset your password",
     "resetPasswordSubtitle": "We will send a secure reset link to your email.",
@@ -136,6 +140,7 @@
     "secureLightFit": "secure - light - fit",
     "failed": "Authentication failed.",
     "invalidCredentials": "Invalid email or password. Please check your details and try again.",
+    "networkTimeout": "The network is taking too long. Please check your connection and try again.",
     "rateLimit": "Supabase email limit reached. Please wait a few minutes before requesting another email.",
     "signInRequired": "Sign in required"
   },

@@ -137,7 +137,12 @@
     "minimumPasswordHint": "en az 6 karakter",
     "togglePassword": "Parola görünürlüğünü değiştir",
     "secureLightFit": "g?venli - hafif - fit",
-    "invalidCredentials": "E-posta veya parola ge?ersiz. Bilgilerini kontrol edip tekrar dene."
+    "invalidCredentials": "E-posta veya parola ge?ersiz. Bilgilerini kontrol edip tekrar dene.",
+    "nameRequired": "L?tfen tam ad?n?z? girin.",
+    "validEmailRequired": "L?tfen ge?erli bir e-posta adresi girin.",
+    "passwordTooShort": "Parola en az 6 karakter olmal?d?r.",
+    "accountCreated": "Hesap olu?turuldu. Do?rulama gerekiyorsa e-postan?z? kontrol edin.",
+    "networkTimeout": "A? ?ok uzun s?r?yor. L?tfen ba?lant?n?z? kontrol edip tekrar deneyin."
   },
   "onboarding": {
     "eyebrow": "Profil kurulumu",

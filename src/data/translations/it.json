@@ -137,7 +137,12 @@
     "minimumPasswordHint": "almeno 6 caratteri",
     "togglePassword": "Mostra o nascondi password",
     "secureLightFit": "sicuro - leggero - fit",
-    "invalidCredentials": "Email o password non valide. Controlla i dati e riprova."
+    "invalidCredentials": "Email o password non valide. Controlla i dati e riprova.",
+    "nameRequired": "Inserisci il tuo nome completo.",
+    "validEmailRequired": "Inserisci un indirizzo e-mail valido.",
+    "passwordTooShort": "La password deve contenere almeno 6 caratteri.",
+    "accountCreated": "Account creato. Controlla l'e-mail se ? richiesta la verifica.",
+    "networkTimeout": "La rete sta impiegando troppo tempo. Controlla la connessione e riprova."
   },
   "onboarding": {
     "eyebrow": "Configurazione profilo",

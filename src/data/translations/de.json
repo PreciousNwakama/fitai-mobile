@@ -137,7 +137,12 @@
     "minimumPasswordHint": "mindestens 6 Zeichen",
     "togglePassword": "Passwortsichtbarkeit umschalten",
     "secureLightFit": "sicher - leicht - fit",
-    "invalidCredentials": "Ung?ltige E-Mail oder ung?ltiges Passwort. Bitte pr?fe deine Angaben und versuche es erneut."
+    "invalidCredentials": "Ung?ltige E-Mail oder ung?ltiges Passwort. Bitte pr?fe deine Angaben und versuche es erneut.",
+    "nameRequired": "Bitte gib deinen vollst?ndigen Namen ein.",
+    "validEmailRequired": "Bitte gib eine g?ltige E-Mail-Adresse ein.",
+    "passwordTooShort": "Das Passwort muss mindestens 6 Zeichen lang sein.",
+    "accountCreated": "Konto erstellt. Pr?fe deine E-Mail, falls eine Best?tigung erforderlich ist.",
+    "networkTimeout": "Das Netzwerk braucht zu lange. Bitte pr?fe deine Verbindung und versuche es erneut."
   },
   "onboarding": {
     "eyebrow": "Profil einrichten",

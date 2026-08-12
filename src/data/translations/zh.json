@@ -137,7 +137,12 @@
     "minimumPasswordHint": "至少 6 个字符",
     "togglePassword": "切换密码可见性",
     "secureLightFit": "安全 - 轻盈 - 健身",
-    "invalidCredentials": "邮箱或密码无效。请检查信息后重试。"
+    "invalidCredentials": "邮箱或密码无效。请检查信息后重试。",
+    "nameRequired": "请输入你的全名。",
+    "validEmailRequired": "请输入有效的电子邮箱地址。",
+    "passwordTooShort": "密码必须至少包含 6 个字符。",
+    "accountCreated": "账号已创建。如需验证，请查看你的邮箱。",
+    "networkTimeout": "网络响应时间过长。请检查连接后重试。"
   },
   "onboarding": {
     "eyebrow": "资料设置",

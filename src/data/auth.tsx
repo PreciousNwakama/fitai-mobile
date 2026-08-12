@@ -19,7 +19,7 @@ type AuthContextValue = {
   configMessage: string;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithProvider: (provider: SocialAuthProvider) => Promise<void>;
-  signUp: (email: string, password: string, fullName: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string) => Promise<"authenticated" | "verification">;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   resendVerification: (email: string) => Promise<void>;
@@ -117,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(getSupabaseConfigMessage());
         }
 
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await withTimeout(supabase.auth.signInWithPassword({ email, password }), 15000);
         if (error) {
           captureApiError(error, {
             service: "AuthProvider",
@@ -165,16 +165,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(getSupabaseConfigMessage());
         }
 
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: fullName
-            },
-            emailRedirectTo: getAuthRedirectUrl("auth/verified")
-          }
-        });
+        const { data, error } = await withTimeout(
+          supabase.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                full_name: fullName
+              },
+              emailRedirectTo: getAuthRedirectUrl("auth/verified")
+            }
+          }),
+          20000
+        );
         if (error) {
           captureApiError(error, {
             service: "AuthProvider",
@@ -186,6 +189,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void trackAppEvent(data.user?.id, "sign_up", {
           method: "email"
         });
+
+        if (data.session) {
+          setSession(data.session);
+        }
+
+        return data.session ? "authenticated" : "verification";
       },
       resetPassword: async (email) => {
         if (!supabase) {

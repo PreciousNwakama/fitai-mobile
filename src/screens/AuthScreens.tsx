@@ -120,6 +120,7 @@ export function SignInScreen({ navigation }: SignInProps) {
 export function SignUpScreen({ navigation }: SignUpProps) {
   const { t } = useTranslation();
   const auth = useAuth();
+  const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -127,9 +128,30 @@ export function SignUpScreen({ navigation }: SignUpProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState(auth.configMessage);
   const [submitting, setSubmitting] = useState(false);
-  const canSubmit = Boolean(fullName.trim() && email.trim() && password.length >= 6 && confirmPassword.length >= 6 && !submitting);
+  const normalizedEmail = email.trim().toLowerCase();
+  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+  const canSubmit = Boolean(fullName.trim() && isEmailValid && password.length >= 6 && confirmPassword.length >= 6 && !submitting);
 
   async function submit() {
+    if (submitting) {
+      return;
+    }
+
+    if (!fullName.trim()) {
+      setMessage(t("auth.nameRequired", { defaultValue: "Please enter your full name." }));
+      return;
+    }
+
+    if (!isEmailValid) {
+      setMessage(t("auth.validEmailRequired", { defaultValue: "Please enter a valid email address." }));
+      return;
+    }
+
+    if (password.length < 6) {
+      setMessage(t("auth.passwordTooShort", { defaultValue: "Password must be at least 6 characters." }));
+      return;
+    }
+
     if (password !== confirmPassword) {
       setMessage(t("auth.passwordsDoNotMatch", { defaultValue: "Passwords do not match." }));
       return;
@@ -139,8 +161,15 @@ export function SignUpScreen({ navigation }: SignUpProps) {
     setMessage("");
 
     try {
-      await auth.signUp(email.trim(), password, fullName.trim());
-      navigation.navigate("EmailVerification", { email: email.trim() });
+      const signUpResult = await auth.signUp(normalizedEmail, password, fullName.trim());
+      setMessage(t("auth.accountCreated", { defaultValue: "Account created. Check your email if verification is required." }));
+
+      if (signUpResult === "authenticated") {
+        rootNavigation?.replace("Main");
+        return;
+      }
+
+      navigation.navigate("EmailVerification", { email: normalizedEmail });
     } catch (error) {
       setMessage(getErrorMessage(t, error));
     } finally {
@@ -221,7 +250,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
                 secureTextEntry={!passwordVisible}
               />
 
-              <Pressable accessibilityRole="button" disabled={!canSubmit} onPress={submit} style={({ pressed }) => [styles.signupPrimaryButton, pressed && canSubmit && styles.signupPrimaryPressed, !canSubmit && styles.signupButtonDisabled]}>
+              <Pressable accessibilityRole="button" disabled={submitting} onPress={submit} style={({ pressed }) => [styles.signupPrimaryButton, pressed && !submitting && styles.signupPrimaryPressed, submitting && styles.signupButtonDisabled]}>
                 <Text style={styles.signupPrimaryText}>{submitting ? t("auth.creating", { defaultValue: "Creating..." }) : t("auth.createAccount", { defaultValue: "Create Account" })}</Text>
                 <ArrowRight color="#ffffff" size={16} />
               </Pressable>
@@ -659,6 +688,10 @@ function getErrorMessage(t: ReturnType<typeof useTranslation>["t"], error: unkno
 
   if (normalized.includes("rate limit") || message.includes("429")) {
     return t("auth.rateLimit", { defaultValue: "Supabase email limit reached. Please wait a few minutes before requesting another email." });
+  }
+
+  if (normalized.includes("timed out") || normalized.includes("network request failed") || normalized.includes("fetch")) {
+    return t("auth.networkTimeout", { defaultValue: "The network is taking too long. Please check your connection and try again." });
   }
 
   return message;

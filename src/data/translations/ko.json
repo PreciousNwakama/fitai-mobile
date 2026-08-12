@@ -137,7 +137,12 @@
     "minimumPasswordHint": "최소 6자",
     "togglePassword": "비밀번호 표시 전환",
     "secureLightFit": "안전 - 가벼움 - 핏",
-    "invalidCredentials": "이메일 또는 비밀번호가 올바르지 않습니다. 정보를 확인하고 다시 시도하세요."
+    "invalidCredentials": "이메일 또는 비밀번호가 올바르지 않습니다. 정보를 확인하고 다시 시도하세요.",
+    "nameRequired": "전체 이름을 입력해 주세요.",
+    "validEmailRequired": "올바른 이메일 주소를 입력해 주세요.",
+    "passwordTooShort": "비밀번호는 최소 6자 이상이어야 합니다.",
+    "accountCreated": "계정이 생성되었습니다. 확인이 필요한 경우 이메일을 확인해 주세요.",
+    "networkTimeout": "네트워크 응답이 너무 오래 걸립니다. 연결을 확인하고 다시 시도해 주세요."
   },
   "onboarding": {
     "eyebrow": "프로필 설정",

@@ -137,7 +137,12 @@
     "minimumPasswordHint": "al menos 6 caracteres",
     "togglePassword": "Mostrar u ocultar contrase?a",
     "secureLightFit": "seguro - ligero - fit",
-    "invalidCredentials": "Correo o contrase?a inv?lidos. Revisa tus datos e int?ntalo de nuevo."
+    "invalidCredentials": "Correo o contrase?a inv?lidos. Revisa tus datos e int?ntalo de nuevo.",
+    "nameRequired": "Introduce tu nombre completo.",
+    "validEmailRequired": "Introduce una direcci?n de correo v?lida.",
+    "passwordTooShort": "La contrase?a debe tener al menos 6 caracteres.",
+    "accountCreated": "Cuenta creada. Revisa tu correo si se requiere verificaci?n.",
+    "networkTimeout": "La red est? tardando demasiado. Revisa tu conexi?n e int?ntalo de nuevo."
   },
   "onboarding": {
     "eyebrow": "Configuración del perfil",
