@@ -15,6 +15,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
+    "postinstall": "node scripts/patch-react-native-voice.js",
     "audit:translations": "node scripts/audit-translations.js",
     "check": "npm run typecheck && npm run audit:translations && node node_modules/expo/bin/cli install --check",
     "check:fast": "npm run typecheck && npm run audit:translations",
