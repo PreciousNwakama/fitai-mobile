@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Bell, Bike, Bot, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInUp, useAnimatedProps, useAnimatedScrollHandler, useSharedValue, withSpring } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
@@ -56,8 +56,10 @@ export function TodayScreen() {
   const [error, setError] = useState<string | undefined>();
   const [activeInfo, setActiveInfo] = useState<ActiveTodayInfo | undefined>();
 
-  const refreshToday = useCallback(async () => {
-    setLoading(true);
+  const refreshToday = useCallback(async (options: { silent?: boolean } = {}) => {
+    if (!options.silent) {
+      setLoading(true);
+    }
     setError(undefined);
 
     try {
@@ -71,16 +73,32 @@ export function TodayScreen() {
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t("today.loadError", { defaultValue: "Could not load today's dashboard." }));
     } finally {
-      setLoading(false);
+      if (!options.silent) {
+        setLoading(false);
+      }
     }
   }, [profile, user]);
 
   useFocusEffect(
     useCallback(() => {
       void refreshToday();
-      return undefined;
+      const interval = setInterval(() => {
+        void refreshToday({ silent: true });
+      }, 60000);
+
+      return () => clearInterval(interval);
     }, [refreshToday])
   );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        void refreshToday({ silent: true });
+      }
+    });
+
+    return () => subscription.remove();
+  }, [refreshToday]);
 
   useEffect(() => {
     const interval = setInterval(() => {
