@@ -1,12 +1,14 @@
-import { forwardRef, useImperativeHandle, useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { forwardRef, useImperativeHandle, useMemo, useRef, type ComponentType } from "react";
+import { NativeModules, Pressable, StyleSheet, Text, View } from "react-native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { MapPin } from "lucide-react-native";
-import MapView, { Marker, Polyline, type LatLng, type Region } from "react-native-maps";
+import type { LatLng, Region } from "react-native-maps";
 
 import type { GymWithStatus } from "../../data/gymFinder";
 import type { MapCoordinate } from "../../services/GymFinderMapService";
+
+declare const require: (moduleName: string) => unknown;
 
 export type GymFinderMapHandle = {
   focusOnGym: (gym: GymWithStatus) => void;
@@ -30,6 +32,14 @@ const initialRegion: Region = {
   longitudeDelta: 0.075
 };
 
+type ReactNativeMapsModule = {
+  default: ComponentType<any>;
+  Marker: ComponentType<any>;
+  Polyline: ComponentType<any>;
+};
+
+type ReactNativeMapsRequiredModule = Partial<ReactNativeMapsModule> & ComponentType<any>;
+
 export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewProps>(function GymFinderMapView(
   {
     currentLocation,
@@ -42,7 +52,8 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
   },
   ref
 ) {
-  const mapRef = useRef<MapView | null>(null);
+  const maps = useMemo(() => getReactNativeMaps(), []);
+  const mapRef = useRef<any>(null);
 
   useImperativeHandle(ref, () => ({
     focusOnGym(gym) {
@@ -65,6 +76,24 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
       });
     }
   }));
+
+  if (!maps) {
+    return (
+      <FallbackGymMap
+        currentLocation={currentLocation}
+        gyms={gyms}
+        locationGranted={locationGranted}
+        selectedGym={selectedGym}
+        routeCoordinates={routeCoordinates}
+        onSelectGym={onSelectGym}
+        getGymName={getGymName}
+      />
+    );
+  }
+
+  const MapView = maps.default;
+  const Marker = maps.Marker;
+  const Polyline = maps.Polyline;
 
   return (
     <MapView
@@ -119,6 +148,94 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
     </MapView>
   );
 });
+
+function FallbackGymMap({
+  gyms,
+  selectedGym,
+  routeCoordinates,
+  onSelectGym,
+  getGymName
+}: GymFinderMapViewProps) {
+  const visibleGyms = gyms.slice(0, 8);
+
+  return (
+    <LinearGradient colors={["#EAF2FB", "#F7FAFE", "#E7F0F8"]} style={StyleSheet.absoluteFill}>
+      <View style={styles.fallbackRoadPrimary} />
+      <View style={styles.fallbackRoadSecondary} />
+      <View style={styles.fallbackRoadTertiary} />
+      {routeCoordinates.length > 1 ? <View style={styles.fallbackRoute} /> : null}
+
+      <View style={styles.fallbackUserMarker}>
+        <View style={styles.userLocationPulse} />
+        <View style={styles.userLocationDot} />
+      </View>
+
+      {visibleGyms.map((gym, index) => {
+        const selected = selectedGym?.id === gym.id;
+        const position = fallbackPositions[index % fallbackPositions.length];
+
+        return (
+          <Pressable
+            key={gym.id}
+            accessibilityRole="button"
+            onPress={() => onSelectGym(gym)}
+            style={[styles.fallbackPinWrap, { top: position.top, left: position.left }]}
+          >
+            {selected ? (
+              <BlurView intensity={20} tint="light" style={styles.markerTooltip}>
+                <Text numberOfLines={1} style={styles.markerTooltipText}>{getGymName(gym)}</Text>
+              </BlurView>
+            ) : null}
+            <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.markerPin}>
+              <MapPin color="#ffffff" fill="#ffffff" size={17} strokeWidth={2.5} />
+            </LinearGradient>
+          </Pressable>
+        );
+      })}
+    </LinearGradient>
+  );
+}
+
+function getReactNativeMaps(): ReactNativeMapsModule | undefined {
+  if (!hasNativeMapSupport()) {
+    return undefined;
+  }
+
+  try {
+    const maps = require("react-native-maps") as ReactNativeMapsRequiredModule;
+    const MapComponent = maps.default ?? maps;
+
+    if (!MapComponent || !maps.Marker || !maps.Polyline) {
+      return undefined;
+    }
+
+    return {
+      default: MapComponent,
+      Marker: maps.Marker,
+      Polyline: maps.Polyline
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+function hasNativeMapSupport() {
+  return Object.keys(NativeModules ?? {}).some((moduleName) => {
+    const normalized = moduleName.toLowerCase();
+    return normalized.includes("airmap") || normalized.includes("mapmanager");
+  });
+}
+
+const fallbackPositions: Array<{ top: `${number}%`; left: `${number}%` }> = [
+  { top: "31%", left: "24%" },
+  { top: "42%", left: "66%" },
+  { top: "58%", left: "40%" },
+  { top: "22%", left: "74%" },
+  { top: "68%", left: "20%" },
+  { top: "74%", left: "70%" },
+  { top: "48%", left: "18%" },
+  { top: "30%", left: "52%" }
+];
 
 const lightMapStyle = [
   {
@@ -206,5 +323,59 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.16,
     shadowRadius: 12,
     elevation: 5
+  },
+  fallbackRoadPrimary: {
+    position: "absolute",
+    top: "42%",
+    left: "-10%",
+    width: "125%",
+    height: 54,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.86)",
+    transform: [{ rotate: "-16deg" }]
+  },
+  fallbackRoadSecondary: {
+    position: "absolute",
+    top: "18%",
+    left: "45%",
+    width: 58,
+    height: "90%",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.7)",
+    transform: [{ rotate: "18deg" }]
+  },
+  fallbackRoadTertiary: {
+    position: "absolute",
+    bottom: "8%",
+    left: "-8%",
+    width: "92%",
+    height: 38,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.54)",
+    transform: [{ rotate: "11deg" }]
+  },
+  fallbackRoute: {
+    position: "absolute",
+    top: "48%",
+    left: "35%",
+    width: "42%",
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: "#3B82F6",
+    transform: [{ rotate: "-18deg" }],
+    opacity: 0.9
+  },
+  fallbackUserMarker: {
+    position: "absolute",
+    top: "50%",
+    left: "47%",
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  fallbackPinWrap: {
+    position: "absolute",
+    alignItems: "center"
   }
 });

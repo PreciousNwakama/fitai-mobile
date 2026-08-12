@@ -95,9 +95,9 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
         width: 100%;
-        max-width: 1000px;
+        max-width: 960px;
         margin: 0 auto;
-        padding: 28px;
+        padding: 20px;
         background: #0A0A1A;
         color: #E7E0EE;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
@@ -106,8 +106,8 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 18px;
-        padding: 24px 30px;
+        margin-bottom: 14px;
+        padding: 20px 26px;
         border-radius: 18px;
         background: linear-gradient(135deg, #6C3CE1, #4A00E0);
       }
@@ -115,8 +115,8 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
       .logo span { color: #CEBDFF; }
       .subtitle, .date { color: rgba(255,255,255,0.72); font-size: 13px; font-weight: 700; }
       .date { text-align: right; }
-      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-      .stack { display: grid; gap: 16px; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .stack { display: grid; gap: 12px; }
       .card {
         break-inside: avoid;
         overflow: hidden;
@@ -124,9 +124,11 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
         border-radius: 14px;
         background: rgba(255,255,255,0.04);
       }
-      .full { grid-column: 1 / -1; margin-top: 16px; }
+      .full { grid-column: 1 / -1; margin-top: 0; }
+      .page-two-start { page-break-before: always; break-before: page; }
+      .page-two-follow { margin-top: 12px; }
       .card-title {
-        padding: 10px 14px;
+        padding: 9px 13px;
         color: #fff;
         font-size: 10px;
         font-weight: 900;
@@ -138,19 +140,19 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
       .teal { background: linear-gradient(135deg, #0D9488, #0F766E); }
       .coral { background: linear-gradient(135deg, #F87171, #EF4444); }
       .gold { background: linear-gradient(135deg, #FBBF24, #D97706); }
-      .body { padding: 14px; }
+      .body { padding: 12px; }
       .info-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
       .info, .risk {
         display: flex;
         justify-content: space-between;
         gap: 10px;
-        padding: 5px 0;
+        padding: 4px 0;
         border-bottom: 1px solid rgba(255,255,255,0.03);
       }
       .label, .risk-label { color: rgba(255,255,255,0.56); font-size: 12px; }
       .value { color: #E7E0EE; font-size: 12px; font-weight: 800; text-align: right; }
       .bmi-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
-      .bmi-value { color: ${bmiColor}; font-size: 40px; font-weight: 900; }
+      .bmi-value { color: ${bmiColor}; font-size: 36px; font-weight: 900; }
       .badge {
         display: inline-block;
         padding: 4px 13px;
@@ -159,8 +161,8 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
         font-weight: 900;
       }
       .bmi-scale {
-        margin-top: 12px;
-        padding: 10px 12px;
+        margin-top: 10px;
+        padding: 9px 11px;
         border: 1px solid rgba(255,255,255,0.05);
         border-radius: 12px;
         background: rgba(255,255,255,0.02);
@@ -182,7 +184,7 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
         box-shadow: 0 0 10px rgba(255,255,255,0.45);
       }
       .bmi-labels { display: flex; justify-content: space-between; margin-top: 5px; color: rgba(255,255,255,0.32); font-size: 8px; }
-      .hero { color: #CEBDFF; font-size: 22px; font-weight: 900; text-align: center; }
+      .hero { color: #CEBDFF; font-size: 20px; font-weight: 900; text-align: center; }
       .muted { color: rgba(255,255,255,0.36); font-size: 11px; text-align: center; margin-top: 3px; }
       .score { display: flex; align-items: center; gap: 16px; }
       .score-ring {
@@ -226,7 +228,7 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
         text-align: center;
       }
       .footer {
-        margin-top: 18px;
+        margin-top: 14px;
         padding: 16px;
         border-top: 1px solid rgba(255,255,255,0.06);
         color: rgba(255,255,255,0.48);
@@ -234,7 +236,7 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
         text-align: center;
       }
       .disclaimer { color: rgba(255,255,255,0.25); font-size: 9px; margin-top: 4px; }
-      @media print { body { padding: 20px; background: #0A0A1A; } .card { break-inside: avoid; } }
+      @media print { body { padding: 16px; background: #0A0A1A; } .card { break-inside: avoid; } .page-two-start { page-break-before: always; break-before: page; } }
     </style>
   </head>
   <body>
@@ -311,29 +313,50 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
         `)}
       </div>
 
-      <div class="card full">
+      <div class="card full page-two-start">
         <div class="card-title purple">Recommendations</div>
         <div class="body">
-          ${report.recommendations.slice(0, 5).map((item) => `<div class="rec"><span class="bullet">•</span><span>${escapeHtml(item)}</span></div>`).join("")}
-          <div class="rec"><span class="bullet">•</span><span>Use this as a planning signal, not a diagnosis.</span></div>
+          ${report.recommendations.slice(0, 7).map((item) => `<div class="rec"><span class="bullet">&bull;</span><span>${escapeHtml(item)}</span></div>`).join("")}
+          <div class="rec"><span class="bullet">&bull;</span><span>Use this as a planning signal, not a diagnosis.</span></div>
         </div>
       </div>
 
-      <div class="card full">
+      <div class="card full page-two-follow">
         <div class="card-title blue">Exercise Prescription</div>
         <div class="body">
           <div class="exercise-grid">
-            ${exerciseBlock("Strength", strength?.frequency ?? "2-5 days", strength?.caloriesBurned ?? 0, "#CEBDFF")}
-            ${exerciseBlock("Zone 2 Cardio", cardio?.frequency ?? "2-3 days", cardio?.caloriesBurned ?? 0, "#38BDF8")}
-            ${exerciseBlock("Daily Movement", daily?.frequency ?? "Most days", daily?.caloriesBurned ?? 0, "#34D399")}
+            ${exerciseBlock("Strength", strength?.frequency ?? "2-5 days", strength?.caloriesBurned ?? 0, "#CEBDFF", strength?.note)}
+            ${exerciseBlock("Zone 2 Cardio", cardio?.frequency ?? "2-3 days", cardio?.caloriesBurned ?? 0, "#38BDF8", cardio?.note)}
+            ${exerciseBlock("Daily Movement", daily?.frequency ?? "Most days", daily?.caloriesBurned ?? 0, "#34D399", daily?.note)}
           </div>
-          <div class="muted">${escapeHtml(strength?.note ?? "Prioritize full-body compound movements and progressive overload.")}</div>
+        </div>
+      </div>
+
+      <div class="card full page-two-follow">
+        <div class="card-title gold">Calorie Strategy</div>
+        <div class="body">
+          <div class="info-grid">
+            ${infoItem("BMR", `${report.bmr} kcal`)}
+            ${infoItem("TDEE", `${report.tdee} kcal`)}
+            ${infoItem("Maintenance", `${report.caloricNeeds.maintenance} kcal`)}
+            ${infoItem("Target Intake", `${report.caloricNeeds.target} kcal`)}
+          </div>
+          ${projectionCopy(report)}
+        </div>
+      </div>
+
+      <div class="card full page-two-follow">
+        <div class="card-title teal">Next Steps</div>
+        <div class="body">
+          <div class="rec"><span class="bullet">&bull;</span><span>Re-generate this report when your weight, waist, activity level, or goal changes.</span></div>
+          <div class="rec"><span class="bullet">&bull;</span><span>Track food, steps, workouts, and sleep consistently for 7 days to improve FitAI estimates.</span></div>
+          <div class="rec"><span class="bullet">&bull;</span><span>Discuss persistent high-risk markers with a qualified healthcare professional.</span></div>
         </div>
       </div>
     </section>
 
     <footer class="footer">
-      <div><b>FitAI</b> · Your All-in-One Health Companion · www.fitai.app · @fitai</div>
+      <div><b>FitAI</b> &middot; Your All-in-One Health Companion &middot; www.fitai.app &middot; @fitai</div>
       <div class="disclaimer">This report is for informational purposes only. Consult a healthcare professional for medical advice.</div>
     </footer>
   </body>
@@ -374,12 +397,13 @@ function macroItem(label: string, grams: number, maxGrams: number, color: string
   `;
 }
 
-function exerciseBlock(label: string, frequency: string, calories: number, color: string) {
+function exerciseBlock(label: string, frequency: string, calories: number, color: string, note?: string) {
   return `
     <div class="exercise">
       <div class="exercise-label">${escapeHtml(label)}</div>
       <div class="exercise-value" style="color:${color};">${escapeHtml(frequency)}</div>
       <div class="exercise-meta">${calories} kcal/session</div>
+      ${note ? `<div class="exercise-meta" style="margin-top:4px;">${escapeHtml(note)}</div>` : ""}
     </div>
   `;
 }
