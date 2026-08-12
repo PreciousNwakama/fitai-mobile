@@ -2,7 +2,6 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { ResizeMode, Video } from "expo-av";
 import {
   Camera,
   CameraOff,
@@ -102,7 +101,6 @@ function formatViewerCount(value: number) {
 export function LiveWorkoutScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
-  const videoRef = useRef<Video>(null);
   const chatScrollRef = useRef<ScrollView>(null);
   const pulse = useRef(new Animated.Value(0)).current;
   const entrance = useRef(new Animated.Value(0)).current;
@@ -184,8 +182,6 @@ export function LiveWorkoutScreen() {
   }, [chatMessages, chatVisible]);
 
   async function goBack() {
-    await videoRef.current?.pauseAsync().catch(() => undefined);
-
     if (navigation.canGoBack()) {
       navigation.goBack();
       return;
@@ -196,22 +192,12 @@ export function LiveWorkoutScreen() {
 
   async function togglePlayback() {
     HapticService.selection();
-
-    if (isPlaying) {
-      await videoRef.current?.pauseAsync().catch(() => undefined);
-      setIsPlaying(false);
-      return;
-    }
-
-    await videoRef.current?.playAsync().catch(() => undefined);
-    setIsPlaying(true);
+    setIsPlaying((current) => !current);
   }
 
   async function toggleMute() {
     HapticService.selection();
-    const nextMuted = !isMuted;
-    await videoRef.current?.setIsMutedAsync(nextMuted).catch(() => undefined);
-    setIsMuted(nextMuted);
+    setIsMuted((current) => !current);
   }
 
   function toggleCamera() {
@@ -288,19 +274,8 @@ export function LiveWorkoutScreen() {
 
   return (
     <View style={styles.container}>
-      <Video
-        ref={videoRef}
-        source={{ uri: liveData.videoUrl }}
-        posterSource={{ uri: liveData.poster }}
-        usePoster
-        shouldPlay
-        isLooping
-        isMuted={isMuted}
-        resizeMode={ResizeMode.COVER}
-        style={styles.video}
-        onError={() => setIsPlaying(false)}
-      />
       <Image source={{ uri: liveData.poster }} style={styles.posterFallback} />
+      <LinearGradient colors={["rgba(10,30,61,0.08)", "rgba(10,30,61,0.18)"]} style={styles.video} />
       <LinearGradient colors={["rgba(10,30,61,0.48)", "rgba(10,30,61,0.18)", "rgba(10,30,61,0.72)"]} style={styles.videoTint} />
 
       <SafeAreaView style={styles.safeArea}>

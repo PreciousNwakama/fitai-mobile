@@ -1,9 +1,8 @@
-import { Audio } from "expo-av";
 import { Platform } from "react-native";
 
 type SoundKey = "tap" | "success" | "error" | "open";
 
-type ExpoSoundSource = Parameters<typeof Audio.Sound.createAsync>[0];
+type SoundSource = number | string | Record<string, unknown>;
 
 const webToneMap: Record<SoundKey, { frequency: number; duration: number }> = {
   tap: { frequency: 520, duration: 0.045 },
@@ -12,35 +11,17 @@ const webToneMap: Record<SoundKey, { frequency: number; duration: number }> = {
   error: { frequency: 220, duration: 0.12 }
 };
 
-const registeredSounds = new Map<SoundKey, Audio.Sound>();
-
 export const SoundService = {
-  async register(key: SoundKey, source: ExpoSoundSource | string, volume = 0.35) {
-    const normalizedSource = typeof source === "string" ? { uri: source } : source;
-
-    try {
-      const existing = registeredSounds.get(key);
-      await existing?.unloadAsync();
-      const { sound } = await Audio.Sound.createAsync(normalizedSource, { volume });
-      registeredSounds.set(key, sound);
-    } catch {
-      registeredSounds.delete(key);
-    }
+  async register(_key: SoundKey, _source: SoundSource, _volume = 0.35) {
+    // Native sound effects are intentionally disabled until a stable audio module is added.
   },
   play(key: SoundKey = "tap") {
     if (Platform.OS === "web") {
       playWebTone(key);
-      return;
     }
-
-    const sound = registeredSounds.get(key);
-    void sound?.replayAsync().catch(() => undefined);
   },
   releaseAll() {
-    registeredSounds.forEach((sound) => {
-      void sound.unloadAsync().catch(() => undefined);
-    });
-    registeredSounds.clear();
+    // No registered native sounds to release.
   }
 };
 

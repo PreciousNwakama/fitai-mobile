@@ -37,7 +37,6 @@
     "base64-arraybuffer": "^1.0.2",
     "body-measurements": "^1.1.2",
     "expo": "~57.0.12",
-    "expo-av": "^16.0.8",
     "expo-blur": "~57.0.2",
     "expo-build-properties": "~57.0.10",
     "expo-calendar": "~57.0.1",
@@ -101,7 +100,6 @@
         "exclude": [
           "@react-native-voice/voice",
           "@react-native-ml-kit/barcode-scanning",
-          "expo-av",
           "react-native-nitro-image"
         ]
       }
