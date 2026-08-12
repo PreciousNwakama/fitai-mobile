@@ -38,6 +38,7 @@
     "expo": "~57.0.12",
     "expo-av": "^16.0.8",
     "expo-blur": "~57.0.2",
+    "expo-build-properties": "~57.0.10",
     "expo-calendar": "~57.0.1",
     "expo-camera": "~57.0.3",
     "expo-clipboard": "~57.0.1",
