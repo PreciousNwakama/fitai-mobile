@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { NativeModules, Platform } from "react-native";
+import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { Pedometer } from "expo-sensors";
 
@@ -88,13 +88,10 @@ export async function isHealthAvailable(): Promise<HealthAvailability> {
       };
     }
 
-    const healthConnect = getHealthConnectModule();
     return {
-      available: Boolean(healthConnect),
-      source: "healthconnect",
-      message: healthConnect
-        ? "Health Connect is available in this Android build."
-        : "Health Connect native module is not available in this build. Use manual steps."
+      available: false,
+      source: "manual",
+      message: "This phone does not expose a step counter to FitAI. Use manual steps."
     };
   }
 
@@ -129,14 +126,8 @@ export async function requestPermissions(): Promise<HealthPermissionResult> {
       }
     }
 
-    try {
-      await requestHealthConnectPermission();
-      await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthconnect", granted: true }));
-      return { granted: true, source: "healthconnect", message: "Health Connect step access granted." };
-    } catch (error) {
-      await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthconnect", granted: false }));
-      return { granted: false, source: "healthconnect", message: getErrorMessage(error, "Health Connect step access is unavailable.") };
-    }
+    await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "manual", granted: false }));
+    return { granted: false, source: "manual", message: "This phone does not expose a step counter to FitAI. Use manual step entry." };
   }
 
   await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "manual", granted: false }));
@@ -160,9 +151,7 @@ export async function isConnected(): Promise<boolean> {
       return false;
     }
 
-    return permission.source === availability.source ||
-      (permission.source === "phone_sensor" && availability.source === "healthconnect") ||
-      (permission.source === "healthconnect" && availability.source === "phone_sensor");
+    return permission.source === availability.source;
   } catch {
     return false;
   }
@@ -257,7 +246,7 @@ async function readNativeSteps(days: Date[]): Promise<DailyStepRecord[]> {
           ? await readPhoneSensorOrFallbackSteps(start, end)
           : availability.source === "healthkit"
             ? await readHealthKitSteps(start, end)
-            : await readHealthConnectSteps(start, end);
+            : { steps: 0, source: "manual" as const };
 
         return {
           stepCount: native.steps,
@@ -295,15 +284,8 @@ async function readPhoneSensorOrFallbackSteps(start: Date, end: Date): Promise<N
     try {
       return await readPhoneSensorSteps(start, end);
     } catch (error) {
-      if (getHealthConnectModule()) {
-        return readHealthConnectSteps(start, end);
-      }
       throw error;
     }
-  }
-
-  if (Platform.OS === "android" && getHealthConnectModule()) {
-    return readHealthConnectSteps(start, end);
   }
 
   if (Platform.OS === "ios" && typeof Pedometer.getStepCountAsync === "function") {
@@ -415,69 +397,6 @@ async function requestLegacyHealthKitPermission() {
       }
     );
   });
-}
-
-async function readHealthConnectSteps(start: Date, end: Date): Promise<NativeReadResult> {
-  const healthConnect = getHealthConnectModule();
-  if (!healthConnect) {
-    throw new Error("Health Connect is not available.");
-  }
-
-  await requestHealthConnectPermission();
-
-  const response = typeof healthConnect.readRecords === "function"
-    ? await healthConnect.readRecords("Steps", {
-      timeRangeFilter: {
-        operator: "between",
-        startTime: start.toISOString(),
-        endTime: end.toISOString()
-      }
-    })
-    : await healthConnect.readRecordsAsync?.("Steps", {
-    timeRangeFilter: {
-      operator: "between",
-      startTime: start.toISOString(),
-      endTime: end.toISOString()
-    }
-  });
-  const records = Array.isArray(response) ? response : response?.records ?? [];
-  const steps = records.reduce((total: number, record: { count?: number }) => total + Number(record.count ?? 0), 0);
-
-  return { steps: Math.max(0, Math.round(steps)), source: "healthconnect" };
-}
-
-async function requestHealthConnectPermission() {
-  const healthConnect = getHealthConnectModule();
-  if (!healthConnect) {
-    throw new Error("Health Connect is not available.");
-  }
-
-  if (typeof healthConnect.initialize === "function") {
-    await healthConnect.initialize();
-  }
-
-  if (typeof healthConnect.initializeAsync === "function") {
-    await healthConnect.initializeAsync();
-  }
-
-  const permissions = [
-    {
-      accessType: "read",
-      recordType: "Steps"
-    }
-  ];
-
-  if (typeof healthConnect.requestPermission === "function") {
-    await healthConnect.requestPermission(permissions);
-    return;
-  }
-
-  if (typeof healthConnect.requestPermissionsAsync === "function") {
-    await healthConnect.requestPermissionsAsync(permissions);
-    return;
-  }
-
-  throw new Error("Health Connect permission API is not available.");
 }
 
 async function saveStepRecordToSupabase(userId: string, steps: number, source: StepSource, date: string) {
@@ -654,18 +573,6 @@ function getFitAIStepCounterModule(): FitAIStepCounterModule | undefined {
   }
 }
 
-function getHealthConnectModule(): any | undefined {
-  if (Platform.OS !== "android") {
-    return undefined;
-  }
-
-  if (!hasHealthConnectNativeModule()) {
-    return undefined;
-  }
-
-  return loadOptionalNativeModule("react-native-health-connect");
-}
-
 function isTodayRange(start: Date, end: Date) {
   const now = new Date();
   const { start: todayStart, end: todayEnd } = getLocalDayBounds(now);
@@ -683,10 +590,6 @@ function loadOptionalNativeModule(moduleName: string) {
   } catch {
     return undefined;
   }
-}
-
-function hasHealthConnectNativeModule() {
-  return Object.keys(NativeModules ?? {}).some((moduleName) => moduleName.toLowerCase().includes("healthconnect"));
 }
 
 function mapDailyStepsRow(row: DailyStepsRow): DailyStepRecord {

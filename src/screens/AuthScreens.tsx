@@ -1,4 +1,4 @@
-import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Apple, ArrowLeft, ArrowRight, CheckCircle2, Dumbbell, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { type SocialAuthProvider, useAuth } from "../data/auth";
-import type { AuthStackParamList, RootStackParamList } from "../navigation";
+import type { AuthStackParamList } from "../navigation";
 
 type SignInProps = NativeStackScreenProps<AuthStackParamList, "SignIn">;
 type SignUpProps = NativeStackScreenProps<AuthStackParamList, "SignUp">;
@@ -120,7 +120,6 @@ export function SignInScreen({ navigation }: SignInProps) {
 export function SignUpScreen({ navigation }: SignUpProps) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -165,7 +164,6 @@ export function SignUpScreen({ navigation }: SignUpProps) {
       setMessage(t("auth.accountCreated", { defaultValue: "Account created. Check your email if verification is required." }));
 
       if (signUpResult === "authenticated") {
-        rootNavigation?.replace("Main");
         return;
       }
 

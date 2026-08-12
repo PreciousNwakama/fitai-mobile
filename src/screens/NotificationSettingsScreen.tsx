@@ -277,7 +277,7 @@ export function NotificationSettingsScreen() {
         <View style={styles.bottomNavPreview}>
           <NavPreviewItem label={t("newFeatures.notificationSettings.nav.home")} icon={Bell} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
           <NavPreviewItem label={t("newFeatures.notificationSettings.nav.workout")} icon={Radio} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
-          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.community")} icon={UsersRound} active onPress={() => navigation.navigate("Community")} />
+          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.community")} icon={UsersRound} active onPress={() => navigation.navigate("Main", { screen: "Community" })} />
           <NavPreviewItem label={t("newFeatures.notificationSettings.nav.profile")} icon={Heart} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
         </View>
 
