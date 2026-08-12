@@ -215,7 +215,7 @@ create table if not exists public.daily_steps (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade,
   step_count integer not null,
-  source text check (source in ('healthkit', 'healthconnect', 'manual')),
+  source text check (source in ('phone_sensor', 'healthkit', 'healthconnect', 'manual')),
   date date default current_date,
   created_at timestamptz not null default now()
 );

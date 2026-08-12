@@ -1,12 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeModules, Platform } from "react-native";
+import { requireOptionalNativeModule } from "expo-modules-core";
+import { Pedometer } from "expo-sensors";
 
 import { supabase } from "../lib/supabase";
 
 declare const require: (moduleName: string) => unknown;
 const nativeRequire = typeof require === "function" ? require : undefined;
 
-export type StepSource = "healthkit" | "healthconnect" | "manual";
+export type StepSource = "phone_sensor" | "healthkit" | "healthconnect" | "manual";
 
 export type DailyStepRecord = {
   id?: string;
@@ -34,6 +36,24 @@ type NativeReadResult = {
   source: StepSource;
 };
 
+type FitAIStepCounterPermission = {
+  granted: boolean;
+  status?: string;
+};
+
+type FitAIStepCounterReading = {
+  steps: number;
+  source: "phone_sensor";
+  date: string;
+};
+
+type FitAIStepCounterModule = {
+  isAvailableAsync: () => Promise<boolean>;
+  getPermissionStatusAsync: () => Promise<FitAIStepCounterPermission>;
+  requestPermissionsAsync: () => Promise<FitAIStepCounterPermission>;
+  getTodayStepsAsync: () => Promise<FitAIStepCounterReading>;
+};
+
 type DailyStepsRow = {
   id: string;
   user_id: string;
@@ -59,6 +79,15 @@ export async function isHealthAvailable(): Promise<HealthAvailability> {
   }
 
   if (Platform.OS === "android") {
+    const phoneSensorAvailable = await isPhoneStepSensorAvailable();
+    if (phoneSensorAvailable) {
+      return {
+        available: true,
+        source: "phone_sensor",
+        message: "FitAI can count steps directly from this phone."
+      };
+    }
+
     const healthConnect = getHealthConnectModule();
     return {
       available: Boolean(healthConnect),
@@ -89,6 +118,17 @@ export async function requestPermissions(): Promise<HealthPermissionResult> {
   }
 
   if (Platform.OS === "android") {
+    if (await isPhoneStepSensorAvailable()) {
+      try {
+        await requestPhoneStepSensorPermission();
+        await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "phone_sensor", granted: true }));
+        return { granted: true, source: "phone_sensor", message: "FitAI phone step counter access granted." };
+      } catch (error) {
+        await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "phone_sensor", granted: false }));
+        return { granted: false, source: "phone_sensor", message: getErrorMessage(error, "Phone step counter access is unavailable.") };
+      }
+    }
+
     try {
       await requestHealthConnectPermission();
       await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "healthconnect", granted: true }));
@@ -116,7 +156,13 @@ export async function isConnected(): Promise<boolean> {
     }
 
     const permission = JSON.parse(stored) as Partial<HealthPermissionResult>;
-    return permission.granted === true && permission.source === availability.source;
+    if (permission.granted !== true) {
+      return false;
+    }
+
+    return permission.source === availability.source ||
+      (permission.source === "phone_sensor" && availability.source === "healthconnect") ||
+      (permission.source === "healthconnect" && availability.source === "phone_sensor");
   } catch {
     return false;
   }
@@ -207,9 +253,11 @@ async function readNativeSteps(days: Date[]): Promise<DailyStepRecord[]> {
     const results = await Promise.all(
       days.map(async (day) => {
         const { start, end } = getLocalDayBounds(day);
-        const native = availability.source === "healthkit"
-          ? await readHealthKitSteps(start, end)
-          : await readHealthConnectSteps(start, end);
+        const native = availability.source === "phone_sensor"
+          ? await readPhoneSensorOrFallbackSteps(start, end)
+          : availability.source === "healthkit"
+            ? await readHealthKitSteps(start, end)
+            : await readHealthConnectSteps(start, end);
 
         return {
           stepCount: native.steps,
@@ -223,6 +271,46 @@ async function readNativeSteps(days: Date[]): Promise<DailyStepRecord[]> {
   } catch {
     return [];
   }
+}
+
+async function readPhoneSensorSteps(start: Date, end: Date): Promise<NativeReadResult> {
+  await requestPhoneStepSensorPermission();
+
+  const fitaiStepCounter = getFitAIStepCounterModule();
+  if (fitaiStepCounter && isTodayRange(start, end)) {
+    const reading = await fitaiStepCounter.getTodayStepsAsync();
+    return { steps: Math.max(0, Math.round(reading.steps ?? 0)), source: "phone_sensor" };
+  }
+
+  if (Platform.OS === "ios" && typeof Pedometer.getStepCountAsync === "function") {
+    const result = await Pedometer.getStepCountAsync(start, end);
+    return { steps: Math.max(0, Math.round(result.steps ?? 0)), source: "phone_sensor" };
+  }
+
+  return { steps: 0, source: "phone_sensor" };
+}
+
+async function readPhoneSensorOrFallbackSteps(start: Date, end: Date): Promise<NativeReadResult> {
+  if (isTodayRange(start, end)) {
+    try {
+      return await readPhoneSensorSteps(start, end);
+    } catch (error) {
+      if (getHealthConnectModule()) {
+        return readHealthConnectSteps(start, end);
+      }
+      throw error;
+    }
+  }
+
+  if (Platform.OS === "android" && getHealthConnectModule()) {
+    return readHealthConnectSteps(start, end);
+  }
+
+  if (Platform.OS === "ios" && typeof Pedometer.getStepCountAsync === "function") {
+    return readPhoneSensorSteps(start, end);
+  }
+
+  return { steps: 0, source: "phone_sensor" };
 }
 
 async function readHealthKitSteps(start: Date, end: Date): Promise<NativeReadResult> {
@@ -474,6 +562,63 @@ async function loadLocalManualSteps() {
   }
 }
 
+async function isPhoneStepSensorAvailable() {
+  if (Platform.OS === "android") {
+    const fitaiStepCounter = getFitAIStepCounterModule();
+    if (fitaiStepCounter) {
+      try {
+        return await fitaiStepCounter.isAvailableAsync();
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  try {
+    return await Pedometer.isAvailableAsync();
+  } catch {
+    return false;
+  }
+}
+
+async function requestPhoneStepSensorPermission() {
+  const availability = await isPhoneStepSensorAvailable();
+  if (!availability) {
+    throw new Error("Phone step counter is not available on this device.");
+  }
+
+  const fitaiStepCounter = getFitAIStepCounterModule();
+  if (fitaiStepCounter) {
+    const current = await fitaiStepCounter.getPermissionStatusAsync();
+    if (current.granted) {
+      return;
+    }
+
+    const next = await fitaiStepCounter.requestPermissionsAsync();
+    if (!next.granted) {
+      throw new Error("Activity permission is needed so FitAI can count your steps directly.");
+    }
+    return;
+  }
+
+  if (typeof Pedometer.requestPermissionsAsync !== "function") {
+    return;
+  }
+
+  const currentPermission = typeof Pedometer.getPermissionsAsync === "function"
+    ? await Pedometer.getPermissionsAsync()
+    : undefined;
+
+  if (currentPermission?.granted) {
+    return;
+  }
+
+  const nextPermission = await Pedometer.requestPermissionsAsync();
+  if (!nextPermission.granted) {
+    throw new Error("Motion permission is needed so FitAI can count your steps directly.");
+  }
+}
+
 function getAppleHealthKit(): any | undefined {
   if (Platform.OS !== "ios") {
     return undefined;
@@ -497,6 +642,18 @@ function getAppleHealthKit(): any | undefined {
   }
 }
 
+function getFitAIStepCounterModule(): FitAIStepCounterModule | undefined {
+  if (Platform.OS !== "android") {
+    return undefined;
+  }
+
+  try {
+    return requireOptionalNativeModule<FitAIStepCounterModule>("FitAIStepCounter") ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function getHealthConnectModule(): any | undefined {
   if (Platform.OS !== "android") {
     return undefined;
@@ -507,6 +664,13 @@ function getHealthConnectModule(): any | undefined {
   }
 
   return loadOptionalNativeModule("react-native-health-connect");
+}
+
+function isTodayRange(start: Date, end: Date) {
+  const now = new Date();
+  const { start: todayStart, end: todayEnd } = getLocalDayBounds(now);
+
+  return start.getTime() === todayStart.getTime() && end.getTime() === todayEnd.getTime();
 }
 
 function loadOptionalNativeModule(moduleName: string) {

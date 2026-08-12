@@ -7,7 +7,7 @@ import i18n from "../i18n";
 import { getStepsForDateRange, getTodaySteps, isHealthAvailable, syncStepsToSupabase } from "../services/HealthService";
 import { formatLocalizedDate } from "../utils/localeFormat";
 
-export type HealthSource = "Apple Health" | "Health Connect" | "Manual";
+export type HealthSource = "FitAI Step Counter" | "Apple Health" | "Health Connect" | "Manual";
 
 export type HealthSyncStatus = {
   source: HealthSource;
@@ -31,13 +31,14 @@ type HealthSyncMeta = {
 
 export async function loadTodayHealthSummary(): Promise<TodayHealthSummary> {
   const storedSummary = await loadStoredValue(todayHealthKey, todaySummary);
-  const stepRecord = await getTodaySteps();
+  const stepRecord = await getTodaySteps().catch(() => undefined);
+  const steps = stepRecord?.stepCount || storedSummary.steps;
 
   return {
     ...storedSummary,
-    steps: stepRecord.stepCount || storedSummary.steps,
-    activeMinutes: Math.max(0, Math.round((stepRecord.stepCount || storedSummary.steps) / 130)),
-    aiInsight: stepRecord.source === "manual"
+    steps,
+    activeMinutes: Math.max(0, Math.round(steps / 130)),
+    aiInsight: !stepRecord || stepRecord.source === "manual"
       ? i18n.t("settings.manualStepsActive")
       : i18n.t("settings.phoneStepsSynced")
   };
@@ -110,7 +111,7 @@ function resolvePreferredSource(preferences: AppPreferences): HealthSource {
   }
 
   if (preferences.healthConnectEnabled && Platform.OS === "android") {
-    return "Health Connect";
+    return "FitAI Step Counter";
   }
 
   if (preferences.healthKitEnabled) {
@@ -125,6 +126,10 @@ function resolvePreferredSource(preferences: AppPreferences): HealthSource {
 }
 
 function isNativeSourceAvailable(source: HealthSource) {
+  if (source === "FitAI Step Counter") {
+    return Platform.OS === "android";
+  }
+
   if (source === "Apple Health") {
     return Platform.OS === "ios";
   }
@@ -216,7 +221,9 @@ function buildSyncMessage(status: Omit<HealthSyncStatus, "message">) {
 }
 
 function sourceMatchesAvailability(source: HealthSource, availableSource: string) {
-  return (source === "Apple Health" && availableSource === "healthkit") || (source === "Health Connect" && availableSource === "healthconnect");
+  return (source === "FitAI Step Counter" && (availableSource === "phone_sensor" || availableSource === "healthconnect")) ||
+    (source === "Apple Health" && availableSource === "healthkit") ||
+    (source === "Health Connect" && availableSource === "healthconnect");
 }
 
 function formatSyncTime(value: string) {

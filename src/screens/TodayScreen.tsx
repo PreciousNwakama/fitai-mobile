@@ -84,7 +84,7 @@ export function TodayScreen() {
       void refreshToday();
       const interval = setInterval(() => {
         void refreshToday({ silent: true });
-      }, 60000);
+      }, 15000);
 
       return () => clearInterval(interval);
     }, [refreshToday])
