@@ -1,8 +1,9 @@
-import { NavigationContainer, useNavigationContainerRef, type LinkingOptions } from "@react-navigation/native";
+import { NavigationContainer, useNavigationContainerRef, type InitialState, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CalendarDays, CircleUserRound, Dumbbell, UsersRound, Utensils } from "lucide-react-native";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -59,6 +60,7 @@ import { addNavigationBreadcrumb, registerNavigationContainer } from "../service
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const MainTabs = createBottomTabNavigator<MainTabParamList>();
+const navigationStateKey = "fitai:navigation:state:v1";
 
 const modalOptions: NativeStackNavigationOptions = {
   presentation: "modal",
@@ -197,9 +199,47 @@ export function AppNavigator() {
   const { profile, loading: profileLoading } = useProfile();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const routeNameRef = useRef<string | undefined>(undefined);
-  const isLoading = authLoading || (Boolean(session) && profileLoading);
+  const [initialNavigationState, setInitialNavigationState] = useState<InitialState>();
+  const [navigationStateReady, setNavigationStateReady] = useState(false);
+  const isLoading = authLoading || (Boolean(session) && profileLoading) || !navigationStateReady;
   const needsOnboarding = Boolean(session && !profile.onboardingCompleted);
   const needsAuthFlow = !session || recoveringPassword || needsOnboarding;
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function restoreNavigationState() {
+      if (!session || needsAuthFlow) {
+        if (mounted) {
+          setInitialNavigationState(undefined);
+          setNavigationStateReady(true);
+        }
+        return;
+      }
+
+      try {
+        const savedState = await AsyncStorage.getItem(navigationStateKey);
+        if (mounted) {
+          setInitialNavigationState(savedState ? JSON.parse(savedState) : undefined);
+        }
+      } catch {
+        if (mounted) {
+          setInitialNavigationState(undefined);
+        }
+      } finally {
+        if (mounted) {
+          setNavigationStateReady(true);
+        }
+      }
+    }
+
+    setNavigationStateReady(false);
+    void restoreNavigationState();
+
+    return () => {
+      mounted = false;
+    };
+  }, [needsAuthFlow, session]);
 
   if (isLoading) {
     return <BootLoadingScreen />;
@@ -209,6 +249,7 @@ export function AppNavigator() {
     <NavigationContainer
       ref={navigationRef}
       linking={linking}
+      initialState={!needsAuthFlow ? initialNavigationState : undefined}
       onReady={() => {
         registerNavigationContainer(navigationRef);
         const currentRouteName = navigationRef.getCurrentRoute()?.name;
@@ -222,6 +263,10 @@ export function AppNavigator() {
         if (currentRouteName && currentRouteName !== previousRouteName) {
           addNavigationBreadcrumb(currentRouteName, previousRouteName);
           routeNameRef.current = currentRouteName;
+        }
+
+        if (!needsAuthFlow) {
+          void AsyncStorage.setItem(navigationStateKey, JSON.stringify(navigationRef.getRootState()));
         }
       }}
     >

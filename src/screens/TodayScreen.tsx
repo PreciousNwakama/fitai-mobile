@@ -598,7 +598,9 @@ function InputStat({ icon, label, value }: { icon: React.ReactNode; label: strin
 }
 
 function firstName(name: string) {
-  return name.split(" ")[0] || name;
+  const cleanName = name.trim();
+  const firstSegment = cleanName.includes("@") ? cleanName.split("@")[0] : cleanName;
+  return firstSegment.split(/\s+/)[0] || cleanName;
 }
 
 function getNetEnergyLabel(t: ReturnType<typeof useTranslation>["t"], status: TodayData["netEnergyStatus"], kcal: number) {

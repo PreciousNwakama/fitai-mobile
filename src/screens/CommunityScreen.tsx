@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { Archive, BadgeCheck, Bell, Bookmark, BookOpen, ChevronLeft, Flag, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Radio, Repeat2, Send, Share2, ShieldCheck, UsersRound, Video, X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -812,6 +812,7 @@ function CommunityPostCard({
   onAuthorPress: () => void;
 }) {
   const { t } = useTranslation();
+  const commentInputRef = useRef<TextInput>(null);
   const categories = post.categories?.length ? post.categories : [post.category];
   const category = categories.map((item) => t(categoryKeys[item], { defaultValue: item })).join(" + ");
   const latestComment = post.comments.at(-1);
@@ -859,13 +860,13 @@ function CommunityPostCard({
             <Heart color={post.liked ? "#EF4444" : "#64748B"} fill={post.liked ? "#EF4444" : "transparent"} size={20} strokeWidth={2.4} />
             <Text style={[styles.actionText, post.liked && styles.actionTextLiked]}>{formatCount(post.likes)}</Text>
           </Pressable>
-          <View style={styles.actionButton}>
+          <Pressable accessibilityRole="button" onPress={() => commentInputRef.current?.focus()} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
             <MessageCircle color="#64748B" size={20} strokeWidth={2.4} />
             <Text style={styles.actionText}>{post.comments.length}</Text>
-          </View>
+          </Pressable>
         </View>
         <View style={styles.actionRight}>
-          <Pressable accessibilityRole="button" onPress={onShare} style={({ pressed }) => [styles.iconAction, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("community.repostToFeed", { defaultValue: "Repost to your feed" })} onPress={onShare} style={({ pressed }) => [styles.iconAction, pressed && styles.pressed]}>
             <Repeat2 color="#64748B" size={20} strokeWidth={2.4} />
           </Pressable>
           <Pressable accessibilityRole="button" onPress={onSave} style={({ pressed }) => [styles.iconAction, pressed && styles.pressed]}>
@@ -875,7 +876,7 @@ function CommunityPostCard({
       </View>
 
       <View style={styles.commentComposer}>
-        <TextInput value={commentDraft} onChangeText={onCommentDraftChange} placeholder={t("community.addSupportiveComment", { defaultValue: "Add a supportive comment..." })} placeholderTextColor="#94A3B8" style={styles.commentInput} />
+        <TextInput ref={commentInputRef} value={commentDraft} onChangeText={onCommentDraftChange} placeholder={t("community.addSupportiveComment", { defaultValue: "Add a supportive comment..." })} placeholderTextColor="#94A3B8" style={styles.commentInput} />
         <Pressable accessibilityRole="button" onPress={onAddComment} style={({ pressed }) => [styles.commentSend, pressed && styles.pressed]}>
           <Send color="#ffffff" size={15} strokeWidth={2.6} />
         </Pressable>
