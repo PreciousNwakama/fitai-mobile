@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
-import { handleManualEntry } from "../services/HealthService";
+import { handleManualEntry, isConnected as isStepCounterConnected, isHealthAvailable, requestPermissions as requestStepPermissions } from "../services/HealthService";
 import { loadTodayData, type TodayData } from "../services/TodayService";
 import { theme } from "../theme";
 import { lightTheme } from "../theme/lightTheme";
@@ -55,6 +55,7 @@ export function TodayScreen() {
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [error, setError] = useState<string | undefined>();
   const [activeInfo, setActiveInfo] = useState<ActiveTodayInfo | undefined>();
+  const [stepSetup, setStepSetup] = useState({ available: false, connected: false, message: "" });
 
   const refreshToday = useCallback(async (options: { silent?: boolean } = {}) => {
     if (!options.silent) {
@@ -82,6 +83,7 @@ export function TodayScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshToday();
+      void refreshStepSetup();
       const interval = setInterval(() => {
         void refreshToday({ silent: true });
       }, 15000);
@@ -138,10 +140,34 @@ export function TodayScreen() {
   async function handleRefresh() {
     setRefreshing(true);
     try {
+      await refreshStepSetup();
       await refreshToday();
     } finally {
       setRefreshing(false);
     }
+  }
+
+  async function refreshStepSetup() {
+    const [availability, connected] = await Promise.all([
+      isHealthAvailable(),
+      isStepCounterConnected()
+    ]);
+    setStepSetup({
+      available: availability.available,
+      connected,
+      message: connected ? t("today.stepCounterConnected", { defaultValue: "Phone step counter is connected." }) : availability.message
+    });
+  }
+
+  async function handleEnableStepCounter() {
+    setError(undefined);
+    const permission = await requestStepPermissions();
+    setStepSetup({
+      available: permission.source !== "manual",
+      connected: permission.granted,
+      message: permission.message
+    });
+    await refreshToday();
   }
 
   const remainingSteps = today ? Math.max(today.stepGoal - today.steps, 0) : 0;
@@ -257,6 +283,26 @@ export function TodayScreen() {
             </GlassPanel>
           ))}
         </View>
+
+        <GlassPanel style={styles.stepSetupCard}>
+          <View style={styles.stepSetupCopy}>
+            <Text style={styles.overline}>{t("today.stepSetup", { defaultValue: "Step setup" })}</Text>
+            <Text style={styles.stepSetupTitle}>{t("today.phoneStepCounter", { defaultValue: "Phone step counter" })}</Text>
+            <Text style={styles.stepSetupText}>{stepSetup.message || t("today.stepSetupHint", { defaultValue: "Enable phone steps for real-time movement sync." })}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            disabled={stepSetup.connected}
+            onPress={() => void handleEnableStepCounter()}
+            style={({ pressed }) => [styles.stepSetupButton, stepSetup.connected && styles.stepSetupButtonConnected, pressed && styles.pressed]}
+          >
+            <Text style={[styles.stepSetupButtonText, stepSetup.connected && styles.stepSetupButtonTextConnected]}>
+              {stepSetup.connected
+                ? t("common.connected", { defaultValue: "Connected" })
+                : t("today.enableSteps", { defaultValue: "Enable" })}
+            </Text>
+          </Pressable>
+        </GlassPanel>
 
         <GlassPanel style={styles.netEnergyCard}>
           <View style={styles.netHeader}>
@@ -854,6 +900,53 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(234,122,102,0.06)",
     shadowColor: "rgba(234,122,102,0.28)",
     shadowOpacity: 0.08
+  },
+  stepSetupCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    backgroundColor: "rgba(255,255,255,0.48)"
+  },
+  stepSetupCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2
+  },
+  stepSetupTitle: {
+    color: todayColors.textPrimary,
+    fontSize: theme.typography.bodyMd.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.bodyMd.lineHeight
+  },
+  stepSetupText: {
+    color: todayColors.textSecondary,
+    fontSize: theme.typography.bodySm.fontSize,
+    fontWeight: "600",
+    lineHeight: theme.typography.bodySm.lineHeight
+  },
+  stepSetupButton: {
+    minWidth: 88,
+    minHeight: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.full,
+    backgroundColor: todayColors.textPrimary
+  },
+  stepSetupButtonConnected: {
+    borderWidth: 1,
+    borderColor: "rgba(0,106,97,0.18)",
+    backgroundColor: "rgba(0,106,97,0.1)"
+  },
+  stepSetupButtonText: {
+    color: "#FFFFFF",
+    fontSize: theme.typography.labelSm.fontSize,
+    fontWeight: "900",
+    lineHeight: theme.typography.labelSm.lineHeight
+  },
+  stepSetupButtonTextConnected: {
+    color: todayColors.secondary
   },
   statLabelRow: {
     gap: theme.spacing.xs

@@ -4,6 +4,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 import { Pedometer } from "expo-sensors";
 
 import { supabase } from "../lib/supabase";
+import { rebuildDailySummaryForDate } from "./DailySummaryService";
 
 declare const require: (moduleName: string) => unknown;
 const nativeRequire = typeof require === "function" ? require : undefined;
@@ -426,6 +427,8 @@ async function saveStepRecordToSupabase(userId: string, steps: number, source: S
   if (error) {
     throw error;
   }
+
+  await rebuildDailySummaryForDate(userId, date);
 
   return mapDailyStepsRow(data);
 }

@@ -14,7 +14,8 @@ import type { RootStackParamList } from "../navigation";
 import {
   defaultGymFinderLocation,
   gymFinderMapService,
-  type MapCoordinate
+  type MapCoordinate,
+  type TravelMode
 } from "../services/GymFinderMapService";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
@@ -29,6 +30,12 @@ const gymImages = [
   "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=900&q=80",
   "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=80",
   "https://images.unsplash.com/photo-1556817411-31ae72fa3ea0?auto=format&fit=crop&w=900&q=80"
+];
+
+const travelModes: Array<{ id: TravelMode; label: string }> = [
+  { id: "WALK", label: "Walk" },
+  { id: "DRIVE", label: "Drive" },
+  { id: "BICYCLE", label: "Bike" }
 ];
 
 export function GymFinderScreen() {
@@ -46,6 +53,7 @@ export function GymFinderScreen() {
   const [gyms, setGyms] = useState<GymWithStatus[]>(() => getGymLocationsWithStatus());
   const [routeCoordinates, setRouteCoordinates] = useState<MapCoordinate[]>([]);
   const [loadingResults, setLoadingResults] = useState(false);
+  const [travelMode, setTravelMode] = useState<TravelMode>("WALK");
   const sheetAnim = useRef(new Animated.Value(1)).current;
 
   const selectedGym = gyms.find((gym) => gym.id === selectedGymId) ?? gyms[0];
@@ -163,7 +171,7 @@ export function GymFinderScreen() {
     setSelectedGymId(gym.id);
     toggleSheet(false);
 
-    const route = await gymFinderMapService.getRoutePreview(currentLocation, gym.coordinates);
+    const route = await gymFinderMapService.getRoutePreview(currentLocation, gym.coordinates, travelMode);
     setRouteCoordinates(route.coordinates);
     fitMapToCoordinates([currentLocation, gym.coordinates]);
     setMapsStatus(
@@ -316,6 +324,30 @@ export function GymFinderScreen() {
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetContent}>
+            <View style={styles.travelModeRow}>
+              <Text style={styles.travelModeLabel}>{t("gymFinder.travelMode", { defaultValue: "Route mode" })}</Text>
+              <View style={styles.travelModePills}>
+                {travelModes.map((mode) => {
+                  const active = travelMode === mode.id;
+                  return (
+                    <Pressable
+                      key={mode.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => {
+                        HapticService.selection();
+                        setTravelMode(mode.id);
+                      }}
+                      style={({ pressed }) => [styles.travelModePill, active && styles.travelModePillActive, pressed && styles.pressed]}
+                    >
+                      <Text style={[styles.travelModeText, active && styles.travelModeTextActive]}>
+                        {t(`gymFinder.travelModes.${mode.id.toLowerCase()}`, { defaultValue: mode.label })}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
             {gyms.length ? (
               gyms.map((gym, index) => (
                 <GymCard
@@ -649,6 +681,43 @@ const styles = StyleSheet.create({
   sheetTitleWrap: {
     flex: 1,
     minWidth: 0
+  },
+  travelModeRow: {
+    marginBottom: 12,
+    gap: 8
+  },
+  travelModeLabel: {
+    color: "#64748B",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.25,
+    textTransform: "uppercase"
+  },
+  travelModePills: {
+    flexDirection: "row",
+    gap: 8
+  },
+  travelModePill: {
+    minHeight: 34,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.08)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.72)"
+  },
+  travelModePillActive: {
+    borderColor: "#0A1E3D",
+    backgroundColor: "#0A1E3D"
+  },
+  travelModeText: {
+    color: "#64748B",
+    fontSize: 12,
+    fontWeight: "900"
+  },
+  travelModeTextActive: {
+    color: "#FFFFFF"
   },
   sheetTitle: {
     color: "#0A1E3D",

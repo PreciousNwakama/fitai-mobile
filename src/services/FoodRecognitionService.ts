@@ -2,6 +2,8 @@ import axios from "axios";
 import * as FileSystem from "expo-file-system";
 import { Platform } from "react-native";
 
+import { supabase } from "../lib/supabase";
+
 export type FoodRecognitionResult = {
   foodName?: string;
   confidence: number;
@@ -12,7 +14,8 @@ export type FoodRecognitionResult = {
   servingSize?: string;
   isEstimated: boolean;
   requiresManualInput: boolean;
-  source: "spoonacular" | "offline";
+  source: "edge" | "spoonacular" | "offline";
+  message?: string;
 };
 
 type SpoonacularImageResponse = {
@@ -39,6 +42,19 @@ type NutritionEstimate = {
   carbs: number;
   fat: number;
   servingSize: string;
+};
+
+type EdgeFoodRecognitionResponse = {
+  foodName?: string;
+  confidence?: number;
+  calories?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+  servingSize?: string;
+  isEstimated?: boolean;
+  requiresManualInput?: boolean;
+  message?: string;
 };
 
 const spoonacularApiKey = process.env.EXPO_PUBLIC_SPOONACULAR_API_KEY;
@@ -75,6 +91,15 @@ export class FoodRecognitionService {
 
     try {
       const base64Image = await this.imageToBase64(imageUri);
+      const edgeResult = await this.recognizeWithEdgeFunction(base64Image);
+      if (edgeResult) {
+        return edgeResult;
+      }
+
+      if (!spoonacularApiKey) {
+        return this.fallbackRecognition();
+      }
+
       const { data } = await axios.post<SpoonacularImageResponse>(
         `${spoonacularBaseUrl}/food/images/analyze`,
         { image: base64Image },
@@ -98,6 +123,47 @@ export class FoodRecognitionService {
     }
   }
 
+  private async recognizeWithEdgeFunction(base64Image: string): Promise<FoodRecognitionResult | null> {
+    if (!supabase || !base64Image) {
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabase.functions.invoke<EdgeFoodRecognitionResponse>("food-photo-recognition", {
+        body: {
+          imageBase64: base64Image
+        }
+      });
+
+      if (error || !data) {
+        return null;
+      }
+
+      const foodName = data.foodName?.trim();
+      if (!foodName) {
+        return null;
+      }
+
+      const confidence = normalizeConfidence(data.confidence ?? 0.42);
+
+      return {
+        foodName,
+        confidence,
+        calories: roundNutrition(data.calories ?? 320),
+        protein: roundNutrition(data.protein ?? 18),
+        carbs: roundNutrition(data.carbs ?? 35),
+        fat: roundNutrition(data.fat ?? 12),
+        servingSize: data.servingSize ?? "1 plate",
+        isEstimated: data.isEstimated ?? true,
+        requiresManualInput: data.requiresManualInput ?? confidence < 55,
+        source: "edge",
+        message: data.message
+      };
+    } catch {
+      return null;
+    }
+  }
+
   private parseFoodResult(foodName: string, data: SpoonacularImageResponse): FoodRecognitionResult {
     const estimate = this.estimateNutritionFromCategory(foodName);
     const apiNutrition = data.nutrition;
@@ -111,7 +177,7 @@ export class FoodRecognitionService {
       fat: roundNutrition(apiNutrition?.fat?.value ?? estimate.fat),
       servingSize: estimate.servingSize,
       isEstimated: true,
-      requiresManualInput: false,
+      requiresManualInput: normalizeConfidence(data.category?.confidence ?? data.category?.probability ?? 0.62) < 55,
       source: "spoonacular"
     };
   }

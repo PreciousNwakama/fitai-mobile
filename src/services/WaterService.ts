@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { rebuildDailySummaryForDate } from "./DailySummaryService";
 
 export type WaterLog = {
   id: string;
@@ -104,31 +105,7 @@ export async function getWeekWater(userId: string, now = new Date()) {
 }
 
 export async function updateWaterDailySummary(userId: string, now = new Date()) {
-  if (!supabase) {
-    return null;
-  }
-
-  const date = toDateKey(now);
-  const totalWaterMl = await getTodayWater(userId, now);
-  const { data, error } = await supabase
-    .from("daily_summaries")
-    .upsert(
-      {
-        user_id: userId,
-        date,
-        total_water_ml: totalWaterMl,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: "user_id,date" }
-    )
-    .select("*")
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
+  return rebuildDailySummaryForDate(userId, now);
 }
 
 function clampWaterGoal(weightKg: number) {

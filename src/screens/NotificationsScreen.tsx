@@ -12,13 +12,15 @@ import {
   UserRound,
   type LucideIcon
 } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
+import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { applyReminderPreferences, getNotificationPreferences, saveNotificationPreferences } from "../services/NotificationService";
 import { theme } from "../theme";
 
 type NotificationTone = "ai" | "success" | "warning" | "purple" | "friend";
@@ -62,6 +64,7 @@ const preferenceToneColors = {
 export function NotificationsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const initialNotifications = useMemo<FitAINotification[]>(
     () => [
       {
@@ -148,6 +151,29 @@ export function NotificationsScreen() {
   const [followed, setFollowed] = useState(false);
   const [preferences, setPreferences] = useState({ steps: true, meals: true, workouts: false });
 
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadPreferences() {
+      const storedPreferences = await getNotificationPreferences(user?.id);
+      if (!mounted) {
+        return;
+      }
+
+      setPreferences({
+        steps: storedPreferences.stepReminderEnabled,
+        meals: storedPreferences.mealReminderEnabled,
+        workouts: storedPreferences.workoutReminderEnabled
+      });
+    }
+
+    void loadPreferences();
+
+    return () => {
+      mounted = false;
+    };
+  }, [user?.id]);
+
   const todayNotifications = notifications.filter((notification) => notification.section === "today");
   const yesterdayNotifications = notifications.filter((notification) => notification.section === "yesterday");
   const hasNotifications = notifications.length > 0;
@@ -165,6 +191,25 @@ export function NotificationsScreen() {
   function followBack() {
     HapticService.success();
     setFollowed(true);
+  }
+
+  async function updateReminderPreference(id: ReminderPreference["id"], value: boolean) {
+    HapticService.selection();
+    setPreferences((current) => ({ ...current, [id]: value }));
+
+    const patch =
+      id === "steps"
+        ? { stepReminderEnabled: value }
+        : id === "meals"
+          ? { mealReminderEnabled: value }
+          : { workoutReminderEnabled: value };
+
+    try {
+      await saveNotificationPreferences(user?.id, patch);
+      await applyReminderPreferences(user?.id);
+    } catch {
+      setPreferences((current) => ({ ...current, [id]: !value }));
+    }
   }
 
   return (
@@ -198,8 +243,7 @@ export function NotificationsScreen() {
               value={preferences[preference.id]}
               last={index === reminderPreferences.length - 1}
               onValueChange={(value) => {
-                HapticService.selection();
-                setPreferences((current) => ({ ...current, [preference.id]: value }));
+                void updateReminderPreference(preference.id, value);
               }}
             />
           ))}

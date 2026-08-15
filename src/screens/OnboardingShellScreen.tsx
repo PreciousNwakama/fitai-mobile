@@ -27,6 +27,7 @@ import {
   useProfile
 } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
+import { applyReminderPreferences } from "../services/NotificationService";
 import { saveGoalDraft, savePersonalInfoDraft, type PersonalInfoDraftInput } from "../services/ProfileService";
 import { useAuth } from "../data/auth";
 import { theme } from "../theme";
@@ -201,6 +202,9 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
     try {
       await saveOnboarding(parsedInput);
+      if (user?.id) {
+        void applyReminderPreferences(user.id, profile.dailyStepGoal ?? 10000);
+      }
       if (rootNavigation) {
         rootNavigation.replace("Main", { screen: "Today" });
         return;

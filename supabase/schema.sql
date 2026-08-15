@@ -176,14 +176,21 @@ create table if not exists public.workout_logs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade,
   routine_name text not null,
+  routine_title text default 'Workout',
+  goal text,
   duration_minutes integer,
   exercises_completed integer,
   total_exercises integer,
   intensity text check (intensity in ('low', 'medium', 'high')),
   notes text,
   logged_at timestamptz not null default now(),
+  completed_at timestamptz default now(),
   created_at timestamptz not null default now()
 );
+
+alter table public.workout_logs add column if not exists routine_title text default 'Workout';
+alter table public.workout_logs add column if not exists goal text;
+alter table public.workout_logs add column if not exists completed_at timestamptz default now();
 
 do $$
 begin
@@ -255,12 +262,20 @@ create table if not exists public.daily_summaries (
   total_water_ml integer not null default 0,
   total_steps integer not null default 0,
   total_workouts integer not null default 0,
+  calories_burned integer not null default 0,
+  workout_minutes integer not null default 0,
+  net_energy integer not null default 0,
+  last_synced_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique(user_id, date)
 );
 
 alter table public.daily_summaries add column if not exists total_workouts integer not null default 0;
+alter table public.daily_summaries add column if not exists calories_burned integer not null default 0;
+alter table public.daily_summaries add column if not exists workout_minutes integer not null default 0;
+alter table public.daily_summaries add column if not exists net_energy integer not null default 0;
+alter table public.daily_summaries add column if not exists last_synced_at timestamptz;
 
 do $$
 begin
@@ -511,6 +526,29 @@ create table if not exists public.app_event_logs (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.notification_preferences (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  step_reminder_enabled boolean not null default true,
+  step_reminder_time text not null default '21:00',
+  meal_reminder_enabled boolean not null default true,
+  meal_reminder_time text not null default '12:00',
+  workout_reminder_enabled boolean not null default true,
+  workout_reminder_time text not null default '18:00',
+  calendar_event_reminders_enabled boolean not null default true,
+  community_notifications_enabled boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.notification_push_tokens (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  token text not null,
+  platform text,
+  device_name text,
+  updated_at timestamptz not null default now(),
+  unique(user_id, token)
+);
+
 do $$
 declare
   target_table text;
@@ -534,7 +572,9 @@ begin
       'community_likes',
       'user_subscriptions',
       'app_event_logs',
-      'daily_steps'
+      'daily_steps',
+      'notification_preferences',
+      'notification_push_tokens'
     ]
     loop
       if to_regclass(format('public.%I', target_table)) is not null
@@ -573,6 +613,8 @@ alter table public.community_comments enable row level security;
 alter table public.community_likes enable row level security;
 alter table public.user_subscriptions enable row level security;
 alter table public.app_event_logs enable row level security;
+alter table public.notification_preferences enable row level security;
+alter table public.notification_push_tokens enable row level security;
 
 revoke execute on function public.rls_auto_enable() from anon;
 revoke execute on function public.rls_auto_enable() from authenticated;
@@ -612,6 +654,7 @@ create index if not exists idx_community_likes_post_id on public.community_likes
 create index if not exists community_likes_user_id_created_at_idx on public.community_likes(user_id, created_at desc);
 create index if not exists user_subscriptions_user_id_idx on public.user_subscriptions(user_id);
 create index if not exists app_event_logs_user_id_created_at_idx on public.app_event_logs(user_id, created_at desc);
+create index if not exists idx_notification_push_tokens_user_id on public.notification_push_tokens(user_id, updated_at desc);
 
 create policy "Users can read own profile" on public.profiles
   for select using ((select auth.uid()) = id);
@@ -659,6 +702,11 @@ create policy "Users can manage own daily steps" on public.daily_steps
 create policy "Users can manage own water logs" on public.water_logs
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Users can manage own daily summaries" on public.daily_summaries
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+create policy "Users can manage own notification preferences" on public.notification_preferences
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "Users can manage own notification push tokens" on public.notification_push_tokens
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Users can manage own body reports" on public.body_reports
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);

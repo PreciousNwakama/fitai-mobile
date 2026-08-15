@@ -3,6 +3,7 @@ import axios from "axios";
 import i18n from "../i18n";
 import { supabase } from "../lib/supabase";
 import { captureApiError } from "./CrashReportingService";
+import { rebuildDailySummaryForDate } from "./DailySummaryService";
 import { trackAppEvent } from "./EventTrackingService";
 import { FoodImageService } from "./FoodImageService";
 
@@ -571,36 +572,7 @@ export async function getDailySummary(userId: string, now = new Date()) {
 }
 
 export async function updateDailySummary(userId: string, now = new Date()) {
-  if (!supabase) {
-    return null;
-  }
-
-  const logs = await getTodayLogs(userId, now);
-  const totals = summarizeFoodLogs(logs);
-  const date = toDateKey(now);
-
-  const { data, error } = await supabase
-    .from("daily_summaries")
-    .upsert(
-      {
-        user_id: userId,
-        date,
-        total_calories: totals.calories,
-        total_protein: totals.protein,
-        total_carbs: totals.carbs,
-        total_fat: totals.fat,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: "user_id,date" }
-    )
-    .select("*")
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
+  return rebuildDailySummaryForDate(userId, now);
 }
 
 export async function getRecentFoods(userId: string) {

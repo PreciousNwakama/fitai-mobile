@@ -26,6 +26,8 @@ export type RoutePreviewResult = {
   message?: string;
 };
 
+export type TravelMode = "WALK" | "DRIVE" | "BICYCLE";
+
 type EdgeGymResponse = {
   gyms?: Partial<GymWithStatus>[];
 };
@@ -99,8 +101,8 @@ class GymFinderMapService {
     };
   }
 
-  async getRoutePreview(origin: MapCoordinate, destination: MapCoordinate): Promise<RoutePreviewResult> {
-    const googleResult = await this.getGoogleRoutePreview(origin, destination);
+  async getRoutePreview(origin: MapCoordinate, destination: MapCoordinate, travelMode: TravelMode = "WALK"): Promise<RoutePreviewResult> {
+    const googleResult = await this.getGoogleRoutePreview(origin, destination, travelMode);
     if (googleResult) {
       return googleResult;
     }
@@ -146,7 +148,8 @@ class GymFinderMapService {
 
   private async getGoogleRoutePreview(
     origin: MapCoordinate,
-    destination: MapCoordinate
+    destination: MapCoordinate,
+    travelMode: TravelMode
   ): Promise<RoutePreviewResult | null> {
     if (!supabase) {
       return null;
@@ -157,7 +160,7 @@ class GymFinderMapService {
         body: {
           origin,
           destination,
-          travelMode: "WALK"
+          travelMode
         }
       });
 

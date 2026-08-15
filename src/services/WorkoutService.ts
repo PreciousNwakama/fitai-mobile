@@ -2,6 +2,7 @@ import exercisesData from "../data/exercises.json";
 import routinesData from "../data/workouts.json";
 import { supabase } from "../lib/supabase";
 import { captureApiError } from "./CrashReportingService";
+import { rebuildDailySummaryForDate } from "./DailySummaryService";
 import { trackAppEvent } from "./EventTrackingService";
 
 export type WorkoutGoal = "lose_fat" | "build_muscle" | "improve_endurance";
@@ -124,16 +125,21 @@ export async function logWorkout(userId: string, data: Omit<WorkoutLogInput, "us
     return null;
   }
 
+  const loggedAt = new Date().toISOString();
   const { data: workoutLog, error } = await supabase
     .from("workout_logs")
     .insert({
       user_id: userId,
       routine_name: data.routineName,
+      routine_title: data.routineName,
+      goal: data.goal ?? null,
       duration_minutes: data.durationMinutes ? Math.max(0, Math.round(data.durationMinutes)) : null,
       exercises_completed: data.exercisesCompleted,
       total_exercises: data.totalExercises,
       intensity: data.intensity,
-      notes: data.notes ?? null
+      notes: data.notes ?? null,
+      logged_at: loggedAt,
+      completed_at: loggedAt
     })
     .select("*")
     .single<WorkoutLogRow>();
@@ -175,6 +181,8 @@ export async function logWorkout(userId: string, data: Omit<WorkoutLogInput, "us
     totalExercises: data.totalExercises,
     intensity: data.intensity
   });
+
+  await rebuildDailySummaryForDate(userId, new Date(loggedAt));
 
   return mapWorkoutLogRow(workoutLog);
 }

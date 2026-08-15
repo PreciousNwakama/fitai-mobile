@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import { getQuoteOfTheDay } from "../data/quotes";
+import { supabase } from "../lib/supabase";
 import { getTodaySteps } from "./HealthService";
 
 export type NotificationPermissionResult = {
@@ -24,8 +25,32 @@ export type ScheduledNotificationResult = {
 
 export type ReminderTime = string | { hour: number; minute: number };
 
+export type NotificationPreferences = {
+  stepReminderEnabled: boolean;
+  stepReminderTime: string;
+  mealReminderEnabled: boolean;
+  mealReminderTime: string;
+  workoutReminderEnabled: boolean;
+  workoutReminderTime: string;
+  calendarEventRemindersEnabled: boolean;
+  communityNotificationsEnabled: boolean;
+  updatedAt?: string;
+};
+
 const notificationIdsKey = "fitai:notificationIds";
+const notificationPreferencesKey = "fitai:notificationPreferences";
 const notificationChannelId = "fitai-reminders";
+
+const defaultNotificationPreferences: NotificationPreferences = {
+  stepReminderEnabled: true,
+  stepReminderTime: "21:00",
+  mealReminderEnabled: true,
+  mealReminderTime: "12:00",
+  workoutReminderEnabled: true,
+  workoutReminderTime: "18:00",
+  calendarEventRemindersEnabled: true,
+  communityNotificationsEnabled: true
+};
 
 export function buildDailyStepRecap(steps: number, goal: number) {
   const safeSteps = Math.max(0, Math.round(steps));
@@ -104,7 +129,7 @@ export async function requestPermissions(): Promise<NotificationPermissionResult
   }
 }
 
-export async function setupNotifications(): Promise<NotificationSetupResult> {
+export async function setupNotifications(userId?: string): Promise<NotificationSetupResult> {
   if (Platform.OS === "web") {
     return {
       granted: false,
@@ -130,6 +155,10 @@ export async function setupNotifications(): Promise<NotificationSetupResult> {
   }
 
   const pushToken = await getPushToken();
+  if (pushToken && userId) {
+    await savePushToken(userId, pushToken);
+  }
+
   return {
     ...permission,
     pushToken,
@@ -144,7 +173,7 @@ export async function scheduleDailyStepReminder(options: {
   goal?: number;
   time?: ReminderTime;
 } = {}): Promise<ScheduledNotificationResult> {
-  const setup = await setupNotifications();
+  const setup = await setupNotifications(options.userId);
   if (!setup.granted) {
     return { scheduled: false, message: setup.message };
   }
@@ -232,14 +261,16 @@ async function scheduleSimpleReminder({
   time,
   title,
   body,
-  reminderKey
+  reminderKey,
+  userId
 }: {
   time: ReminderTime;
   title: string;
   body: string;
   reminderKey: string;
+  userId?: string;
 }): Promise<ScheduledNotificationResult> {
-  const setup = await setupNotifications();
+  const setup = await setupNotifications(userId);
   if (!setup.granted) {
     return { scheduled: false, message: setup.message };
   }
@@ -274,6 +305,111 @@ async function scheduleSimpleReminder({
       message: `FitAI could not schedule ${title.toLowerCase()} in this runtime.`
     };
   }
+}
+
+export async function getNotificationPreferences(userId?: string): Promise<NotificationPreferences> {
+  const localPreferences = await loadLocalNotificationPreferences();
+  if (!supabase || !userId) {
+    return localPreferences;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("notification_preferences")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (error || !data) {
+      return localPreferences;
+    }
+
+    return {
+      stepReminderEnabled: data.step_reminder_enabled ?? localPreferences.stepReminderEnabled,
+      stepReminderTime: data.step_reminder_time ?? localPreferences.stepReminderTime,
+      mealReminderEnabled: data.meal_reminder_enabled ?? localPreferences.mealReminderEnabled,
+      mealReminderTime: data.meal_reminder_time ?? localPreferences.mealReminderTime,
+      workoutReminderEnabled: data.workout_reminder_enabled ?? localPreferences.workoutReminderEnabled,
+      workoutReminderTime: data.workout_reminder_time ?? localPreferences.workoutReminderTime,
+      calendarEventRemindersEnabled: data.calendar_event_reminders_enabled ?? localPreferences.calendarEventRemindersEnabled,
+      communityNotificationsEnabled: data.community_notifications_enabled ?? localPreferences.communityNotificationsEnabled,
+      updatedAt: data.updated_at
+    };
+  } catch {
+    return localPreferences;
+  }
+}
+
+export async function saveNotificationPreferences(userId: string | undefined, preferences: Partial<NotificationPreferences>) {
+  const current = await getNotificationPreferences(userId);
+  const next: NotificationPreferences = {
+    ...current,
+    ...preferences,
+    updatedAt: new Date().toISOString()
+  };
+
+  await AsyncStorage.setItem(notificationPreferencesKey, JSON.stringify(next));
+
+  if (supabase && userId) {
+    await supabase.from("notification_preferences").upsert({
+      user_id: userId,
+      step_reminder_enabled: next.stepReminderEnabled,
+      step_reminder_time: next.stepReminderTime,
+      meal_reminder_enabled: next.mealReminderEnabled,
+      meal_reminder_time: next.mealReminderTime,
+      workout_reminder_enabled: next.workoutReminderEnabled,
+      workout_reminder_time: next.workoutReminderTime,
+      calendar_event_reminders_enabled: next.calendarEventRemindersEnabled,
+      community_notifications_enabled: next.communityNotificationsEnabled,
+      updated_at: next.updatedAt
+    }, { onConflict: "user_id" });
+  }
+
+  return next;
+}
+
+export async function applyReminderPreferences(userId?: string, stepGoal = 10000) {
+  const preferences = await getNotificationPreferences(userId);
+  const scheduled: ScheduledNotificationResult[] = [];
+
+  if (!preferences.stepReminderEnabled && !preferences.mealReminderEnabled && !preferences.workoutReminderEnabled) {
+    const canceled = await cancelAllNotifications();
+    return {
+      scheduled,
+      message: canceled.message
+    };
+  }
+
+  if (preferences.stepReminderEnabled) {
+    scheduled.push(await scheduleDailyStepReminder({ userId, goal: stepGoal, time: preferences.stepReminderTime }));
+  }
+
+  if (preferences.mealReminderEnabled) {
+    scheduled.push(await scheduleSimpleReminder({
+      userId,
+      time: preferences.mealReminderTime,
+      title: "Meal reminder",
+      body: "Don't forget to log your meal! What are you eating today?",
+      reminderKey: "mealReminder"
+    }));
+  }
+
+  if (preferences.workoutReminderEnabled) {
+    scheduled.push(await scheduleSimpleReminder({
+      userId,
+      time: preferences.workoutReminderTime,
+      title: "Workout reminder",
+      body: "Ready for your workout? Let's get moving!",
+      reminderKey: "workoutReminder"
+    }));
+  }
+
+  return {
+    scheduled,
+    message: scheduled.some((item) => item.scheduled)
+      ? "FitAI reminders have been scheduled."
+      : scheduled[0]?.message ?? "No reminders were scheduled."
+  };
 }
 
 async function ensureAndroidNotificationChannel() {
@@ -371,6 +507,41 @@ async function saveNotificationIds(ids: string[]) {
   await AsyncStorage.setItem(notificationIdsKey, JSON.stringify(ids));
 }
 
+async function loadLocalNotificationPreferences(): Promise<NotificationPreferences> {
+  try {
+    const storedPreferences = await AsyncStorage.getItem(notificationPreferencesKey);
+    if (!storedPreferences) {
+      return defaultNotificationPreferences;
+    }
+
+    const parsedPreferences = JSON.parse(storedPreferences) as Partial<NotificationPreferences>;
+    return {
+      ...defaultNotificationPreferences,
+      ...parsedPreferences
+    };
+  } catch {
+    return defaultNotificationPreferences;
+  }
+}
+
+async function savePushToken(userId: string, token: string) {
+  if (!supabase) {
+    return;
+  }
+
+  try {
+    await supabase.from("notification_push_tokens").upsert({
+      user_id: userId,
+      token,
+      platform: Platform.OS,
+      device_name: Constants.deviceName ?? Platform.OS,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,token" });
+  } catch {
+    // Push tokens are best-effort; local notifications still work without backend storage.
+  }
+}
+
 function normalizePermissionStatus(status: string): NotificationPermissionResult["status"] {
   if (status === "granted" || status === "denied" || status === "undetermined") {
     return status;
@@ -383,6 +554,9 @@ export const notificationService = {
   requestPermissions,
   getPermissionStatus,
   setupNotifications,
+  getNotificationPreferences,
+  saveNotificationPreferences,
+  applyReminderPreferences,
   scheduleDailyStepReminder,
   scheduleMealReminder,
   scheduleWorkoutReminder,

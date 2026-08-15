@@ -7,6 +7,7 @@ import i18n from "../i18n";
 import { formatLocalizedDate } from "../utils/localeFormat";
 import { getTodaySteps, syncStepsToSupabase, type StepSource } from "./HealthService";
 import { generateDailyInsight } from "./InsightService";
+import { getDailySummary, rebuildDailySummaryForDate } from "./DailySummaryService";
 
 export type TodayData = {
   greeting: string;
@@ -52,28 +53,32 @@ export async function loadTodayData({ userId, email, fullName, profile, now = ne
     userId ? loadTodayFoodLogs(userId, now) : Promise.resolve([]),
     userId ? loadTodayWorkouts(userId, now) : Promise.resolve([])
   ]);
-  const steps = stepRecord.stepCount || healthSummary.steps || todaySummary.steps;
-  const caloriesConsumed = sum(foodLogs, "calories") || healthSummary.caloriesConsumed || todaySummary.caloriesConsumed;
-  const caloriesBurned = estimateCaloriesBurned(steps);
+  const summary = userId
+    ? await rebuildDailySummaryForDate(userId, now).catch(() => getDailySummary(userId, toDateKey(now)).catch(() => null))
+    : null;
+  const steps = summary?.totalSteps || stepRecord.stepCount || healthSummary.steps || todaySummary.steps;
+  const caloriesConsumed = summary?.totalCalories || sum(foodLogs, "calories") || healthSummary.caloriesConsumed || todaySummary.caloriesConsumed;
+  const workoutMinutes = summary?.workoutMinutes || workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+  const caloriesBurned = summary?.caloriesBurned || estimateCaloriesBurned(steps, workoutMinutes, profile.weightKg);
   const stepGoal = profile.dailyStepGoal ?? healthSummary.stepGoal ?? todaySummary.stepGoal;
-  const activeMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0) || healthSummary.activeMinutes || todaySummary.activeMinutes;
+  const activeMinutes = workoutMinutes || healthSummary.activeMinutes || todaySummary.activeMinutes;
   const distanceKm = estimateDistanceKm(steps, profile.heightCm);
   const macros = {
     protein: {
-      current: round(sum(foodLogs, "proteinG")),
+      current: round(summary?.totalProtein ?? sum(foodLogs, "proteinG")),
       goal: profile.dailyProteinGoal ?? 150
     },
     carbs: {
-      current: round(sum(foodLogs, "carbsG")),
+      current: round(summary?.totalCarbs ?? sum(foodLogs, "carbsG")),
       goal: profile.dailyCarbsGoal ?? 200
     },
     fat: {
-      current: round(sum(foodLogs, "fatG")),
+      current: round(summary?.totalFat ?? sum(foodLogs, "fatG")),
       goal: profile.dailyFatGoal ?? 65
     }
   };
   const profileName = getProfileName(profile, email, fullName);
-  const netEnergy = caloriesConsumed - caloriesBurned;
+  const netEnergy = summary?.netEnergy ?? caloriesConsumed - caloriesBurned;
   const dataWithoutInsight = {
     greeting: buildGreeting(now),
     dateLabel: formatLocalizedDate(now, i18n.language, {
@@ -139,8 +144,10 @@ function estimateDistanceKm(steps: number, heightCm?: number) {
   return round((steps * strideMeters) / 1000);
 }
 
-function estimateCaloriesBurned(steps: number) {
-  return Math.round(steps * 0.04);
+function estimateCaloriesBurned(steps: number, workoutMinutes: number, weightKg = 70) {
+  const stepCalories = steps * Math.max(0.035, weightKg * 0.00055);
+  const workoutCalories = workoutMinutes * Math.max(5, weightKg * 0.095);
+  return Math.round(stepCalories + workoutCalories);
 }
 
 function sum<T extends Record<string, unknown>>(items: T[], key: keyof T) {
@@ -152,4 +159,12 @@ function sum<T extends Record<string, unknown>>(items: T[], key: keyof T) {
 
 function round(value: number) {
   return Math.round(value * 10) / 10;
+}
+
+function toDateKey(date: Date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(date);
 }
