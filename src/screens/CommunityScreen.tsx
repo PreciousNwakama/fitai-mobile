@@ -76,6 +76,22 @@ const communityMessageThreads = [
     verified: true
   },
   {
+    id: "noah-steps",
+    name: "Noah James",
+    role: "Member - Step streak",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80",
+    message: "Want to join the 7pm walk challenge?",
+    unread: 1
+  },
+  {
+    id: "priya-meals",
+    name: "Priya Nair",
+    role: "Nutrition buddy",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=240&q=80",
+    message: "I sent the meal prep portions.",
+    unread: 0
+  },
+  {
     id: "fitai-general",
     name: "FitAI Daily Crew",
     role: "Group - 127 online",
@@ -85,12 +101,40 @@ const communityMessageThreads = [
     group: true
   },
   {
+    id: "beginner-strength",
+    name: "Strength Starters",
+    role: "Group - 42 online",
+    avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=240&q=80",
+    message: "Form-check Friday starts in 15 minutes.",
+    unread: 4,
+    group: true
+  },
+  {
+    id: "meal-prep-circle",
+    name: "Meal Prep Circle",
+    role: "Group - recipes",
+    avatar: "https://images.unsplash.com/photo-1543352634-a1c51d9f1fa7?auto=format&fit=crop&w=240&q=80",
+    message: "Share one easy protein breakfast today.",
+    unread: 0,
+    group: true
+  },
+  {
     id: "elena-flow",
     name: "Elena Rodriguez",
     role: "Creator - Mobility",
     avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=240&q=80",
     message: "Recovery routine looks solid.",
     unread: 1,
+    verified: true
+  },
+  {
+    id: "marcus-run",
+    name: "Marcus Vane",
+    role: "Creator - Running",
+    avatar: "https://images.unsplash.com/photo-1517963628607-235ccdd5476c?auto=format&fit=crop&w=240&q=80",
+    message: "Archived route notes from your last plan.",
+    unread: 0,
+    archived: true,
     verified: true
   },
   {

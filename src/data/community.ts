@@ -1,4 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { decode } from "base64-arraybuffer";
+import * as FileSystem from "expo-file-system/legacy";
 
 import { supabase } from "../lib/supabase";
 
@@ -35,10 +37,11 @@ export type CommunityPost = {
 export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Workouts", "Nutrition", "Motivation", "General"];
 
 const communityPostsKey = "fitai:community:posts";
+const communityMediaBucket = "community-media";
 
 const mockCommunityPosts: CommunityPost[] = [
   {
-    id: "protein-breakfast",
+    id: "local-protein-breakfast",
     authorName: "Sarah Chen",
     authorInitials: "SC",
     category: "Nutrition",
@@ -48,7 +51,7 @@ const mockCommunityPosts: CommunityPost[] = [
     likes: 1200,
     comments: [
       {
-        id: "protein-breakfast-1",
+        id: "local-protein-breakfast-1",
         authorName: "Jordan",
         text: "That bowl looks unreal. Saving this for tomorrow.",
         createdAt: new Date(Date.now() - 1000 * 60 * 80).toISOString()
@@ -61,7 +64,7 @@ const mockCommunityPosts: CommunityPost[] = [
     imageUrl: "https://lh3.googleusercontent.com/aida/AP1WRLskQeTp7B-oz7K5nYBiBPuz88d3s1upbyFRsFtgmtDzntJh9L48XI-DdfWQN8aRplHWf3oC_n26A3Go2FQhWdCk2MvTDIb1SDMPpr5kFmiYQDXDluBjJvrXaccwfJ479OE0exNe-ybyMaKB8GBs1fUXAtpdMLaSbV9283ykq4vyzpP_j1TuMSrT2nErvlZEkFjaSL0lSnubeEWYw89KgWega3uOIHniS8ALeGL30wjy8GReUEEKc_PqrAM"
   },
   {
-    id: "zone-two-run",
+    id: "local-zone-two-run",
     authorName: "Marcus Vane",
     authorInitials: "MV",
     category: "Workouts",
@@ -78,7 +81,7 @@ const mockCommunityPosts: CommunityPost[] = [
     imageTall: true
   },
   {
-    id: "weekly-checkin",
+    id: "local-weekly-checkin",
     authorName: "Elena Rossi",
     authorInitials: "ER",
     category: "Motivation",
@@ -88,7 +91,7 @@ const mockCommunityPosts: CommunityPost[] = [
     likes: 942,
     comments: [
       {
-        id: "weekly-checkin-1",
+        id: "local-weekly-checkin-1",
         authorName: "FitAI",
         text: "That is exactly the kind of streak worth protecting.",
         createdAt: new Date(Date.now() - 1000 * 60 * 180).toISOString()
@@ -98,6 +101,136 @@ const mockCommunityPosts: CommunityPost[] = [
     liked: false,
     accentColor: "#ff7a90",
     avatarUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBIhgrTfozsN_DtXgnzzgxnLJnwyfuE-BENJCcp-M0FOiZ8df2xZB8dDrIL5mqgdt-BcPbvH3TFDRpswKKUArgPzruB4xSoZzdST_PBqMqC86-Gm1xK-saHtj-TS2G_-2_MGAbVDdtk86txXKmSbbEaknMU09JCLwGRsPZ6eD38LY_6COhPahBXvXHimsLyXFVfb_xMJX4-fURPvQr_SBCb_GC--OvPVCPAsSjrOBJJnr6NvhktrppzqNLhxRRijwjaQyNfpZg23b0"
+  },
+  {
+    id: "local-first-5k",
+    authorName: "Noah James",
+    authorInitials: "NJ",
+    category: "Workouts",
+    categories: ["Workouts", "Motivation"],
+    title: "First 5K without stopping",
+    body: "Started with 8-minute walk breaks three weeks ago. Today I finished steady and still had enough energy to stretch after.",
+    createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
+    likes: 684,
+    comments: [
+      {
+        id: "local-first-5k-1",
+        authorName: "Ava",
+        text: "That progression is inspiring. Congrats!",
+        createdAt: new Date(Date.now() - 1000 * 60 * 32).toISOString()
+      }
+    ],
+    saved: false,
+    liked: false,
+    accentColor: "#8b5cf6",
+    avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=320&q=85",
+    imageUrl: "https://images.unsplash.com/photo-1486218119243-13883505764c?auto=format&fit=crop&w=1200&q=85"
+  },
+  {
+    id: "local-meal-prep",
+    authorName: "Priya Nair",
+    authorInitials: "PN",
+    category: "Recipes",
+    categories: ["Recipes", "Nutrition"],
+    title: "Three lunches from one tray bake",
+    body: "Chicken, chickpeas, peppers, and sweet potatoes. The trick was weighing everything after cooking so the logs stayed honest.",
+    createdAt: new Date(Date.now() - 1000 * 60 * 420).toISOString(),
+    likes: 2100,
+    comments: [
+      {
+        id: "local-meal-prep-1",
+        authorName: "Maya",
+        text: "This is exactly the kind of meal prep I can repeat.",
+        createdAt: new Date(Date.now() - 1000 * 60 * 370).toISOString()
+      },
+      {
+        id: "local-meal-prep-2",
+        authorName: "FitAI Coach",
+        text: "Great balance of protein, fiber, and slow carbs.",
+        createdAt: new Date(Date.now() - 1000 * 60 * 340).toISOString()
+      }
+    ],
+    saved: true,
+    liked: false,
+    accentColor: "#47d6ff",
+    avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=320&q=85",
+    imageUrl: "https://images.unsplash.com/photo-1543352634-a1c51d9f1fa7?auto=format&fit=crop&w=1200&q=85"
+  },
+  {
+    id: "local-steps-streak",
+    authorName: "Daniel Okafor",
+    authorInitials: "DO",
+    category: "General",
+    categories: ["General", "Motivation"],
+    title: "Tiny win: 7-day step streak",
+    body: "I stopped waiting for perfect gym days. Ten minutes after dinner got me over the line every night this week.",
+    createdAt: new Date(Date.now() - 1000 * 60 * 760).toISOString(),
+    likes: 811,
+    comments: [],
+    saved: false,
+    liked: true,
+    accentColor: "#cebdff",
+    avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=85"
+  },
+  {
+    id: "local-recovery-reset",
+    authorName: "Elena Rodriguez",
+    authorInitials: "ER",
+    category: "Workouts",
+    categories: ["Workouts", "General"],
+    title: "Recovery day still counts",
+    body: "Mobility, hydration, and an early night. Recovery is not skipping progress, it is protecting tomorrow's session.",
+    createdAt: new Date(Date.now() - 1000 * 60 * 1100).toISOString(),
+    likes: 1450,
+    comments: [
+      {
+        id: "local-recovery-reset-1",
+        authorName: "Nina",
+        text: "Needed this reminder today.",
+        createdAt: new Date(Date.now() - 1000 * 60 * 980).toISOString()
+      }
+    ],
+    saved: false,
+    liked: false,
+    accentColor: "#8b5cf6",
+    avatarUrl: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=320&q=85",
+    imageUrl: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=85"
+  },
+  {
+    id: "local-beginner-question",
+    authorName: "Mia Carter",
+    authorInitials: "MC",
+    category: "General",
+    title: "Beginner question: how sore is too sore?",
+    body: "I am two weeks in and learning the difference between a hard workout and doing too much. What signs do you watch for?",
+    createdAt: new Date(Date.now() - 1000 * 60 * 1500).toISOString(),
+    likes: 377,
+    comments: [
+      {
+        id: "local-beginner-question-1",
+        authorName: "Coach Sarah",
+        text: "Sharp pain, joint pain, or soreness that worsens after warmup means back off and recover.",
+        createdAt: new Date(Date.now() - 1000 * 60 * 1320).toISOString()
+      }
+    ],
+    saved: false,
+    liked: false,
+    accentColor: "#cebdff",
+    avatarUrl: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=320&q=85"
+  },
+  {
+    id: "local-hydration-check",
+    authorName: "FitAI Coach",
+    authorInitials: "FA",
+    category: "Nutrition",
+    title: "Hydration check before cravings",
+    body: "If energy dips late afternoon, try water plus protein before assuming you need a big snack. Your log tells a better story when you pause first.",
+    createdAt: new Date(Date.now() - 1000 * 60 * 1900).toISOString(),
+    likes: 969,
+    comments: [],
+    saved: true,
+    liked: false,
+    accentColor: "#10b981"
   }
 ];
 
@@ -136,10 +269,11 @@ export async function createCommunityPost(input: {
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
+    const mediaUrls = await uploadCommunityImages(input.imageUris ?? [], user.id);
     const { error } = await supabase.from("community_posts").insert({
       user_id: user.id,
       content: `${input.title.trim()}\n\n${input.body.trim()}`,
-      media_urls: input.imageUris?.length ? input.imageUris.slice(0, 5) : null,
+      media_urls: mediaUrls.length ? mediaUrls.slice(0, 5) : null,
       category: toDbCategory(primaryCategory),
       post_type: toDbPostType(primaryCategory),
       likes_count: 0,
@@ -185,10 +319,10 @@ export async function repostCommunityPost(postId: string, authorName: string) {
   }
 
   const user = await getCurrentSupabaseUser();
-  if (supabase && user) {
+  if (supabase && user && !isLocalOnlyPostId(postId)) {
     const { error } = await supabase.from("community_posts").insert({
       user_id: user.id,
-      content: `${originalPost.title.trim()}\n\n${originalPost.body.trim()}`,
+      content: `Repost from ${originalPost.authorName}\n\n${originalPost.title.trim()}\n\n${originalPost.body.trim()}`,
       media_urls: originalPost.imageUrl ? [originalPost.imageUrl] : null,
       category: toDbCategory(originalPost.category),
       post_type: toDbPostType(originalPost.category),
@@ -223,7 +357,7 @@ export async function repostCommunityPost(postId: string, authorName: string) {
 
 export async function toggleCommunityLike(postId: string) {
   const user = await getCurrentSupabaseUser();
-  if (supabase && user && !postId.startsWith("local-")) {
+  if (supabase && user && !isLocalOnlyPostId(postId)) {
     const { data: existingLike } = await supabase
       .from("community_likes")
       .select("id")
@@ -260,7 +394,7 @@ export async function toggleCommunityLike(postId: string) {
 
 export async function toggleCommunitySave(postId: string) {
   const user = await getCurrentSupabaseUser();
-  if (supabase && user && !postId.startsWith("local-")) {
+  if (supabase && user && !isLocalOnlyPostId(postId)) {
     try {
       const { data: existingSave, error: findError } = await supabase
         .from("user_saves")
@@ -301,7 +435,7 @@ export async function toggleCommunitySave(postId: string) {
 
 export async function addCommunityComment(postId: string, authorName: string, text: string) {
   const user = await getCurrentSupabaseUser();
-  if (supabase && user && !postId.startsWith("local-")) {
+  if (supabase && user && !isLocalOnlyPostId(postId)) {
     const { error } = await supabase.from("community_comments").insert({
       post_id: postId,
       user_id: user.id,
@@ -412,7 +546,7 @@ async function loadRemoteCommunityPosts() {
   const likedPostIds = new Set((likedRows ?? []).map((like) => like.post_id as string));
   const savedPostIds = new Set((savedRows ?? []).map((save) => save.content_id as string));
 
-  return postRows.map((post) => {
+  const remotePosts = postRows.map((post) => {
     const authorProfile = profiles.get(post.user_id as string);
     const authorName = authorProfile?.full_name ?? "FitAI Member";
     const category = fromDbCategory(post.category as string | null);
@@ -449,6 +583,8 @@ async function loadRemoteCommunityPosts() {
       imageUrl: getImageFromMediaUrls(post.media_urls)
     } satisfies CommunityPost;
   });
+
+  return addStarterPostsWhenFeedIsQuiet(remotePosts);
 }
 
 async function getCurrentSupabaseUser() {
@@ -536,6 +672,84 @@ function getImageFromMediaUrls(value: unknown) {
   }
 
   return undefined;
+}
+
+function isLocalOnlyPostId(postId: string) {
+  return postId.startsWith("local-") || postId.startsWith("repost-") || mockCommunityPosts.some((post) => post.id === postId);
+}
+
+function addStarterPostsWhenFeedIsQuiet(posts: CommunityPost[]) {
+  if (posts.length >= 6) {
+    return posts;
+  }
+
+  const existingIds = new Set(posts.map((post) => post.id));
+  const starterPosts = mockCommunityPosts.filter((post) => !existingIds.has(post.id));
+
+  return [...posts, ...starterPosts].slice(0, Math.max(8, posts.length));
+}
+
+async function uploadCommunityImages(imageUris: string[], userId: string) {
+  if (!supabase || !imageUris.length) {
+    return imageUris;
+  }
+
+  const uploadedUrls: string[] = [];
+
+  for (const [index, uri] of imageUris.slice(0, 5).entries()) {
+    if (!uri || uri.startsWith("http://") || uri.startsWith("https://")) {
+      uploadedUrls.push(uri);
+      continue;
+    }
+
+    try {
+      const extension = getFileExtension(uri);
+      const contentType = getImageContentType(extension);
+      const filePath = `${userId}/${Date.now()}-${index}.${extension}`;
+      const fileBody = decode(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }));
+      const { error } = await supabase.storage.from(communityMediaBucket).upload(filePath, fileBody, {
+        contentType,
+        upsert: false
+      });
+
+      if (error) {
+        uploadedUrls.push(uri);
+        continue;
+      }
+
+      const { data } = supabase.storage.from(communityMediaBucket).getPublicUrl(filePath);
+      uploadedUrls.push(data.publicUrl || uri);
+    } catch {
+      uploadedUrls.push(uri);
+    }
+  }
+
+  return uploadedUrls;
+}
+
+function getFileExtension(uri: string) {
+  const cleanUri = uri.split("?")[0] ?? uri;
+  const extension = cleanUri.split(".").pop()?.toLowerCase();
+
+  if (extension === "png" || extension === "webp" || extension === "heic" || extension === "heif") {
+    return extension;
+  }
+
+  return "jpg";
+}
+
+function getImageContentType(extension: string) {
+  switch (extension) {
+    case "png":
+      return "image/png";
+    case "webp":
+      return "image/webp";
+    case "heic":
+    case "heif":
+      return "image/heic";
+    default:
+      return "image/jpeg";
+  }
 }
 
 function getCategoryAccent(category: Exclude<CommunityCategory, "All">) {
