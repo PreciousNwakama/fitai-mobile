@@ -12,6 +12,17 @@ type RouteRequest = {
   travelMode?: "WALK" | "DRIVE" | "BICYCLE";
 };
 
+type GeoapifyRouteFeature = {
+  properties?: {
+    distance?: number;
+    time?: number;
+  };
+  geometry?: {
+    type?: string;
+    coordinates?: unknown;
+  };
+};
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -27,9 +38,9 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "Method not allowed." }, 405);
   }
 
-  const googleMapsKey = Deno.env.get("GOOGLE_MAPS_API_KEY");
-  if (!googleMapsKey) {
-    return jsonResponse({ coordinates: [], mode: "fallback", reason: "GOOGLE_MAPS_API_KEY is not configured." });
+  const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY");
+  if (!geoapifyKey) {
+    return jsonResponse({ coordinates: [], mode: "fallback", reason: "GEOAPIFY_API_KEY is not configured." });
   }
 
   let body: RouteRequest;
@@ -44,27 +55,40 @@ Deno.serve(async (request) => {
   }
 
   const params = new URLSearchParams({
-    origin: `${body.origin.latitude},${body.origin.longitude}`,
-    destination: `${body.destination.latitude},${body.destination.longitude}`,
+    waypoints: `${body.origin.latitude},${body.origin.longitude}|${body.destination.latitude},${body.destination.longitude}`,
     mode: mapTravelMode(body.travelMode),
-    key: googleMapsKey
+    apiKey: geoapifyKey
   });
 
-  const response = await fetch(`https://maps.googleapis.com/maps/api/directions/json?${params.toString()}`);
+  const response = await fetch(`https://api.geoapify.com/v1/routing?${params.toString()}`);
   const result = await response.json();
 
-  if (!response.ok || result.status !== "OK") {
+  if (!response.ok) {
     return jsonResponse({
       coordinates: [],
       mode: "fallback",
-      providerStatus: result.status,
-      providerMessage: result.error_message ?? "Google Directions request failed."
+      providerStatus: response.status,
+      providerMessage: result?.message ?? "Geoapify Routing request failed."
     });
   }
 
-  const points = result.routes?.[0]?.overview_polyline?.points;
-  const coordinates = typeof points === "string" ? decodePolyline(points) : [];
-  return jsonResponse({ coordinates, mode: "google" });
+  const feature = result.features?.[0] as GeoapifyRouteFeature | undefined;
+  const coordinates = flattenGeoapifyCoordinates(feature?.geometry?.coordinates);
+
+  if (coordinates.length < 2) {
+    return jsonResponse({
+      coordinates: [],
+      mode: "fallback",
+      providerMessage: "Geoapify did not return a usable route."
+    });
+  }
+
+  return jsonResponse({
+    coordinates,
+    distanceMeters: feature?.properties?.distance,
+    durationSeconds: feature?.properties?.time,
+    mode: "geoapify"
+  });
 });
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
@@ -79,55 +103,35 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
 
 function mapTravelMode(mode: RouteRequest["travelMode"]) {
   if (mode === "DRIVE") {
-    return "driving";
+    return "drive";
   }
 
   if (mode === "BICYCLE") {
-    return "bicycling";
+    return "bicycle";
   }
 
-  return "walking";
+  return "walk";
 }
 
-function decodePolyline(encoded: string) {
-  let index = 0;
-  let latitude = 0;
-  let longitude = 0;
-  const coordinates: Array<{ latitude: number; longitude: number }> = [];
+function flattenGeoapifyCoordinates(rawCoordinates: unknown) {
+  const routeCoordinates: Array<{ latitude: number; longitude: number }> = [];
 
-  while (index < encoded.length) {
-    const latitudeChange = decodeNextValue(encoded, () => index++);
-    index = latitudeChange.nextIndex;
-    const longitudeChange = decodeNextValue(encoded, () => index++);
-    index = longitudeChange.nextIndex;
+  function visit(value: unknown) {
+    if (!Array.isArray(value)) {
+      return;
+    }
 
-    latitude += latitudeChange.value;
-    longitude += longitudeChange.value;
+    if (value.length >= 2 && typeof value[0] === "number" && typeof value[1] === "number") {
+      routeCoordinates.push({
+        latitude: value[1],
+        longitude: value[0]
+      });
+      return;
+    }
 
-    coordinates.push({
-      latitude: latitude / 1e5,
-      longitude: longitude / 1e5
-    });
+    value.forEach(visit);
   }
 
-  return coordinates;
-}
-
-function decodeNextValue(encoded: string, incrementIndex: () => number) {
-  let result = 0;
-  let shift = 0;
-  let byte: number;
-  let nextIndex = 0;
-
-  do {
-    nextIndex = incrementIndex();
-    byte = encoded.charCodeAt(nextIndex) - 63;
-    result |= (byte & 0x1f) << shift;
-    shift += 5;
-  } while (byte >= 0x20);
-
-  return {
-    value: (result & 1) ? ~(result >> 1) : result >> 1,
-    nextIndex: nextIndex + 1
-  };
+  visit(rawCoordinates);
+  return routeCoordinates;
 }

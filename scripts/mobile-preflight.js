@@ -52,7 +52,6 @@ function checkEnv() {
   const required = ["EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_ANON_KEY"];
   const recommended = [
     "EXPO_PUBLIC_SENTRY_DSN",
-    "EXPO_PUBLIC_SPOONACULAR_API_KEY",
     "EXPO_PUBLIC_UNSPLASH_ACCESS_KEY",
     "EXPO_PUBLIC_APP_ENV"
   ];

@@ -175,7 +175,7 @@ export function GymFinderScreen() {
     setRouteCoordinates(route.coordinates);
     fitMapToCoordinates([currentLocation, gym.coordinates]);
     setMapsStatus(
-      route.source === "google"
+      route.source === "geoapify"
         ? t("gymFinder.routeReady", { defaultValue: `Showing in-app route to ${getLocalizedGymName(t, gym)}.` })
         : t("gymFinder.routeApproximate", { defaultValue: route.message ?? "Showing approximate in-app route preview." })
     );

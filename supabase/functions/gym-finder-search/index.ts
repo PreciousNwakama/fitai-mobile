@@ -9,6 +9,25 @@ type SearchRequest = {
   };
 };
 
+type GeoapifyFeature = {
+  properties?: {
+    place_id?: string;
+    name?: string;
+    address_line1?: string;
+    address_line2?: string;
+    formatted?: string;
+    city?: string;
+    suburb?: string;
+    lat?: number;
+    lon?: number;
+    categories?: string[];
+    distance?: number;
+  };
+  geometry?: {
+    coordinates?: [number, number];
+  };
+};
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -24,9 +43,9 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "Method not allowed." }, 405);
   }
 
-  const googleMapsKey = Deno.env.get("GOOGLE_MAPS_API_KEY");
-  if (!googleMapsKey) {
-    return jsonResponse({ gyms: [], mode: "fallback", reason: "GOOGLE_MAPS_API_KEY is not configured." });
+  const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY");
+  if (!geoapifyKey) {
+    return jsonResponse({ gyms: [], mode: "fallback", reason: "GEOAPIFY_API_KEY is not configured." });
   }
 
   let body: SearchRequest;
@@ -41,29 +60,64 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "Origin is required." }, 400);
   }
 
-  const query = buildSearchQuery(body.query, body.category);
+  const searchCenter = await resolveSearchCenter(body.query, origin, geoapifyKey);
+  const categories = getGeoapifyCategories(body.category);
   const params = new URLSearchParams({
-    query,
-    location: `${origin.latitude},${origin.longitude}`,
-    radius: "12000",
-    key: googleMapsKey
+    categories,
+    filter: `circle:${searchCenter.longitude},${searchCenter.latitude},15000`,
+    bias: `proximity:${searchCenter.longitude},${searchCenter.latitude}`,
+    limit: "30",
+    apiKey: geoapifyKey
   });
 
-  const response = await fetch(`https://maps.googleapis.com/maps/api/place/textsearch/json?${params.toString()}`);
+  const response = await fetch(`https://api.geoapify.com/v2/places?${params.toString()}`);
   const result = await response.json();
 
-  if (!response.ok || result.status === "REQUEST_DENIED") {
+  if (!response.ok) {
     return jsonResponse({
       gyms: [],
       mode: "fallback",
-      providerStatus: result.status,
-      providerMessage: result.error_message ?? "Google Places request failed."
+      providerStatus: response.status,
+      providerMessage: result?.message ?? "Geoapify Places request failed."
     });
   }
 
-  const gyms = (result.results ?? []).slice(0, 20).map((place: GooglePlaceResult) => normalizePlace(place, origin));
-  return jsonResponse({ gyms, mode: "google" });
+  const gyms = (result.features ?? [])
+    .map((feature: GeoapifyFeature) => normalizePlace(feature, origin))
+    .filter(Boolean)
+    .slice(0, 20);
+
+  return jsonResponse({ gyms, mode: "geoapify" });
 });
+
+async function resolveSearchCenter(query = "", origin: NonNullable<SearchRequest["origin"]>, apiKey: string) {
+  const trimmedQuery = query.trim();
+  if (!trimmedQuery) {
+    return origin;
+  }
+
+  try {
+    const params = new URLSearchParams({
+      text: trimmedQuery,
+      limit: "1",
+      apiKey
+    });
+    const response = await fetch(`https://api.geoapify.com/v1/geocode/search?${params.toString()}`);
+    const result = await response.json();
+    const coordinates = result.features?.[0]?.geometry?.coordinates;
+
+    if (Array.isArray(coordinates) && typeof coordinates[0] === "number" && typeof coordinates[1] === "number") {
+      return {
+        latitude: coordinates[1],
+        longitude: coordinates[0]
+      };
+    }
+  } catch {
+    // Keep the user's current area if geocoding fails.
+  }
+
+  return origin;
+}
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -75,87 +129,79 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
   });
 }
 
-function buildSearchQuery(query = "", category: SearchRequest["category"] = "All") {
-  const baseQuery = query.trim();
-  const categoryQuery = category === "Studio"
-    ? "workout studio fitness"
-    : category === "Outdoor"
-      ? "outdoor fitness park running trail"
-      : category === "Recovery"
-        ? "recovery studio sauna stretching fitness"
-        : "gym fitness center workout studio";
+function getGeoapifyCategories(category: SearchRequest["category"] = "All") {
+  if (category === "Studio") {
+    return "sport.fitness,leisure.spa";
+  }
 
-  return baseQuery ? `${categoryQuery} near ${baseQuery}` : categoryQuery;
+  if (category === "Outdoor") {
+    return "leisure.park,sport.sports_centre,tourism.attraction";
+  }
+
+  if (category === "Recovery") {
+    return "leisure.spa,healthcare.physiotherapist,sport.fitness";
+  }
+
+  return "sport.fitness,sport.sports_centre";
 }
 
-function normalizePlace(place: GooglePlaceResult, origin: NonNullable<SearchRequest["origin"]>) {
+function normalizePlace(feature: GeoapifyFeature, origin: NonNullable<SearchRequest["origin"]>) {
+  const properties = feature.properties ?? {};
   const coordinates = {
-    latitude: place.geometry?.location?.lat ?? origin.latitude,
-    longitude: place.geometry?.location?.lng ?? origin.longitude
+    latitude: feature.geometry?.coordinates?.[1] ?? properties.lat,
+    longitude: feature.geometry?.coordinates?.[0] ?? properties.lon
   };
-  const openNow = place.opening_hours?.open_now ?? true;
-  const name = place.name ?? "Fitness location";
+
+  if (!coordinates.latitude || !coordinates.longitude) {
+    return null;
+  }
+
+  const name = properties.name ?? properties.address_line1 ?? "Fitness location";
+  const address = properties.formatted
+    ?? [properties.address_line1, properties.address_line2].filter(Boolean).join(", ")
+    ?? "Address unavailable";
 
   return {
-    id: place.place_id ?? `${name}-${coordinates.latitude}-${coordinates.longitude}`,
+    id: properties.place_id ?? `${name}-${coordinates.latitude}-${coordinates.longitude}`,
     name,
-    category: inferCategory(place),
+    category: inferCategory(properties.categories ?? [], name),
     distanceMiles: getDistanceMiles(origin, coordinates),
-    rating: place.rating ?? 4.6,
-    reviewCount: place.user_ratings_total ?? 0,
-    address: place.formatted_address ?? place.vicinity ?? "Address unavailable",
-    neighborhood: extractNeighborhood(place.formatted_address ?? place.vicinity),
+    rating: 4.6,
+    reviewCount: 0,
+    address,
+    neighborhood: properties.suburb ?? properties.city ?? "Nearby",
     openHour: 6,
     closeHour: 22,
     priceTier: "$$",
     coordinates,
     amenities: ["Fitness", "Training"],
-    bestFor: inferBestFor(place),
-    openNow,
-    statusLabel: openNow ? "Open now" : "Closed"
+    bestFor: inferBestFor(properties.categories ?? [], name),
+    openNow: true,
+    statusLabel: "Hours vary"
   };
 }
 
-type GooglePlaceResult = {
-  place_id?: string;
-  name?: string;
-  formatted_address?: string;
-  vicinity?: string;
-  rating?: number;
-  user_ratings_total?: number;
-  types?: string[];
-  geometry?: {
-    location?: {
-      lat?: number;
-      lng?: number;
-    };
-  };
-  opening_hours?: {
-    open_now?: boolean;
-  };
-};
+function inferCategory(categories: string[], name: string) {
+  const lowerName = name.toLowerCase();
+  const joinedCategories = categories.join(" ");
 
-function inferCategory(place: GooglePlaceResult) {
-  const types = place.types ?? [];
-  const name = place.name?.toLowerCase() ?? "";
-
-  if (name.includes("yoga") || name.includes("pilates") || name.includes("studio")) {
+  if (lowerName.includes("yoga") || lowerName.includes("pilates") || lowerName.includes("studio")) {
     return "Studio";
   }
 
-  if (types.includes("park") || name.includes("park") || name.includes("trail")) {
+  if (joinedCategories.includes("park") || lowerName.includes("park") || lowerName.includes("trail")) {
     return "Outdoor";
   }
 
-  if (name.includes("recovery") || name.includes("sauna") || name.includes("stretch")) {
+  if (lowerName.includes("recovery") || lowerName.includes("spa") || lowerName.includes("physio")) {
     return "Recovery";
   }
 
   return "Gym";
 }
 
-function inferBestFor(place: GooglePlaceResult) {
-  const category = inferCategory(place);
+function inferBestFor(categories: string[], name: string) {
+  const category = inferCategory(categories, name);
 
   if (category === "Studio") {
     return "Classes, coaching, and guided movement";
@@ -170,11 +216,6 @@ function inferBestFor(place: GooglePlaceResult) {
   }
 
   return "Strength training, cardio, and fitness equipment";
-}
-
-function extractNeighborhood(address?: string) {
-  const parts = address?.split(",").map((part) => part.trim()).filter(Boolean) ?? [];
-  return parts.length > 1 ? parts[parts.length - 2] : "Nearby";
 }
 
 function getDistanceMiles(origin: NonNullable<SearchRequest["origin"]>, destination: NonNullable<SearchRequest["origin"]>) {

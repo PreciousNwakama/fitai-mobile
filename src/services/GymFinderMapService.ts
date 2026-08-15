@@ -16,13 +16,13 @@ export type LocationPermissionResult = {
 
 export type GymSearchResult = {
   gyms: GymWithStatus[];
-  source: "google" | "local";
+  source: "geoapify" | "local";
   message?: string;
 };
 
 export type RoutePreviewResult = {
   coordinates: MapCoordinate[];
-  source: "google" | "local";
+  source: "geoapify" | "local";
   message?: string;
 };
 
@@ -41,7 +41,7 @@ const DEFAULT_LOCATION: MapCoordinate = {
   longitude: -122.4064
 };
 
-const fallbackMessage = "Using local preview data until live Google Places is connected.";
+const fallbackMessage = "Using local preview data until live Geoapify Places is connected.";
 
 class GymFinderMapService {
   async requestLocationPermission(): Promise<LocationPermissionResult> {
@@ -89,9 +89,9 @@ class GymFinderMapService {
     category: GymCategory;
     origin: MapCoordinate;
   }): Promise<GymSearchResult> {
-    const googleResult = await this.searchGooglePlaces(options);
-    if (googleResult) {
-      return googleResult;
+    const geoapifyResult = await this.searchGeoapifyPlaces(options);
+    if (geoapifyResult) {
+      return geoapifyResult;
     }
 
     return {
@@ -102,9 +102,9 @@ class GymFinderMapService {
   }
 
   async getRoutePreview(origin: MapCoordinate, destination: MapCoordinate, travelMode: TravelMode = "WALK"): Promise<RoutePreviewResult> {
-    const googleResult = await this.getGoogleRoutePreview(origin, destination, travelMode);
-    if (googleResult) {
-      return googleResult;
+    const geoapifyResult = await this.getGeoapifyRoutePreview(origin, destination, travelMode);
+    if (geoapifyResult) {
+      return geoapifyResult;
     }
 
     return {
@@ -114,7 +114,7 @@ class GymFinderMapService {
     };
   }
 
-  private async searchGooglePlaces(options: {
+  private async searchGeoapifyPlaces(options: {
     query: string;
     category: GymCategory;
     origin: MapCoordinate;
@@ -139,14 +139,14 @@ class GymFinderMapService {
 
       return {
         gyms: normalizeEdgeGyms(data.gyms, options.origin),
-        source: "google"
+        source: "geoapify"
       };
     } catch {
       return null;
     }
   }
 
-  private async getGoogleRoutePreview(
+  private async getGeoapifyRoutePreview(
     origin: MapCoordinate,
     destination: MapCoordinate,
     travelMode: TravelMode
@@ -170,7 +170,7 @@ class GymFinderMapService {
 
       return {
         coordinates: data.coordinates,
-        source: "google"
+        source: "geoapify"
       };
     } catch {
       return null;
