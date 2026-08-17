@@ -1,9 +1,9 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bot, Camera, CircleCheck, Dumbbell, Flame, Footprints, Sparkles, Utensils } from "lucide-react-native";
-import { useEffect, useRef } from "react";
-import { Animated, Dimensions, Easing, Image, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
+import { BarChart3, Bot, CircleCheck, Dumbbell, Footprints, MessageCircle, Sparkles, Users, Utensils } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Dimensions, Easing, Image, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop } from "react-native-svg";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,7 @@ import { theme } from "../theme";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
-const { width: screenWidth } = Dimensions.get("window");
+const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 const cardMaxWidth = Math.min(screenWidth - 40, 392);
 
 const colors = {
@@ -33,15 +33,197 @@ const colors = {
   whiteButton: "#F7F7FB"
 };
 
-const mealImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85";
+type ShowcaseSlide = {
+  id: string;
+  kicker: string;
+  chartTitle: string;
+  chartSubtitle: string;
+  badge: string;
+  title: string;
+  status: string;
+  heroValue: string;
+  heroUnit: string;
+  ringLabel: string;
+  ringValue: string;
+  ringGoal: string;
+  ringPercent: string;
+  ringProgress: number;
+  headline: string;
+  description: string;
+  image: string;
+  accent: string;
+  icon: "meal" | "steps" | "workout" | "reports" | "coach" | "community";
+  metrics: Array<{ value: string; label: string }>;
+};
+
+const showcaseSlides: ShowcaseSlide[] = [
+  {
+    id: "meal",
+    kicker: "MEAL SCAN",
+    chartTitle: "NUTRITION PREVIEW",
+    chartSubtitle: "Photo to macros in seconds",
+    badge: "MEAL SCAN",
+    title: "Grilled Chicken Bowl",
+    status: "High protein detected",
+    heroValue: "520",
+    heroUnit: "kcal",
+    ringLabel: "CALORIES",
+    ringValue: "1,780",
+    ringGoal: "/ 2,200 kcal",
+    ringPercent: "81%",
+    ringProgress: 0.81,
+    headline: "Scan meals, know your macros",
+    description: "Snap food, review calories, protein, carbs, and fat, then add it to your daily plan.",
+    image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85",
+    accent: colors.green,
+    icon: "meal",
+    metrics: [
+      { value: "42g", label: "Protein" },
+      { value: "48g", label: "Carbs" },
+      { value: "16g", label: "Fat" }
+    ]
+  },
+  {
+    id: "steps",
+    kicker: "LIVE STEPS",
+    chartTitle: "DAILY MOVEMENT",
+    chartSubtitle: "Phone step tracking",
+    badge: "STEP SYNC",
+    title: "Today Movement",
+    status: "Goal pace is strong",
+    heroValue: "8.4k",
+    heroUnit: "steps",
+    ringLabel: "STEP GOAL",
+    ringValue: "84%",
+    ringGoal: "/ 10,000 steps",
+    ringPercent: "Live",
+    ringProgress: 0.84,
+    headline: "See your day moving in real time",
+    description: "Track steps, distance, active minutes, and reminders without guessing where you stand.",
+    image: "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&w=900&q=85",
+    accent: colors.cyan,
+    icon: "steps",
+    metrics: [
+      { value: "6.2", label: "Km" },
+      { value: "65m", label: "Active" },
+      { value: "84%", label: "Goal" }
+    ]
+  },
+  {
+    id: "workout",
+    kicker: "WORKOUT PLAN",
+    chartTitle: "TRAINING ROADMAP",
+    chartSubtitle: "Guided exercise plans",
+    badge: "WORKOUT",
+    title: "HIIT + Strength",
+    status: "Built for your level",
+    heroValue: "24",
+    heroUnit: "min",
+    ringLabel: "EFFORT",
+    ringValue: "4",
+    ringGoal: "/ 5 sets",
+    ringPercent: "Next",
+    ringProgress: 0.68,
+    headline: "Workouts that match your body",
+    description: "Follow home, gym, or studio sessions with clear exercise demos and completion tracking.",
+    image: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=85",
+    accent: colors.purpleLight,
+    icon: "workout",
+    metrics: [
+      { value: "4", label: "Moves" },
+      { value: "3", label: "Sets" },
+      { value: "90", label: "Cal" }
+    ]
+  },
+  {
+    id: "reports",
+    kicker: "BODY REPORT",
+    chartTitle: "ADVANCED ANALYTICS",
+    chartSubtitle: "Daily, weekly, monthly trends",
+    badge: "REPORTS",
+    title: "Body Report",
+    status: "Insights ready",
+    heroValue: "92",
+    heroUnit: "score",
+    ringLabel: "TREND",
+    ringValue: "+12%",
+    ringGoal: "/ this month",
+    ringPercent: "Up",
+    ringProgress: 0.74,
+    headline: "Reports that explain your progress",
+    description: "Turn meals, workouts, steps, and body metrics into shareable insights and progress reports.",
+    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=85",
+    accent: colors.yellow,
+    icon: "reports",
+    metrics: [
+      { value: "7d", label: "Daily" },
+      { value: "4w", label: "Weekly" },
+      { value: "PDF", label: "Export" }
+    ]
+  },
+  {
+    id: "coach",
+    kicker: "AI COACH",
+    chartTitle: "PERSONAL COACHING",
+    chartSubtitle: "Advice from your real data",
+    badge: "AI COACH",
+    title: "FitAI Assistant",
+    status: "Personal insight active",
+    heroValue: "24/7",
+    heroUnit: "coach",
+    ringLabel: "FOCUS",
+    ringValue: "3",
+    ringGoal: "/ next actions",
+    ringPercent: "Smart",
+    ringProgress: 0.78,
+    headline: "Ask your coach what to do next",
+    description: "Get simple guidance about food, workouts, recovery, reports, and your next best action.",
+    image: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=900&q=85",
+    accent: colors.blue,
+    icon: "coach",
+    metrics: [
+      { value: "Meal", label: "Ideas" },
+      { value: "Form", label: "Tips" },
+      { value: "Plan", label: "Next" }
+    ]
+  },
+  {
+    id: "community",
+    kicker: "COMMUNITY",
+    chartTitle: "SOCIAL WELLNESS",
+    chartSubtitle: "Channels, chats, creators",
+    badge: "COMMUNITY",
+    title: "Creator Channels",
+    status: "Support around you",
+    heroValue: "1k+",
+    heroUnit: "members",
+    ringLabel: "ENGAGE",
+    ringValue: "86%",
+    ringGoal: "/ active",
+    ringPercent: "Social",
+    ringProgress: 0.86,
+    headline: "Grow with people on the same path",
+    description: "Join channels, follow creators, chat with groups, and stay motivated beyond your own dashboard.",
+    image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=85",
+    accent: "#F472B6",
+    icon: "community",
+    metrics: [
+      { value: "Chat", label: "Groups" },
+      { value: "Live", label: "Classes" },
+      { value: "Fans", label: "Social" }
+    ]
+  }
+];
 
 export function WelcomeShellScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const auth = useAuth();
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const intro = useRef(new Animated.Value(0)).current;
   const floatLoop = useRef(new Animated.Value(0)).current;
   const ringLoop = useRef(new Animated.Value(0)).current;
   const glowLoop = useRef(new Animated.Value(0)).current;
+  const slideFade = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.spring(intro, {
@@ -105,6 +287,24 @@ export function WelcomeShellScreen({ navigation }: Props) {
     };
   }, [floatLoop, glowLoop, intro, ringLoop]);
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveSlideIndex((current) => (current + 1) % showcaseSlides.length);
+    }, 4200);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    slideFade.setValue(0);
+    Animated.spring(slideFade, {
+      toValue: 1,
+      friction: 9,
+      tension: 72,
+      useNativeDriver: true
+    }).start();
+  }, [activeSlideIndex, slideFade]);
+
   function goToStart() {
     auth.clearAuthNotice();
     navigation.navigate(auth.user ? "Onboarding" : "SignUp");
@@ -123,6 +323,10 @@ export function WelcomeShellScreen({ navigation }: Props) {
   const ringRotate = ringLoop.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const glowScale = glowLoop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
   const glowOpacity = glowLoop.interpolate({ inputRange: [0, 1], outputRange: [0.36, 0.62] });
+  const slideScale = slideFade.interpolate({ inputRange: [0, 1], outputRange: [0.965, 1] });
+  const activeSlide = showcaseSlides[activeSlideIndex];
+  const ringCircumference = 2 * Math.PI * 53;
+  const ringDash = `${ringCircumference * activeSlide.ringProgress} ${ringCircumference}`;
 
   return (
     <View style={styles.root}>
@@ -133,7 +337,11 @@ export function WelcomeShellScreen({ navigation }: Props) {
       <Animated.View style={[styles.orb, styles.orbPurple, { opacity: glowOpacity }]} />
 
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.screen}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          bounces
+          contentContainerStyle={styles.screen}
+        >
           {auth.authNotice ? (
             <View style={styles.noticeCard}>
               <CircleCheck color={colors.green} size={20} />
@@ -153,12 +361,12 @@ export function WelcomeShellScreen({ navigation }: Props) {
               }
             ]}
           >
-            <Animated.View style={[styles.projectionCard, { transform: [{ translateY: smallCardFloatY }] }]}>
+            <Animated.View style={[styles.projectionCard, { transform: [{ translateY: smallCardFloatY }, { scale: slideScale }], opacity: slideFade }]}>
               <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
               <View style={styles.cardHeaderRow}>
                 <View>
-                  <Text style={styles.kicker}>WEIGHT PROJECTION</Text>
-                  <Text style={styles.microCopy}>Personal plan preview</Text>
+                  <Text style={styles.kicker}>{activeSlide.chartTitle}</Text>
+                  <Text style={styles.microCopy}>{activeSlide.chartSubtitle}</Text>
                 </View>
                 <View style={styles.livePill}>
                   <Sparkles size={12} color={colors.cyan} />
@@ -186,34 +394,34 @@ export function WelcomeShellScreen({ navigation }: Props) {
               </View>
             </Animated.View>
 
-            <Animated.View style={[styles.mealCard, { transform: [{ translateY: cardFloatY }, { rotate: mealRotate }] }]}>
+            <Animated.View style={[styles.mealCard, { opacity: slideFade, transform: [{ translateY: cardFloatY }, { rotate: mealRotate }, { scale: slideScale }] }]}>
               <BlurView intensity={22} tint="dark" style={StyleSheet.absoluteFill} />
               <View style={styles.mealMediaWrap}>
-                <Image source={{ uri: mealImage }} style={styles.mealImage} />
+                <Image source={{ uri: activeSlide.image }} style={styles.mealImage} />
                 <LinearGradient colors={["transparent", "rgba(0,0,0,0.68)"]} style={StyleSheet.absoluteFill} />
                 <View style={styles.scanBadge}>
-                  <Camera size={14} color={colors.green} />
-                  <Text style={styles.scanBadgeText}>MEAL SCAN</Text>
+                  {renderShowcaseIcon(activeSlide.icon, activeSlide.accent, 14)}
+                  <Text style={styles.scanBadgeText}>{activeSlide.badge}</Text>
                 </View>
               </View>
               <View style={styles.mealCopy}>
-                <Text style={styles.mealTitle}>Grilled Chicken Bowl</Text>
+                <Text style={styles.mealTitle}>{activeSlide.title}</Text>
                 <View style={styles.mealTag}>
-                  <CircleCheck color={colors.green} size={13} />
-                  <Text style={styles.mealTagText}>High protein detected</Text>
+                  <CircleCheck color={activeSlide.accent} size={13} />
+                  <Text style={[styles.mealTagText, { color: activeSlide.accent }]}>{activeSlide.status}</Text>
                 </View>
                 <Text style={styles.mealCalories}>
-                  520 <Text style={styles.mealCaloriesUnit}>kcal</Text>
+                  {activeSlide.heroValue} <Text style={styles.mealCaloriesUnit}>{activeSlide.heroUnit}</Text>
                 </Text>
                 <View style={styles.macroRow}>
-                  <Macro value="42g" label="Protein" />
-                  <Macro value="48g" label="Carbs" />
-                  <Macro value="16g" label="Fat" />
+                  {activeSlide.metrics.map((metric) => (
+                    <Macro key={`${activeSlide.id}-${metric.label}`} value={metric.value} label={metric.label} />
+                  ))}
                 </View>
               </View>
             </Animated.View>
 
-            <Animated.View style={[styles.calorieCard, { transform: [{ translateY: smallCardFloatY }] }]}>
+            <Animated.View style={[styles.calorieCard, { opacity: slideFade, transform: [{ translateY: smallCardFloatY }, { scale: slideScale }] }]}>
               <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
               <Animated.View style={{ transform: [{ rotate: ringRotate }] }}>
                 <Svg width={128} height={128} viewBox="0 0 128 128">
@@ -233,15 +441,15 @@ export function WelcomeShellScreen({ navigation }: Props) {
                     strokeWidth="12"
                     fill="none"
                     strokeLinecap="round"
-                    strokeDasharray={`${2 * Math.PI * 53 * 0.81} ${2 * Math.PI * 53}`}
+                    strokeDasharray={ringDash}
                   />
                 </Svg>
               </Animated.View>
               <View style={styles.calorieCenter}>
-                <Text style={styles.calorieLabel}>CALORIES</Text>
-                <Text style={styles.calorieValue}>1,780</Text>
-                <Text style={styles.calorieSub}>/ 2,200 kcal</Text>
-                <Text style={styles.caloriePercent}>81%</Text>
+                <Text style={styles.calorieLabel}>{activeSlide.ringLabel}</Text>
+                <Text style={styles.calorieValue}>{activeSlide.ringValue}</Text>
+                <Text style={styles.calorieSub}>{activeSlide.ringGoal}</Text>
+                <Text style={[styles.caloriePercent, { color: activeSlide.accent }]}>{activeSlide.ringPercent}</Text>
               </View>
             </Animated.View>
           </Animated.View>
@@ -253,13 +461,18 @@ export function WelcomeShellScreen({ navigation }: Props) {
               </LinearGradient>
               <Text style={styles.brandText}>FitAI</Text>
             </View>
-            <Text style={styles.title}>Meet Your AI Coach</Text>
-            <Text style={styles.subtitle}>Smart insights every day, balancing your meals, workouts, steps, reports, and wellness plan.</Text>
+            <Animated.Text style={[styles.title, { opacity: slideFade, transform: [{ scale: slideScale }] }]}>{activeSlide.headline}</Animated.Text>
+            <Animated.Text style={[styles.subtitle, { opacity: slideFade }]}>{activeSlide.description}</Animated.Text>
             <View style={styles.featureRow}>
-              <FeaturePill icon={<Utensils size={14} color={colors.green} />} label="Meal scan" />
-              <FeaturePill icon={<Footprints size={14} color={colors.cyan} />} label="Live steps" />
-              <FeaturePill icon={<Dumbbell size={14} color={colors.purpleLight} />} label="Workout plan" />
-              <FeaturePill icon={<Flame size={14} color={colors.yellow} />} label="Reports" />
+              {showcaseSlides.map((slide, index) => (
+                <FeaturePill
+                  key={slide.id}
+                  icon={renderShowcaseIcon(slide.icon, index === activeSlideIndex ? "#FFFFFF" : slide.accent, 14)}
+                  label={slide.kicker.replace("BODY REPORT", "REPORTS").toLowerCase()}
+                  active={index === activeSlideIndex}
+                  onPress={() => setActiveSlideIndex(index)}
+                />
+              ))}
             </View>
           </View>
 
@@ -273,10 +486,29 @@ export function WelcomeShellScreen({ navigation }: Props) {
               </Text>
             </Pressable>
           </View>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </View>
   );
+}
+
+function renderShowcaseIcon(icon: ShowcaseSlide["icon"], color: string, size: number) {
+  switch (icon) {
+    case "meal":
+      return <Utensils size={size} color={color} />;
+    case "steps":
+      return <Footprints size={size} color={color} />;
+    case "workout":
+      return <Dumbbell size={size} color={color} />;
+    case "reports":
+      return <BarChart3 size={size} color={color} />;
+    case "coach":
+      return <MessageCircle size={size} color={color} />;
+    case "community":
+      return <Users size={size} color={color} />;
+    default:
+      return <Sparkles size={size} color={color} />;
+  }
 }
 
 function Macro({ value, label }: { value: string; label: string }) {
@@ -288,12 +520,12 @@ function Macro({ value, label }: { value: string; label: string }) {
   );
 }
 
-function FeaturePill({ icon, label }: { icon: React.ReactNode; label: string }) {
+function FeaturePill({ icon, label, active, onPress }: { icon: React.ReactNode; label: string; active?: boolean; onPress?: () => void }) {
   return (
-    <View style={styles.featurePill}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.featurePill, active && styles.featurePillActive, pressed && styles.pressed]}>
       {icon}
-      <Text style={styles.featurePillText}>{label}</Text>
-    </View>
+      <Text style={[styles.featurePillText, active && styles.featurePillTextActive]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -306,11 +538,10 @@ const styles = StyleSheet.create({
     flex: 1
   },
   screen: {
-    flex: 1,
-    justifyContent: "space-between",
+    minHeight: screenHeight,
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 22
+    paddingTop: 12,
+    paddingBottom: 28
   },
   orb: {
     position: "absolute",
@@ -361,7 +592,7 @@ const styles = StyleSheet.create({
   },
   heroBoard: {
     width: cardMaxWidth,
-    height: 438,
+    height: 392,
     alignSelf: "center",
     marginTop: 4
   },
@@ -371,7 +602,7 @@ const styles = StyleSheet.create({
     left: 8,
     right: 8,
     overflow: "hidden",
-    minHeight: 176,
+    minHeight: 154,
     padding: 16,
     borderWidth: 1,
     borderColor: colors.stroke,
@@ -428,9 +659,9 @@ const styles = StyleSheet.create({
   mealCard: {
     position: "absolute",
     left: 18,
-    bottom: 16,
+    bottom: 10,
     overflow: "hidden",
-    width: cardMaxWidth * 0.61,
+    width: cardMaxWidth * 0.62,
     borderWidth: 1,
     borderColor: colors.stroke,
     borderRadius: 26,
@@ -442,7 +673,7 @@ const styles = StyleSheet.create({
     elevation: 10
   },
   mealMediaWrap: {
-    height: 138,
+    height: 112,
     overflow: "hidden"
   },
   mealImage: {
@@ -468,8 +699,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0
   },
   mealCopy: {
-    padding: 14,
-    gap: 6
+    padding: 13,
+    gap: 5
   },
   mealTitle: {
     color: colors.text,
@@ -489,9 +720,9 @@ const styles = StyleSheet.create({
   },
   mealCalories: {
     color: colors.text,
-    fontSize: 37,
+    fontSize: 32,
     fontWeight: "900",
-    lineHeight: 43
+    lineHeight: 38
   },
   mealCaloriesUnit: {
     color: colors.textMuted,
@@ -509,7 +740,7 @@ const styles = StyleSheet.create({
   macroItem: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 9,
+    paddingVertical: 8,
     borderRightWidth: 1,
     borderRightColor: "rgba(255,255,255,0.06)"
   },
@@ -528,7 +759,7 @@ const styles = StyleSheet.create({
   calorieCard: {
     position: "absolute",
     right: 4,
-    bottom: 105,
+    bottom: 84,
     overflow: "hidden",
     width: 148,
     height: 148,
@@ -574,8 +805,8 @@ const styles = StyleSheet.create({
   },
   copyBlock: {
     alignItems: "center",
-    gap: 14,
-    marginTop: 6
+    gap: 12,
+    marginTop: 4
   },
   brandRow: {
     flexDirection: "row",
@@ -596,18 +827,18 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 38,
+    fontSize: 31,
     fontWeight: "900",
-    lineHeight: 42,
+    lineHeight: 36,
     textAlign: "center",
     letterSpacing: 0
   },
   subtitle: {
     maxWidth: 334,
     color: colors.textSoft,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "500",
-    lineHeight: 24,
+    lineHeight: 21,
     textAlign: "center"
   },
   featureRow: {
@@ -615,7 +846,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 8,
-    maxWidth: 330
+    maxWidth: 344
   },
   featurePill: {
     flexDirection: "row",
@@ -628,14 +859,22 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.07)"
   },
+  featurePillActive: {
+    borderColor: "rgba(255,255,255,0.24)",
+    backgroundColor: colors.purple
+  },
   featurePillText: {
     color: colors.textSoft,
     fontSize: 11,
     fontWeight: "800"
   },
+  featurePillTextActive: {
+    color: colors.text
+  },
   actionBlock: {
     gap: 14,
-    paddingTop: 18
+    paddingTop: 18,
+    paddingBottom: 10
   },
   primaryButton: {
     height: 58,
