@@ -1,80 +1,109 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { CircleCheck } from "lucide-react-native";
+import { Bot, Camera, CircleCheck, Dumbbell, Flame, Footprints, Sparkles, Utensils } from "lucide-react-native";
 import { useEffect, useRef } from "react";
 import { Animated, Dimensions, Easing, Image, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../data/auth";
-import { theme } from "../theme";
 import type { AuthStackParamList } from "../navigation";
+import { theme } from "../theme";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
-const welcomeImages = [
-  "https://lh3.googleusercontent.com/aida/AP1WRLvTgKAFeW2rqs_bPYVZtiepziyQx440cgFA0zPWg-F8p6POj118kmKJKeUPy5KRaWt1zEousqTTuX7db7CgCiikn_pwyKDK0yw9dW3RpRrcVa5WYCewGIlyVV1pkikGttkyc-VVqNI59kgg9mUZjG45Wp-HGdHTMl_jslxZPUKZ-Zs8fVuKAt_roImpX-R2Y6J2wlV7oWqtMoaNJXRX1fOmHxhQb0TtbDM7hoSWzEbgD4b4wHwHqoVBDX4",
-  "https://lh3.googleusercontent.com/aida/AP1WRLskQeTp7B-oz7K5nYBiBPuz88d3s1upbyFRsFtgmtDzntJh9L48XI-DdfWQN8aRplHWf3oC_n26A3Go2FQhWdCk2MvTDIb1SDMPpr5kFmiYQDXDluBjJvrXaccwfJ479OE0exNe-ybyMaKB8GBs1fUXAtpdMLaSbV9283ykq4vyzpP_j1TuMSrT2nErvlZEkFjaSL0lSnubeEWYw89KgWega3uOIHniS8ALeGL30wjy8GReUEEKc_PqrAM",
-  "https://lh3.googleusercontent.com/aida/AP1WRLt7Y2KWLQA3ECE06BEBSJRAvSIFguliPYJrT5veGuwZkAkCKCWALic7s3ntQtbUNei22IcyIdvGbM7VwIXjHWQzg73jrxw4QXEclmhwq2oz5RZdz0yY3pr18IvcQd-dN-gx7mtMixxd1uaEJhsWQLV0cVimZQ9gMntvkN5Yfxem-uYnGWEY91oay8VkjN3ZCBnsez20zXnsmxj2ZYdVxZwyf91b41GIY0kE5ic5of-eeN4lxkUJY2ZmUQs",
-  "https://lh3.googleusercontent.com/aida/AP1WRLsWIv7DEbv0h67sY5qZMz3xjs7bX8grQsT3p1dseQCLnYIkwSgLKXIRX-aw_tyMoL6bhbpqtA_Tx2JzssuWiw-kBwvoM2YO9f48Qm6iOvjyvgjx5XUZ6voUI6vfklMueKz8wVdW8Rtim9ETN5LAIqBiVqZcfY_9D7LeswMZ9gicux9krTDIdmsEXxwlnP4c093LJqBxAHg38_rROtWZyUZpzA1--Vqh30ZmhyO8vpE3oynLiS2wxNjF1g"
-] as const;
+const { width: screenWidth } = Dimensions.get("window");
+const cardMaxWidth = Math.min(screenWidth - 40, 392);
 
-const welcomeBackgroundImages = [...welcomeImages, ...welcomeImages, ...welcomeImages];
-const { width: initialWidth, height: initialHeight } = Dimensions.get("window");
-const heroHeight = initialHeight * 0.62;
-
-const welcomeColors = {
-  background: "#F5F0EB",
-  card: "rgba(255,255,255,0.72)",
-  cardBorder: "rgba(255,255,255,0.3)",
-  textPrimary: "#1A1A2E",
-  textSecondary: "#494454",
-  primary: "#6B38D4",
-  primaryLight: "#8455EF",
-  dotInactive: "#CBC3D7"
+const colors = {
+  background: "#05070D",
+  panel: "rgba(12,20,30,0.76)",
+  stroke: "rgba(148,197,255,0.22)",
+  text: "#FFFFFF",
+  textSoft: "rgba(255,255,255,0.72)",
+  textMuted: "rgba(255,255,255,0.52)",
+  purple: "#6B38D4",
+  purpleLight: "#A78BFA",
+  blue: "#168BFF",
+  cyan: "#5CE1E6",
+  green: "#2DD47E",
+  yellow: "#FACC15",
+  whiteButton: "#F7F7FB"
 };
+
+const mealImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85";
 
 export function WelcomeShellScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const cardProgress = useRef(new Animated.Value(0)).current;
+  const intro = useRef(new Animated.Value(0)).current;
+  const floatLoop = useRef(new Animated.Value(0)).current;
+  const ringLoop = useRef(new Animated.Value(0)).current;
+  const glowLoop = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    let mounted = true;
-    const cycleHeight = heroHeight * welcomeImages.length;
-
-    const startAnimation = () => {
-      scrollY.setValue(0);
-      Animated.timing(scrollY, {
-        toValue: -cycleHeight,
-        duration: 56000,
-        easing: Easing.linear,
-        useNativeDriver: true
-      }).start(({ finished }) => {
-        if (mounted && finished) {
-          startAnimation();
-        }
-      });
-    };
-
-    startAnimation();
-
-    return () => {
-      mounted = false;
-      scrollY.stopAnimation();
-    };
-  }, [scrollY]);
-
-  useEffect(() => {
-    Animated.spring(cardProgress, {
+    Animated.spring(intro, {
       toValue: 1,
       friction: 8,
-      tension: 58,
+      tension: 54,
       useNativeDriver: true
     }).start();
-  }, [cardProgress]);
+
+    const floatAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatLoop, {
+          toValue: 1,
+          duration: 3600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        }),
+        Animated.timing(floatLoop, {
+          toValue: 0,
+          duration: 3600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        })
+      ])
+    );
+
+    const ringAnimation = Animated.loop(
+      Animated.timing(ringLoop, {
+        toValue: 1,
+        duration: 5200,
+        easing: Easing.linear,
+        useNativeDriver: true
+      })
+    );
+
+    const glowAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowLoop, {
+          toValue: 1,
+          duration: 2200,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        }),
+        Animated.timing(glowLoop, {
+          toValue: 0,
+          duration: 2200,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true
+        })
+      ])
+    );
+
+    floatAnimation.start();
+    ringAnimation.start();
+    glowAnimation.start();
+
+    return () => {
+      floatAnimation.stop();
+      ringAnimation.stop();
+      glowAnimation.stop();
+    };
+  }, [floatLoop, glowLoop, intro, ringLoop]);
 
   function goToStart() {
     auth.clearAuthNotice();
@@ -86,99 +115,184 @@ export function WelcomeShellScreen({ navigation }: Props) {
     navigation.navigate("SignIn");
   }
 
-  const cardAnimatedStyle = {
-    opacity: cardProgress,
-    transform: [
-      {
-        translateY: cardProgress.interpolate({
-          inputRange: [0, 1],
-          outputRange: [34, 0]
-        })
-      },
-      {
-        scale: cardProgress.interpolate({
-          inputRange: [0, 1],
-          outputRange: [0.97, 1]
-        })
-      }
-    ]
-  };
+  const heroTranslateY = intro.interpolate({ inputRange: [0, 1], outputRange: [42, 0] });
+  const heroScale = intro.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
+  const cardFloatY = floatLoop.interpolate({ inputRange: [0, 1], outputRange: [0, -13] });
+  const smallCardFloatY = floatLoop.interpolate({ inputRange: [0, 1], outputRange: [-5, 7] });
+  const mealRotate = floatLoop.interpolate({ inputRange: [0, 1], outputRange: ["-2.4deg", "1.8deg"] });
+  const ringRotate = ringLoop.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const glowScale = glowLoop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
+  const glowOpacity = glowLoop.interpolate({ inputRange: [0, 1], outputRange: [0.36, 0.62] });
 
   return (
     <View style={styles.root}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
+      <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
 
-      <View style={styles.hero}>
-        <Animated.View
-          style={[
-            styles.carouselTrack,
-            {
-              height: heroHeight * welcomeBackgroundImages.length,
-              transform: [{ translateY: scrollY }]
-            }
-          ]}
-        >
-          {welcomeBackgroundImages.map((image, index) => (
-            <View key={`${image}-${index}`} style={[styles.carouselSlide, { width: initialWidth, height: heroHeight }]}>
-              <Image source={{ uri: image }} resizeMode="cover" style={styles.backgroundImage} />
-            </View>
-          ))}
-        </Animated.View>
-        <LinearGradient
-          colors={["rgba(245,240,235,0.02)", "rgba(245,240,235,0.08)", "rgba(245,240,235,0.72)", welcomeColors.background]}
-          locations={[0, 0.48, 0.82, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-      </View>
-
-      <View pointerEvents="none" style={styles.atmosphere}>
-        <View style={[styles.atmosphericBlur, styles.atmosphericPurple]} />
-        <View style={[styles.atmosphericBlur, styles.atmosphericCoral]} />
-      </View>
+      <LinearGradient colors={["#05070D", "#07111B", "#05070D"]} locations={[0, 0.48, 1]} style={StyleSheet.absoluteFill} />
+      <Animated.View style={[styles.orb, styles.orbBlue, { opacity: glowOpacity, transform: [{ scale: glowScale }] }]} />
+      <Animated.View style={[styles.orb, styles.orbPurple, { opacity: glowOpacity }]} />
 
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.content}>
+        <View style={styles.screen}>
           {auth.authNotice ? (
             <View style={styles.noticeCard}>
-              <CircleCheck color={welcomeColors.primary} size={20} />
+              <CircleCheck color={colors.green} size={20} />
               <View style={styles.noticeCopy}>
-                <Text style={styles.noticeTitle}>{t("welcome.success")}</Text>
+                <Text style={styles.noticeTitle}>{t("welcome.success", { defaultValue: "Success" })}</Text>
                 <Text style={styles.noticeText}>{auth.authNotice}</Text>
               </View>
             </View>
           ) : null}
 
-          <Animated.View style={[styles.floatingCard, cardAnimatedStyle]}>
-            <BlurView pointerEvents="none" intensity={26} tint="light" style={StyleSheet.absoluteFill} />
+          <Animated.View
+            style={[
+              styles.heroBoard,
+              {
+                opacity: intro,
+                transform: [{ translateY: heroTranslateY }, { scale: heroScale }]
+              }
+            ]}
+          >
+            <Animated.View style={[styles.projectionCard, { transform: [{ translateY: smallCardFloatY }] }]}>
+              <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
+              <View style={styles.cardHeaderRow}>
+                <View>
+                  <Text style={styles.kicker}>WEIGHT PROJECTION</Text>
+                  <Text style={styles.microCopy}>Personal plan preview</Text>
+                </View>
+                <View style={styles.livePill}>
+                  <Sparkles size={12} color={colors.cyan} />
+                  <Text style={styles.livePillText}>AI</Text>
+                </View>
+              </View>
+              <Svg width="100%" height={108} viewBox="0 0 330 108">
+                <Defs>
+                  <SvgLinearGradient id="projectionGlow" x1="0" x2="1" y1="0" y2="0">
+                    <Stop offset="0" stopColor={colors.blue} />
+                    <Stop offset="1" stopColor={colors.cyan} />
+                  </SvgLinearGradient>
+                </Defs>
+                <Path d="M26 30 C80 40 101 39 138 56 C185 77 216 64 260 83 C284 93 307 91 320 86" stroke="rgba(255,255,255,0.08)" strokeWidth="18" fill="none" strokeLinecap="round" />
+                <Path d="M26 30 C80 40 101 39 138 56 C185 77 216 64 260 83 C284 93 307 91 320 86" stroke="url(#projectionGlow)" strokeWidth="5" fill="none" strokeLinecap="round" />
+                {[26, 138, 260, 320].map((cx, index) => (
+                  <Circle key={cx} cx={cx} cy={[30, 56, 83, 86][index]} r="5" fill={colors.blue} stroke="#08101A" strokeWidth="3" />
+                ))}
+              </Svg>
+              <View style={styles.axisRow}>
+                <Text style={styles.axisText}>Now</Text>
+                <Text style={styles.axisText}>8 wk</Text>
+                <Text style={styles.axisText}>16 wk</Text>
+                <Text style={styles.axisText}>Goal</Text>
+              </View>
+            </Animated.View>
 
-            <View style={styles.brandBlock}>
-              <Text style={styles.brand}>
-                Fit<Text style={styles.brandAccent}>AI</Text>
-              </Text>
-              <Text style={styles.subtitle}>{t("welcome.subtitle")}</Text>
-            </View>
-
-            <View style={styles.progressDots}>
-              <View style={styles.progressDotActive} />
-              <View style={styles.progressDot} />
-              <View style={styles.progressDot} />
-            </View>
-
-            <View style={styles.actions}>
-              <Pressable accessibilityRole="button" onPress={goToStart} style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
-                <LinearGradient colors={[welcomeColors.primaryLight, welcomeColors.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                <Text style={styles.primaryButtonText}>{t("welcome.getStarted")}</Text>
-              </Pressable>
-
-              <Pressable accessibilityRole="button" onPress={goToSignIn} style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}>
-                <Text style={styles.loginText}>
-                  {t("welcome.loginPrompt")} <Text style={styles.loginHighlight}>{t("welcome.login")}</Text>
+            <Animated.View style={[styles.mealCard, { transform: [{ translateY: cardFloatY }, { rotate: mealRotate }] }]}>
+              <BlurView intensity={22} tint="dark" style={StyleSheet.absoluteFill} />
+              <View style={styles.mealMediaWrap}>
+                <Image source={{ uri: mealImage }} style={styles.mealImage} />
+                <LinearGradient colors={["transparent", "rgba(0,0,0,0.68)"]} style={StyleSheet.absoluteFill} />
+                <View style={styles.scanBadge}>
+                  <Camera size={14} color={colors.green} />
+                  <Text style={styles.scanBadgeText}>MEAL SCAN</Text>
+                </View>
+              </View>
+              <View style={styles.mealCopy}>
+                <Text style={styles.mealTitle}>Grilled Chicken Bowl</Text>
+                <View style={styles.mealTag}>
+                  <CircleCheck color={colors.green} size={13} />
+                  <Text style={styles.mealTagText}>High protein detected</Text>
+                </View>
+                <Text style={styles.mealCalories}>
+                  520 <Text style={styles.mealCaloriesUnit}>kcal</Text>
                 </Text>
-              </Pressable>
-            </View>
+                <View style={styles.macroRow}>
+                  <Macro value="42g" label="Protein" />
+                  <Macro value="48g" label="Carbs" />
+                  <Macro value="16g" label="Fat" />
+                </View>
+              </View>
+            </Animated.View>
+
+            <Animated.View style={[styles.calorieCard, { transform: [{ translateY: smallCardFloatY }] }]}>
+              <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
+              <Animated.View style={{ transform: [{ rotate: ringRotate }] }}>
+                <Svg width={128} height={128} viewBox="0 0 128 128">
+                  <Defs>
+                    <SvgLinearGradient id="calorieGradient" x1="0" x2="1" y1="0" y2="1">
+                      <Stop offset="0" stopColor={colors.yellow} />
+                      <Stop offset="0.55" stopColor={colors.green} />
+                      <Stop offset="1" stopColor={colors.cyan} />
+                    </SvgLinearGradient>
+                  </Defs>
+                  <Circle cx="64" cy="64" r="53" stroke="rgba(255,255,255,0.12)" strokeWidth="12" fill="none" />
+                  <Circle
+                    cx="64"
+                    cy="64"
+                    r="53"
+                    stroke="url(#calorieGradient)"
+                    strokeWidth="12"
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeDasharray={`${2 * Math.PI * 53 * 0.81} ${2 * Math.PI * 53}`}
+                  />
+                </Svg>
+              </Animated.View>
+              <View style={styles.calorieCenter}>
+                <Text style={styles.calorieLabel}>CALORIES</Text>
+                <Text style={styles.calorieValue}>1,780</Text>
+                <Text style={styles.calorieSub}>/ 2,200 kcal</Text>
+                <Text style={styles.caloriePercent}>81%</Text>
+              </View>
+            </Animated.View>
           </Animated.View>
+
+          <View style={styles.copyBlock}>
+            <View style={styles.brandRow}>
+              <LinearGradient colors={[colors.purpleLight, colors.purple]} style={styles.brandIcon}>
+                <Bot size={21} color="#FFFFFF" />
+              </LinearGradient>
+              <Text style={styles.brandText}>FitAI</Text>
+            </View>
+            <Text style={styles.title}>Meet Your AI Coach</Text>
+            <Text style={styles.subtitle}>Smart insights every day, balancing your meals, workouts, steps, reports, and wellness plan.</Text>
+            <View style={styles.featureRow}>
+              <FeaturePill icon={<Utensils size={14} color={colors.green} />} label="Meal scan" />
+              <FeaturePill icon={<Footprints size={14} color={colors.cyan} />} label="Live steps" />
+              <FeaturePill icon={<Dumbbell size={14} color={colors.purpleLight} />} label="Workout plan" />
+              <FeaturePill icon={<Flame size={14} color={colors.yellow} />} label="Reports" />
+            </View>
+          </View>
+
+          <View style={styles.actionBlock}>
+            <Pressable accessibilityRole="button" onPress={goToStart} style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
+              <Text style={styles.primaryButtonText}>Let's Get Started</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={goToSignIn} style={({ pressed }) => [styles.signInButton, pressed && styles.pressed]}>
+              <Text style={styles.signInText}>
+                Already have an account? <Text style={styles.signInHighlight}>Sign In</Text>
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </SafeAreaView>
+    </View>
+  );
+}
+
+function Macro({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.macroItem}>
+      <Text style={styles.macroValue}>{value}</Text>
+      <Text style={styles.macroLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function FeaturePill({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <View style={styles.featurePill}>
+      {icon}
+      <Text style={styles.featurePillText}>{label}</Text>
     </View>
   );
 }
@@ -186,195 +300,378 @@ export function WelcomeShellScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: welcomeColors.background
-  },
-  hero: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    left: 0,
-    height: heroHeight,
-    overflow: "hidden",
-    backgroundColor: "#EDE8E2"
-  },
-  carouselTrack: {
-    flexDirection: "column"
-  },
-  carouselSlide: {
-    overflow: "hidden"
-  },
-  backgroundImage: {
-    width: "100%",
-    height: "100%"
-  },
-  atmosphere: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    overflow: "hidden"
-  },
-  atmosphericBlur: {
-    position: "absolute",
-    borderRadius: 999
-  },
-  atmosphericPurple: {
-    right: -74,
-    bottom: 164,
-    width: 190,
-    height: 190,
-    backgroundColor: "rgba(132,85,239,0.12)"
-  },
-  atmosphericCoral: {
-    left: -90,
-    bottom: 76,
-    width: 210,
-    height: 210,
-    backgroundColor: "rgba(252,165,165,0.14)"
+    backgroundColor: colors.background
   },
   safeArea: {
     flex: 1
   },
-  content: {
+  screen: {
     flex: 1,
-    justifyContent: "flex-end",
-    paddingHorizontal: 24,
-    paddingBottom: 28
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 22
+  },
+  orb: {
+    position: "absolute",
+    borderRadius: 999
+  },
+  orbBlue: {
+    top: 64,
+    right: -76,
+    width: 210,
+    height: 210,
+    backgroundColor: "rgba(22,139,255,0.22)"
+  },
+  orbPurple: {
+    top: 238,
+    left: -90,
+    width: 220,
+    height: 220,
+    backgroundColor: "rgba(107,56,212,0.18)"
   },
   noticeCard: {
     position: "absolute",
-    top: 72,
-    left: theme.spacing.containerPadding,
-    right: theme.spacing.containerPadding,
-    zIndex: 3,
+    top: 74,
+    left: 20,
+    right: 20,
+    zIndex: 5,
     flexDirection: "row",
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.52)",
-    borderRadius: theme.radii.xl,
-    backgroundColor: "rgba(255,255,255,0.82)",
-    shadowColor: "rgba(26,26,46,0.2)",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.12,
-    shadowRadius: 22,
-    elevation: 4
+    borderColor: "rgba(255,255,255,0.16)",
+    borderRadius: 22,
+    backgroundColor: "rgba(7,14,22,0.86)"
   },
   noticeCopy: {
     flex: 1,
     gap: 2
   },
   noticeTitle: {
-    color: welcomeColors.textPrimary,
-    fontSize: theme.typography.labelMd.fontSize,
-    fontWeight: "900",
-    lineHeight: theme.typography.labelMd.lineHeight
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "800",
+    lineHeight: 18
   },
   noticeText: {
-    color: welcomeColors.textSecondary,
-    fontSize: theme.typography.labelMd.fontSize,
-    lineHeight: theme.typography.labelMd.lineHeight
+    color: colors.textSoft,
+    fontSize: 13,
+    lineHeight: 18
   },
-  floatingCard: {
-    overflow: "hidden",
-    width: "100%",
-    maxWidth: 372,
+  heroBoard: {
+    width: cardMaxWidth,
+    height: 438,
     alignSelf: "center",
-    alignItems: "center",
-    gap: 22,
-    paddingHorizontal: 32,
-    paddingVertical: 32,
+    marginTop: 4
+  },
+  projectionCard: {
+    position: "absolute",
+    top: 0,
+    left: 8,
+    right: 8,
+    overflow: "hidden",
+    minHeight: 176,
+    padding: 16,
     borderWidth: 1,
-    borderColor: welcomeColors.cardBorder,
-    borderRadius: 32,
-    backgroundColor: welcomeColors.card,
-    shadowColor: "rgba(26,26,46,0.32)",
+    borderColor: colors.stroke,
+    borderRadius: 28,
+    backgroundColor: colors.panel,
+    shadowColor: colors.blue,
     shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.18,
-    shadowRadius: 34,
+    shadowOpacity: 0.22,
+    shadowRadius: 28,
+    elevation: 8
+  },
+  cardHeaderRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12
+  },
+  kicker: {
+    color: colors.textSoft,
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0
+  },
+  microCopy: {
+    marginTop: 3,
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "600"
+  },
+  livePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "rgba(92,225,230,0.12)"
+  },
+  livePillText: {
+    color: colors.cyan,
+    fontSize: 10,
+    fontWeight: "900"
+  },
+  axisRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 6
+  },
+  axisText: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "700"
+  },
+  mealCard: {
+    position: "absolute",
+    left: 18,
+    bottom: 16,
+    overflow: "hidden",
+    width: cardMaxWidth * 0.61,
+    borderWidth: 1,
+    borderColor: colors.stroke,
+    borderRadius: 26,
+    backgroundColor: colors.panel,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.36,
+    shadowRadius: 28,
     elevation: 10
   },
-  brandBlock: {
+  mealMediaWrap: {
+    height: 138,
+    overflow: "hidden"
+  },
+  mealImage: {
+    width: "100%",
+    height: "100%"
+  },
+  scanBadge: {
+    position: "absolute",
+    left: 12,
+    top: 12,
+    flexDirection: "row",
     alignItems: "center",
-    gap: 10
+    gap: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(0,0,0,0.52)"
   },
-  brand: {
-    color: welcomeColors.textPrimary,
-    fontSize: 28,
+  scanBadgeText: {
+    color: colors.text,
+    fontSize: 10,
     fontWeight: "900",
-    letterSpacing: 0,
-    lineHeight: 34
+    letterSpacing: 0
   },
-  brandAccent: {
-    color: welcomeColors.primary
+  mealCopy: {
+    padding: 14,
+    gap: 6
+  },
+  mealTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "900",
+    lineHeight: 19
+  },
+  mealTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
+  },
+  mealTagText: {
+    color: colors.green,
+    fontSize: 12,
+    fontWeight: "800"
+  },
+  mealCalories: {
+    color: colors.text,
+    fontSize: 37,
+    fontWeight: "900",
+    lineHeight: 43
+  },
+  mealCaloriesUnit: {
+    color: colors.textMuted,
+    fontSize: 15,
+    fontWeight: "700"
+  },
+  macroRow: {
+    flexDirection: "row",
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.04)"
+  },
+  macroItem: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 9,
+    borderRightWidth: 1,
+    borderRightColor: "rgba(255,255,255,0.06)"
+  },
+  macroValue: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "900"
+  },
+  macroLabel: {
+    marginTop: 2,
+    color: colors.textMuted,
+    fontSize: 8,
+    fontWeight: "900",
+    textTransform: "uppercase"
+  },
+  calorieCard: {
+    position: "absolute",
+    right: 4,
+    bottom: 105,
+    overflow: "hidden",
+    width: 148,
+    height: 148,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 32,
+    backgroundColor: "rgba(11,18,28,0.82)",
+    shadowColor: colors.green,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.18,
+    shadowRadius: 26,
+    elevation: 8
+  },
+  calorieCenter: {
+    position: "absolute",
+    alignItems: "center"
+  },
+  calorieLabel: {
+    color: colors.textSoft,
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0
+  },
+  calorieValue: {
+    marginTop: 3,
+    color: colors.text,
+    fontSize: 26,
+    fontWeight: "900",
+    lineHeight: 31
+  },
+  calorieSub: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "700"
+  },
+  caloriePercent: {
+    marginTop: 4,
+    color: colors.green,
+    fontSize: 15,
+    fontWeight: "900"
+  },
+  copyBlock: {
+    alignItems: "center",
+    gap: 14,
+    marginTop: 6
+  },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9
+  },
+  brandIcon: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14
+  },
+  brandText: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900"
+  },
+  title: {
+    color: colors.text,
+    fontSize: 38,
+    fontWeight: "900",
+    lineHeight: 42,
+    textAlign: "center",
+    letterSpacing: 0
   },
   subtitle: {
-    maxWidth: 270,
-    color: welcomeColors.textSecondary,
+    maxWidth: 334,
+    color: colors.textSoft,
     fontSize: 16,
     fontWeight: "500",
     lineHeight: 24,
     textAlign: "center"
   },
-  progressDots: {
+  featureRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 8,
+    maxWidth: 330
+  },
+  featurePill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.11)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.07)"
   },
-  progressDotActive: {
-    width: 28,
-    height: 6,
-    borderRadius: theme.radii.full,
-    backgroundColor: welcomeColors.primary
+  featurePillText: {
+    color: colors.textSoft,
+    fontSize: 11,
+    fontWeight: "800"
   },
-  progressDot: {
-    width: 8,
-    height: 6,
-    borderRadius: theme.radii.full,
-    backgroundColor: welcomeColors.dotInactive
-  },
-  actions: {
-    width: "100%",
-    gap: 16
+  actionBlock: {
+    gap: 14,
+    paddingTop: 18
   },
   primaryButton: {
-    overflow: "hidden",
-    height: 56,
+    height: 58,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: theme.radii.full,
-    shadowColor: welcomeColors.primary,
+    borderRadius: 22,
+    backgroundColor: colors.whiteButton,
+    shadowColor: "#FFFFFF",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.24,
+    shadowOpacity: 0.16,
     shadowRadius: 20,
-    elevation: 8
+    elevation: 6
   },
   primaryButtonText: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "900",
-    lineHeight: 18
+    color: colors.purple,
+    fontSize: 16,
+    fontWeight: "900"
   },
-  loginButton: {
+  signInButton: {
     alignItems: "center",
-    paddingVertical: theme.spacing.xs
+    paddingVertical: 5
   },
-  loginText: {
-    color: "rgba(26,26,46,0.62)",
+  signInText: {
+    color: colors.textSoft,
     fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 18,
+    fontWeight: "600",
     textAlign: "center"
   },
-  loginHighlight: {
-    color: welcomeColors.primary,
+  signInHighlight: {
+    color: colors.purpleLight,
     fontWeight: "900"
   },
   pressed: {
-    opacity: 0.78
+    opacity: 0.76
   },
   buttonPressed: {
-    transform: [{ scale: 0.95 }]
+    transform: [{ scale: 0.97 }]
   }
 });
