@@ -18,6 +18,14 @@ export type CoachContextSnapshot = {
     dailyCarbsGoal?: number;
     dailyFatGoal?: number;
     dailyStepGoal?: number;
+    experienceLevel?: string;
+    motivationStyle?: string;
+    biggestBarrier?: string;
+    preferredWorkoutType?: string;
+    nutritionStyle?: string;
+    reminderPreference?: string;
+    coachTone?: string;
+    dashboardFocus?: string;
   };
   today: {
     steps: number;
@@ -603,7 +611,15 @@ function createContextSnapshot({ profile, today, bodyReport }: IntelligentCoachD
       dailyProteinGoal: profile.dailyProteinGoal,
       dailyCarbsGoal: profile.dailyCarbsGoal,
       dailyFatGoal: profile.dailyFatGoal,
-      dailyStepGoal: profile.dailyStepGoal
+      dailyStepGoal: profile.dailyStepGoal,
+      experienceLevel: profile.personalization?.experienceLevel,
+      motivationStyle: profile.personalization?.motivationStyle,
+      biggestBarrier: profile.personalization?.biggestBarrier,
+      preferredWorkoutType: profile.personalization?.preferredWorkoutType,
+      nutritionStyle: profile.personalization?.nutritionStyle,
+      reminderPreference: profile.personalization?.reminderPreference,
+      coachTone: profile.personalization?.coachTone,
+      dashboardFocus: profile.personalization?.dashboardFocus
     },
     today: {
       steps: today.steps,

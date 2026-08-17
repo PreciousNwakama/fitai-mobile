@@ -8,6 +8,7 @@ import { formatLocalizedDate } from "../utils/localeFormat";
 import { getTodaySteps, syncStepsToSupabase, type StepSource } from "./HealthService";
 import { generateDailyInsight } from "./InsightService";
 import { getDailySummary, rebuildDailySummaryForDate } from "./DailySummaryService";
+import type { DashboardFocus } from "./ProfileService";
 
 export type TodayData = {
   greeting: string;
@@ -30,6 +31,9 @@ export type TodayData = {
   workouts: WorkoutLog[];
   foodLogs: FoodLog[];
   insight: string;
+  dashboardFocus: DashboardFocus;
+  nextBestAction: string;
+  coachLine: string;
   source: StepSource;
 };
 
@@ -79,6 +83,15 @@ export async function loadTodayData({ userId, email, fullName, profile, now = ne
   };
   const profileName = getProfileName(profile, email, fullName);
   const netEnergy = summary?.netEnergy ?? caloriesConsumed - caloriesBurned;
+  const adaptivePlan = buildAdaptiveTodayPlan(profile, {
+    steps,
+    stepGoal,
+    caloriesConsumed,
+    caloriesBurned,
+    workouts,
+    foodLogs,
+    macros
+  });
   const dataWithoutInsight = {
     greeting: buildGreeting(now),
     dateLabel: formatLocalizedDate(now, i18n.language, {
@@ -99,6 +112,7 @@ export async function loadTodayData({ userId, email, fullName, profile, now = ne
     macros,
     workouts,
     foodLogs,
+    ...adaptivePlan,
     source: stepRecord.source
   } satisfies Omit<TodayData, "insight">;
 
@@ -124,6 +138,82 @@ function buildGreeting(now: Date) {
 
 function getProfileName(profile: UserProfile, email?: string, fullName?: string) {
   return profile.fullName?.trim() || fullName?.trim() || email?.split("@")[0] || "FitAI Member";
+}
+
+function buildAdaptiveTodayPlan(
+  profile: UserProfile,
+  today: Pick<TodayData, "steps" | "stepGoal" | "caloriesConsumed" | "caloriesBurned" | "workouts" | "foodLogs" | "macros">
+) {
+  const dashboardFocus = profile.personalization?.dashboardFocus ?? getDashboardFocusFromGoal(profile.fitnessGoal);
+  const barrier = profile.personalization?.biggestBarrier;
+  const workoutType = profile.personalization?.preferredWorkoutType;
+  const proteinRemaining = Math.max(0, Math.round(today.macros.protein.goal - today.macros.protein.current));
+  const stepsRemaining = Math.max(0, today.stepGoal - today.steps);
+  const hasWorkout = today.workouts.length > 0;
+  const hasFood = today.foodLogs.length > 0;
+
+  if (dashboardFocus === "muscle") {
+    return {
+      dashboardFocus,
+      nextBestAction: hasWorkout ? "Refuel with protein" : `Start a ${workoutType === "home" ? "home" : "strength"} session`,
+      coachLine:
+        proteinRemaining > 0
+          ? `You have about ${proteinRemaining}g protein left. FitAI will prioritize meals that support strength and recovery.`
+          : "Your protein target is in a good place. Keep recovery steady after training."
+    };
+  }
+
+  if (dashboardFocus === "performance") {
+    return {
+      dashboardFocus,
+      nextBestAction: hasWorkout ? "Log recovery" : "Choose a cardio block",
+      coachLine:
+        stepsRemaining > 0
+          ? `You are ${stepsRemaining.toLocaleString()} steps from today's movement anchor. Keep the pace comfortable.`
+          : "Your movement base is covered. If you train again, keep it light and recovery-focused."
+    };
+  }
+
+  if (dashboardFocus === "wellness") {
+    return {
+      dashboardFocus,
+      nextBestAction: barrier === "recovery" ? "Take a recovery walk" : "Check hydration",
+      coachLine: "Today is about consistency, sleep, hydration, and one small action you can repeat tomorrow."
+    };
+  }
+
+  if (dashboardFocus === "fat_loss") {
+    return {
+      dashboardFocus,
+      nextBestAction: hasFood ? "Balance dinner" : "Log your first meal",
+      coachLine:
+        barrier === "cravings" || profile.personalization?.mealTiming === "late_evening"
+          ? "Evenings can get noisy. FitAI will keep dinner simple, high-protein, and satisfying."
+          : "Your plan is built for a steady deficit, not punishment. Log meals and movement so the numbers stay honest."
+    };
+  }
+
+  return {
+    dashboardFocus,
+    nextBestAction: hasFood || hasWorkout ? "Keep the streak steady" : "Log one healthy action",
+    coachLine: "FitAI will balance food, steps, workouts, and recovery around the habits you can actually repeat."
+  };
+}
+
+function getDashboardFocusFromGoal(goal?: UserProfile["fitnessGoal"]): DashboardFocus {
+  if (goal === "lose_fat") {
+    return "fat_loss";
+  }
+
+  if (goal === "build_muscle") {
+    return "muscle";
+  }
+
+  if (goal === "improve_endurance") {
+    return "performance";
+  }
+
+  return "balance";
 }
 
 function getNetEnergyStatus(netEnergy: number): TodayData["netEnergyStatus"] {

@@ -337,7 +337,10 @@ export function TodayScreen() {
           </View>
           <View style={styles.aiCopy}>
             <Text style={styles.sectionTitle}>{t("today.aiDailyInsight", { defaultValue: "AI Daily Insight" })}</Text>
-            <Text style={styles.mutedText}>{generateLocalizedDailyInsight(t, today)}</Text>
+            <Text style={styles.mutedText}>{today?.coachLine ?? generateLocalizedDailyInsight(t, today)}</Text>
+            {today?.nextBestAction ? (
+              <Text style={styles.aiActionText}>{today.nextBestAction}</Text>
+            ) : null}
           </View>
         </GlassPanel>
 
@@ -1253,6 +1256,18 @@ const styles = StyleSheet.create({
     color: todayColors.textSecondary,
     fontSize: theme.typography.labelMd.fontSize,
     lineHeight: theme.typography.labelMd.lineHeight
+  },
+  aiActionText: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: theme.radii.full,
+    overflow: "hidden",
+    backgroundColor: "rgba(107,56,212,0.1)",
+    color: todayColors.primary,
+    fontSize: 12,
+    fontWeight: "800"
   },
   manualCard: {
     gap: theme.spacing.md

@@ -6,9 +6,34 @@ export type Gender = "male" | "female" | "other";
 export type FitnessGoalId = "lose_fat" | "build_muscle" | "maintain" | "improve_endurance";
 export type ActivityLevelId = "sedentary" | "lightly_active" | "moderately_active" | "very_active" | "extra_active";
 export type Units = "metric" | "imperial";
+export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
+export type MotivationStyle = "gentle" | "direct" | "data_driven";
+export type BiggestBarrier = "time" | "cravings" | "motivation" | "knowledge" | "consistency" | "recovery";
+export type PreferredWorkoutType = "home" | "gym" | "studio" | "outdoor" | "mixed";
+export type NutritionStyle = "balanced" | "high_protein" | "plant_forward" | "quick_simple" | "flexible";
+export type ReminderPreference = "gentle" | "structured" | "minimal";
+export type CoachTone = "encouraging" | "direct" | "educational";
+export type DashboardFocus = "fat_loss" | "muscle" | "wellness" | "performance" | "balance";
 
 export type FitnessGoalLabel = "Lose Fat" | "Build Muscle" | "Maintain" | "Improve Endurance";
 export type ActivityLevelLabel = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
+
+export type PersonalizationProfile = {
+  primaryGoal: FitnessGoalId;
+  experienceLevel: ExperienceLevel;
+  motivationStyle: MotivationStyle;
+  biggestBarrier: BiggestBarrier;
+  preferredWorkoutType: PreferredWorkoutType;
+  nutritionStyle: NutritionStyle;
+  reminderPreference: ReminderPreference;
+  coachTone: CoachTone;
+  dashboardFocus: DashboardFocus;
+  targetWeightKg?: number;
+  trainingDaysPerWeek?: number;
+  proteinConfidence?: "low" | "medium" | "high";
+  cardioBaseline?: "low" | "medium" | "high";
+  mealTiming?: "structured" | "flexible" | "late_evening";
+};
 
 export type OnboardingProfileInput = {
   fullName: string;
@@ -18,6 +43,7 @@ export type OnboardingProfileInput = {
   weightKg: number;
   fitnessGoal: FitnessGoalId;
   activityLevel: ActivityLevelId;
+  personalization?: PersonalizationProfile;
 };
 
 export type PersonalInfoDraftInput = Pick<OnboardingProfileInput, "fullName" | "age" | "gender" | "heightCm" | "weightKg">;
@@ -45,6 +71,7 @@ export type ProfileRecord = OnboardingProfileInput &
     units: Units;
     onboardingCompleted: boolean;
     onboardingSkipped: boolean;
+    personalization?: PersonalizationProfile;
   };
 
 type ProfileRow = {
@@ -68,6 +95,19 @@ type ProfileRow = {
   onboarding_completed: boolean;
   onboarding_skipped: boolean;
   avatar_url: string | null;
+  experience_level: ExperienceLevel | null;
+  motivation_style: MotivationStyle | null;
+  biggest_barrier: BiggestBarrier | null;
+  preferred_workout_type: PreferredWorkoutType | null;
+  nutrition_style: NutritionStyle | null;
+  reminder_preference: ReminderPreference | null;
+  coach_tone: CoachTone | null;
+  dashboard_focus: DashboardFocus | null;
+  target_weight_kg: number | null;
+  training_days_per_week: number | null;
+  protein_confidence: PersonalizationProfile["proteinConfidence"] | null;
+  cardio_baseline: PersonalizationProfile["cardioBaseline"] | null;
+  meal_timing: PersonalizationProfile["mealTiming"] | null;
 };
 
 export async function createProfile(user: User, data: OnboardingProfileInput) {
@@ -90,7 +130,7 @@ export async function savePersonalInfoDraft(user: User, data: PersonalInfoDraftI
   }
 
   const targets = calculateTargets(draft);
-  const { error } = await supabase.from("profiles").upsert({
+  const { error } = await upsertProfileRow({
     id: user.id,
     email: user.email ?? null,
     full_name: data.fullName.trim(),
@@ -132,7 +172,7 @@ export async function saveGoalDraft(user: User, data: GoalDraftInput) {
   }
 
   const targets = calculateTargets(draft);
-  const { error } = await supabase.from("profiles").upsert({
+  const { error } = await upsertProfileRow({
     id: user.id,
     email: user.email ?? null,
     full_name: data.fullName.trim(),
@@ -184,8 +224,9 @@ export async function getProfile(userId: string) {
 export function calculateTargets(data: OnboardingProfileInput): ProfileTargets {
   const bmr = calculateBmr(data);
   const tdee = bmr * activityMultipliers[data.activityLevel];
-  const dailyCalorieGoal = Math.round(adjustCaloriesForGoal(tdee, data.fitnessGoal));
-  const dailyProteinGoal = roundToTenth(data.weightKg * 1.8);
+  const dailyCalorieGoal = Math.round(adjustCaloriesForGoal(tdee, data.fitnessGoal, data.personalization));
+  const proteinFactor = getProteinFactor(data);
+  const dailyProteinGoal = roundToTenth(data.weightKg * proteinFactor);
   const dailyFatGoal = roundToTenth(data.weightKg * 0.8);
   const remainingCalories = dailyCalorieGoal - dailyProteinGoal * 4 - dailyFatGoal * 9;
   const dailyCarbsGoal = roundToTenth(Math.max(remainingCalories / 4, 80));
@@ -197,7 +238,7 @@ export function calculateTargets(data: OnboardingProfileInput): ProfileTargets {
     dailyProteinGoal,
     dailyCarbsGoal,
     dailyFatGoal,
-    dailyStepGoal: 10000,
+    dailyStepGoal: getAdaptiveStepGoal(data),
     dailyWaterGoal: data.weightKg >= 80 ? 3 : 2.5
   };
 }
@@ -216,7 +257,7 @@ async function upsertProfile(user: User, data: OnboardingProfileInput, onboardin
   }
 
   const targets = calculateTargets(data);
-  const { error } = await supabase.from("profiles").upsert({
+  const { error } = await upsertProfileRow({
     id: user.id,
     email: user.email ?? null,
     full_name: data.fullName.trim(),
@@ -233,6 +274,7 @@ async function upsertProfile(user: User, data: OnboardingProfileInput, onboardin
     daily_fat_goal: targets.dailyFatGoal,
     daily_step_goal: targets.dailyStepGoal,
     daily_water_goal: targets.dailyWaterGoal,
+    ...buildPersonalizationPayload(data),
     units: "metric",
     onboarding_completed: onboardingCompleted,
     onboarding_skipped: false,
@@ -255,7 +297,8 @@ function mapRowToProfile(row: ProfileRow): ProfileRecord {
     heightCm: Number(row.height_cm),
     weightKg: Number(row.weight_kg),
     fitnessGoal: row.fitness_goal,
-    activityLevel: row.activity_level
+    activityLevel: row.activity_level,
+    personalization: mapRowToPersonalization(row)
   };
   const targets = calculateTargets(input);
 
@@ -277,7 +320,8 @@ function mapRowToProfile(row: ProfileRow): ProfileRecord {
     dietPreference: row.diet_preference ?? undefined,
     units: row.units ?? "metric",
     onboardingCompleted: row.onboarding_completed,
-    onboardingSkipped: row.onboarding_skipped
+    onboardingSkipped: row.onboarding_skipped,
+    personalization: input.personalization
   };
 }
 
@@ -290,9 +334,11 @@ function mapInputToProfile(data: OnboardingProfileInput, email: string | undefin
     ...targets,
     goal: getGoalLabel(data.fitnessGoal),
     activityLabel: getActivityLabel(data.activityLevel),
+    dietPreference: data.personalization?.nutritionStyle,
     units: "metric",
     onboardingCompleted,
-    onboardingSkipped: false
+    onboardingSkipped: false,
+    personalization: data.personalization
   };
 }
 
@@ -310,16 +356,153 @@ function calculateBmr(data: OnboardingProfileInput) {
   return base - 78;
 }
 
-function adjustCaloriesForGoal(tdee: number, goal: FitnessGoalId) {
+function adjustCaloriesForGoal(tdee: number, goal: FitnessGoalId, personalization?: PersonalizationProfile) {
   if (goal === "lose_fat") {
-    return tdee - 500;
+    return tdee - (personalization?.experienceLevel === "beginner" || personalization?.motivationStyle === "gentle" ? 350 : 500);
   }
 
   if (goal === "build_muscle") {
-    return tdee + 500;
+    return tdee + (personalization?.experienceLevel === "advanced" ? 450 : 300);
   }
 
   return tdee;
+}
+
+async function upsertProfileRow(payload: Record<string, unknown>) {
+  if (!supabase) {
+    return { error: null };
+  }
+
+  const result = await supabase.from("profiles").upsert(payload);
+
+  if (!result.error || !hasMissingAdaptiveColumnError(result.error)) {
+    return result;
+  }
+
+  const legacyPayload = omitAdaptivePayload(payload);
+  return supabase.from("profiles").upsert(legacyPayload);
+}
+
+function buildPersonalizationPayload(data: OnboardingProfileInput) {
+  const personalization = data.personalization;
+
+  if (!personalization) {
+    return {};
+  }
+
+  return {
+    experience_level: personalization.experienceLevel,
+    motivation_style: personalization.motivationStyle,
+    biggest_barrier: personalization.biggestBarrier,
+    preferred_workout_type: personalization.preferredWorkoutType,
+    nutrition_style: personalization.nutritionStyle,
+    reminder_preference: personalization.reminderPreference,
+    coach_tone: personalization.coachTone,
+    dashboard_focus: personalization.dashboardFocus,
+    target_weight_kg: personalization.targetWeightKg ?? null,
+    training_days_per_week: personalization.trainingDaysPerWeek ?? null,
+    protein_confidence: personalization.proteinConfidence ?? null,
+    cardio_baseline: personalization.cardioBaseline ?? null,
+    meal_timing: personalization.mealTiming ?? null,
+    diet_preference: personalization.nutritionStyle
+  };
+}
+
+function mapRowToPersonalization(row: ProfileRow): PersonalizationProfile | undefined {
+  if (!row.experience_level && !row.dashboard_focus && !row.biggest_barrier) {
+    return undefined;
+  }
+
+  return {
+    primaryGoal: row.fitness_goal,
+    experienceLevel: row.experience_level ?? "beginner",
+    motivationStyle: row.motivation_style ?? "gentle",
+    biggestBarrier: row.biggest_barrier ?? "consistency",
+    preferredWorkoutType: row.preferred_workout_type ?? "mixed",
+    nutritionStyle: row.nutrition_style ?? "balanced",
+    reminderPreference: row.reminder_preference ?? "gentle",
+    coachTone: row.coach_tone ?? "encouraging",
+    dashboardFocus: row.dashboard_focus ?? getDashboardFocus(row.fitness_goal),
+    targetWeightKg: row.target_weight_kg ?? undefined,
+    trainingDaysPerWeek: row.training_days_per_week ?? undefined,
+    proteinConfidence: row.protein_confidence ?? undefined,
+    cardioBaseline: row.cardio_baseline ?? undefined,
+    mealTiming: row.meal_timing ?? undefined
+  };
+}
+
+function getProteinFactor(data: OnboardingProfileInput) {
+  if (data.fitnessGoal === "build_muscle" || data.personalization?.nutritionStyle === "high_protein") {
+    return data.personalization?.experienceLevel === "advanced" ? 2.1 : 2;
+  }
+
+  if (data.fitnessGoal === "lose_fat") {
+    return 1.8;
+  }
+
+  if (data.personalization?.experienceLevel === "beginner") {
+    return 1.5;
+  }
+
+  return 1.7;
+}
+
+function getAdaptiveStepGoal(data: OnboardingProfileInput) {
+  const focus = data.personalization?.dashboardFocus ?? getDashboardFocus(data.fitnessGoal);
+
+  if (data.activityLevel === "sedentary" || data.personalization?.experienceLevel === "beginner") {
+    return focus === "fat_loss" ? 8000 : 7000;
+  }
+
+  if (focus === "fat_loss") {
+    return 10000;
+  }
+
+  if (focus === "performance") {
+    return 12000;
+  }
+
+  if (focus === "muscle") {
+    return 8000;
+  }
+
+  return 9000;
+}
+
+function getDashboardFocus(goal: FitnessGoalId): DashboardFocus {
+  const focus: Record<FitnessGoalId, DashboardFocus> = {
+    lose_fat: "fat_loss",
+    build_muscle: "muscle",
+    maintain: "balance",
+    improve_endurance: "performance"
+  };
+
+  return focus[goal];
+}
+
+function hasMissingAdaptiveColumnError(error: { message?: string; code?: string }) {
+  const message = error.message?.toLowerCase() ?? "";
+  return error.code === "PGRST204" || message.includes("schema cache") || message.includes("does not exist");
+}
+
+function omitAdaptivePayload(payload: Record<string, unknown>) {
+  const adaptiveKeys = new Set([
+    "experience_level",
+    "motivation_style",
+    "biggest_barrier",
+    "preferred_workout_type",
+    "nutrition_style",
+    "reminder_preference",
+    "coach_tone",
+    "dashboard_focus",
+    "target_weight_kg",
+    "training_days_per_week",
+    "protein_confidence",
+    "cardio_baseline",
+    "meal_timing"
+  ]);
+
+  return Object.fromEntries(Object.entries(payload).filter(([key]) => !adaptiveKeys.has(key)));
 }
 
 function roundToTenth(value: number) {

@@ -1,5 +1,5 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Armchair, CalendarDays, ChevronLeft, Dumbbell, Flame, Footprints, Mountain, Ruler, Scale, ShieldCheck, Sparkles, UserRound, Zap } from "lucide-react-native";
+import { Armchair, Brain, CalendarDays, ChevronLeft, Clock3, Dumbbell, Flame, Footprints, HeartPulse, Home, MessageCircle, Mountain, Ruler, Scale, ShieldCheck, Sparkles, Target, Utensils, UserRound, Zap } from "lucide-react-native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
@@ -28,7 +28,20 @@ import {
 } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { applyReminderPreferences } from "../services/NotificationService";
-import { saveGoalDraft, savePersonalInfoDraft, type PersonalInfoDraftInput } from "../services/ProfileService";
+import {
+  saveGoalDraft,
+  savePersonalInfoDraft,
+  type BiggestBarrier,
+  type CoachTone,
+  type DashboardFocus,
+  type ExperienceLevel,
+  type MotivationStyle,
+  type NutritionStyle,
+  type PersonalInfoDraftInput,
+  type PersonalizationProfile,
+  type PreferredWorkoutType,
+  type ReminderPreference
+} from "../services/ProfileService";
 import { useAuth } from "../data/auth";
 import { theme } from "../theme";
 
@@ -37,14 +50,15 @@ type Props = {
     getParent: <T>() => T | undefined;
   };
 };
-type Step = "personal" | "goal" | "activity";
+type Step = "personal" | "goal" | "activity" | "experience" | "branch" | "coaching" | "preview";
 type GenderChoice = "male" | "female" | "non_binary" | "skip";
 type HeightUnit = "cm" | "ft";
 type WeightUnit = "kg" | "lb";
 type ActivityIcon = typeof Armchair;
 type GoalIcon = typeof Dumbbell;
+type AdaptiveIcon = typeof Sparkles;
 
-const steps: Step[] = ["personal", "goal", "activity"];
+const steps: Step[] = ["personal", "goal", "activity", "experience", "branch", "coaching", "preview"];
 const personalLightColors = {
   background: "#F5F0EB",
   card: "rgba(255,255,255,0.72)",
@@ -110,6 +124,37 @@ const goalVisuals: Record<FitnessGoalId, { Icon: GoalIcon; description: string; 
   }
 };
 
+const experienceOptions: Array<{ id: ExperienceLevel; title: string; body: string; Icon: AdaptiveIcon }> = [
+  { id: "beginner", title: "I am starting fresh", body: "Keep language simple and wins easy to reach.", Icon: Sparkles },
+  { id: "intermediate", title: "I know the basics", body: "Balance guidance with useful metrics.", Icon: Dumbbell },
+  { id: "advanced", title: "I train seriously", body: "Show performance, recovery, and macro controls.", Icon: Brain }
+];
+
+const barrierOptions: Array<{ id: BiggestBarrier; title: string; body: string; Icon: AdaptiveIcon }> = [
+  { id: "time", title: "Time", body: "Short plans and quick wins.", Icon: Clock3 },
+  { id: "cravings", title: "Cravings", body: "Meal timing and snack support.", Icon: Utensils },
+  { id: "motivation", title: "Motivation", body: "More encouragement and reminders.", Icon: HeartPulse },
+  { id: "knowledge", title: "Knowing what to do", body: "More explanations and coaching.", Icon: Brain },
+  { id: "consistency", title: "Consistency", body: "Simple routines and habit streaks.", Icon: Target },
+  { id: "recovery", title: "Recovery", body: "Sleep, rest, and gentle pacing.", Icon: Sparkles }
+];
+
+const workoutOptions: Array<{ id: PreferredWorkoutType; title: string; body: string; Icon: AdaptiveIcon }> = [
+  { id: "home", title: "Home", body: "No-gym plans and bodyweight moves.", Icon: Home },
+  { id: "gym", title: "Gym", body: "Machines, weights, and structured lifts.", Icon: Dumbbell },
+  { id: "studio", title: "Studio", body: "Classes, mobility, yoga, and guided sessions.", Icon: HeartPulse },
+  { id: "outdoor", title: "Outdoor", body: "Walking, running, cycling, and fresh air.", Icon: Footprints },
+  { id: "mixed", title: "Mixed", body: "A flexible plan across home, gym, and outdoors.", Icon: Sparkles }
+];
+
+const nutritionOptions: Array<{ id: NutritionStyle; title: string; body: string; Icon: AdaptiveIcon }> = [
+  { id: "balanced", title: "Balanced", body: "A realistic mix of calories, macros, and flexibility.", Icon: Utensils },
+  { id: "high_protein", title: "High protein", body: "Prioritize protein for fullness and muscle support.", Icon: Dumbbell },
+  { id: "plant_forward", title: "Plant-forward", body: "More vegetables, grains, legumes, and lighter meals.", Icon: Sparkles },
+  { id: "quick_simple", title: "Quick and simple", body: "Fast meals, fewer ingredients, easy tracking.", Icon: Clock3 },
+  { id: "flexible", title: "Flexible", body: "Room for social meals without losing the plan.", Icon: HeartPulse }
+];
+
 export function OnboardingShellScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
@@ -125,10 +170,22 @@ export function OnboardingShellScreen({ navigation }: Props) {
   const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [fitnessGoal, setFitnessGoal] = useState<FitnessGoalId | undefined>(profile.fitnessGoal ?? "build_muscle");
   const [activityLevel, setActivityLevel] = useState<ActivityLevelId | undefined>(profile.activityLevel ?? "moderately_active");
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>(profile.personalization?.experienceLevel ?? "beginner");
+  const [biggestBarrier, setBiggestBarrier] = useState<BiggestBarrier>(profile.personalization?.biggestBarrier ?? "consistency");
+  const [preferredWorkoutType, setPreferredWorkoutType] = useState<PreferredWorkoutType>(profile.personalization?.preferredWorkoutType ?? "mixed");
+  const [nutritionStyle, setNutritionStyle] = useState<NutritionStyle>(profile.personalization?.nutritionStyle ?? "balanced");
+  const [reminderPreference, setReminderPreference] = useState<ReminderPreference>(profile.personalization?.reminderPreference ?? "gentle");
+  const [coachTone, setCoachTone] = useState<CoachTone>(profile.personalization?.coachTone ?? "encouraging");
+  const [motivationStyle, setMotivationStyle] = useState<MotivationStyle>(profile.personalization?.motivationStyle ?? "gentle");
+  const [targetWeightKg, setTargetWeightKg] = useState(profile.personalization?.targetWeightKg?.toString() ?? "");
+  const [trainingDaysPerWeek, setTrainingDaysPerWeek] = useState(profile.personalization?.trainingDaysPerWeek?.toString() ?? "");
+  const [proteinConfidence, setProteinConfidence] = useState<PersonalizationProfile["proteinConfidence"]>(profile.personalization?.proteinConfidence ?? "medium");
+  const [cardioBaseline, setCardioBaseline] = useState<PersonalizationProfile["cardioBaseline"]>(profile.personalization?.cardioBaseline ?? "medium");
+  const [mealTiming, setMealTiming] = useState<PersonalizationProfile["mealTiming"]>(profile.personalization?.mealTiming ?? "flexible");
   const [savingDraft, setSavingDraft] = useState(false);
   const [message, setMessage] = useState("");
   const currentStep = steps[stepIndex];
-  const isLightOnboarding = currentStep === "personal" || currentStep === "goal" || currentStep === "activity";
+  const isLightOnboarding = true;
   const personalInput = getPersonalInput({
     fullName,
     age,
@@ -141,7 +198,23 @@ export function OnboardingShellScreen({ navigation }: Props) {
   const parsedInput = getParsedInput({
     personalInput,
     fitnessGoal,
-    activityLevel
+    activityLevel,
+    personalization: buildPersonalization({
+      personalInput,
+      fitnessGoal,
+      experienceLevel,
+      motivationStyle,
+      biggestBarrier,
+      preferredWorkoutType,
+      nutritionStyle,
+      reminderPreference,
+      coachTone,
+      targetWeightKg,
+      trainingDaysPerWeek,
+      proteinConfidence,
+      cardioBaseline,
+      mealTiming
+    })
   });
   async function next() {
     setMessage("");
@@ -304,9 +377,9 @@ export function OnboardingShellScreen({ navigation }: Props) {
                 </View>
               ) : (
                 <View style={styles.progressDots}>
-                  {Array.from({ length: 4 }).map((_, index) => (
-                    <View key={index} style={[styles.progressDot, index <= stepIndex && styles.progressDotActive]} />
-                  ))}
+                {Array.from({ length: steps.length }).map((_, index) => (
+                  <View key={index} style={[styles.progressDot, index <= stepIndex && styles.progressDotActive]} />
+                ))}
                 </View>
               )}
               <View style={styles.headerSpacer} />
@@ -358,12 +431,53 @@ export function OnboardingShellScreen({ navigation }: Props) {
         <ActivityLevelStep selectedActivity={activityLevel} onSelectActivity={setActivityLevel} />
       ) : null}
 
+      {currentStep === "experience" ? (
+        <ExperienceStep selectedExperience={experienceLevel} onSelectExperience={setExperienceLevel} />
+      ) : null}
+
+      {currentStep === "branch" ? (
+        <BranchPersonalizationStep
+          fitnessGoal={fitnessGoal ?? "maintain"}
+          biggestBarrier={biggestBarrier}
+          onBiggestBarrierChange={setBiggestBarrier}
+          preferredWorkoutType={preferredWorkoutType}
+          onPreferredWorkoutTypeChange={setPreferredWorkoutType}
+          nutritionStyle={nutritionStyle}
+          onNutritionStyleChange={setNutritionStyle}
+          targetWeightKg={targetWeightKg}
+          onTargetWeightKgChange={setTargetWeightKg}
+          trainingDaysPerWeek={trainingDaysPerWeek}
+          onTrainingDaysPerWeekChange={setTrainingDaysPerWeek}
+          proteinConfidence={proteinConfidence ?? "medium"}
+          onProteinConfidenceChange={setProteinConfidence}
+          cardioBaseline={cardioBaseline ?? "medium"}
+          onCardioBaselineChange={setCardioBaseline}
+          mealTiming={mealTiming ?? "flexible"}
+          onMealTimingChange={setMealTiming}
+        />
+      ) : null}
+
+      {currentStep === "coaching" ? (
+        <CoachingPreferenceStep
+          reminderPreference={reminderPreference}
+          onReminderPreferenceChange={setReminderPreference}
+          coachTone={coachTone}
+          onCoachToneChange={setCoachTone}
+          motivationStyle={motivationStyle}
+          onMotivationStyleChange={setMotivationStyle}
+        />
+      ) : null}
+
+      {currentStep === "preview" && parsedInput ? (
+        <PlanPreviewStep input={parsedInput} />
+      ) : null}
+
       {message || error ? <Text style={styles.message}>{message || error}</Text> : null}
 
-      {currentStep === "activity" ? (
+      {currentStep === "preview" ? (
         <View style={styles.activityActionContainer}>
           <PersonalContinueButton disabled={!parsedInput || saving} onPress={finish}>
-            {saving ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continue")}
+            {saving ? t("common.saving", { defaultValue: "Saving..." }) : t("onboarding.preview.start", { defaultValue: "Start my FitAI plan" })}
           </PersonalContinueButton>
         </View>
         ) : currentStep === "goal" ? (
@@ -374,7 +488,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
         </View>
       ) : (
         <View style={styles.personalActionContainer}>
-          <PersonalContinueButton disabled={!personalInput || savingDraft} onPress={() => void next()}>
+          <PersonalContinueButton disabled={(currentStep === "personal" && !personalInput) || savingDraft} onPress={() => void next()}>
             {savingDraft ? t("common.saving", { defaultValue: "Saving..." }) : t("common.continue")}
           </PersonalContinueButton>
         </View>
@@ -569,6 +683,322 @@ function ActivityLevelStep({
   );
 }
 
+function ExperienceStep({
+  selectedExperience,
+  onSelectExperience
+}: {
+  selectedExperience: ExperienceLevel;
+  onSelectExperience: (value: ExperienceLevel) => void;
+}) {
+  return (
+    <View style={styles.adaptiveStack}>
+      <AdaptiveHero
+        Icon={Brain}
+        title="You are not behind."
+        body="FitAI will explain things at your pace and only show the details that help you move forward."
+      />
+      {experienceOptions.map((option, index) => (
+        <Animated.View key={option.id} entering={FadeInUp.delay(index * 60).springify()}>
+          <AdaptiveOption
+            Icon={option.Icon}
+            title={option.title}
+            body={option.body}
+            selected={selectedExperience === option.id}
+            onPress={() => onSelectExperience(option.id)}
+          />
+        </Animated.View>
+      ))}
+    </View>
+  );
+}
+
+function BranchPersonalizationStep({
+  fitnessGoal,
+  biggestBarrier,
+  onBiggestBarrierChange,
+  preferredWorkoutType,
+  onPreferredWorkoutTypeChange,
+  nutritionStyle,
+  onNutritionStyleChange,
+  targetWeightKg,
+  onTargetWeightKgChange,
+  trainingDaysPerWeek,
+  onTrainingDaysPerWeekChange,
+  proteinConfidence,
+  onProteinConfidenceChange,
+  cardioBaseline,
+  onCardioBaselineChange,
+  mealTiming,
+  onMealTimingChange
+}: {
+  fitnessGoal: FitnessGoalId;
+  biggestBarrier: BiggestBarrier;
+  onBiggestBarrierChange: (value: BiggestBarrier) => void;
+  preferredWorkoutType: PreferredWorkoutType;
+  onPreferredWorkoutTypeChange: (value: PreferredWorkoutType) => void;
+  nutritionStyle: NutritionStyle;
+  onNutritionStyleChange: (value: NutritionStyle) => void;
+  targetWeightKg: string;
+  onTargetWeightKgChange: (value: string) => void;
+  trainingDaysPerWeek: string;
+  onTrainingDaysPerWeekChange: (value: string) => void;
+  proteinConfidence: NonNullable<PersonalizationProfile["proteinConfidence"]>;
+  onProteinConfidenceChange: (value: NonNullable<PersonalizationProfile["proteinConfidence"]>) => void;
+  cardioBaseline: NonNullable<PersonalizationProfile["cardioBaseline"]>;
+  onCardioBaselineChange: (value: NonNullable<PersonalizationProfile["cardioBaseline"]>) => void;
+  mealTiming: NonNullable<PersonalizationProfile["mealTiming"]>;
+  onMealTimingChange: (value: NonNullable<PersonalizationProfile["mealTiming"]>) => void;
+}) {
+  const isFatLoss = fitnessGoal === "lose_fat";
+  const isMuscle = fitnessGoal === "build_muscle";
+  const isEndurance = fitnessGoal === "improve_endurance";
+
+  return (
+    <View style={styles.adaptiveStack}>
+      <AdaptiveHero Icon={Target} title={getBranchHeroTitle(fitnessGoal)} body={getBranchHeroBody(fitnessGoal)} />
+
+      {isFatLoss ? (
+        <FormField
+          label="Target weight (optional)"
+          icon={<Scale color={personalLightColors.primary} size={18} />}
+          value={targetWeightKg}
+          onChangeText={(value) => onTargetWeightKgChange(cleanDecimal(value))}
+          placeholder="Example: 82"
+          keyboardType="decimal-pad"
+        />
+      ) : null}
+
+      {isMuscle ? (
+        <>
+          <FormField
+            label="Training days per week"
+            icon={<CalendarDays color={personalLightColors.primary} size={18} />}
+            value={trainingDaysPerWeek}
+            onChangeText={(value) => onTrainingDaysPerWeekChange(cleanNumber(value).slice(0, 1))}
+            placeholder="Example: 4"
+            keyboardType="number-pad"
+          />
+          <SegmentedChoice
+            title="Protein confidence"
+            value={proteinConfidence}
+            options={[
+              { id: "low", label: "Low" },
+              { id: "medium", label: "Medium" },
+              { id: "high", label: "High" }
+            ]}
+            onChange={onProteinConfidenceChange}
+          />
+        </>
+      ) : null}
+
+      {isEndurance ? (
+        <SegmentedChoice
+          title="Current cardio baseline"
+          value={cardioBaseline}
+          options={[
+            { id: "low", label: "New" },
+            { id: "medium", label: "Steady" },
+            { id: "high", label: "Strong" }
+          ]}
+          onChange={onCardioBaselineChange}
+        />
+      ) : null}
+
+      <SegmentedChoice
+        title="Meal timing"
+        value={mealTiming}
+        options={[
+          { id: "structured", label: "Structured" },
+          { id: "flexible", label: "Flexible" },
+          { id: "late_evening", label: "Evenings are hard" }
+        ]}
+        onChange={onMealTimingChange}
+      />
+
+      <AdaptiveQuestion title="What usually gets in the way?" options={barrierOptions} value={biggestBarrier} onChange={onBiggestBarrierChange} />
+      <AdaptiveQuestion title="Where do you prefer to train this week?" options={workoutOptions} value={preferredWorkoutType} onChange={onPreferredWorkoutTypeChange} />
+      <AdaptiveQuestion title="What eating style feels realistic?" options={nutritionOptions} value={nutritionStyle} onChange={onNutritionStyleChange} />
+    </View>
+  );
+}
+
+function CoachingPreferenceStep({
+  reminderPreference,
+  onReminderPreferenceChange,
+  coachTone,
+  onCoachToneChange,
+  motivationStyle,
+  onMotivationStyleChange
+}: {
+  reminderPreference: ReminderPreference;
+  onReminderPreferenceChange: (value: ReminderPreference) => void;
+  coachTone: CoachTone;
+  onCoachToneChange: (value: CoachTone) => void;
+  motivationStyle: MotivationStyle;
+  onMotivationStyleChange: (value: MotivationStyle) => void;
+}) {
+  return (
+    <View style={styles.adaptiveStack}>
+      <AdaptiveHero
+        Icon={MessageCircle}
+        title="Choose how FitAI should speak to you."
+        body="Some people want a gentle coach. Others want direct accountability. You can change this later."
+      />
+      <SegmentedChoice
+        title="Coach tone"
+        value={coachTone}
+        options={[
+          { id: "encouraging", label: "Encouraging" },
+          { id: "direct", label: "Direct" },
+          { id: "educational", label: "Educational" }
+        ]}
+        onChange={onCoachToneChange}
+      />
+      <SegmentedChoice
+        title="Reminder style"
+        value={reminderPreference}
+        options={[
+          { id: "gentle", label: "Gentle" },
+          { id: "structured", label: "Structured" },
+          { id: "minimal", label: "Minimal" }
+        ]}
+        onChange={onReminderPreferenceChange}
+      />
+      <SegmentedChoice
+        title="Motivation style"
+        value={motivationStyle}
+        options={[
+          { id: "gentle", label: "Kind nudges" },
+          { id: "direct", label: "Accountability" },
+          { id: "data_driven", label: "Numbers" }
+        ]}
+        onChange={onMotivationStyleChange}
+      />
+    </View>
+  );
+}
+
+function PlanPreviewStep({ input }: { input: PersonalInfoDraftInput & { fitnessGoal: FitnessGoalId; activityLevel: ActivityLevelId; personalization: PersonalizationProfile } }) {
+  const plan = buildPlanPreview(input);
+
+  return (
+    <View style={styles.adaptiveStack}>
+      <AdaptiveHero Icon={Sparkles} title={`Your ${plan.focusLabel} plan is ready.`} body={plan.summary} />
+      <View style={styles.previewGrid}>
+        {plan.metrics.map((metric, index) => (
+          <Animated.View key={metric.label} entering={FadeInUp.delay(index * 65).springify()} style={styles.previewMetric}>
+            <Text style={styles.previewMetricLabel}>{metric.label}</Text>
+            <Text style={styles.previewMetricValue}>{metric.value}</Text>
+            <Text style={styles.previewMetricBody}>{metric.body}</Text>
+          </Animated.View>
+        ))}
+      </View>
+      <View style={styles.previewCoachCard}>
+        <View style={styles.previewCoachIcon}>
+          <Brain color="#ffffff" size={18} />
+        </View>
+        <View style={styles.previewCoachCopy}>
+          <Text style={styles.previewCoachTitle}>FitAI will adapt as you log.</Text>
+          <Text style={styles.previewCoachText}>
+            Your food, steps, workouts, reports, and reminders will update this plan instead of showing every user the same dashboard.
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function AdaptiveHero({ Icon, title, body }: { Icon: AdaptiveIcon; title: string; body: string }) {
+  return (
+    <BlurView intensity={24} tint="light" style={styles.adaptiveHero}>
+      <View style={styles.adaptiveHeroIcon}>
+        <Icon color="#ffffff" size={22} />
+      </View>
+      <View style={styles.adaptiveHeroCopy}>
+        <Text style={styles.adaptiveHeroTitle}>{title}</Text>
+        <Text style={styles.adaptiveHeroText}>{body}</Text>
+      </View>
+    </BlurView>
+  );
+}
+
+function AdaptiveQuestion<T extends string>({
+  title,
+  options,
+  value,
+  onChange
+}: {
+  title: string;
+  options: Array<{ id: T; title: string; body: string; Icon: AdaptiveIcon }>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={styles.adaptiveQuestion}>
+      <Text style={styles.adaptiveQuestionTitle}>{title}</Text>
+      {options.map((option) => (
+        <AdaptiveOption key={option.id} Icon={option.Icon} title={option.title} body={option.body} selected={value === option.id} onPress={() => onChange(option.id)} compact />
+      ))}
+    </View>
+  );
+}
+
+function AdaptiveOption({
+  Icon,
+  title,
+  body,
+  selected,
+  onPress,
+  compact = false
+}: {
+  Icon: AdaptiveIcon;
+  title: string;
+  body: string;
+  selected: boolean;
+  onPress: () => void;
+  compact?: boolean;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.adaptiveOption, compact && styles.adaptiveOptionCompact, selected && styles.adaptiveOptionSelected, pressed && styles.pressed]}>
+      <View style={[styles.adaptiveOptionIcon, selected && styles.adaptiveOptionIconSelected]}>
+        <Icon color={selected ? "#ffffff" : personalLightColors.primary} size={compact ? 18 : 21} />
+      </View>
+      <View style={styles.adaptiveOptionCopy}>
+        <Text style={[styles.adaptiveOptionTitle, selected && styles.adaptiveOptionTitleSelected]}>{title}</Text>
+        <Text style={styles.adaptiveOptionBody}>{body}</Text>
+      </View>
+      <View style={[styles.activityRadio, selected && styles.activityRadioSelected]}>
+        {selected ? <View style={styles.activityRadioDot} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+function SegmentedChoice<T extends string>({
+  title,
+  value,
+  options,
+  onChange
+}: {
+  title: string;
+  value: T;
+  options: Array<{ id: T; label: string }>;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={styles.segmentedBlock}>
+      <Text style={styles.adaptiveQuestionTitle}>{title}</Text>
+      <View style={styles.segmentedRow}>
+        {options.map((option) => (
+          <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected: value === option.id }} onPress={() => onChange(option.id)} style={({ pressed }) => [styles.segmentedButton, value === option.id && styles.segmentedButtonSelected, pressed && styles.pressed]}>
+            <Text style={[styles.segmentedText, value === option.id && styles.segmentedTextSelected]}>{option.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function FormField({
   label,
   value,
@@ -754,16 +1184,193 @@ function getParsedInput(input: {
   personalInput?: PersonalInfoDraftInput;
   fitnessGoal?: FitnessGoalId;
   activityLevel?: ActivityLevelId;
+  personalization?: PersonalizationProfile;
 }) {
-  if (!input.personalInput || !input.fitnessGoal || !input.activityLevel) {
+  if (!input.personalInput || !input.fitnessGoal || !input.activityLevel || !input.personalization) {
     return undefined;
   }
 
   return {
     ...input.personalInput,
     fitnessGoal: input.fitnessGoal,
-    activityLevel: input.activityLevel
+    activityLevel: input.activityLevel,
+    personalization: input.personalization
   };
+}
+
+function buildPersonalization(input: {
+  personalInput?: PersonalInfoDraftInput;
+  fitnessGoal?: FitnessGoalId;
+  experienceLevel: ExperienceLevel;
+  motivationStyle: MotivationStyle;
+  biggestBarrier: BiggestBarrier;
+  preferredWorkoutType: PreferredWorkoutType;
+  nutritionStyle: NutritionStyle;
+  reminderPreference: ReminderPreference;
+  coachTone: CoachTone;
+  targetWeightKg: string;
+  trainingDaysPerWeek: string;
+  proteinConfidence?: PersonalizationProfile["proteinConfidence"];
+  cardioBaseline?: PersonalizationProfile["cardioBaseline"];
+  mealTiming?: PersonalizationProfile["mealTiming"];
+}): PersonalizationProfile | undefined {
+  if (!input.fitnessGoal) {
+    return undefined;
+  }
+
+  return {
+    primaryGoal: input.fitnessGoal,
+    experienceLevel: input.experienceLevel,
+    motivationStyle: input.motivationStyle,
+    biggestBarrier: input.biggestBarrier,
+    preferredWorkoutType: input.preferredWorkoutType,
+    nutritionStyle: input.nutritionStyle,
+    reminderPreference: input.reminderPreference,
+    coachTone: input.coachTone,
+    dashboardFocus: getDashboardFocus(input.fitnessGoal, input.experienceLevel, input.biggestBarrier),
+    targetWeightKg: optionalPositiveNumber(input.targetWeightKg),
+    trainingDaysPerWeek: optionalPositiveNumber(input.trainingDaysPerWeek),
+    proteinConfidence: input.proteinConfidence,
+    cardioBaseline: input.cardioBaseline,
+    mealTiming: input.mealTiming
+  };
+}
+
+function optionalPositiveNumber(value: string) {
+  const parsed = toNumber(value);
+  return parsed && parsed > 0 ? parsed : undefined;
+}
+
+function getDashboardFocus(goal: FitnessGoalId, experienceLevel: ExperienceLevel, biggestBarrier: BiggestBarrier): DashboardFocus {
+  if (biggestBarrier === "recovery") {
+    return "wellness";
+  }
+
+  if (experienceLevel === "beginner" && goal === "maintain") {
+    return "wellness";
+  }
+
+  const focusByGoal: Record<FitnessGoalId, DashboardFocus> = {
+    lose_fat: "fat_loss",
+    build_muscle: "muscle",
+    maintain: "balance",
+    improve_endurance: "performance"
+  };
+
+  return focusByGoal[goal];
+}
+
+function getBranchHeroTitle(goal: FitnessGoalId) {
+  const titleByGoal: Record<FitnessGoalId, string> = {
+    lose_fat: "Let us build fat loss around real life.",
+    build_muscle: "Let us fuel strength the right way.",
+    maintain: "Let us protect the habits you already have.",
+    improve_endurance: "Let us build stamina without burnout."
+  };
+
+  return titleByGoal[goal];
+}
+
+function getBranchHeroBody(goal: FitnessGoalId) {
+  const bodyByGoal: Record<FitnessGoalId, string> = {
+    lose_fat: "Cravings, evenings, and busy days matter. Your plan should know where things usually get hard.",
+    build_muscle: "Training days, equipment, and protein confidence will shape your strength plan.",
+    maintain: "FitAI will focus on steady routines, flexible tracking, and balance.",
+    improve_endurance: "Your cardio baseline helps FitAI suggest the right pace, not just harder workouts."
+  };
+
+  return bodyByGoal[goal];
+}
+
+function buildPlanPreview(input: PersonalInfoDraftInput & { fitnessGoal: FitnessGoalId; activityLevel: ActivityLevelId; personalization: PersonalizationProfile }) {
+  const calorieTarget = Math.round(getPreviewCalorieTarget(input));
+  const proteinTarget = Math.round(input.weightKg * (input.fitnessGoal === "build_muscle" ? 2 : 1.7));
+  const stepGoal = input.personalization.dashboardFocus === "performance" ? 12000 : input.personalization.dashboardFocus === "fat_loss" ? 9000 : 7500;
+  const workoutDays = input.personalization.trainingDaysPerWeek ?? (input.fitnessGoal === "build_muscle" ? 4 : input.fitnessGoal === "improve_endurance" ? 3 : 2);
+
+  const focusLabels: Record<DashboardFocus, string> = {
+    fat_loss: "fat-loss",
+    muscle: "muscle-building",
+    wellness: "wellness",
+    performance: "performance",
+    balance: "balanced"
+  };
+
+  return {
+    focusLabel: focusLabels[input.personalization.dashboardFocus],
+    summary: getPlanSummary(input),
+    metrics: [
+      {
+        label: "Calories",
+        value: `${calorieTarget} kcal`,
+        body: input.fitnessGoal === "lose_fat" ? "A steady deficit that does not punish busy days." : "Matched to your current activity and goal."
+      },
+      {
+        label: "Protein",
+        value: `${proteinTarget} g`,
+        body: input.fitnessGoal === "build_muscle" ? "Higher protein to support strength and recovery." : "Enough protein to support fullness and lean mass."
+      },
+      {
+        label: "Steps",
+        value: `${stepGoal.toLocaleString()}`,
+        body: input.personalization.experienceLevel === "beginner" ? "A realistic starting target you can grow into." : "Your daily movement anchor."
+      },
+      {
+        label: "Workout rhythm",
+        value: `${workoutDays} days`,
+        body: getWorkoutPreviewText(input.personalization.preferredWorkoutType)
+      }
+    ]
+  };
+}
+
+function getPreviewCalorieTarget(input: PersonalInfoDraftInput & { fitnessGoal: FitnessGoalId; activityLevel: ActivityLevelId; personalization: PersonalizationProfile }) {
+  const base = 10 * input.weightKg + 6.25 * input.heightCm - 5 * input.age + (input.gender === "male" ? 5 : input.gender === "female" ? -161 : -78);
+  const tdee = base * ({
+    sedentary: 1.2,
+    lightly_active: 1.375,
+    moderately_active: 1.55,
+    very_active: 1.725,
+    extra_active: 1.9
+  } satisfies Record<ActivityLevelId, number>)[input.activityLevel];
+
+  if (input.fitnessGoal === "lose_fat") {
+    return tdee - (input.personalization.motivationStyle === "gentle" ? 350 : 500);
+  }
+
+  if (input.fitnessGoal === "build_muscle") {
+    return tdee + 300;
+  }
+
+  return tdee;
+}
+
+function getPlanSummary(input: PersonalInfoDraftInput & { fitnessGoal: FitnessGoalId; personalization: PersonalizationProfile }) {
+  const firstName = input.fullName.split(/\s+/)[0] || "there";
+  const copy: Record<FitnessGoalId, string> = {
+    lose_fat: `${firstName}, your plan starts with simple meals, daily movement, and smart support around ${getBarrierLabel(input.personalization.biggestBarrier).toLowerCase()}.`,
+    build_muscle: `${firstName}, your plan prioritizes progressive workouts, protein, and recovery so strength gains feel organized.`,
+    maintain: `${firstName}, your plan protects consistency with flexible meals, movement, and gentle reminders.`,
+    improve_endurance: `${firstName}, your plan balances cardio progress with enough fuel and recovery to keep you moving.`
+  };
+
+  return copy[input.fitnessGoal];
+}
+
+function getWorkoutPreviewText(type: PreferredWorkoutType) {
+  const text: Record<PreferredWorkoutType, string> = {
+    home: "Built around home sessions.",
+    gym: "Built around gym training.",
+    studio: "Built around guided classes.",
+    outdoor: "Built around outdoor movement.",
+    mixed: "Flexible across home, gym, and outdoors."
+  };
+
+  return text[type];
+}
+
+function getBarrierLabel(barrier: BiggestBarrier) {
+  return barrierOptions.find((option) => option.id === barrier)?.title ?? "consistency";
 }
 
 function toNumber(value: string) {
@@ -807,6 +1414,14 @@ function getStepTitle(t: ReturnType<typeof useTranslation>["t"], step: Step) {
       return t("onboarding.goal.title");
     case "activity":
       return t("onboarding.activity.title");
+    case "experience":
+      return t("onboarding.adaptive.experienceTitle", { defaultValue: "How much support do you want?" });
+    case "branch":
+      return t("onboarding.adaptive.branchTitle", { defaultValue: "What should FitAI pay attention to?" });
+    case "coaching":
+      return t("onboarding.adaptive.coachingTitle", { defaultValue: "How should your coach guide you?" });
+    case "preview":
+      return t("onboarding.adaptive.previewTitle", { defaultValue: "Your plan is different because you are." });
   }
 }
 
@@ -818,6 +1433,14 @@ function getStepSubtitle(t: ReturnType<typeof useTranslation>["t"], step: Step) 
       return t("onboarding.goal.subtitle");
     case "activity":
       return t("onboarding.activity.subtitle");
+    case "experience":
+      return t("onboarding.adaptive.experienceSubtitle", { defaultValue: "This changes the language, metrics, and reminders you see." });
+    case "branch":
+      return t("onboarding.adaptive.branchSubtitle", { defaultValue: "A few smart answers help us shape meals, workouts, and daily insights." });
+    case "coaching":
+      return t("onboarding.adaptive.coachingSubtitle", { defaultValue: "FitAI should feel like a coach that understands your personality." });
+    case "preview":
+      return t("onboarding.adaptive.previewSubtitle", { defaultValue: "This is the first version of your personalized dashboard." });
   }
 }
 
@@ -1533,6 +2156,207 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   activityInsightText: {
+    color: personalLightColors.textSecondary,
+    fontSize: 12,
+    lineHeight: 18
+  },
+  adaptiveStack: {
+    gap: 14
+  },
+  adaptiveHero: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    overflow: "hidden",
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.14)",
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.62)"
+  },
+  adaptiveHeroIcon: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: personalLightColors.primary,
+    shadowColor: personalLightColors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16
+  },
+  adaptiveHeroCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4
+  },
+  adaptiveHeroTitle: {
+    color: personalLightColors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 21
+  },
+  adaptiveHeroText: {
+    color: personalLightColors.textSecondary,
+    fontSize: 12,
+    lineHeight: 18
+  },
+  adaptiveQuestion: {
+    gap: 10
+  },
+  adaptiveQuestionTitle: {
+    color: personalLightColors.textSecondary,
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15,
+    textTransform: "uppercase"
+  },
+  adaptiveOption: {
+    minHeight: 78,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(26,26,46,0.08)",
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.72)"
+  },
+  adaptiveOptionCompact: {
+    minHeight: 66,
+    paddingVertical: 12
+  },
+  adaptiveOptionSelected: {
+    borderWidth: 2,
+    borderColor: personalLightColors.primary,
+    backgroundColor: "#F2ECFF"
+  },
+  adaptiveOptionIcon: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: "rgba(107,56,212,0.1)"
+  },
+  adaptiveOptionIconSelected: {
+    backgroundColor: personalLightColors.primary
+  },
+  adaptiveOptionCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2
+  },
+  adaptiveOptionTitle: {
+    color: personalLightColors.textPrimary,
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 19
+  },
+  adaptiveOptionTitleSelected: {
+    color: personalLightColors.primary
+  },
+  adaptiveOptionBody: {
+    color: personalLightColors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17
+  },
+  segmentedBlock: {
+    gap: 10
+  },
+  segmentedRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  segmentedButton: {
+    flexGrow: 1,
+    minHeight: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: "rgba(26,26,46,0.1)",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.72)"
+  },
+  segmentedButtonSelected: {
+    borderColor: personalLightColors.primary,
+    backgroundColor: personalLightColors.primary
+  },
+  segmentedText: {
+    color: personalLightColors.textSecondary,
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 16
+  },
+  segmentedTextSelected: {
+    color: "#ffffff"
+  },
+  previewGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12
+  },
+  previewMetric: {
+    flexBasis: "47%",
+    flexGrow: 1,
+    minHeight: 132,
+    justifyContent: "space-between",
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(26,26,46,0.08)",
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.76)"
+  },
+  previewMetricLabel: {
+    color: personalLightColors.textSecondary,
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15,
+    textTransform: "uppercase"
+  },
+  previewMetricValue: {
+    color: personalLightColors.textPrimary,
+    fontSize: 23,
+    fontWeight: "900",
+    lineHeight: 28
+  },
+  previewMetricBody: {
+    color: personalLightColors.textSecondary,
+    fontSize: 11,
+    lineHeight: 16
+  },
+  previewCoachCard: {
+    flexDirection: "row",
+    gap: 12,
+    padding: 16,
+    borderRadius: 24,
+    backgroundColor: "rgba(107,56,212,0.09)",
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.14)"
+  },
+  previewCoachIcon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: personalLightColors.primary
+  },
+  previewCoachCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4
+  },
+  previewCoachTitle: {
+    color: personalLightColors.textPrimary,
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 19
+  },
+  previewCoachText: {
     color: personalLightColors.textSecondary,
     fontSize: 12,
     lineHeight: 18

@@ -9,16 +9,25 @@ export type CoachUserData = {
 
 export function generateInsight(userData: CoachUserData) {
   const { today, profile } = userData;
+  const personalization = profile.personalization;
   const proteinRemaining = Math.max(0, Math.round(today.macros.protein.goal - today.macros.protein.current));
   const carbsOver = Math.max(0, Math.round(today.macros.carbs.current - today.macros.carbs.goal));
   const stepsRemaining = Math.max(0, today.stepGoal - today.steps);
   const calorieGoal = profile.dailyCalorieGoal ?? today.caloriesConsumed + Math.max(today.netEnergy, 0);
 
   if (today.foodLogs.length === 0) {
+    if (personalization?.experienceLevel === "beginner") {
+      return "Start simple: log one meal today. FitAI will explain calories, protein, and macros as you go.";
+    }
+
     return i18n.t("coach.noMeals", { defaultValue: "You haven't logged any meals yet today. Start by scanning a barcode or searching for food." });
   }
 
   if (proteinRemaining > 0) {
+    if (personalization?.nutritionStyle === "quick_simple") {
+      return `You need about ${proteinRemaining}g more protein. Keep it easy: eggs, Greek yogurt, tuna, tofu, beans, or a simple protein bowl.`;
+    }
+
     return i18n.t("coach.proteinRemaining", { grams: proteinRemaining, defaultValue: "You need {{grams}}g more protein today. Try adding eggs, chicken, tofu, or Greek yogurt." });
   }
 
@@ -27,6 +36,10 @@ export function generateInsight(userData: CoachUserData) {
   }
 
   if (stepsRemaining > 0) {
+    if (personalization?.biggestBarrier === "time") {
+      return `You need ${stepsRemaining.toLocaleString()} more steps. Split it into two short walks so it does not feel like one big task.`;
+    }
+
     return i18n.t("coach.stepsRemaining", { steps: stepsRemaining.toLocaleString(), defaultValue: "You need {{steps}} more steps to hit your goal. A 15-minute walk could help." });
   }
 
@@ -36,6 +49,10 @@ export function generateInsight(userData: CoachUserData) {
 
   if (today.caloriesConsumed < calorieGoal * 0.75) {
     return i18n.t("coach.caloriesUnder", { defaultValue: "You're under your calorie goal. Make sure you're eating enough to fuel your day." });
+  }
+
+  if (personalization?.coachTone === "educational") {
+    return "You are on track because your intake, movement, and recovery signals are lining up with your goal. Keep the pattern steady.";
   }
 
   return i18n.t("coach.onTrack", { defaultValue: "Great job. Your food, movement, and goal targets are lining up well today." });
@@ -95,12 +112,17 @@ export function handleMealSuggestion(userData: CoachUserData) {
 export function handleWorkoutAdvice(userData: CoachUserData) {
   const { profile, today } = userData;
   const stepsRemaining = Math.max(0, today.stepGoal - today.steps);
+  const preferredWorkoutType = profile.personalization?.preferredWorkoutType;
 
   if (today.workouts.length > 0) {
     return i18n.t("coach.workoutAlreadyTrained", { defaultValue: "You already trained today. Keep recovery strong with hydration, protein, and light movement if you feel stiff." });
   }
 
   if (profile.fitnessGoal === "build_muscle") {
+    if (preferredWorkoutType === "home") {
+      return "Choose a home strength session today: push-ups or incline presses, rows, squats, hinges, and core. Keep the sets controlled.";
+    }
+
     return i18n.t("coach.workoutBuildMuscle", { defaultValue: "Pick a strength session today: 4-6 compound exercises, 3 sets each, controlled reps, and 60-90 seconds of rest." });
   }
 
