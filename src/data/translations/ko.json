@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Hyudaeponeseo georeum suga donggihwadoeeotseumnida.",
     "healthDisconnectedStatus": "Yeongyeol an doem. Seoljeongeseo hyudaepon gwonhaneul kyeoseyo.",
     "weeklyMomentum": "주간 흐름",
-    "stepsAndActiveEnergy": "걸음 수와 활동 에너지"
+    "stepsAndActiveEnergy": "걸음 수와 활동 에너지",
+    "meTitle": "나"
   },
   "settings": {
     "title": "설정",
@@ -849,7 +850,8 @@
       "longevity": "Jangsu",
       "motivation": "Donggi",
       "discipline": "Gyuyul"
-    }
+    },
+    "hubTitle": "허브"
   },
   "bodyReport": {
     "title": "신체 보고서",

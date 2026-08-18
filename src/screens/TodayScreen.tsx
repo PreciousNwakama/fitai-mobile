@@ -2,8 +2,8 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Timer, TrendingUp, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, AppState, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInUp, useAnimatedProps, useAnimatedScrollHandler, useSharedValue, withSpring } from "react-native-reanimated";
+import { ActivityIndicator, Animated as RNAnimated, AppState, Easing, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import Animated, { FadeInUp, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
@@ -20,7 +20,7 @@ import { lightTheme } from "../theme/lightTheme";
 import { formatLocalizedNumber } from "../utils/localeFormat";
 import { generateLocalizedDailyInsight, getMotivationalQuoteCount, getMotivationalQuoteKey } from "../utils/localizedCopy";
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedCircle = RNAnimated.createAnimatedComponent(Circle);
 
 const todayColors = {
   background: "#F5F0EB",
@@ -411,21 +411,23 @@ function PremiumStepRing({
   strokeWidth: number;
   gradientColors: readonly [string, string];
 }) {
-  const animatedProgress = useSharedValue(0);
+  const animatedProgress = useRef(new RNAnimated.Value(0)).current;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
   useEffect(() => {
-    animatedProgress.value = withSpring(Math.min(Math.max(progress, 0), 1), {
-      damping: 18,
-      stiffness: 92,
-      mass: 0.9
-    });
+    RNAnimated.timing(animatedProgress, {
+      toValue: Math.min(Math.max(progress, 0), 1),
+      duration: 850,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false
+    }).start();
   }, [animatedProgress, progress]);
 
-  const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: circumference * (1 - animatedProgress.value)
-  }));
+  const strokeDashoffset = animatedProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [circumference, 0]
+  });
 
   return (
     <View style={[styles.ringShell, { width: size, height: size }]}>
@@ -453,7 +455,7 @@ function PremiumStepRing({
           fill="transparent"
           strokeLinecap="round"
           strokeDasharray={`${circumference} ${circumference}`}
-          animatedProps={animatedProps}
+          strokeDashoffset={strokeDashoffset}
           rotation="-90"
           origin={`${size / 2}, ${size / 2}`}
         />

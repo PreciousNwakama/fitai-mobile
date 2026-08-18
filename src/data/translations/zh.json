@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Bushu yi cong shouji tongbu.",
     "healthDisconnectedStatus": "Wei lianjie. Qing zai shezhi zhong kaiqi shouji quanxian.",
     "weeklyMomentum": "每周趋势",
-    "stepsAndActiveEnergy": "步数与活动能量"
+    "stepsAndActiveEnergy": "步数与活动能量",
+    "meTitle": "我"
   },
   "settings": {
     "title": "设置",
@@ -849,7 +850,8 @@
       "longevity": "Changshou",
       "motivation": "Jili",
       "discipline": "Zilv"
-    }
+    },
+    "hubTitle": "中心"
   },
   "bodyReport": {
     "title": "身体报告",

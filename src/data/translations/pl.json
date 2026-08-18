@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Kroki zsynchronizowane z telefonu.",
     "healthDisconnectedStatus": "Nie polaczono. Wlacz uprawnienia telefonu w Ustawieniach.",
     "weeklyMomentum": "Tygodniowy trend",
-    "stepsAndActiveEnergy": "Kroki i energia aktywna"
+    "stepsAndActiveEnergy": "Kroki i energia aktywna",
+    "meTitle": "Ja"
   },
   "settings": {
     "title": "Ustawienia",
@@ -849,7 +850,8 @@
       "longevity": "Dlugowiecznosc",
       "motivation": "Motywacja",
       "discipline": "Dyscyplina"
-    }
+    },
+    "hubTitle": "Centrum"
   },
   "bodyReport": {
     "title": "Raport ciała",

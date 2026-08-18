@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Pasos sincronizados desde tu telefono.",
     "healthDisconnectedStatus": "No conectado. Activa los permisos del telefono en Ajustes.",
     "weeklyMomentum": "Impulso semanal",
-    "stepsAndActiveEnergy": "Pasos y energía activa"
+    "stepsAndActiveEnergy": "Pasos y energía activa",
+    "meTitle": "Yo"
   },
   "settings": {
     "title": "Ajustes",
@@ -849,7 +850,8 @@
       "longevity": "Longevidad",
       "motivation": "Motivacion",
       "discipline": "Disciplina"
-    }
+    },
+    "hubTitle": "Hub"
   },
   "bodyReport": {
     "title": "Informe corporal",

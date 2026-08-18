@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Schritte vom Telefon synchronisiert.",
     "healthDisconnectedStatus": "Nicht verbunden. Aktiviere Telefonberechtigungen in den Einstellungen.",
     "weeklyMomentum": "Wöchentlicher Schwung",
-    "stepsAndActiveEnergy": "Schritte und aktive Energie"
+    "stepsAndActiveEnergy": "Schritte und aktive Energie",
+    "meTitle": "Ich"
   },
   "settings": {
     "title": "Einstellungen",
@@ -849,7 +850,8 @@
       "longevity": "Langlebigkeit",
       "motivation": "Motivation",
       "discipline": "Disziplin"
-    }
+    },
+    "hubTitle": "Hub"
   },
   "bodyReport": {
     "title": "Körperbericht",

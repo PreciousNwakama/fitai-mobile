@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Steps synced from your phone.",
     "healthDisconnectedStatus": "Not connected. Enable phone permissions in Settings.",
     "weeklyMomentum": "Weekly Momentum",
-    "stepsAndActiveEnergy": "Steps and active energy"
+    "stepsAndActiveEnergy": "Steps and active energy",
+    "meTitle": "Me"
   },
   "settings": {
     "title": "Settings",
@@ -849,7 +850,8 @@
       "longevity": "Longevity",
       "motivation": "Motivation",
       "discipline": "Discipline"
-    }
+    },
+    "hubTitle": "Hub"
   },
   "bodyReport": {
     "title": "Body Report",

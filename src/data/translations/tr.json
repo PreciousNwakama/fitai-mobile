@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Adimlar telefonundan senkronize edildi.",
     "healthDisconnectedStatus": "Bagli degil. Ayarlarda telefon izinlerini ac.",
     "weeklyMomentum": "Haftalık ivme",
-    "stepsAndActiveEnergy": "Adımlar ve aktif enerji"
+    "stepsAndActiveEnergy": "Adımlar ve aktif enerji",
+    "meTitle": "Ben"
   },
   "settings": {
     "title": "Ayarlar",
@@ -849,7 +850,8 @@
       "longevity": "Uzun omur",
       "motivation": "Motivasyon",
       "discipline": "Disiplin"
-    }
+    },
+    "hubTitle": "Merkez"
   },
   "bodyReport": {
     "title": "Vücut Raporu",

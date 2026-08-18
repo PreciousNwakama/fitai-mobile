@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Shagi sinkhronizirovany s telefona.",
     "healthDisconnectedStatus": "Ne podklyucheno. Vklyuchite razresheniya telefona v nastroykakh.",
     "weeklyMomentum": "Недельная динамика",
-    "stepsAndActiveEnergy": "Шаги и активная энергия"
+    "stepsAndActiveEnergy": "Шаги и активная энергия",
+    "meTitle": "Я"
   },
   "settings": {
     "title": "Настройки",
@@ -849,7 +850,8 @@
       "longevity": "Dolgoletie",
       "motivation": "Motivatsiya",
       "discipline": "Distsiplina"
-    }
+    },
+    "hubTitle": "Хаб"
   },
   "bodyReport": {
     "title": "Отчет о состоянии тела",

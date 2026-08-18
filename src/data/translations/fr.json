@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Pas synchronises depuis votre telephone.",
     "healthDisconnectedStatus": "Non connecte. Activez les autorisations du telephone dans les reglages.",
     "weeklyMomentum": "Dynamique hebdomadaire",
-    "stepsAndActiveEnergy": "Pas et énergie active"
+    "stepsAndActiveEnergy": "Pas et énergie active",
+    "meTitle": "Moi"
   },
   "settings": {
     "title": "Réglages",
@@ -849,7 +850,8 @@
       "longevity": "Longevite",
       "motivation": "Motivation",
       "discipline": "Discipline"
-    }
+    },
+    "hubTitle": "Hub"
   },
   "bodyReport": {
     "title": "Rapport corporel",

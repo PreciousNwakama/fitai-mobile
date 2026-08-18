@@ -638,7 +638,8 @@
     "healthConnectedStatus": "Phone se steps sync hue.",
     "healthDisconnectedStatus": "Connected nahin. Settings me phone permissions chalu karein.",
     "weeklyMomentum": "साप्ताहिक गति",
-    "stepsAndActiveEnergy": "कदम और सक्रिय ऊर्जा"
+    "stepsAndActiveEnergy": "कदम और सक्रिय ऊर्जा",
+    "meTitle": "मैं"
   },
   "settings": {
     "title": "सेटिंग्स",
@@ -849,7 +850,8 @@
       "longevity": "Dirghayu",
       "motivation": "Prerna",
       "discipline": "Anushasan"
-    }
+    },
+    "hubTitle": "हब"
   },
   "bodyReport": {
     "title": "शारीरिक रिपोर्ट",
