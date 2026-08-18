@@ -325,7 +325,7 @@ function mapRowToProfile(row: ProfileRow): ProfileRecord {
   };
 }
 
-function mapInputToProfile(data: OnboardingProfileInput, email: string | undefined, onboardingCompleted: boolean): ProfileRecord {
+export function mapInputToProfile(data: OnboardingProfileInput, email: string | undefined, onboardingCompleted: boolean): ProfileRecord {
   const targets = calculateTargets(data);
 
   return {

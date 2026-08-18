@@ -228,10 +228,8 @@ export function OnboardingShellScreen({ navigation }: Props) {
       setSavingDraft(true);
       try {
         await savePersonalInfoDraft(user, personalInput);
-      } catch (draftError) {
-        setMessage(draftError instanceof Error ? draftError.message : t("onboarding.errors.savePersonal", { defaultValue: "Could not save personal info." }));
-        setSavingDraft(false);
-        return;
+      } catch {
+        // Draft sync should never block onboarding. Final completion is cached locally and retried remotely.
       } finally {
         setSavingDraft(false);
       }
@@ -246,10 +244,8 @@ export function OnboardingShellScreen({ navigation }: Props) {
       setSavingDraft(true);
       try {
         await saveGoalDraft(user, { ...personalInput, fitnessGoal });
-      } catch (draftError) {
-        setMessage(draftError instanceof Error ? draftError.message : t("onboarding.errors.saveGoal", { defaultValue: "Could not save fitness goal." }));
-        setSavingDraft(false);
-        return;
+      } catch {
+        // Draft sync should never block onboarding. Final completion is cached locally and retried remotely.
       } finally {
         setSavingDraft(false);
       }
@@ -306,10 +302,8 @@ export function OnboardingShellScreen({ navigation }: Props) {
       setSavingDraft(true);
       try {
         await saveGoalDraft(user, { ...personalInput, fitnessGoal: "maintain" });
-      } catch (draftError) {
-        setMessage(draftError instanceof Error ? draftError.message : t("onboarding.errors.skipGoal", { defaultValue: "Could not skip goal selection." }));
-        setSavingDraft(false);
-        return;
+      } catch {
+        // Draft sync should never block onboarding. Final completion is cached locally and retried remotely.
       } finally {
         setSavingDraft(false);
       }

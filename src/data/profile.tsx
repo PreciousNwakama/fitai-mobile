@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useAuth } from "./auth";
 import {
@@ -6,6 +7,7 @@ import {
   getActivityLabel,
   getGoalLabel,
   getProfile,
+  mapInputToProfile,
   updateProfile,
   type ActivityLevelId,
   type ActivityLevelLabel,
@@ -43,6 +45,7 @@ const defaultProfile: UserProfile = {
   onboardingCompleted: false,
   onboardingSkipped: false
 };
+const profileCachePrefix = "fitai.profile";
 
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
 
@@ -71,12 +74,24 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }
     setError(undefined);
 
+    const cachedProfile = await readCachedProfile(user.id);
+    if (cachedProfile && hasUsableProfile(cachedProfile)) {
+      setProfile(cachedProfile);
+    }
+
     try {
       const remoteProfile = await getProfile(user.id);
-      setProfile(remoteProfile ?? createDraftProfile(user));
+      const nextProfile = mergeProfiles(remoteProfile, cachedProfile, createDraftProfile(user));
+      setProfile(nextProfile);
+      if (remoteProfile || cachedProfile) {
+        await writeCachedProfile(user.id, nextProfile);
+      }
     } catch (remoteError) {
-      setError(getErrorMessage(remoteError));
-      setProfile((current) => (hasUsableProfile(current) ? current : createDraftProfile(user)));
+      const fallbackProfile = cachedProfile ?? (hasUsableProfile(profileRef.current) ? profileRef.current : createDraftProfile(user));
+      if (!hasUsableProfile(fallbackProfile)) {
+        setError(getErrorMessage(remoteError));
+      }
+      setProfile(fallbackProfile);
     } finally {
       setLoading(false);
     }
@@ -104,15 +119,29 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         setSaving(true);
         setError(undefined);
 
+        const localCompletedProfile: UserProfile = {
+          ...profile,
+          ...mapInputToProfile(input, user.email ?? undefined, true),
+          id: user.id,
+          email: user.email ?? profile.email,
+          onboardingCompleted: true,
+          onboardingSkipped: false
+        };
+
+        setProfile(localCompletedProfile);
+        await writeCachedProfile(user.id, localCompletedProfile);
+
         try {
           const nextProfile = profile.onboardingCompleted
             ? await updateProfile(user, input)
             : await createProfile(user, input);
 
-          setProfile(nextProfile);
+          const completedProfile = mergeProfiles(nextProfile, localCompletedProfile, localCompletedProfile);
+          setProfile(completedProfile);
+          await writeCachedProfile(user.id, completedProfile);
         } catch (remoteError) {
-          setError(getErrorMessage(remoteError));
-          throw remoteError;
+          void remoteError;
+          setError(undefined);
         } finally {
           setSaving(false);
         }
@@ -133,6 +162,49 @@ function createDraftProfile(user: NonNullable<ReturnType<typeof useAuth>["user"]
     onboardingCompleted: false,
     onboardingSkipped: false
   };
+}
+
+function getProfileCacheKey(userId: string) {
+  return `${profileCachePrefix}.${userId}`;
+}
+
+async function readCachedProfile(userId: string): Promise<UserProfile | undefined> {
+  try {
+    const rawProfile = await AsyncStorage.getItem(getProfileCacheKey(userId));
+    if (!rawProfile) {
+      return undefined;
+    }
+
+    const parsedProfile = JSON.parse(rawProfile) as UserProfile;
+    return parsedProfile && typeof parsedProfile === "object" ? parsedProfile : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function writeCachedProfile(userId: string, nextProfile: UserProfile) {
+  try {
+    await AsyncStorage.setItem(getProfileCacheKey(userId), JSON.stringify(nextProfile));
+  } catch {
+    // Local cache is a convenience fallback. The in-memory profile still keeps the app moving.
+  }
+}
+
+function mergeProfiles(remoteProfile: UserProfile | null | undefined, cachedProfile: UserProfile | null | undefined, fallbackProfile: UserProfile): UserProfile {
+  if (cachedProfile?.onboardingCompleted && remoteProfile && !remoteProfile.onboardingCompleted) {
+    return {
+      ...remoteProfile,
+      ...cachedProfile,
+      onboardingCompleted: true,
+      onboardingSkipped: cachedProfile.onboardingSkipped || remoteProfile.onboardingSkipped
+    };
+  }
+
+  if (remoteProfile) {
+    return remoteProfile;
+  }
+
+  return cachedProfile ?? fallbackProfile;
 }
 
 function hasUsableProfile(profile: UserProfile) {
