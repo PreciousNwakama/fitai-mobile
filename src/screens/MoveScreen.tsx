@@ -1,7 +1,7 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Building2, ChevronRight, Dumbbell, Heart, House, Play, Search, Settings, SlidersHorizontal, Sparkles, Zap } from "lucide-react-native";
+import { Bell, Building2, ChevronRight, Dumbbell, Heart, House, Play, Search, SlidersHorizontal, Sparkles, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -158,7 +158,6 @@ export function MoveScreen() {
               </View>
               <View style={styles.headerActions}>
                 <IconButton icon={Bell} onPress={() => navigation.navigate("Notifications")} />
-                <IconButton icon={Settings} onPress={() => navigation.navigate("Settings")} />
               </View>
             </View>
 

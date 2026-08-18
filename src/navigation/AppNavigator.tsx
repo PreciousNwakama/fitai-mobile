@@ -178,7 +178,7 @@ function MainTabNavigator() {
         name="Community"
         component={CommunityScreen}
         options={{
-          tabBarLabel: t("community.title", { defaultValue: "Community" }),
+          tabBarLabel: t("community.hubTitle", { defaultValue: "Hub" }),
           tabBarIcon: ({ color }) => <UsersRound color={color} size={20} />
         }}
       />
@@ -186,7 +186,7 @@ function MainTabNavigator() {
         name="Profile"
         component={ProfileTabScreen}
         options={{
-          tabBarLabel: t("profile.title"),
+          tabBarLabel: t("profile.meTitle", { defaultValue: "Me" }),
           tabBarIcon: ({ color }) => <CircleUserRound color={color} size={20} />
         }}
       />

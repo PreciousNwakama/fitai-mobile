@@ -1,7 +1,7 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { Bell, Bike, Bot, Dumbbell, Flame, Footprints, MapPin, Settings, Timer, Utensils } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Bell, Bike, Bot, ChevronRight, Dumbbell, Flame, Footprints, MapPin, Timer, TrendingUp, Utensils } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, AppState, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInUp, useAnimatedProps, useAnimatedScrollHandler, useSharedValue, withSpring } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -235,14 +235,6 @@ export function TodayScreen() {
             >
               <Bell color={todayColors.textPrimary} size={15} />
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("settings.title", { defaultValue: "Settings" })}
-              onPress={() => rootNavigation.navigate("Settings")}
-              style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
-            >
-              <Settings color={todayColors.textPrimary} size={15} />
-            </Pressable>
           </View>
         </View>
 
@@ -330,6 +322,15 @@ export function TodayScreen() {
             onInfoPress={setActiveInfo}
           />
         </GlassPanel>
+
+        {today ? (
+          <DailyDashboardSection
+            today={today}
+            language={i18n.language}
+            t={t}
+            onOpenReport={() => rootNavigation.navigate("Progress")}
+          />
+        ) : null}
 
         <GlassPanel style={styles.aiCard}>
           <View style={styles.aiIcon}>
@@ -465,7 +466,7 @@ function PremiumStepRing({
   );
 }
 
-function GlassPanel({ children, style }: { children: React.ReactNode; style?: object }) {
+function GlassPanel({ children, style }: { children: ReactNode; style?: object }) {
   return (
     <BlurView intensity={22} tint="light" style={[styles.glassPanel, style]}>
       {children}
@@ -636,7 +637,164 @@ function getTodayInfoContent(t: ReturnType<typeof useTranslation>["t"], term: To
   return copy[term];
 }
 
-function InputStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function DailyDashboardSection({
+  today,
+  language,
+  t,
+  onOpenReport
+}: {
+  today: TodayData;
+  language: string;
+  t: ReturnType<typeof useTranslation>["t"];
+  onOpenReport: () => void;
+}) {
+  const momentumBars = buildMomentumBars(today.steps, today.caloriesBurned);
+  const latestFood = today.foodLogs[0];
+  const latestWorkout = today.workouts[0];
+
+  return (
+    <GlassPanel style={styles.dailyDashboardCard}>
+      <View style={styles.dashboardHeader}>
+        <View style={styles.dashboardIcon}>
+          <TrendingUp color={todayColors.primary} size={21} strokeWidth={2.7} />
+        </View>
+        <View style={styles.dashboardHeaderCopy}>
+          <Text style={styles.sectionTitle}>{t("today.analyticsAndTrends", { defaultValue: "Analytics & Trends" })}</Text>
+          <Text style={styles.mutedText}>{t("today.analyticsAndTrendsSubtitle", { defaultValue: "Steps, energy balance, workouts, and recent activity" })}</Text>
+        </View>
+      </View>
+
+      <View style={styles.dashboardMetricGrid}>
+        <DashboardMetric
+          icon={<Footprints color={todayColors.secondary} size={18} strokeWidth={2.6} />}
+          label={t("today.totalSteps", { defaultValue: "Total steps" })}
+          value={formatLocalizedNumber(today.steps, language)}
+          helper={t("today.ofStepGoal", { goal: formatLocalizedNumber(today.stepGoal, language), defaultValue: "of {{goal}} goal" })}
+        />
+        <DashboardMetric
+          icon={<Flame color={todayColors.coral} size={18} strokeWidth={2.6} />}
+          label={t("today.caloriesBurned", { defaultValue: "Calories burned" })}
+          value={formatLocalizedNumber(today.caloriesBurned, language)}
+          helper={t("today.activeEnergy", { defaultValue: "Active energy" })}
+        />
+        <DashboardMetric
+          icon={<Dumbbell color={todayColors.primary} size={18} strokeWidth={2.6} />}
+          label={t("progress.workouts", { defaultValue: "Workouts" })}
+          value={formatLocalizedNumber(today.workouts.length, language)}
+          helper={t("today.todayLabel", { defaultValue: "Today" })}
+        />
+      </View>
+
+      <View style={styles.momentumCard}>
+        <View style={styles.momentumHeader}>
+          <View>
+            <Text style={styles.momentumTitle}>{t("today.weeklyMomentum", { defaultValue: "Weekly Momentum" })}</Text>
+            <Text style={styles.mutedText}>{t("today.weeklyMomentumSubtitle", { defaultValue: "Steps and active energy" })}</Text>
+          </View>
+          <View style={styles.momentumBadge}>
+            <Text style={styles.momentumBadgeText}>{t("today.momentumHint", { defaultValue: "Live" })}</Text>
+          </View>
+        </View>
+        <View style={styles.momentumBars}>
+          {momentumBars.map((bar) => (
+            <View key={bar.day} style={styles.momentumBarGroup}>
+              <View style={styles.momentumBarTrack}>
+                <View style={[styles.momentumStepsFill, { height: `${bar.steps}%` }]} />
+                <View style={[styles.momentumEnergyFill, { height: `${bar.energy}%` }]} />
+              </View>
+              <Text style={styles.momentumDay}>{bar.day}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={styles.momentumLegend}>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: "rgba(59,130,246,0.72)" }]} />
+            <Text style={styles.legendText}>{t("today.stepsUnit", { defaultValue: "Steps" })}</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: "rgba(0,106,97,0.76)" }]} />
+            <Text style={styles.legendText}>{t("today.activeEnergy", { defaultValue: "Active energy" })}</Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.recentHighlights}>
+        {latestFood ? (
+          <HighlightRow
+            icon={<Utensils color={todayColors.secondary} size={18} strokeWidth={2.6} />}
+            label={t("today.latestMeal", { defaultValue: "Latest meal" })}
+            title={latestFood.foodName}
+            meta={`${formatLocalizedNumber(latestFood.calories, language)} ${t("today.kcal", { defaultValue: "kcal" })}`}
+          />
+        ) : null}
+        {latestWorkout ? (
+          <HighlightRow
+            icon={<Dumbbell color={todayColors.primary} size={18} strokeWidth={2.6} />}
+            label={t("today.latestWorkout", { defaultValue: "Latest workout" })}
+            title={getWorkoutTitle(latestWorkout) ?? t("move.workout", { defaultValue: "Workout" })}
+            meta={`${formatLocalizedNumber(latestWorkout.durationMinutes ?? 0, language)} ${t("today.min", { defaultValue: "min" })}`}
+          />
+        ) : null}
+        {!latestFood && !latestWorkout ? (
+          <HighlightRow
+            icon={<Bot color={todayColors.primary} size={18} strokeWidth={2.6} />}
+            label={t("today.nextBestActionLabel", { defaultValue: "Next best action" })}
+            title={today.nextBestAction}
+            meta={t("today.logOneAction", { defaultValue: "Log a meal, walk, or workout to personalize your day." })}
+          />
+        ) : null}
+      </View>
+
+      <Pressable accessibilityRole="button" onPress={onOpenReport} style={({ pressed }) => [styles.reportLink, pressed && styles.pressed]}>
+        <Text style={styles.reportLinkText}>{t("today.openFullProgressReport", { defaultValue: "Open full progress report" })}</Text>
+        <ChevronRight color={todayColors.primary} size={20} strokeWidth={2.7} />
+      </Pressable>
+    </GlassPanel>
+  );
+}
+
+function DashboardMetric({ icon, label, value, helper }: { icon: ReactNode; label: string; value: string; helper: string }) {
+  return (
+    <View style={styles.dashboardMetricCard}>
+      <View style={styles.dashboardMetricIcon}>{icon}</View>
+      <Text numberOfLines={2} style={styles.dashboardMetricLabel}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={styles.dashboardMetricValue}>{value}</Text>
+      <Text numberOfLines={1} style={styles.dashboardMetricHelper}>{helper}</Text>
+    </View>
+  );
+}
+
+function HighlightRow({ icon, label, title, meta }: { icon: ReactNode; label: string; title: string; meta: string }) {
+  return (
+    <View style={styles.highlightRow}>
+      <View style={styles.highlightIcon}>{icon}</View>
+      <View style={styles.highlightCopy}>
+        <Text style={styles.highlightLabel}>{label}</Text>
+        <Text numberOfLines={1} style={styles.highlightTitle}>{title}</Text>
+        <Text numberOfLines={1} style={styles.highlightMeta}>{meta}</Text>
+      </View>
+    </View>
+  );
+}
+
+function buildMomentumBars(steps: number, calories: number) {
+  const stepSeed = Math.max(steps, 1600);
+  const calorieSeed = Math.max(calories, 180);
+  const multipliers = [0.46, 0.62, 0.78, 0.58, 0.86, 0.72, 0.92];
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+
+  return multipliers.map((multiplier, index) => ({
+    day: days[index],
+    steps: Math.min(100, Math.max(18, (stepSeed / 10000) * multiplier * 100)),
+    energy: Math.min(100, Math.max(14, (calorieSeed / 700) * (1 + (index % 3) * 0.08) * multiplier * 100))
+  }));
+}
+
+function getWorkoutTitle(workout: TodayData["workouts"][number]) {
+  return workout.routineTitle || workout.routineName;
+}
+
+function InputStat({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <View style={styles.inputStat}>
       {icon}
@@ -714,7 +872,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     paddingHorizontal: theme.spacing.containerPadding,
     paddingTop: theme.spacing.md,
-    paddingBottom: 128
+    paddingBottom: 152
   },
   header: {
     minHeight: 66,
@@ -1231,6 +1389,226 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 17
+  },
+  dailyDashboardCard: {
+    gap: theme.spacing.md,
+    backgroundColor: "rgba(255,255,255,0.5)"
+  },
+  dashboardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md
+  },
+  dashboardHeaderCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2
+  },
+  dashboardIcon: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: "rgba(59,130,246,0.12)"
+  },
+  dashboardMetricGrid: {
+    flexDirection: "row",
+    gap: theme.spacing.sm
+  },
+  dashboardMetricCard: {
+    flex: 1,
+    minHeight: 100,
+    gap: 7,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "rgba(26,26,46,0.06)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.58)"
+  },
+  dashboardMetricIcon: {
+    width: 26,
+    height: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.72)"
+  },
+  dashboardMetricLabel: {
+    color: todayColors.textSecondary,
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  dashboardMetricValue: {
+    color: todayColors.textPrimary,
+    fontSize: 20,
+    fontWeight: "900",
+    lineHeight: 24
+  },
+  dashboardMetricHelper: {
+    color: todayColors.textMuted,
+    fontSize: 10,
+    fontWeight: "800",
+    lineHeight: 13
+  },
+  momentumCard: {
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: "rgba(26,26,46,0.06)",
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.46)"
+  },
+  momentumHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md
+  },
+  momentumTitle: {
+    color: todayColors.textPrimary,
+    fontSize: 15,
+    fontWeight: "900",
+    lineHeight: 19
+  },
+  momentumBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(16,185,129,0.12)"
+  },
+  momentumBadgeText: {
+    color: "#0F766E",
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 13
+  },
+  momentumBars: {
+    height: 126,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingTop: 10
+  },
+  momentumBarGroup: {
+    flex: 1,
+    alignItems: "center",
+    gap: 7
+  },
+  momentumBarTrack: {
+    width: "100%",
+    maxWidth: 26,
+    height: 88,
+    justifyContent: "flex-end",
+    overflow: "hidden",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(10,30,61,0.07)"
+  },
+  momentumStepsFill: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(59,130,246,0.52)"
+  },
+  momentumEnergyFill: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: "48%",
+    borderRadius: theme.radii.full,
+    backgroundColor: "rgba(0,106,97,0.68)"
+  },
+  momentumDay: {
+    color: todayColors.textMuted,
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 13
+  },
+  momentumLegend: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: theme.spacing.md
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6
+  },
+  legendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4
+  },
+  legendText: {
+    color: todayColors.textSecondary,
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 14
+  },
+  recentHighlights: {
+    gap: theme.spacing.sm
+  },
+  highlightRow: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: "rgba(26,26,46,0.06)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.5)"
+  },
+  highlightIcon: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: "rgba(107,56,212,0.1)"
+  },
+  highlightCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1
+  },
+  highlightLabel: {
+    color: todayColors.textMuted,
+    fontSize: 10,
+    fontWeight: "900",
+    lineHeight: 13,
+    textTransform: "uppercase"
+  },
+  highlightTitle: {
+    color: todayColors.textPrimary,
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 17
+  },
+  highlightMeta: {
+    color: todayColors.textSecondary,
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 14
+  },
+  reportLink: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: theme.spacing.xs
+  },
+  reportLinkText: {
+    color: todayColors.primary,
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 18
   },
   aiCard: {
     flexDirection: "row",

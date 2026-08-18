@@ -91,6 +91,7 @@ export type SavedMeal = {
   totalProtein: number;
   totalCarbs: number;
   totalFat: number;
+  imageUrl?: string;
   createdAt: string;
 };
 
@@ -428,6 +429,16 @@ export async function createFoodLog(input: FoodLogInput) {
   let { data, error } = await supabase.from("food_logs").insert(payload).select("*, foods(image_url, ingredients, nutrition_benefits)").single<FoodLogRow>();
 
   if (error && isMissingFoodLogImageColumnError(error)) {
+    if (input.imageUrl) {
+      captureApiError(error, {
+        service: "FoodService",
+        operation: "createFoodLog",
+        table: "food_logs",
+        extra: { missingColumn: "image_url" }
+      });
+      throw new Error(getMissingFoodLogImageColumnMessage());
+    }
+
     const { image_url: _imageUrl, ...payloadWithoutImage } = payload;
     const retry = await supabase.from("food_logs").insert(payloadWithoutImage).select("*, foods(image_url, ingredients, nutrition_benefits)").single<FoodLogRow>();
     data = retry.data;
@@ -498,6 +509,16 @@ export async function updateFoodLog(logId: string, userId: string, input: Omit<F
     .single<FoodLogRow>();
 
   if (error && isMissingFoodLogImageColumnError(error)) {
+    if (input.imageUrl) {
+      captureApiError(error, {
+        service: "FoodService",
+        operation: "updateFoodLog",
+        table: "food_logs",
+        extra: { missingColumn: "image_url" }
+      });
+      throw new Error(getMissingFoodLogImageColumnMessage());
+    }
+
     const { image_url: _imageUrl, ...payloadWithoutImage } = payload;
     const retry = await supabase
       .from("food_logs")
@@ -699,6 +720,27 @@ export async function getSavedMeals(userId: string) {
   return data.map(mapSavedMeal);
 }
 
+export async function deleteSavedMeal(savedMealId: string, userId: string) {
+  if (!supabase) {
+    return;
+  }
+
+  const { error } = await supabase
+    .from("saved_meals")
+    .delete()
+    .eq("id", savedMealId)
+    .eq("user_id", userId);
+
+  if (error) {
+    captureApiError(error, {
+      service: "FoodService",
+      operation: "deleteSavedMeal",
+      table: "saved_meals"
+    });
+    throw error;
+  }
+}
+
 export function calculateServingNutrition(food: FoodSearchResult, quantity: number, servingWeightG?: number) {
   const weight = servingWeightG && servingWeightG > 0 ? servingWeightG : food.servingWeightG && food.servingWeightG > 0 ? food.servingWeightG : 100;
   const multiplier = (Math.max(quantity, 0) * weight) / 100;
@@ -778,6 +820,10 @@ function isMissingFoodLogImageColumnError(error: unknown) {
   const candidate = error as { code?: string; details?: string | null; message?: string | null };
   const text = `${candidate.code ?? ""} ${candidate.details ?? ""} ${candidate.message ?? ""}`.toLowerCase();
   return text.includes("image_url") && (text.includes("schema cache") || text.includes("column") || text.includes("could not find"));
+}
+
+function getMissingFoodLogImageColumnMessage() {
+  return "Food photo support is not applied in Supabase. Apply migration 20260725010000_food_log_images.sql so food_logs.image_url can store meal photos.";
 }
 
 function mapUsdaFood(food: NonNullable<UsdaFoodSearchResponse["foods"]>[number]): FoodSearchResult | null {

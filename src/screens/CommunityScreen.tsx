@@ -331,7 +331,7 @@ export function CommunityScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Today" })} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <ChevronLeft color="#64748B" size={24} strokeWidth={2.5} />
           </Pressable>
-          <Text style={styles.headerTitle}>{t("community.title", { defaultValue: "Community" })}</Text>
+          <Text style={styles.headerTitle}>{t("community.hubTitle", { defaultValue: "Hub" })}</Text>
         </View>
         <View style={styles.headerRight}>
           <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>

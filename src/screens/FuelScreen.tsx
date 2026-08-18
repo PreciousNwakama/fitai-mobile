@@ -2,8 +2,8 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { decode } from "base64-arraybuffer";
 import * as FileSystem from "expo-file-system/legacy";
-import { Barcode, Bell, Bookmark, Camera, ChevronLeft, ChevronRight, Droplets, Heart, Minus, Pencil, Plus, Search, Settings, Trash2, Utensils, Zap } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Barcode, Bell, Bookmark, Camera, ChevronLeft, ChevronRight, Droplets, Heart, Minus, MoreHorizontal, Pencil, Plus, Search, Trash2, Utensils, Zap } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Animated, Easing, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -32,6 +32,7 @@ import {
   getRecentFoods,
   getSavedMeals,
   getTodayLogs,
+  deleteSavedMeal,
   logFood,
   mealTypes,
   saveMeal,
@@ -125,6 +126,8 @@ export function FuelScreen() {
   const [photoScannerVisible, setPhotoScannerVisible] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [barcodeFocused, setBarcodeFocused] = useState(false);
+  const [activeFoodMenuLog, setActiveFoodMenuLog] = useState<FoodLog | undefined>();
+  const [activeSavedMeal, setActiveSavedMeal] = useState<SavedMeal | undefined>();
 
   const refreshFuelData = useCallback(async () => {
     if (!user || !isConfigured) {
@@ -444,6 +447,74 @@ export function FuelScreen() {
     }
   }
 
+  async function handleSaveSingleFood(log: FoodLog) {
+    if (!user) {
+      return;
+    }
+
+    setSaving(true);
+    setError(undefined);
+
+    try {
+      await saveMeal(user.id, { name: `${log.foodName} template`, logs: [log] });
+      await refreshFuelData();
+    } catch (saveError) {
+      setError(getErrorMessage(saveError, t("fuel.saveMealFailed", { defaultValue: "Could not save this meal." })));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleAddSavedMealToLog(meal: SavedMeal, mealType: MealType) {
+    if (!user) {
+      return;
+    }
+
+    setSaving(true);
+    setError(undefined);
+
+    try {
+      await createFoodLog({
+        userId: user.id,
+        mealType,
+        foodName: meal.name,
+        brand: t("fuel.savedMeal", { defaultValue: "Saved meal" }),
+        servingLabel: t("fuel.oneServing", { defaultValue: "1 serving" }),
+        servingQuantity: 1,
+        calories: meal.totalCalories,
+        proteinG: meal.totalProtein,
+        carbsG: meal.totalCarbs,
+        fatG: meal.totalFat,
+        isFavorite: false,
+        loggedAt: selectedDate.toISOString()
+      });
+      setSelectedMeal(mealType);
+      await refreshFuelData();
+    } catch (addError) {
+      setError(getErrorMessage(addError, t("fuel.addSavedMealFailed", { defaultValue: "Could not add this saved meal." })));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteSavedMeal(meal: SavedMeal) {
+    if (!user) {
+      return;
+    }
+
+    setSaving(true);
+    setError(undefined);
+
+    try {
+      await deleteSavedMeal(meal.id, user.id);
+      setSavedMeals((current) => current.filter((savedMeal) => savedMeal.id !== meal.id));
+    } catch (deleteError) {
+      setError(getErrorMessage(deleteError, t("fuel.deleteSavedMealFailed", { defaultValue: "Could not delete this saved meal." })));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleRefresh() {
     setRefreshing(true);
     try {
@@ -488,9 +559,9 @@ export function FuelScreen() {
           <LinearGradient colors={[fuelColors.accent, fuelColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logoIcon}>
             <Zap color="#ffffff" fill="#ffffff" size={19} />
           </LinearGradient>
-          <View>
-            <Text style={styles.headerTitle}>{t("fuel.title")}</Text>
-            <Text style={styles.headerSubtitle}>{t("fuel.subtitle")}</Text>
+          <View style={styles.headerTextBlock}>
+            <Text style={styles.headerTitle} numberOfLines={1}>{t("fuel.title")}</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={2}>{t("fuel.subtitle")}</Text>
           </View>
         </View>
         <View style={styles.headerActions}>
@@ -502,14 +573,6 @@ export function FuelScreen() {
             style={({ pressed }) => [styles.headerIcon, pressed && styles.pressed]}
           >
             <Bell color={fuelColors.primary} size={19} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("settings.title", { defaultValue: "Settings" })}
-            onPress={() => rootNavigation.navigate("Settings")}
-            style={({ pressed }) => [styles.headerIcon, pressed && styles.pressed]}
-          >
-            <Settings color={fuelColors.primary} size={19} />
           </Pressable>
         </View>
       </View>
@@ -682,9 +745,6 @@ export function FuelScreen() {
           </View>
           <View style={styles.mealListActions}>
             <Text style={styles.foodCalories}>{formatLocalizedNumber(sumCalories(mealLogs), i18n.language)} {t("fuel.kcal")}</Text>
-            <Pressable accessibilityRole="button" onPress={() => void handleSaveMeal(selectedMeal)} style={({ pressed }) => [styles.mealActionIcon, pressed && styles.pressed]}>
-              <Bookmark color={fuelColors.primary} size={17} />
-            </Pressable>
             <Pressable accessibilityRole="button" onPress={openManualQuickAdd} style={({ pressed }) => [styles.mealActionIconPrimary, pressed && styles.pressed]}>
               <Plus color="#ffffff" size={18} />
             </Pressable>
@@ -695,9 +755,9 @@ export function FuelScreen() {
             {mealLogs.map((food) => (
               <FoodLogRow
                 key={food.id}
-                onEdit={() => openEditLog(food)}
-                onDelete={() => confirmDeleteLog(food)}
                 log={food}
+                onPress={() => openEditLog(food)}
+                onMenuPress={() => setActiveFoodMenuLog(food)}
               />
             ))}
           </View>
@@ -749,7 +809,7 @@ export function FuelScreen() {
           {savedMeals.length ? (
             savedMeals.map((meal, index) => (
               <View key={meal.id}>
-                <SavedMealRow meal={meal} />
+                <SavedMealRow meal={meal} onMenuPress={() => setActiveSavedMeal(meal)} />
                 {index < savedMeals.length - 1 ? <View style={styles.divider} /> : null}
               </View>
             ))
@@ -780,6 +840,55 @@ export function FuelScreen() {
         visible={photoScannerVisible}
         onClose={() => setPhotoScannerVisible(false)}
         onLogFood={handlePhotoLog}
+      />
+
+      <FoodLogActionsSheet
+        visible={Boolean(activeFoodMenuLog)}
+        log={activeFoodMenuLog}
+        t={t}
+        onClose={() => setActiveFoodMenuLog(undefined)}
+        onSave={() => {
+          const log = activeFoodMenuLog;
+          setActiveFoodMenuLog(undefined);
+          if (log) {
+            void handleSaveSingleFood(log);
+          }
+        }}
+        onEdit={() => {
+          const log = activeFoodMenuLog;
+          setActiveFoodMenuLog(undefined);
+          if (log) {
+            openEditLog(log);
+          }
+        }}
+        onDelete={() => {
+          const log = activeFoodMenuLog;
+          setActiveFoodMenuLog(undefined);
+          if (log) {
+            confirmDeleteLog(log);
+          }
+        }}
+      />
+
+      <SavedMealActionsSheet
+        visible={Boolean(activeSavedMeal)}
+        meal={activeSavedMeal}
+        t={t}
+        onClose={() => setActiveSavedMeal(undefined)}
+        onAdd={(mealType) => {
+          const meal = activeSavedMeal;
+          setActiveSavedMeal(undefined);
+          if (meal) {
+            void handleAddSavedMealToLog(meal, mealType);
+          }
+        }}
+        onDelete={() => {
+          const meal = activeSavedMeal;
+          setActiveSavedMeal(undefined);
+          if (meal) {
+            void handleDeleteSavedMeal(meal);
+          }
+        }}
       />
 
       <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.quickAdd", { defaultValue: "Quick Add" })} hitSlop={10} onPress={openManualQuickAdd} style={({ pressed }) => [styles.fab, pressed && styles.pressed]}>
@@ -987,12 +1096,12 @@ function FoodResultRow({ food, onPress }: { food: FoodSearchResult; onPress: () 
   );
 }
 
-function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => void; onDelete: () => void }) {
+function FoodLogRow({ log, onPress, onMenuPress }: { log: FoodLog; onPress: () => void; onMenuPress: () => void }) {
   const { t } = useTranslation();
 
   return (
     <View style={styles.logRow}>
-      <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.logPressArea, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.logPressArea, pressed && styles.pressed]}>
         <FoodThumb imageUrl={log.imageUrl} />
         <View style={styles.foodCopy}>
           <Text numberOfLines={1} style={styles.foodName}>{log.foodName}</Text>
@@ -1000,30 +1109,119 @@ function FoodLogRow({ log, onEdit, onDelete }: { log: FoodLog; onEdit: () => voi
             {[log.brand, log.servingLabel ?? t("fuel.oneServing", { defaultValue: "1 serving" }), formatTime(log.loggedAt)].filter(Boolean).join(" - ")}
           </Text>
         </View>
-        <Text style={styles.foodCalories}>{log.calories} {t("fuel.kcal")}</Text>
       </Pressable>
-      <View style={styles.rowActions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.editFood")} onPress={onEdit} style={({ pressed }) => [styles.rowActionButton, pressed && styles.pressed]}>
-          <Pencil color={fuelColors.primary} size={16} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("fuel.deleteFood")} onPress={onDelete} style={({ pressed }) => [styles.rowActionButtonDanger, pressed && styles.pressed]}>
-          <Trash2 color={fuelColors.coral} size={16} />
+      <View style={styles.rowTrailing}>
+        <Text style={styles.foodCalories}>{log.calories} {t("fuel.kcal")}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.more", { defaultValue: "More" })} onPress={onMenuPress} style={({ pressed }) => [styles.overflowButton, pressed && styles.pressed]}>
+          <MoreHorizontal color={fuelColors.muted} size={19} />
         </Pressable>
       </View>
     </View>
   );
 }
 
-function SavedMealRow({ meal }: { meal: SavedMeal }) {
+function SavedMealRow({ meal, onMenuPress }: { meal: SavedMeal; onMenuPress: () => void }) {
   return (
     <View style={styles.savedMealRow}>
-      <FoodThumb fallbackIcon="bookmark" />
+      <FoodThumb imageUrl={meal.imageUrl} fallbackIcon="bookmark" />
       <View style={styles.foodCopy}>
-        <Text style={styles.foodName}>{meal.name}</Text>
-        <Text style={styles.foodMeta}>{meal.totalProtein}g protein - {meal.totalCarbs}g carbs - {meal.totalFat}g fat</Text>
+        <Text numberOfLines={1} style={styles.foodName}>{meal.name}</Text>
+        <Text numberOfLines={1} style={styles.foodMeta}>{meal.totalProtein}g protein - {meal.totalCarbs}g carbs - {meal.totalFat}g fat</Text>
       </View>
-      <Text style={styles.foodCalories}>{meal.totalCalories} kcal</Text>
+      <View style={styles.rowTrailing}>
+        <Text style={styles.foodCalories}>{meal.totalCalories} kcal</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Saved meal actions" onPress={onMenuPress} style={({ pressed }) => [styles.overflowButton, pressed && styles.pressed]}>
+          <MoreHorizontal color={fuelColors.muted} size={19} />
+        </Pressable>
+      </View>
     </View>
+  );
+}
+
+function FoodLogActionsSheet({
+  visible,
+  log,
+  t,
+  onClose,
+  onSave,
+  onEdit,
+  onDelete
+}: {
+  visible: boolean;
+  log?: FoodLog;
+  t: TFunction;
+  onClose: () => void;
+  onSave: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  if (!log) {
+    return null;
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.menuOverlay} onPress={onClose}>
+        <Pressable style={styles.bottomActionSheet} onPress={(event) => event.stopPropagation()}>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.sheetTitle} numberOfLines={1}>{log.foodName}</Text>
+          <ActionSheetRow icon={Bookmark} label={t("fuel.saveMeal", { defaultValue: "Save meal" })} onPress={onSave} />
+          <ActionSheetRow icon={Pencil} label={t("fuel.editFood", { defaultValue: "Edit" })} onPress={onEdit} />
+          <ActionSheetRow icon={Trash2} label={t("fuel.deleteFood", { defaultValue: "Delete" })} danger onPress={onDelete} />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function SavedMealActionsSheet({
+  visible,
+  meal,
+  t,
+  onClose,
+  onAdd,
+  onDelete
+}: {
+  visible: boolean;
+  meal?: SavedMeal;
+  t: TFunction;
+  onClose: () => void;
+  onAdd: (mealType: MealType) => void;
+  onDelete: () => void;
+}) {
+  if (!meal) {
+    return null;
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.menuOverlay} onPress={onClose}>
+        <Pressable style={styles.bottomActionSheet} onPress={(event) => event.stopPropagation()}>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.sheetTitle} numberOfLines={1}>{meal.name}</Text>
+          {mealTypes.map((mealType) => (
+            <ActionSheetRow
+              key={mealType}
+              icon={Plus}
+              label={t("fuel.addToMeal", { meal: translateMealType(t, mealType), defaultValue: `Add to ${translateMealType(t, mealType)}` })}
+              onPress={() => onAdd(mealType)}
+            />
+          ))}
+          <ActionSheetRow icon={Trash2} label={t("fuel.deleteSavedMeal", { defaultValue: "Delete saved meal" })} danger onPress={onDelete} />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function ActionSheetRow({ icon: Icon, label, danger, onPress }: { icon: ComponentType<{ color?: string; size?: number; strokeWidth?: number }>; label: string; danger?: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionSheetRow, pressed && styles.pressed]}>
+      <View style={[styles.actionSheetIcon, danger && styles.actionSheetIconDanger]}>
+        <Icon color={danger ? fuelColors.coral : fuelColors.primary} size={18} strokeWidth={2.5} />
+      </View>
+      <Text style={[styles.actionSheetLabel, danger && styles.actionSheetLabelDanger]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -1350,22 +1548,29 @@ function formatTime(value: string) {
 const styles = StyleSheet.create({
   screen: {
     gap: 20,
-    paddingBottom: 128,
+    paddingBottom: 152,
     backgroundColor: fuelColors.background
   },
   fuelHeader: {
-    minHeight: 62,
+    minHeight: 74,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: theme.spacing.md
+    gap: theme.spacing.md,
+    paddingTop: 8
   },
   headerBrand: {
     flex: 1,
     minWidth: 0,
     flexDirection: "row",
-    alignItems: "center",
-    gap: 10
+    alignItems: "flex-start",
+    gap: 10,
+    paddingRight: theme.spacing.sm
+  },
+  headerTextBlock: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2
   },
   logoIcon: {
     width: 38,
@@ -1375,22 +1580,23 @@ const styles = StyleSheet.create({
     borderRadius: 13
   },
   headerSubtitle: {
+    flexShrink: 1,
     color: fuelColors.muted,
-    fontSize: theme.typography.bodySm.fontSize,
+    fontSize: 13,
     fontWeight: "700",
-    lineHeight: theme.typography.bodySm.lineHeight,
-    maxWidth: 248
+    lineHeight: 18
   },
   headerTitle: {
     color: fuelColors.text,
     fontSize: 23,
     fontWeight: "800",
-    lineHeight: theme.typography.headlineLgMobile.lineHeight
+    lineHeight: 29
   },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.sm
+    gap: theme.spacing.sm,
+    paddingTop: 4
   },
   headerIcon: {
     width: 40,
@@ -2285,6 +2491,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.spacing.md
   },
+  rowTrailing: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.sm,
+    paddingLeft: 60
+  },
+  overflowButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: fuelColors.border,
+    borderRadius: theme.radii.full,
+    backgroundColor: fuelColors.cardSoft
+  },
   rowActions: {
     flexDirection: "row",
     justifyContent: "flex-end",
@@ -2315,6 +2538,72 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.md
+  },
+  menuOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    paddingHorizontal: theme.spacing.containerPadding,
+    paddingBottom: 18,
+    backgroundColor: "rgba(10,30,61,0.22)"
+  },
+  bottomActionSheet: {
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 18,
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.08)",
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.96)",
+    shadowColor: fuelColors.primary,
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.18,
+    shadowRadius: 34,
+    elevation: 12
+  },
+  sheetHandle: {
+    width: 42,
+    height: 4,
+    alignSelf: "center",
+    marginBottom: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(10,30,61,0.14)"
+  },
+  sheetTitle: {
+    marginBottom: 4,
+    color: fuelColors.primary,
+    fontSize: 16,
+    fontWeight: "900",
+    lineHeight: 22
+  },
+  actionSheetRow: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md,
+    paddingHorizontal: 8,
+    borderRadius: 16
+  },
+  actionSheetIcon: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13,
+    backgroundColor: "rgba(59,130,246,0.08)"
+  },
+  actionSheetIconDanger: {
+    backgroundColor: fuelColors.coralSoft
+  },
+  actionSheetLabel: {
+    flex: 1,
+    color: fuelColors.primary,
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 18
+  },
+  actionSheetLabelDanger: {
+    color: fuelColors.coral
   },
   savedMealsCard: {
     minHeight: 148,
