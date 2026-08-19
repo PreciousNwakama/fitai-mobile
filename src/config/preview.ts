@@ -8,6 +8,11 @@ type PreviewExtra = {
   previewOnboarding?: boolean | string;
 };
 
+// Temporary UI-review mode. Keep this on while authentication is intentionally
+// paused so mobile UI changes can be reviewed without Supabase sign-in friction.
+const FORCE_UI_PREVIEW_AUTH_BYPASS = true;
+const FORCE_SKIP_PREVIEW_ONBOARDING = true;
+
 const legacyManifest = Constants.manifest as { extra?: PreviewExtra } | null;
 const expoExtra = (Constants.expoConfig?.extra ?? legacyManifest?.extra ?? {}) as PreviewExtra;
 
@@ -19,14 +24,14 @@ function firstPresentFlag(...values: unknown[]) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
 }
 
-export const isAuthBypassEnabled = readBooleanFlag(
+export const isAuthBypassEnabled = FORCE_UI_PREVIEW_AUTH_BYPASS || readBooleanFlag(
   firstPresentFlag(
     process.env.EXPO_PUBLIC_BYPASS_AUTH,
     expoExtra.bypassAuth,
     expoExtra.appEnv === "production" ? "false" : "true"
   )
 );
-export const isPreviewOnboardingEnabled = readBooleanFlag(
+export const isPreviewOnboardingEnabled = !FORCE_SKIP_PREVIEW_ONBOARDING && readBooleanFlag(
   firstPresentFlag(process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING, expoExtra.previewOnboarding)
 );
 

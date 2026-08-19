@@ -54,6 +54,7 @@ import { useFitAITheme } from "../theme/ThemeProvider";
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from "./types";
 import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
+import { isAuthBypassEnabled } from "../config/preview";
 import { AICoachAssistant } from "../components/AICoachAssistant";
 import { addNavigationBreadcrumb, registerNavigationContainer } from "../services/CrashReportingService";
 
@@ -201,14 +202,37 @@ export function AppNavigator() {
   const routeNameRef = useRef<string | undefined>(undefined);
   const [initialNavigationState, setInitialNavigationState] = useState<InitialState>();
   const [navigationStateReady, setNavigationStateReady] = useState(false);
-  const isLoading = authLoading || (Boolean(session) && profileLoading) || !navigationStateReady;
-  const needsOnboarding = Boolean(session && !profile.onboardingCompleted);
-  const needsAuthFlow = !session || recoveringPassword || needsOnboarding;
+  const isLoading = isAuthBypassEnabled ? !navigationStateReady : authLoading || (Boolean(session) && profileLoading) || !navigationStateReady;
+  const needsOnboarding = isAuthBypassEnabled ? false : Boolean(session && !profile.onboardingCompleted);
+  const needsAuthFlow = isAuthBypassEnabled ? false : !session || recoveringPassword || needsOnboarding;
 
   useEffect(() => {
     let mounted = true;
 
     async function restoreNavigationState() {
+      if (isAuthBypassEnabled) {
+        try {
+          const savedState = await AsyncStorage.getItem(navigationStateKey);
+          const parsedState = savedState ? JSON.parse(savedState) : undefined;
+          const rootRouteNames = Array.isArray(parsedState?.routes)
+            ? parsedState.routes.map((route: { name?: string }) => route.name)
+            : [];
+
+          if (mounted) {
+            setInitialNavigationState(rootRouteNames.includes("Auth") ? undefined : parsedState);
+          }
+        } catch {
+          if (mounted) {
+            setInitialNavigationState(undefined);
+          }
+        } finally {
+          if (mounted) {
+            setNavigationStateReady(true);
+          }
+        }
+        return;
+      }
+
       if (!session || needsAuthFlow) {
         if (mounted) {
           setInitialNavigationState(undefined);
@@ -271,7 +295,7 @@ export function AppNavigator() {
       }}
     >
       <RootStack.Navigator
-        key={session ? recoveringPassword ? "recovery" : needsOnboarding ? "onboarding" : "authenticated" : "guest"}
+        key={isAuthBypassEnabled ? "ui-preview" : session ? recoveringPassword ? "recovery" : needsOnboarding ? "onboarding" : "authenticated" : "guest"}
         initialRouteName={needsAuthFlow ? "Auth" : "Main"}
         screenOptions={{ headerShown: false }}
       >
