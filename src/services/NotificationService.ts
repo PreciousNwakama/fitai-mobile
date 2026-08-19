@@ -240,6 +240,15 @@ export async function scheduleQuoteOfTheDay(time: ReminderTime = "09:00"): Promi
   });
 }
 
+export async function scheduleJourneyCheckIn(time: ReminderTime = "15:30"): Promise<ScheduledNotificationResult> {
+  return scheduleSimpleReminder({
+    time,
+    title: "FitAI journey check-in",
+    body: "Small progress still counts. Open FitAI to review your food, steps, and next best action for today.",
+    reminderKey: "journeyCheckIn"
+  });
+}
+
 export async function cancelAllNotifications() {
   if (Platform.OS === "web") {
     await saveNotificationIds([]);
@@ -372,13 +381,15 @@ export async function applyReminderPreferences(userId?: string, stepGoal = 10000
   const preferences = await getNotificationPreferences(userId);
   const scheduled: ScheduledNotificationResult[] = [];
 
-  if (!preferences.stepReminderEnabled && !preferences.mealReminderEnabled && !preferences.workoutReminderEnabled) {
+  if (!preferences.stepReminderEnabled && !preferences.mealReminderEnabled && !preferences.workoutReminderEnabled && !preferences.communityNotificationsEnabled) {
     const canceled = await cancelAllNotifications();
     return {
       scheduled,
       message: canceled.message
     };
   }
+
+  await cancelRememberedNotifications();
 
   if (preferences.stepReminderEnabled) {
     scheduled.push(await scheduleDailyStepReminder({ userId, goal: stepGoal, time: preferences.stepReminderTime }));
@@ -402,6 +413,11 @@ export async function applyReminderPreferences(userId?: string, stepGoal = 10000
       body: "Ready for your workout? Let's get moving!",
       reminderKey: "workoutReminder"
     }));
+  }
+
+  if (preferences.communityNotificationsEnabled) {
+    scheduled.push(await scheduleQuoteOfTheDay("09:00"));
+    scheduled.push(await scheduleJourneyCheckIn("15:30"));
   }
 
   return {
@@ -489,6 +505,17 @@ async function rememberNotificationId(identifier: string) {
   await saveNotificationIds([...ids.filter((id) => id !== identifier), identifier]);
 }
 
+async function cancelRememberedNotifications() {
+  if (Platform.OS === "web") {
+    await saveNotificationIds([]);
+    return;
+  }
+
+  const ids = await loadNotificationIds();
+  await Promise.allSettled(ids.map((id) => Notifications.cancelScheduledNotificationAsync(id)));
+  await saveNotificationIds([]);
+}
+
 async function loadNotificationIds() {
   const storedIds = await AsyncStorage.getItem(notificationIdsKey);
   if (!storedIds) {
@@ -560,5 +587,7 @@ export const notificationService = {
   scheduleDailyStepReminder,
   scheduleMealReminder,
   scheduleWorkoutReminder,
+  scheduleQuoteOfTheDay,
+  scheduleJourneyCheckIn,
   cancelAllNotifications
 };

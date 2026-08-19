@@ -179,6 +179,7 @@ export function CommunityScreen() {
   const [tabMenuOpen, setTabMenuOpen] = useState(false);
   const [postMenuPost, setPostMenuPost] = useState<CommunityPost | null>(null);
   const [status, setStatus] = useState("");
+  const realtimeChannelSuffixRef = useRef(`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 
   const authorName = profile.fullName || user?.email?.split("@")[0] || "FitAI Member";
   const postsWithQuotes = useMemo(() => buildPostsWithInlineQuotes(posts, QUOTES), [posts]);
@@ -225,22 +226,30 @@ export function CommunityScreen() {
   }, [loadFeed]);
 
   useEffect(() => {
-    if (!supabase || !user) {
+    if (!supabase || !user?.id) {
       return;
     }
 
     const communitySupabase = supabase;
-    const channel = communitySupabase
-      .channel("community-feed-light")
+
+    communitySupabase.getChannels()
+      .filter((existingChannel) => (existingChannel as { topic?: string }).topic === "realtime:community-feed-light")
+      .forEach((staleChannel) => {
+        void communitySupabase.removeChannel(staleChannel);
+      });
+
+    const channel = communitySupabase.channel(`community-feed-light-${user.id}-${realtimeChannelSuffixRef.current}`);
+    channel
       .on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => void loadFeed())
       .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => void loadFeed())
-      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => void loadFeed())
-      .subscribe();
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => void loadFeed());
+
+    channel.subscribe();
 
     return () => {
       void communitySupabase.removeChannel(channel);
     };
-  }, [loadFeed, user]);
+  }, [loadFeed, user?.id]);
 
   async function handleLike(postId: string) {
     HapticService.selection();

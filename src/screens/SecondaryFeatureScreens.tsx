@@ -48,7 +48,7 @@ import {
   X,
   type LucideIcon
 } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Image as RNImage, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -987,6 +987,7 @@ export function CommunityFeedScreen() {
     ],
     [savedPosts, savedQuotes]
   );
+  const realtimeChannelSuffixRef = useRef(`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 
   const loadFeed = useCallback(async (mode: "initial" | "refresh" | "background" = "background") => {
     if (mode === "initial") {
@@ -1015,22 +1016,30 @@ export function CommunityFeedScreen() {
   }, [loadFeed]);
 
   useEffect(() => {
-    if (!supabase || !user) {
+    if (!supabase || !user?.id) {
       return;
     }
 
     const communitySupabase = supabase;
-    const channel = communitySupabase
-      .channel("community-feed")
+
+    communitySupabase.getChannels()
+      .filter((existingChannel) => (existingChannel as { topic?: string }).topic === "realtime:community-feed")
+      .forEach((staleChannel) => {
+        void communitySupabase.removeChannel(staleChannel);
+      });
+
+    const channel = communitySupabase.channel(`community-feed-${user.id}-${realtimeChannelSuffixRef.current}`);
+    channel
       .on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => void loadFeed())
       .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => void loadFeed())
-      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => void loadFeed())
-      .subscribe();
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => void loadFeed());
+
+    channel.subscribe();
 
     return () => {
       void communitySupabase.removeChannel(channel);
     };
-  }, [loadFeed, user]);
+  }, [loadFeed, user?.id]);
 
   async function handleCreatePost() {
     const title = draftTitle.trim();
