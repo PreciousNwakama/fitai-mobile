@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 
 import { getAuthRedirectUrl } from "../lib/authRedirect";
 import { getSupabaseConfigMessage, isSupabaseConfigured, supabase } from "../lib/supabase";
+import { isAuthBypassEnabled, previewSession } from "../config/preview";
 import { captureApiError, setCrashReportingUser } from "../services/CrashReportingService";
 import { trackAppEvent } from "../services/EventTrackingService";
 
@@ -34,12 +35,18 @@ export type SocialAuthProvider = Extract<Provider, "apple" | "google">;
 WebBrowser.maybeCompleteAuthSession();
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [session, setSession] = useState<Session | null>(isAuthBypassEnabled ? previewSession : null);
+  const [loading, setLoading] = useState(!isAuthBypassEnabled && isSupabaseConfigured);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | undefined>();
 
   useEffect(() => {
+    if (isAuthBypassEnabled) {
+      setSession(previewSession);
+      setLoading(false);
+      return;
+    }
+
     if (!supabase) {
       setLoading(false);
       return;
@@ -74,6 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (isAuthBypassEnabled) {
+      return;
+    }
+
     if (!supabase) {
       return;
     }
@@ -110,9 +121,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       recoveringPassword,
       authNotice,
-      isConfigured: isSupabaseConfigured,
-      configMessage: getSupabaseConfigMessage(),
+      isConfigured: isAuthBypassEnabled || isSupabaseConfigured,
+      configMessage: isAuthBypassEnabled ? "UI preview mode is active. Authentication is temporarily bypassed." : getSupabaseConfigMessage(),
       signIn: async (email, password) => {
+        if (isAuthBypassEnabled) {
+          setSession(previewSession);
+          setAuthNotice(undefined);
+          return;
+        }
+
         if (!supabase) {
           throw new Error(getSupabaseConfigMessage());
         }
@@ -129,6 +146,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthNotice(undefined);
       },
       signInWithProvider: async (provider) => {
+        if (isAuthBypassEnabled) {
+          setSession(previewSession);
+          setAuthNotice(undefined);
+          return;
+        }
+
         if (!supabase) {
           throw new Error(getSupabaseConfigMessage());
         }
@@ -161,6 +184,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       signUp: async (email, password, fullName) => {
+        if (isAuthBypassEnabled) {
+          setSession({
+            ...previewSession,
+            user: {
+              ...previewSession.user,
+              email,
+              user_metadata: {
+                ...previewSession.user.user_metadata,
+                full_name: fullName,
+                name: fullName
+              }
+            }
+          });
+          setAuthNotice(undefined);
+          return "authenticated";
+        }
+
         if (!supabase) {
           throw new Error(getSupabaseConfigMessage());
         }
@@ -197,6 +237,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return data.session ? "authenticated" : "verification";
       },
       resetPassword: async (email) => {
+        if (isAuthBypassEnabled) {
+          setAuthNotice("Password reset is disabled in UI preview mode.");
+          return;
+        }
+
         if (!supabase) {
           throw new Error(getSupabaseConfigMessage());
         }
@@ -213,6 +258,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       updatePassword: async (password) => {
+        if (isAuthBypassEnabled) {
+          setRecoveringPassword(false);
+          return;
+        }
+
         if (!supabase) {
           throw new Error(getSupabaseConfigMessage());
         }
@@ -229,6 +279,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRecoveringPassword(false);
       },
       resendVerification: async (email) => {
+        if (isAuthBypassEnabled) {
+          setAuthNotice("Email verification is disabled in UI preview mode.");
+          return;
+        }
+
         if (!supabase) {
           throw new Error(getSupabaseConfigMessage());
         }
@@ -252,6 +307,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthNotice(undefined);
       },
       signOut: async () => {
+        if (isAuthBypassEnabled) {
+          setSession(previewSession);
+          setAuthNotice("Sign out is disabled in UI preview mode.");
+          return;
+        }
+
         if (!supabase) {
           setSession(null);
           return;
@@ -267,6 +328,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       deleteAccount: async () => {
+        if (isAuthBypassEnabled) {
+          setAuthNotice("Account deletion is disabled in UI preview mode.");
+          return;
+        }
+
         if (!supabase) {
           setSession(null);
           return;

@@ -2,11 +2,20 @@ import "react-native-url-polyfill/auto";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+type FitAIExpoExtra = {
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
+};
+
+const legacyManifest = Constants.manifest as { extra?: FitAIExpoExtra } | null;
+const expoExtra = (Constants.expoConfig?.extra ?? legacyManifest?.extra ?? {}) as FitAIExpoExtra;
+
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || expoExtra.supabaseUrl;
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || expoExtra.supabaseAnonKey;
 
 const secureStorage = {
   getItem: async (key: string) => {

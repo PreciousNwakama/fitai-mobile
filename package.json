@@ -11,6 +11,7 @@
     "start:dev-client": "node node_modules/expo/bin/cli start --dev-client --lan",
     "start:dev-client:clear": "node node_modules/expo/bin/cli start --dev-client --lan --clear",
     "start:android:usb": "adb reverse tcp:8081 tcp:8081 && node node_modules/expo/bin/cli start --dev-client --localhost --clear",
+    "start:ui-preview": "powershell -ExecutionPolicy Bypass -File scripts/start-ui-preview.ps1",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",

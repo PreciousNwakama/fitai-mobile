@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useAuth } from "./auth";
+import { isAuthBypassEnabled, isPreviewOnboardingEnabled, previewUser } from "../config/preview";
 import {
   createProfile,
   getActivityLabel,
@@ -45,14 +46,51 @@ const defaultProfile: UserProfile = {
   onboardingCompleted: false,
   onboardingSkipped: false
 };
+const previewProfile: UserProfile = {
+  id: previewUser.id,
+  email: previewUser.email,
+  fullName: "Obinna Obi",
+  age: 32,
+  gender: "male",
+  heightCm: 174,
+  weightKg: 115,
+  fitnessGoal: "lose_fat",
+  activityLevel: "moderately_active",
+  goal: "Lose Fat",
+  activityLabel: "Moderately Active",
+  units: "metric",
+  bmr: 2077,
+  tdee: 3219,
+  dailyCalorieGoal: 2200,
+  dailyProteinGoal: 164,
+  dailyCarbsGoal: 247,
+  dailyFatGoal: 61,
+  dailyStepGoal: 10000,
+  dailyWaterGoal: 3,
+  onboardingCompleted: true,
+  onboardingSkipped: false,
+  personalization: {
+    primaryGoal: "lose_fat",
+    experienceLevel: "beginner",
+    motivationStyle: "gentle",
+    biggestBarrier: "consistency",
+    preferredWorkoutType: "mixed",
+    nutritionStyle: "balanced",
+    reminderPreference: "gentle",
+    coachTone: "encouraging",
+    dashboardFocus: "fat_loss",
+    targetWeightKg: 111
+  }
+};
 const profileCachePrefix = "fitai.profile";
 
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [profile, setProfile] = useState<UserProfile>(defaultProfile);
-  const profileRef = useRef<UserProfile>(defaultProfile);
+  const initialProfile = isAuthBypassEnabled && !isPreviewOnboardingEnabled ? previewProfile : defaultProfile;
+  const [profile, setProfile] = useState<UserProfile>(initialProfile);
+  const profileRef = useRef<UserProfile>(initialProfile);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -62,6 +100,13 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [profile]);
 
   const refreshProfile = useCallback(async (options: RefreshProfileOptions = {}) => {
+    if (isAuthBypassEnabled && !isPreviewOnboardingEnabled) {
+      setProfile(previewProfile);
+      setLoading(false);
+      setError(undefined);
+      return;
+    }
+
     if (!user) {
       setProfile(defaultProfile);
       setLoading(false);
@@ -130,6 +175,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
         setProfile(localCompletedProfile);
         await writeCachedProfile(user.id, localCompletedProfile);
+
+        if (isAuthBypassEnabled) {
+          setSaving(false);
+          return;
+        }
 
         try {
           const nextProfile = profile.onboardingCompleted
