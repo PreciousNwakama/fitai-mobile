@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import type { Session, User } from "@supabase/supabase-js";
 
 type PreviewExtra = {
+  appEnv?: string;
   bypassAuth?: boolean | string;
   previewOnboarding?: boolean | string;
 };
@@ -14,8 +15,20 @@ function readBooleanFlag(value: unknown) {
   return value === true || value === "true" || value === "1";
 }
 
-export const isAuthBypassEnabled = readBooleanFlag(process.env.EXPO_PUBLIC_BYPASS_AUTH ?? expoExtra.bypassAuth);
-export const isPreviewOnboardingEnabled = readBooleanFlag(process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING ?? expoExtra.previewOnboarding);
+function firstPresentFlag(...values: unknown[]) {
+  return values.find((value) => value !== undefined && value !== null && value !== "");
+}
+
+export const isAuthBypassEnabled = readBooleanFlag(
+  firstPresentFlag(
+    process.env.EXPO_PUBLIC_BYPASS_AUTH,
+    expoExtra.bypassAuth,
+    expoExtra.appEnv === "production" ? "false" : "true"
+  )
+);
+export const isPreviewOnboardingEnabled = readBooleanFlag(
+  firstPresentFlag(process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING, expoExtra.previewOnboarding)
+);
 
 export const previewUser = {
   id: "fitai-ui-preview-user",
@@ -45,4 +58,3 @@ export const previewSession = {
   token_type: "bearer",
   user: previewUser
 } as Session;
-

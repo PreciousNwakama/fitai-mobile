@@ -37,7 +37,10 @@ const supabaseUrl =
 const supabaseAnonKey =
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || dotEnv.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const appEnv = process.env.EXPO_PUBLIC_APP_ENV || dotEnv.EXPO_PUBLIC_APP_ENV || "development";
-const bypassAuth = process.env.EXPO_PUBLIC_BYPASS_AUTH || dotEnv.EXPO_PUBLIC_BYPASS_AUTH || "false";
+const bypassAuth =
+  process.env.EXPO_PUBLIC_BYPASS_AUTH ||
+  dotEnv.EXPO_PUBLIC_BYPASS_AUTH ||
+  (appEnv === "production" ? "false" : "true");
 const previewOnboarding = process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING || dotEnv.EXPO_PUBLIC_PREVIEW_ONBOARDING || "false";
 
 module.exports = () => ({
