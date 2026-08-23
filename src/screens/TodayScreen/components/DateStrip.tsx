@@ -45,13 +45,13 @@ export function DateStrip({ selectedDate, onSelect, onToday }: { selectedDate: D
 
   return (
     <Animated.View entering={FadeInUp.delay(80).duration(450)} style={styles.dateSection}>
-      <View style={styles.dateTitleRow}><View><Text style={styles.sectionHeading}>This week</Text><Text style={styles.monthLabel}>{selectedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</Text></View>{!isToday ? <Pressable accessibilityRole="button" onPress={onToday} style={({ pressed }) => [styles.todayReturn, pressed && { transform: [{ scale: 0.95 }] }]}><MaterialIcons name="today" size={15} color={colors.primary} /><Text style={styles.todayReturnText}>Back to Today</Text></Pressable> : null}</View>
+      <View style={styles.dateTitleRow}><View><Text style={styles.sectionHeading}>This week</Text><Text style={styles.monthLabel}>{selectedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</Text></View>{!isToday ? <Pressable accessibilityRole="button" accessibilityLabel="Back to Today" onPress={onToday} style={({ pressed }) => [styles.todayReturn, pressed && { transform: [{ scale: 0.95 }] }]}><MaterialIcons name="arrow-back" size={15} color={colors.primary} /><Text style={styles.todayReturnText}>Back to Today</Text></Pressable> : null}</View>
       <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} snapToInterval={DAY_WIDTH} decelerationRate="fast" onMomentumScrollEnd={handleScrollEnd} contentContainerStyle={styles.dateRail}>
         {days.map((date) => {
           const key = dayKey(date);
           const selected = key === selectedKey;
           const current = key === todayKey;
-          return <Pressable key={key} onPress={() => onSelect(new Date(date))} style={({ pressed }) => [styles.dateCell, selected && (current ? styles.dateCellActive : styles.dateCellSelected), pressed && { transform: [{ scale: 0.95 }] }]}><Text style={[styles.dateWeekday, selected && styles.dateActiveText]}>{current && selected ? "Today" : date.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2)}</Text><Text style={[styles.dateNumber, selected && styles.dateActiveText]}>{date.getDate()}</Text>{selected ? <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: colors.white, marginTop: 4 }} /> : null}</Pressable>;
+          return <Pressable key={key} hitSlop={4} onPress={() => onSelect(new Date(date))} style={({ pressed }) => [styles.dateCell, selected && (current ? styles.dateCellActive : styles.dateCellSelected), pressed && { transform: [{ scale: 0.95 }] }]}><Text style={[styles.dateWeekday, selected && styles.dateActiveText]}>{current && selected ? "Today" : date.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2)}</Text><Text style={[styles.dateNumber, selected && styles.dateActiveText]}>{date.getDate()}</Text>{selected ? <View style={styles.dateSelectionDot} /> : null}</Pressable>;
         })}
       </ScrollView>
     </Animated.View>
