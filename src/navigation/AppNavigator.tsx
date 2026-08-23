@@ -1,10 +1,10 @@
-import { NavigationContainer, useNavigationContainerRef, type InitialState, type LinkingOptions } from "@react-navigation/native";
+import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef, type InitialState, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CalendarDays, CircleUserRound, Dumbbell, UsersRound, Utensils } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
@@ -43,7 +43,7 @@ import { BodyReportScreen } from "../screens/BodyReportScreen";
 import { BloodPressureCameraScreen } from "../screens/BloodPressureCameraScreen";
 import { EditProfileScreen } from "../screens/EditProfileScreen";
 import { EmailVerificationScreen, ForgotPasswordScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from "../screens/AuthScreens";
-import { TodayScreen } from "../screens/TodayScreen";
+import { TodayScreen } from "../screens/TodayScreen/index";
 import { WelcomeShellScreen } from "../screens/WelcomeShellScreen";
 import { ActiveWorkoutScreen, WorkoutDetailScreen } from "../screens/WorkoutScreens";
 import { ExerciseDetailScreen } from "../screens/ExerciseDetailScreen";
@@ -115,26 +115,31 @@ function MainTabNavigator() {
   const { t } = useTranslation();
   const { theme, isDark } = useFitAITheme();
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, 10);
+  const bottomInset = Platform.OS === "ios" ? Math.max(insets.bottom, 10) : Math.max(insets.bottom, 104);
+  const tabContentHeight = 68;
 
   return (
     <MainTabs.Navigator
+      initialRouteName="Today"
       screenOptions={{
         headerShown: false,
+        sceneStyle: {
+          backgroundColor: theme.colors.background
+        },
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
         tabBarStyle: {
-          height: 62 + bottomInset,
-          paddingTop: 4,
-          paddingBottom: bottomInset,
-          borderTopWidth: 1,
-          borderTopColor: theme.glass.borderColor,
-          backgroundColor: isDark ? "rgba(20,18,27,0.98)" : "rgba(255,255,255,0.98)",
+          height: tabContentHeight + bottomInset,
+          paddingTop: 8,
+          paddingBottom: bottomInset + 4,
+          borderTopWidth: 0,
+          borderTopColor: "transparent",
+          backgroundColor: "transparent",
           shadowColor: isDark ? "#000" : theme.colors.inverseSurface,
           shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: isDark ? 0.18 : 0.08,
+          shadowOpacity: 0,
           shadowRadius: 14,
-          elevation: 8
+          elevation: 0
         },
         tabBarLabelStyle: {
           fontSize: 8.5,
@@ -143,10 +148,12 @@ function MainTabNavigator() {
           textTransform: "uppercase"
         },
         tabBarIconStyle: {
-          marginTop: 2
+          marginTop: 0
         },
         tabBarItemStyle: {
-          paddingVertical: 2
+          height: 58,
+          paddingVertical: 0,
+          marginBottom: Platform.OS === "android" ? 54 : Math.max(insets.bottom - 6, 0)
         },
         tabBarHideOnKeyboard: true
       }}
@@ -155,6 +162,7 @@ function MainTabNavigator() {
         name="Today"
         component={TodayScreen}
         options={{
+          tabBarStyle: { display: "none" },
           tabBarLabel: t("today.title"),
           tabBarIcon: ({ color }) => <CalendarDays color={color} size={20} />
         }}
@@ -196,6 +204,7 @@ function MainTabNavigator() {
 }
 
 export function AppNavigator() {
+  const { theme, isDark } = useFitAITheme();
   const { recoveringPassword, session, loading: authLoading } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
@@ -210,23 +219,14 @@ export function AppNavigator() {
     let mounted = true;
 
     async function restoreNavigationState() {
-      if (isAuthBypassEnabled) {
+      if (isAuthBypassEnabled || (session && !needsAuthFlow)) {
         try {
-          const savedState = await AsyncStorage.getItem(navigationStateKey);
-          const parsedState = savedState ? JSON.parse(savedState) : undefined;
-          const rootRouteNames = Array.isArray(parsedState?.routes)
-            ? parsedState.routes.map((route: { name?: string }) => route.name)
-            : [];
-
-          if (mounted) {
-            setInitialNavigationState(rootRouteNames.includes("Auth") ? undefined : parsedState);
-          }
+          await AsyncStorage.removeItem(navigationStateKey);
         } catch {
-          if (mounted) {
-            setInitialNavigationState(undefined);
-          }
+          // Ignore stale navigation cleanup failures.
         } finally {
           if (mounted) {
+            setInitialNavigationState(undefined);
             setNavigationStateReady(true);
           }
         }
@@ -269,9 +269,24 @@ export function AppNavigator() {
     return <BootLoadingScreen />;
   }
 
+  const baseNavigationTheme = isDark ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...baseNavigationTheme,
+    colors: {
+      ...baseNavigationTheme.colors,
+      primary: theme.colors.primary,
+      background: theme.colors.background,
+      card: theme.colors.surface,
+      text: theme.colors.onBackground,
+      border: theme.colors.outlineVariant,
+      notification: theme.colors.error
+    }
+  };
+
   return (
     <NavigationContainer
       ref={navigationRef}
+      theme={navigationTheme}
       linking={linking}
       initialState={!needsAuthFlow ? initialNavigationState : undefined}
       onReady={() => {
@@ -290,14 +305,14 @@ export function AppNavigator() {
         }
 
         if (!needsAuthFlow) {
-          void AsyncStorage.setItem(navigationStateKey, JSON.stringify(navigationRef.getRootState()));
+          void AsyncStorage.removeItem(navigationStateKey);
         }
       }}
     >
       <RootStack.Navigator
         key={isAuthBypassEnabled ? "ui-preview" : session ? recoveringPassword ? "recovery" : needsOnboarding ? "onboarding" : "authenticated" : "guest"}
         initialRouteName={needsAuthFlow ? "Auth" : "Main"}
-        screenOptions={{ headerShown: false }}
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}
       >
         {needsAuthFlow ? (
           <>

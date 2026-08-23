@@ -117,9 +117,7 @@
         "projectId": "b13ef494-5ba6-4765-bef6-2d7e4d6d05f6"
       }
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/b13ef494-5ba6-4765-bef6-2d7e4d6d05f6"
     }

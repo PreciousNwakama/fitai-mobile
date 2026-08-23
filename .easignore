@@ -1,0 +1,12 @@
+.git
+.expo
+node_modules
+dist
+builds
+tools
+docs
+stitch_fitai_premium_design_system
+stitch_fitai_premium_design_system.zip
+*.log
+.env
+.env.*
