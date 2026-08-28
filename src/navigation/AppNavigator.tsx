@@ -12,7 +12,7 @@ import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
 import { ProfileMoreShellScreen as ProfileTabScreen } from "../screens/ProfileMoreShellScreen";
 import { PricingScreen } from "../screens/PricingScreen";
 import { FuelScreen } from "../screens/FuelScreen/index";
-import { MoveScreen } from "../screens/MoveScreen";
+import { MoveScreen } from "../screens/MoveScreen/index";
 import { ProgressScreen } from "../screens/ProgressScreen";
 import {
   AICoachChatScreen as AIChatScreen,
@@ -180,6 +180,7 @@ function MainTabNavigator() {
         name="Move"
         component={MoveScreen}
         options={{
+          tabBarStyle: { display: "none" },
           tabBarLabel: t("move.title"),
           tabBarIcon: ({ color }) => <Dumbbell color={color} size={20} />
         }}
