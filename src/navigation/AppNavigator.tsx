@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { OnboardingShellScreen } from "../screens/OnboardingShellScreen";
 import { ProfileMoreShellScreen as ProfileTabScreen } from "../screens/ProfileMoreShellScreen";
 import { PricingScreen } from "../screens/PricingScreen";
-import { FuelScreen } from "../screens/FuelScreen";
+import { FuelScreen } from "../screens/FuelScreen/index";
 import { MoveScreen } from "../screens/MoveScreen";
 import { ProgressScreen } from "../screens/ProgressScreen";
 import {
@@ -171,6 +171,7 @@ function MainTabNavigator() {
         name="Fuel"
         component={FuelScreen}
         options={{
+          tabBarStyle: { display: "none" },
           tabBarLabel: t("fuel.title"),
           tabBarIcon: ({ color }) => <Utensils color={color} size={20} />
         }}
