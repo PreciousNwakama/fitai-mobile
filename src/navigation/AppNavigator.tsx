@@ -20,7 +20,7 @@ import {
   NutritionAnalysisScreen,
   SettingsScreen
 } from "../screens/SecondaryFeatureScreens";
-import { CommunityScreen } from "../screens/CommunityScreen";
+import { HubScreen } from "../screens/HubScreen/index";
 import { CommunityChatScreen } from "../screens/CommunityChatScreen";
 import {
   ChannelComposerScreen,
@@ -187,8 +187,9 @@ function MainTabNavigator() {
       />
       <MainTabs.Screen
         name="Community"
-        component={CommunityScreen}
+        component={HubScreen}
         options={{
+          tabBarStyle: { display: "none" },
           tabBarLabel: t("community.hubTitle", { defaultValue: "Hub" }),
           tabBarIcon: ({ color }) => <UsersRound color={color} size={20} />
         }}
@@ -337,7 +338,7 @@ export function AppNavigator() {
             <RootStack.Screen name="Calendar" component={CalendarScreen} options={modalOptions} />
             <RootStack.Screen name="GymFinder" component={GymFinderScreen} options={modalOptions} />
             <RootStack.Screen name="Progress" component={ProgressScreen} options={modalOptions} />
-            <RootStack.Screen name="Community" component={CommunityScreen} options={modalOptions} />
+            <RootStack.Screen name="Community" component={HubScreen} options={modalOptions} />
             <RootStack.Screen name="CommunityChat" component={CommunityChatScreen} options={modalOptions} />
             <RootStack.Screen name="Channels" component={ChannelsScreen} options={modalOptions} />
             <RootStack.Screen name="ChannelDetail" component={ChannelDetailScreen} options={modalOptions} />
