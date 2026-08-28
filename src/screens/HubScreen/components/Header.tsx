@@ -6,7 +6,7 @@ export function HubHeader({ onCreate, onNotifications, onMore }: { onCreate: () 
   return <View style={styles.header}>
     <View style={styles.brandRow}>
       <View style={styles.brandIcon}><UsersRound color="#fff" size={23} strokeWidth={2.6} /></View>
-      <View><Text style={styles.title}>Hub</Text><Text style={styles.subtitle}>Connect, learn, and lift each other up</Text></View>
+      <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.title}>Hub</Text><Text numberOfLines={1} style={styles.subtitle}>Connect, learn, and lift each other up</Text></View>
     </View>
     <View style={styles.headerActions}>
       <Pressable onPress={onCreate} style={styles.iconButton}><Plus color={colors.primary} size={22} strokeWidth={2.8} /></Pressable>

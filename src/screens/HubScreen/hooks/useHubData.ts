@@ -21,7 +21,8 @@ export function useHubData() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     await new Promise((resolve) => setTimeout(resolve, 500));
-    setPosts((current) => [...current]);
+    const freshPost: HubPost = { id: `fresh-${Date.now()}`, author: "FitAI community", time: "Just now", category: "Motivation", title: "A fresh check-in from the community", body: "Every small action counts today. What healthy win are you celebrating?", likes: 0, comments: 0 };
+    setPosts((current) => [freshPost, ...current.filter((post) => !post.id.startsWith("fresh-") )].slice(0, 6));
     setRefreshing(false);
   }, []);
   return { posts, setPosts, threads, refreshing, refresh, members: "12.4k", active: "1.8k", postsToday: "246" };
