@@ -39,7 +39,6 @@ export function HubScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [postMenu, setPostMenu] = useState<HubPost | null>(null);
-  const [guidanceOpen, setGuidanceOpen] = useState(false);
   const filteredPosts = useMemo(() => category === "All" ? posts : posts.filter((post) => post.category === category), [category, posts]);
 
   const toggleLike = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, liked: !post.liked, likes: post.likes + (post.liked ? -1 : 1) } : post)), [setPosts]);
@@ -47,7 +46,7 @@ export function HubScreen() {
 
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
-    <HubHeader onNotifications={() => navigation.navigate("Notifications")} onMore={() => setMoreOpen(true)} />
+    <HubHeader onCreate={() => setComposerOpen(true)} onNotifications={() => navigation.navigate("Notifications")} onMore={() => setMoreOpen(true)} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; return <PressScale key={tab.id} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}><Icon color={selected ? "#fff" : colors.muted} size={15} /><Text style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
@@ -55,7 +54,6 @@ export function HubScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <PressScale key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{item}</Text></PressScale>)}</ScrollView>
         <Animated.View entering={FadeInUp.delay(220).duration(500)} style={styles.card}><View style={styles.composer}><View style={styles.avatar}><Text style={styles.avatarText}>O</Text></View><TextInput placeholder="Share something with the community…" placeholderTextColor="#8D8796" style={styles.composerInput} onFocus={() => setComposerOpen(true)} /><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><ImagePlus color={colors.primary} size={20} /><Text style={styles.quickActionText}>Photo</Text></PressScale><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><Video color={colors.secondary} size={20} /><Text style={styles.quickActionText}>Video</Text></PressScale></View></Animated.View>
         {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} onLike={() => toggleLike(post.id)} onSave={() => toggleSave(post.id)} onMore={() => setPostMenu(post)} onShare={() => Share.share({ title: post.title, message: `${post.title}\n\n${post.body}` })} /></Animated.View>) : <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View>}
-        <Animated.View entering={FadeInUp.delay(560).duration(500)} style={styles.card}><View style={styles.row}><View><Text style={styles.sectionTitle}>Daily motivation</Text><Text style={styles.sectionSub}>A note to carry with you today</Text></View><Sparkles color={colors.orange} size={23} /></View><View style={styles.quote}><Text style={styles.quoteText}>“You don't have to be perfect. You just have to keep showing up.”</Text><Text style={styles.quoteAuthor}>— FitAI community</Text></View><View style={styles.postActions}><View style={styles.postAction}><HeartPulse color={colors.orange} size={18} /><Text style={styles.postActionText}>Inspire someone</Text></View><Pressable style={styles.postAction} onPress={() => setGuidanceOpen(true)}><Share2 color={colors.muted} size={18} /><Text style={styles.postActionText}>Share</Text></Pressable></View></Animated.View>
       </> : null}
 
       {activeTab === "chat" ? <ChatPanel threads={threads} onOpen={(thread: { id: string; name: string; group?: boolean }) => thread.group ? navigation.navigate("CommunityChat", { channelId: thread.id }) : navigation.navigate("ChatDetail", { threadId: thread.id, recipientName: thread.name })} onAll={() => navigation.navigate("DirectMessages")} /> : null}
@@ -63,12 +61,10 @@ export function HubScreen() {
       {activeTab === "live" ? <LivePanel onWatch={() => navigation.navigate("LiveWorkout", { streamId: "live-hiit-burn" })} onCreator={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} /> : null}
       {activeTab === "creators" ? <CreatorsPanel onOpen={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </ScrollView>
-    {activeTab === "feed" ? <PressScale onPress={() => setComposerOpen(true)} style={styles.fab}><Plus color="#fff" size={26} /></PressScale> : null}
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="Hub" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
     <ComposerSheet visible={composerOpen} onClose={() => setComposerOpen(false)} onPost={() => setComposerOpen(false)} />
     <MoreSheet visible={moreOpen} onClose={() => setMoreOpen(false)} active={activeTab} onSelect={(tab: string) => { setMoreOpen(false); if (tab === "Motivation" || tab === "Feed") setActiveTab("feed"); }} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { setPostMenu(null); navigation.navigate("CreatorProfile", { creatorId: postMenu?.id }); }} />
-    <GuidanceSheet visible={guidanceOpen} onClose={() => setGuidanceOpen(false)} />
   </SafeAreaView>;
 }
 
