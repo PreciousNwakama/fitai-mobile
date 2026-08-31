@@ -21,9 +21,14 @@ export function useHubData() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     await new Promise((resolve) => setTimeout(resolve, 500));
-    const freshPost: HubPost = { id: `fresh-${Date.now()}`, author: "FitAI community", time: "Just now", category: "Motivation", title: "A fresh check-in from the community", body: "Every small action counts today. What healthy win are you celebrating?", likes: 0, comments: 0 };
-    setPosts((current) => [freshPost, ...current.filter((post) => !post.id.startsWith("fresh-") )].slice(0, 6));
+    const stamp = Date.now();
+    setPosts([
+      { id: `refresh-${stamp}-1`, author: "Elena Rodriguez", time: "Just now", category: "Nutrition", title: "My colourful lunch prep", body: "A little planning made this balanced bowl easy to enjoy between meetings.", likes: 21, comments: 4, media: { type: "image", uri: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80" } },
+      { id: `refresh-${stamp}-2`, author: "Marcus Vane", time: "4 min ago", category: "Workouts", title: "Move for ten minutes", body: "Sharing a quick mobility flow for anyone who needs a reset today.", likes: 34, comments: 7, media: { type: "video", uri: "workout-refresh" } },
+      { id: `refresh-${stamp}-3`, author: "Amaka Okafor", time: "12 min ago", category: "Recipes", title: "Protein snacks that travel well", body: "Three simple options to keep your afternoon energy steady.", likes: 52, comments: 9 },
+      { id: `refresh-${stamp}-4`, author: "Noah James", time: "26 min ago", category: "Motivation", title: "Today counts too", body: "You do not need a perfect week to make a meaningful choice today.", likes: 68, comments: 11 }
+    ]);
     setRefreshing(false);
   }, []);
-  return { posts, setPosts, threads, refreshing, refresh, members: "12.4k", active: "1.8k", postsToday: "246" };
+  return { posts, setPosts, threads, refreshing, refresh, unreadChats: threads.reduce((total, thread) => total + thread.unread, 0), unreadChannels: 4, liveNow: true, members: "12.4k", active: "1.8k", postsToday: "246" };
 }

@@ -7,7 +7,7 @@ import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, Text, TextInput, View } from "react-native";
-import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -23,6 +23,13 @@ const hubTabs: Array<{ id: HubTab; label: string; icon: typeof UsersRound }> = [
 ];
 const categories = ["All", "Recipes", "Workouts", "Nutrition", "Motivation", "General"];
 
+function PulsingLiveIcon({ color }: { color: string }) {
+  const scale = useSharedValue(1);
+  useEffect(() => { scale.value = withRepeat(withSequence(withTiming(1.22, { duration: 700 }), withTiming(1, { duration: 700 })), -1, false); return () => { scale.value = 1; }; }, [scale]);
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return <Animated.View style={animated}><Radio color={color} size={14} strokeWidth={2.7} /></Animated.View>;
+}
+
 function PressScale({ children, onPress, style, pressableStyle }: { children: ReactNode; onPress?: () => void; style?: any; pressableStyle?: any }) {
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -32,7 +39,7 @@ function PressScale({ children, onPress, style, pressableStyle }: { children: Re
 export function HubScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
-  const { posts, setPosts, threads, refreshing, refresh } = useHubData();
+  const { posts, setPosts, threads, refreshing, refresh, unreadChats, unreadChannels, liveNow } = useHubData();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<HubTab>("feed");
   const [category, setCategory] = useState("All");
@@ -50,7 +57,7 @@ export function HubScreen() {
   return <SafeAreaView style={styles.safe} edges={["top"]}>
     <HubHeader onCreate={() => setComposerOpen(true)} onNotifications={() => navigation.navigate("Notifications")} onMore={() => setMoreOpen(true)} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
-      <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}><Icon color={selected ? "#fff" : colors.muted} size={14} /><Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
+      <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveNow ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
       {activeTab === "feed" ? <>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <PressScale key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{item}</Text></PressScale>)}</ScrollView>
