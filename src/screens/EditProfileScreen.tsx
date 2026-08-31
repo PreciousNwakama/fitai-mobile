@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Camera, Check, CheckCircle2, ChevronLeft } from "lucide-react-native";
+import { Camera, CheckCircle2, ChevronLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -294,14 +294,6 @@ export function EditProfileScreen() {
         </Animated.View>
       </ScrollView>
 
-      <View style={styles.bottomSave}>
-        <Pressable accessibilityRole="button" disabled={saving} onPress={handleSave} style={({ pressed }) => [styles.bottomSaveButton, pressed && styles.bottomSavePressed, saving && styles.disabled]}>
-          <LinearGradient colors={[colors.accent, colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomSaveGradient}>
-            {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Check color="#FFFFFF" size={18} strokeWidth={3} />}
-            <Text style={styles.bottomSaveText}>{saving ? t("common.saving", { defaultValue: "Saving..." }) : t("profile.saveProfile", { defaultValue: "Save Profile" })}</Text>
-          </LinearGradient>
-        </Pressable>
-      </View>
     </SafeAreaView>
   );
 }
@@ -510,7 +502,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 20,
     paddingTop: 18,
-    paddingBottom: 132
+    paddingBottom: 28
   },
   profileCard: {
     gap: 16,
@@ -722,45 +714,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "BeVietnamPro",
     lineHeight: 16
-  },
-  bottomSave: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 10,
-    alignItems: "center",
-    paddingHorizontal: 32,
-    paddingTop: 8,
-    paddingBottom: 8,
-    backgroundColor: "rgba(245,240,235,0.92)"
-  },
-  bottomSaveButton: {
-    width: "100%",
-    maxWidth: 340,
-    height: 48,
-    overflow: "hidden",
-    borderRadius: 16,
-    shadowColor: colors.accent,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 24,
-    elevation: 8
-  },
-  bottomSavePressed: {
-    transform: [{ scale: 0.965 }]
-  },
-  bottomSaveGradient: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8
-  },
-  bottomSaveText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontFamily: "ManropeBold",
-    lineHeight: 21
   },
   disabled: {
     opacity: 0.58

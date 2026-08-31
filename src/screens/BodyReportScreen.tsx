@@ -429,19 +429,37 @@ export function BodyReportScreen() {
             <View style={styles.inputHalf}>
               <Text style={styles.inputLabel}>{t("bodyReport.gender")} *</Text>
               <View style={styles.genderContainer}>
-                {genderOptions.map((option) => (
-                  <Pressable
-                    key={option.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: form.gender === option.id }}
-                    onPress={() => updateField("gender", option.id)}
-                    style={({ pressed }) => [styles.genderOption, form.gender === option.id && styles.genderOptionActive, pressed && styles.pressed]}
-                  >
-                    <Text style={[styles.genderOptionText, form.gender === option.id && styles.genderOptionTextActive]} numberOfLines={1}>
-                      {t(option.labelKey)}
-                    </Text>
-                  </Pressable>
-                ))}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  bounces={false}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.genderRail}
+                >
+                  {genderOptions.map((option) => (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: form.gender === option.id }}
+                      onPress={() => updateField("gender", option.id)}
+                      style={({ pressed }) => [
+                        styles.genderOption,
+                        option.id === "other" && styles.genderOptionWide,
+                        form.gender === option.id && styles.genderOptionActive,
+                        pressed && styles.pressed
+                      ]}
+                    >
+                      <Text
+                        style={[styles.genderOptionText, form.gender === option.id && styles.genderOptionTextActive]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
+                      >
+                        {t(option.labelKey)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
               </View>
             </View>
           </View>
@@ -1015,7 +1033,14 @@ function ReportInput({ label, value, placeholder, onChangeText, optional, requir
   return (
     <View style={styles.inputHalf}>
       <View style={styles.inputLabelRow}>
-        <Text style={styles.inputLabel}>{required ? `${label} *` : label}</Text>
+        <Text
+          style={styles.inputLabel}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
+        >
+          {required ? `${label} *` : label}
+        </Text>
         {optional ? <Text style={styles.optionalLabel}>{t("bodyReport.optional", { defaultValue: "optional" })}</Text> : null}
       </View>
       <View style={styles.inputWell}>
@@ -1922,26 +1947,28 @@ const styles = StyleSheet.create({
     gap: 5
   },
   inputLabelRow: {
-    minHeight: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginLeft: 4
+    minHeight: 28,
+    justifyContent: "flex-start",
+    alignItems: "flex-start",
+    gap: 0,
+    marginLeft: 4,
+    paddingTop: 1
   },
   inputLabel: {
+    flexShrink: 1,
     color: bodyReportLight.textSecondary,
-    fontSize: 12,
+    fontSize: 10.5,
     fontWeight: "800",
-    letterSpacing: 0.5,
-    lineHeight: 16,
+    letterSpacing: 0.35,
+    lineHeight: 13,
     textTransform: "uppercase"
   },
   optionalLabel: {
     color: "rgba(100,116,139,0.64)",
-    fontSize: 10,
+    fontSize: 8.5,
     fontWeight: "800",
-    letterSpacing: 0.5,
-    lineHeight: 12,
+    letterSpacing: 0.45,
+    lineHeight: 11,
     textTransform: "uppercase"
   },
   inputWell: {
@@ -1963,7 +1990,6 @@ const styles = StyleSheet.create({
   },
   genderContainer: {
     minHeight: 48,
-    flexDirection: "row",
     overflow: "hidden",
     borderWidth: 1,
     borderColor: bodyReportLight.border,
@@ -1971,13 +1997,22 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
     padding: 4
   },
+  genderRail: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 5
+  },
   genderOption: {
-    flex: 1,
+    flex: 0,
+    minWidth: 76,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 6,
     paddingHorizontal: 4,
     paddingVertical: 6
+  },
+  genderOptionWide: {
+    minWidth: 106
   },
   genderOptionActive: {
     borderWidth: 1,
