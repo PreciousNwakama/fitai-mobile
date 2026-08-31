@@ -28,7 +28,7 @@ import {
   X
 } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
-import { Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../data/auth";
@@ -377,7 +377,8 @@ export function ChannelDetailScreen() {
       ) : null}
 
       <Modal visible={joinReasonOpen} transparent animationType="slide" onRequestClose={() => setJoinReasonOpen(false)}>
-        <Pressable style={styles.sheetOverlay} onPress={() => setJoinReasonOpen(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.sheetOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setJoinReasonOpen(false)} />
           <Pressable style={styles.sheetCard} onPress={(event) => event.stopPropagation()}>
             <View style={styles.sheetHandle} />
             <View style={styles.sheetHeader}>
@@ -394,7 +395,7 @@ export function ChannelDetailScreen() {
             />
             <ActionPill label="Send Request" icon={<Send color="#FFFFFF" size={16} strokeWidth={2.6} />} onPress={submitReason} disabled={!reason.trim()} />
           </Pressable>
-        </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -760,7 +761,8 @@ function ChannelPostCard({ post, canComment, ownerCanManage, commentDraft, onDra
 function CreateChannelSheet({ visible, onClose, onCreate }: { visible: boolean; onClose: () => void; onCreate: () => void }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.sheetOverlay} onPress={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.sheetOverlay}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} />
         <Pressable style={styles.sheetCard} onPress={(event) => event.stopPropagation()}>
           <View style={styles.sheetHandle} />
           <View style={styles.sheetHeader}>
@@ -771,7 +773,7 @@ function CreateChannelSheet({ visible, onClose, onCreate }: { visible: boolean; 
           <SheetOption icon={<ImagePlus color={purple} size={22} strokeWidth={2.4} />} title="Story" subtitle="Placeholder for quick progress updates" onPress={() => Alert.alert("Coming soon", "Stories are planned for the social media pass.")} />
           <SheetOption icon={<Radio color="#EF4444" size={22} strokeWidth={2.4} />} title="Start Live" subtitle="Open live workout experience" onPress={() => Alert.alert("Coming soon", "Live publishing will connect to creator accounts later.")} />
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
