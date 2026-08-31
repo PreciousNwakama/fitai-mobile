@@ -3,11 +3,15 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { CalendarDays, CheckCircle2, ChevronLeft, Download, Flame, HeartPulse, History, Maximize2, Minimize2, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue, type StyleProp, type TextStyle } from "react-native";
 import { useTranslation } from "react-i18next";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import { AppScreen } from "../components";
 import { EducationInfoButton, type EducationTerm } from "../components/education";
@@ -55,21 +59,28 @@ const genderOptions: Array<{ id: Gender; labelKey: string }> = [
 ];
 
 const bodyReportLight = {
-  background: "#F0F4F8",
-  card: "#FFFFFF",
-  primary: "#0A1E3D",
-  accent: "#3B82F6",
-  purple: "#8B5CF6",
-  success: "#10B981",
-  warning: "#F59E0B",
-  danger: "#EF4444",
-  textSecondary: "#64748B",
-  border: "rgba(10,30,61,0.06)"
+  background: "#F5F0EB",
+  card: "rgba(255,255,255,0.88)",
+  primary: "#1A1A2E",
+  accent: "#6B38D4",
+  purple: "#A855F7",
+  success: "#34D399",
+  warning: "#FBBF24",
+  danger: "#F87171",
+  textSecondary: "#494454",
+  border: "rgba(255,255,255,0.74)"
 };
 
 export function BodyReportScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [fontsLoaded] = useFonts({
+    Manrope: Manrope_400Regular,
+    ManropeBold: Manrope_700Bold,
+    ManropeExtraBold: Manrope_800ExtraBold,
+    BeVietnamPro: BeVietnamPro_400Regular,
+    BeVietnamProBold: BeVietnamPro_700Bold
+  });
   const { user } = useAuth();
   const { profile } = useProfile();
   const scrollRef = useRef<ScrollView>(null);
@@ -338,6 +349,15 @@ export function BodyReportScreen() {
     setFilterDraft((current) => ({ ...current, to: nextTo }));
   }
 
+  if (!fontsLoaded) {
+    return (
+      <AppScreen scroll={false} contentStyle={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={bodyReportLight.accent} />
+        <Text style={styles.loadingText}>{t("bodyReport.loading", { defaultValue: "Loading body report..." })}</Text>
+      </AppScreen>
+    );
+  }
+
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
       <ScrollView
@@ -346,7 +366,7 @@ export function BodyReportScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={loadingHistory} onRefresh={() => void loadHistory()} tintColor={bodyReportLight.accent} />}
       >
-        <View style={styles.header}>
+        <Animated.View entering={FadeInDown.duration(450)} style={styles.header}>
           <View style={styles.headerLeft}>
             <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
               <ChevronLeft color={bodyReportLight.textSecondary} size={21} />
@@ -361,12 +381,12 @@ export function BodyReportScreen() {
               <History color={bodyReportLight.textSecondary} size={18} />
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
 
-        <View style={styles.titleContainer}>
+        <Animated.View entering={FadeInUp.delay(80).duration(450)} style={styles.titleContainer}>
           <Text style={styles.title}>{t("bodyReport.title")}</Text>
           <Text style={styles.subtitle}>{t("bodyReport.subtitle")}</Text>
-        </View>
+        </Animated.View>
 
         {statusMessage ? (
           <BlurView intensity={18} tint="light" style={styles.noticeCard}>
@@ -375,7 +395,7 @@ export function BodyReportScreen() {
           </BlurView>
         ) : null}
 
-        <View style={styles.profileSummaryCard}>
+        <Animated.View entering={FadeInUp.delay(140).duration(500)} style={styles.profileSummaryCard}>
           <LinearGradient colors={[bodyReportLight.accent, bodyReportLight.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.profileSummaryAvatar}>
             {profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={styles.profileSummaryImage} /> : <UserRound color="#ffffff" size={28} />}
           </LinearGradient>
@@ -392,9 +412,9 @@ export function BodyReportScreen() {
               <Text style={styles.profileVerifiedText}>{t("bodyReport.verifiedProfileData", { defaultValue: "Verified profile data" })}</Text>
             </View>
           </View>
-        </View>
+        </Animated.View>
 
-        <BlurView intensity={20} tint="light" style={styles.inputCard}>
+        <Animated.View entering={FadeInUp.delay(220).duration(500)}><BlurView intensity={20} tint="light" style={styles.inputCard}>
           <View style={styles.inputSectionHeader}>
             <Text style={styles.sectionSubtitle}>{t("bodyReport.requiredInfo", { defaultValue: "Required Info" })}</Text>
             <Text style={styles.requiredHint}>{t("bodyReport.requiredHint", { defaultValue: "* required" })}</Text>
@@ -470,10 +490,10 @@ export function BodyReportScreen() {
               {saving ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.generateText}>{t("bodyReport.generateReport")}</Text>}
             </LinearGradient>
           </Pressable>
-        </BlurView>
+        </BlurView></Animated.View>
 
         {report ? (
-          <View style={styles.resultsContainer}>
+          <Animated.View entering={FadeInUp.delay(320).duration(550)} style={styles.resultsContainer}>
             <Text style={styles.sectionLabel}>{t("bodyReport.latestAnalysis")}</Text>
 
             <View style={styles.bmiHeroCard}>
@@ -703,10 +723,10 @@ export function BodyReportScreen() {
               </BlurView>
             ) : null}
             </View>
-          </View>
+          </Animated.View>
         ) : null}
 
-        <View style={styles.historyContainer}>
+        <Animated.View entering={FadeInUp.delay(460).duration(500)} style={styles.historyContainer}>
           <View style={styles.historyHeader}>
             <View>
               <Text style={styles.sectionLabel}>{t("bodyReport.history")}</Text>
@@ -753,7 +773,7 @@ export function BodyReportScreen() {
               <Text style={styles.historyDetails}>{t("bodyReport.generateFirst")}</Text>
             </BlurView>
           )}
-        </View>
+        </Animated.View>
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
@@ -1633,20 +1653,33 @@ const styles = StyleSheet.create({
     backgroundColor: bodyReportLight.background,
     paddingHorizontal: 0
   },
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: bodyReportLight.background
+  },
+  loadingText: {
+    marginTop: 12,
+    color: bodyReportLight.textSecondary,
+    fontFamily: "BeVietnamPro",
+    fontSize: 14
+  },
   scrollContent: {
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingBottom: 132
+    paddingTop: 4,
+    paddingBottom: 150
   },
   header: {
-    minHeight: 64,
+    minHeight: 68,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 12,
-    paddingBottom: 8
+    paddingTop: 10,
+    paddingBottom: 10
   },
   headerLeft: {
     flex: 1,
@@ -1667,7 +1700,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: bodyReportLight.border,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.88)",
+    backgroundColor: "rgba(255,255,255,0.78)",
     shadowColor: bodyReportLight.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
@@ -1690,7 +1723,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: bodyReportLight.primary,
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: "ManropeExtraBold",
     lineHeight: 26
   },
   notificationButton: {
@@ -1701,7 +1734,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: bodyReportLight.border,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.88)",
+    backgroundColor: "rgba(255,255,255,0.78)",
     shadowColor: bodyReportLight.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
@@ -1709,7 +1742,8 @@ const styles = StyleSheet.create({
     elevation: 4
   },
   titleContainer: {
-    marginVertical: 16
+    marginTop: 8,
+    marginBottom: 16
   },
   title: {
     color: bodyReportLight.primary,
@@ -1731,9 +1765,9 @@ const styles = StyleSheet.create({
     gap: 10,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.14)",
+    borderColor: "rgba(107,56,212,0.16)",
     borderRadius: 14,
-    backgroundColor: "rgba(59,130,246,0.08)",
+    backgroundColor: "rgba(107,56,212,0.08)",
     padding: 12,
     marginBottom: 14
   },
@@ -1741,7 +1775,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: bodyReportLight.textSecondary,
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 18
   },
   profileSummaryCard: {
@@ -1753,14 +1787,14 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderWidth: 1,
     borderColor: bodyReportLight.border,
-    borderRadius: 16,
+    borderRadius: 22,
     backgroundColor: bodyReportLight.card,
     marginBottom: 20,
     shadowColor: bodyReportLight.primary,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 30,
-    elevation: 4
+    shadowOpacity: 0.10,
+    shadowRadius: 24,
+    elevation: 5
   },
   profileSummaryAvatar: {
     width: 64,
@@ -1782,7 +1816,7 @@ const styles = StyleSheet.create({
   profileSummaryLabel: {
     color: bodyReportLight.textSecondary,
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     letterSpacing: 0.3,
     lineHeight: 14,
     textTransform: "uppercase"
@@ -1790,14 +1824,14 @@ const styles = StyleSheet.create({
   profileSummaryName: {
     color: bodyReportLight.primary,
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 21,
     marginTop: 2
   },
   profileSummaryMeta: {
     color: bodyReportLight.textSecondary,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 18,
     marginTop: 1
   },
@@ -1810,7 +1844,7 @@ const styles = StyleSheet.create({
   profileVerifiedText: {
     color: bodyReportLight.success,
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 16
   },
   exportOverlay: {
@@ -1847,7 +1881,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: bodyReportLight.border,
-    borderRadius: 20,
+    borderRadius: 24,
     backgroundColor: bodyReportLight.card,
     padding: 20,
     marginBottom: 16,
@@ -2040,18 +2074,18 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     borderBottomWidth: 4,
     borderBottomColor: bodyReportLight.accent,
-    borderRadius: 20,
+    borderRadius: 24,
     backgroundColor: bodyReportLight.card,
     shadowColor: bodyReportLight.primary,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 30,
-    elevation: 4
+    shadowOpacity: 0.10,
+    shadowRadius: 24,
+    elevation: 5
   },
   bmiHeroLabel: {
     color: bodyReportLight.textSecondary,
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     letterSpacing: 0.3,
     lineHeight: 17,
     textTransform: "uppercase"
@@ -2059,7 +2093,7 @@ const styles = StyleSheet.create({
   bmiHeroValue: {
     color: bodyReportLight.primary,
     fontSize: 48,
-    fontWeight: "900",
+    fontFamily: "ManropeExtraBold",
     lineHeight: 56,
     marginTop: 4
   },
@@ -2087,18 +2121,18 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: bodyReportLight.border,
-    borderRadius: 14,
+    borderRadius: 18,
     backgroundColor: bodyReportLight.card,
     shadowColor: bodyReportLight.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
-    shadowRadius: 30,
-    elevation: 3
+    shadowRadius: 20,
+    elevation: 4
   },
   summaryMetricLabel: {
     color: bodyReportLight.textSecondary,
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     letterSpacing: 0.3,
     lineHeight: 14,
     textTransform: "uppercase"
@@ -2114,18 +2148,18 @@ const styles = StyleSheet.create({
   summaryMetricValue: {
     color: bodyReportLight.primary,
     fontSize: 20,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     lineHeight: 28,
     marginTop: 2
   },
   summaryMetricUnit: {
     color: bodyReportLight.textSecondary,
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: "BeVietnamPro"
   },
   summaryMetricTrend: {
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 16,
     marginTop: 4
   },
@@ -2135,7 +2169,7 @@ const styles = StyleSheet.create({
   bodyReportSectionTitle: {
     color: bodyReportLight.primary,
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 21,
     marginBottom: 2
   },
@@ -2150,6 +2184,8 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     borderRadius: 14,
     backgroundColor: bodyReportLight.card,
+    borderWidth: 1,
+    borderColor: bodyReportLight.border,
     shadowColor: bodyReportLight.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
@@ -2177,13 +2213,13 @@ const styles = StyleSheet.create({
   riskSummaryTitle: {
     color: bodyReportLight.primary,
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 18
   },
   riskSummarySubtitle: {
     color: bodyReportLight.textSecondary,
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 16,
     marginTop: 2
   },
@@ -2194,7 +2230,7 @@ const styles = StyleSheet.create({
   },
   riskSummaryTagText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 15,
     textTransform: "uppercase"
   },
@@ -2203,8 +2239,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingVertical: 20,
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.12)",
-    borderRadius: 20,
+    borderColor: "rgba(107,56,212,0.16)",
+    borderRadius: 24,
     backgroundColor: bodyReportLight.card,
     shadowColor: bodyReportLight.primary,
     shadowOffset: { width: 0, height: 8 },
@@ -2221,7 +2257,7 @@ const styles = StyleSheet.create({
   aiSummaryTitle: {
     color: bodyReportLight.primary,
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     lineHeight: 21
   },
   aiSummaryTip: {
@@ -2235,7 +2271,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: bodyReportLight.textSecondary,
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 21
   },
   reportActionStack: {
