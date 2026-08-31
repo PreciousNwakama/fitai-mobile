@@ -4,6 +4,10 @@ import { decode } from "base64-arraybuffer";
 import * as FileSystem from "expo-file-system/legacy";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import {
   Bell,
   BadgeCheck,
@@ -30,6 +34,8 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppScreen } from "../components";
 import { EducationInfoButton, type EducationTerm } from "../components/education";
@@ -42,24 +48,32 @@ import { getFruitEmoji } from "../utils/avatar";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
 const profileColors = {
-  background: "#F0F4F8",
-  card: "#FFFFFF",
-  primary: "#0A1E3D",
-  primaryLight: "#1A365D",
-  accent: "#3B82F6",
-  purple: "#8B5CF6",
-  success: "#10B981",
-  warning: "#F59E0B",
-  danger: "#EF4444",
-  teal: "#14B8A6",
-  textSecondary: "#64748B",
-  textMuted: "#94A3B8",
-  border: "rgba(10,30,61,0.06)"
+  background: "#F5F0EB",
+  card: "rgba(255,255,255,0.88)",
+  primary: "#1A1A2E",
+  primaryLight: "#EEE7FF",
+  accent: "#6B38D4",
+  purple: "#A855F7",
+  success: "#34D399",
+  warning: "#FBBF24",
+  danger: "#F87171",
+  teal: "#006A61",
+  textSecondary: "#494454",
+  textMuted: "#8F8997",
+  border: "rgba(255,255,255,0.72)"
 };
 
 export function ProfileMoreShellScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
+  const [fontsLoaded] = useFonts({
+    Manrope: Manrope_400Regular,
+    ManropeBold: Manrope_700Bold,
+    ManropeExtraBold: Manrope_800ExtraBold,
+    BeVietnamPro: BeVietnamPro_400Regular,
+    BeVietnamProBold: BeVietnamPro_700Bold
+  });
   const auth = useAuth();
   const { profile, loading, error, refreshProfile, updateCachedProfile } = useProfile();
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
@@ -207,7 +221,7 @@ export function ProfileMoreShellScreen() {
     return nextAvatarUrl;
   }
 
-  if (loading) {
+  if (!fontsLoaded || loading) {
     return (
       <AppScreen scroll={false} contentStyle={styles.loadingContainer}>
         <ActivityIndicator size="large" color={profileColors.accent} />
@@ -217,10 +231,10 @@ export function ProfileMoreShellScreen() {
   }
 
   return (
-    <AppScreen scroll={false} contentStyle={styles.container}>
+    <SafeAreaView edges={["top"]} style={styles.container}>
+      <View style={styles.screenInner}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>{t("appName")}</Text>
+        <Animated.View entering={FadeInDown.duration(450)} style={[styles.header, styles.headerCompact]}>
           <View style={styles.headerRight}>
             <Pressable accessibilityRole="button" accessibilityLabel={t("profile.create", { defaultValue: "Create" })} onPress={() => setCreateSheetOpen(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <Plus color={profileColors.primary} size={20} strokeWidth={2.7} />
@@ -232,7 +246,7 @@ export function ProfileMoreShellScreen() {
               <Settings color={profileColors.textSecondary} size={20} />
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
 
         {error ? (
           <View style={styles.statusCard}>
@@ -241,7 +255,7 @@ export function ProfileMoreShellScreen() {
           </View>
         ) : null}
 
-        <View style={styles.profileHero}>
+        <Animated.View entering={FadeInUp.delay(80).duration(500)} style={styles.profileHero}>
           <Pressable accessibilityRole="imagebutton" accessibilityLabel={t("profile.changePhoto", { defaultValue: "Change profile photo" })} disabled={uploadingAvatar} onPress={handleAvatarPress} style={styles.profileImageContainer}>
             <View style={styles.profileImageWrapper}>
               <View style={styles.profileImageGlow} />
@@ -263,9 +277,9 @@ export function ProfileMoreShellScreen() {
             <View style={styles.goalDot} />
             <Text style={styles.goalText}>{goalText}</Text>
           </View>
-        </View>
+        </Animated.View>
 
-        <View style={styles.socialStatsRow}>
+        <Animated.View entering={FadeInUp.delay(150).duration(500)} style={styles.socialStatsRow}>
           <ProfileSocialStat
             label={t("newFeatures.directMessages.followers", { defaultValue: "Followers" })}
             value="1.2k"
@@ -283,14 +297,15 @@ export function ProfileMoreShellScreen() {
             value="86"
             onPress={() => navigation.navigate("ProfileConnections", { initialTab: "subscribers" })}
           />
-        </View>
+        </Animated.View>
 
-        <View style={styles.statsRow}>
+        <Animated.View entering={FadeInUp.delay(220).duration(500)} style={styles.statsRow}>
           <ProfileStat label={t("profile.weight")} value={weight ? `${weight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} educationTerm="weight" />
           <ProfileStat label={t("profile.height")} value={height ? `${height}` : "--"} unit={t("profile.cm", { defaultValue: "cm" })} educationTerm="height" />
           <ProfileStat label={t("profile.goal")} value={goalWeight ? `${goalWeight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} accent educationTerm="goalWeight" />
-        </View>
+        </Animated.View>
 
+        <Animated.View entering={FadeInUp.delay(290).duration(500)}>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Pricing")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
           <LinearGradient colors={[profileColors.accent, profileColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.upgradeGradient}>
             <View style={styles.upgradeOrb} />
@@ -305,8 +320,9 @@ export function ProfileMoreShellScreen() {
             </View>
           </LinearGradient>
         </Pressable>
+        </Animated.View>
 
-        <View style={styles.section}>
+        <Animated.View entering={FadeInUp.delay(360).duration(500)} style={styles.section}>
           <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
           <View style={styles.menuCard}>
             <MenuItem tone="blue" icon={<Pencil color={profileColors.accent} size={19} />} title={t("profile.editProfileInfo", { defaultValue: "Edit Profile Info" })} subtitle={t("profile.editProfileInfoSubtitle", { defaultValue: "Update your personal details and fitness preferences" })} onPress={() => navigation.navigate("EditProfile")} />
@@ -319,9 +335,9 @@ export function ProfileMoreShellScreen() {
             <MenuItem tone="purple" icon={<Gift color={profileColors.purple} size={19} />} title={t("profile.rewards", { defaultValue: "Rewards" })} subtitle={t("profile.rewardsSubtitle", { defaultValue: "Invite friends and unlock premium perks" })} onPress={() => navigation.navigate("Referral")} />
             <MenuItem tone="blue" icon={<BadgeCheck color={profileColors.accent} size={19} />} title={t("profile.verification", { defaultValue: "Verification" })} subtitle={t("profile.verificationSubtitle", { defaultValue: "Request a creator or verified account badge" })} onPress={() => navigation.navigate("Verification")} />
           </View>
-        </View>
+        </Animated.View>
 
-        <View style={styles.section}>
+        <Animated.View entering={FadeInUp.delay(430).duration(500)} style={styles.section}>
           <Text style={styles.sectionTitle}>{t("progress.title", { defaultValue: "Progress" })}</Text>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Progress")} style={({ pressed }) => [styles.progressCard, pressed && styles.pressed]}>
             <View style={styles.progressCardHeader}>
@@ -344,9 +360,9 @@ export function ProfileMoreShellScreen() {
               <ChevronRight color={profileColors.accent} size={18} />
             </View>
           </Pressable>
-        </View>
+        </Animated.View>
 
-        <View style={styles.section}>
+        <Animated.View entering={FadeInUp.delay(500).duration(500)} style={styles.section}>
           <Text style={styles.sectionTitle}>{t("profile.connectedApps")}</Text>
           <StatusItem
             icon={<HeartPulse color={profileColors.danger} size={20} fill="rgba(239,68,68,0.08)" />}
@@ -355,12 +371,45 @@ export function ProfileMoreShellScreen() {
             status={healthConnected ? t("profile.connected", { defaultValue: "Connected" }) : t("profile.notConnected", { defaultValue: "Not Connected" })}
             connected={healthConnected}
           />
-        </View>
+        </Animated.View>
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
+      <ProfileBottomNav bottomOffset={Math.max(insets.bottom + 16, 40)} />
       <ProfileCreateSheet visible={createSheetOpen} onClose={() => setCreateSheetOpen(false)} onSelect={handleCreateAction} />
-    </AppScreen>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const profileTabs = [
+  { label: "Today", icon: "today", target: "Today" },
+  { label: "Fuel", icon: "restaurant", target: "Fuel" },
+  { label: "Move", icon: "directions-run", target: "Move" },
+  { label: "Hub", icon: "groups", target: "Community" },
+  { label: "Me", icon: "person-outline", target: "Profile" }
+] as const;
+
+function ProfileBottomNav({ bottomOffset }: { bottomOffset: number }) {
+  const navigation = useNavigation<any>();
+  return (
+    <View style={[styles.bottomNav, { bottom: bottomOffset }]}>
+      {profileTabs.map((tab) => {
+        const active = tab.label === "Me";
+        return (
+          <Pressable
+            key={tab.label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            onPress={() => !active && navigation.navigate(tab.target)}
+            style={({ pressed }) => [styles.bottomNavItem, active && styles.bottomNavItemActive, pressed && styles.pressed]}
+          >
+            <MaterialIcons name={tab.icon as never} size={22} color={active ? profileColors.accent : profileColors.textMuted} />
+            <Text style={[styles.bottomNavLabel, active && styles.bottomNavLabelActive]}>{tab.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -492,7 +541,7 @@ function ProgressPreviewChart() {
       <View style={styles.chartLegendRow}>
         <View style={styles.chartLegendItem}>
           <View style={[styles.chartLegendDot, { backgroundColor: profileColors.accent }]} />
-          <Text style={styles.chartLegendText}>{t("today.steps", { defaultValue: "Steps" })}</Text>
+          <Text style={styles.chartLegendText}>12.2k / 14k steps</Text>
         </View>
         <View style={styles.chartLegendItem}>
           <View style={[styles.chartLegendDot, { backgroundColor: profileColors.teal }]} />
@@ -607,15 +656,20 @@ const styles = StyleSheet.create({
     backgroundColor: profileColors.background,
     paddingHorizontal: 0
   },
+  screenInner: {
+    flex: 1,
+    backgroundColor: profileColors.background
+  },
   scrollContent: {
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 120
+    paddingTop: 18,
+    paddingBottom: 180
   },
   loadingContainer: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: profileColors.background
@@ -623,20 +677,57 @@ const styles = StyleSheet.create({
   loadingText: {
     color: profileColors.textSecondary,
     marginTop: 12,
-    fontSize: 16
+    fontSize: 16,
+    fontFamily: "BeVietnamPro"
   },
   header: {
-    minHeight: 50,
+    minHeight: 70,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12
+    marginBottom: 18,
+    gap: 10
+  },
+  headerCompact: {
+    justifyContent: "flex-end"
+  },
+  headerBrandRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11
+  },
+  headerBrandIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: profileColors.accent,
+    shadowColor: profileColors.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 5
+  },
+  headerBrandCopy: {
+    flex: 1,
+    minWidth: 0
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: "800",
+    fontSize: 28,
+    lineHeight: 32,
+    fontFamily: "ManropeExtraBold",
     letterSpacing: -0.2,
-    color: profileColors.primary
+    color: profileColors.primary,
+  },
+  headerSubtitle: {
+    marginTop: 2,
+    color: profileColors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+    fontFamily: "BeVietnamPro"
   },
   headerRight: {
     flexDirection: "row",
@@ -644,9 +735,9 @@ const styles = StyleSheet.create({
     gap: 8
   },
   headerButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: "rgba(255,255,255,0.86)",
     alignItems: "center",
     justifyContent: "center",
@@ -661,26 +752,27 @@ const styles = StyleSheet.create({
   statusCard: {
     padding: 16,
     borderRadius: 18,
-    backgroundColor: "rgba(59,130,246,0.08)",
+    backgroundColor: "rgba(107,56,212,0.08)",
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.16)",
+    borderColor: "rgba(107,56,212,0.16)",
     marginTop: 8
   },
   statusTitle: {
     color: profileColors.accent,
     fontSize: 13,
-    fontWeight: "800"
+    fontFamily: "ManropeBold"
   },
   statusText: {
     color: profileColors.textSecondary,
     fontSize: 14,
     lineHeight: 20,
-    marginTop: 4
+    marginTop: 4,
+    fontFamily: "BeVietnamPro"
   },
   profileHero: {
     alignItems: "center",
     paddingTop: 14,
-    paddingBottom: 20
+    paddingBottom: 24
   },
   profileImageContainer: {
     position: "relative",
@@ -691,7 +783,7 @@ const styles = StyleSheet.create({
     height: 104,
     borderRadius: 52,
     padding: 4,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "rgba(255,255,255,0.92)",
     shadowColor: profileColors.primary,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.1,
@@ -705,7 +797,7 @@ const styles = StyleSheet.create({
     right: 8,
     bottom: 8,
     borderRadius: 44,
-    backgroundColor: "rgba(59,130,246,0.08)",
+    backgroundColor: "rgba(107,56,212,0.10)",
     shadowColor: profileColors.accent,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.12,
@@ -723,7 +815,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 48,
-    backgroundColor: "rgba(59,130,246,0.1)"
+    backgroundColor: "rgba(107,56,212,0.11)"
   },
   fruitAvatarEmoji: {
     fontSize: 46,
@@ -749,13 +841,13 @@ const styles = StyleSheet.create({
   },
   profileName: {
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: "ManropeExtraBold",
     color: profileColors.primary,
     textAlign: "center"
   },
   profileEmail: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: "BeVietnamPro",
     color: profileColors.textSecondary,
     marginTop: 2,
     textAlign: "center"
@@ -767,7 +859,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: "rgba(59,130,246,0.08)",
+    backgroundColor: "rgba(107,56,212,0.10)",
     marginTop: 10
   },
   goalDot: {
@@ -778,7 +870,7 @@ const styles = StyleSheet.create({
   },
   goalText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     color: profileColors.accent
   },
   socialStatsRow: {
@@ -787,7 +879,7 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     backgroundColor: "rgba(255,255,255,0.88)",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: profileColors.border,
     paddingVertical: 12,
     paddingHorizontal: 4,
     marginBottom: 16,
@@ -808,19 +900,19 @@ const styles = StyleSheet.create({
     width: 1,
     height: 36,
     borderRadius: 1,
-    backgroundColor: "rgba(10,30,61,0.08)"
+    backgroundColor: "rgba(73,68,84,0.14)"
   },
   socialStatValue: {
-    fontSize: 21,
-    fontWeight: "900",
+    fontSize: 18,
+    fontFamily: "ManropeExtraBold",
     color: profileColors.primary,
     letterSpacing: -0.4
   },
   socialStatLabel: {
     maxWidth: "92%",
     marginTop: 0,
-    fontSize: 10.5,
-    fontWeight: "800",
+    fontSize: 9.5,
+    fontFamily: "BeVietnamProBold",
     textTransform: "uppercase",
     letterSpacing: 0.18,
     color: profileColors.textSecondary,
@@ -851,8 +943,8 @@ const styles = StyleSheet.create({
     elevation: 4
   },
   statLabel: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 9,
+    fontFamily: "BeVietnamProBold",
     textTransform: "uppercase",
     letterSpacing: 0.5,
     color: profileColors.textSecondary
@@ -872,19 +964,19 @@ const styles = StyleSheet.create({
     gap: 4
   },
   statBoxAccent: {
-    borderColor: "rgba(59,130,246,0.16)"
+    borderColor: "rgba(107,56,212,0.2)"
   },
   statValue: {
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 19,
+    fontFamily: "ManropeBold",
     color: profileColors.primary
   },
   statValueAccent: {
     color: profileColors.primary
   },
   statUnit: {
-    fontSize: 13,
-    fontWeight: "500",
+    fontSize: 11,
+    fontFamily: "BeVietnamPro",
     color: profileColors.textSecondary,
     marginTop: 2
   },
@@ -893,7 +985,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     color: profileColors.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -920,7 +1012,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.04)"
+    borderBottomColor: "rgba(73,68,84,0.08)"
   },
   statusItem: {
     minHeight: 76,
@@ -947,15 +1039,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(16,185,129,0.1)"
+    backgroundColor: "rgba(52,211,153,0.14)"
   },
   statusPillDisconnected: {
-    backgroundColor: "rgba(239,68,68,0.1)"
+    backgroundColor: "rgba(248,113,113,0.14)"
   },
   statusPillText: {
     color: profileColors.success,
     fontSize: 10,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     letterSpacing: 0.5,
     textTransform: "uppercase"
   },
@@ -974,36 +1066,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
-    backgroundColor: "rgba(59,130,246,0.1)"
+    backgroundColor: "rgba(107,56,212,0.10)"
   },
   menuIconBlue: {
-    backgroundColor: "rgba(59,130,246,0.1)"
+    backgroundColor: "rgba(107,56,212,0.10)"
   },
   menuIconPurple: {
-    backgroundColor: "rgba(139,92,246,0.1)"
+    backgroundColor: "rgba(168,85,247,0.12)"
   },
   menuIconGreen: {
-    backgroundColor: "rgba(16,185,129,0.1)"
+    backgroundColor: "rgba(52,211,153,0.14)"
   },
   menuIconOrange: {
-    backgroundColor: "rgba(245,158,11,0.1)"
+    backgroundColor: "rgba(251,191,36,0.16)"
   },
   menuIconTeal: {
-    backgroundColor: "rgba(20,184,166,0.1)"
+    backgroundColor: "rgba(0,106,97,0.11)"
   },
   menuCopy: {
     flex: 1
   },
   menuText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     color: profileColors.primary
   },
   menuSubtitle: {
     marginTop: 2,
     color: profileColors.textSecondary,
     fontSize: 12,
-    lineHeight: 17
+    lineHeight: 17,
+    fontFamily: "BeVietnamPro"
   },
   progressCard: {
     padding: 16,
@@ -1027,7 +1120,7 @@ const styles = StyleSheet.create({
   progressCardTitle: {
     color: profileColors.primary,
     fontSize: 17,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     lineHeight: 22
   },
   progressCardSubtitle: {
@@ -1035,7 +1128,7 @@ const styles = StyleSheet.create({
     maxWidth: 250,
     marginTop: 3,
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 17
   },
   progressIconBubble: {
@@ -1057,14 +1150,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 10,
     borderRadius: 15,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "rgba(247,243,255,0.78)",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.04)"
+    borderColor: "rgba(107,56,212,0.08)"
   },
   progressMiniLabel: {
     color: profileColors.textSecondary,
     fontSize: 9,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 12,
     textTransform: "uppercase"
   },
@@ -1076,7 +1169,7 @@ const styles = StyleSheet.create({
   progressMiniValue: {
     color: profileColors.primary,
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     lineHeight: 22
   },
   progressFlatDot: {
@@ -1091,8 +1184,8 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)",
-    backgroundColor: "#F8FAFC",
+    borderColor: "rgba(107,56,212,0.08)",
+    backgroundColor: "rgba(247,243,255,0.72)",
     marginBottom: 12
   },
   chartHeaderRow: {
@@ -1105,14 +1198,14 @@ const styles = StyleSheet.create({
   chartPreviewTitle: {
     color: profileColors.primary,
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     lineHeight: 17
   },
   chartPreviewSubtitle: {
     color: profileColors.textSecondary,
     marginTop: 2,
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 13
   },
   chartPreviewBadge: {
@@ -1122,12 +1215,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "rgba(16,185,129,0.12)"
+    backgroundColor: "rgba(52,211,153,0.14)"
   },
   chartPreviewBadgeText: {
     color: profileColors.success,
     fontSize: 10,
-    fontWeight: "900"
+    fontFamily: "BeVietnamProBold"
   },
   chartPlotArea: {
     position: "relative",
@@ -1145,7 +1238,7 @@ const styles = StyleSheet.create({
   chartScaleText: {
     color: profileColors.textMuted,
     fontSize: 8,
-    fontWeight: "900"
+    fontFamily: "BeVietnamProBold"
   },
   chartGridLine: {
     position: "absolute",
@@ -1153,7 +1246,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: 34,
     height: 1,
-    backgroundColor: "rgba(10,30,61,0.06)"
+    backgroundColor: "rgba(73,68,84,0.12)"
   },
   chartEnergyLine: {
     position: "absolute",
@@ -1161,7 +1254,7 @@ const styles = StyleSheet.create({
     right: 3,
     height: 3,
     borderRadius: 2,
-    backgroundColor: "rgba(20,184,166,0.54)"
+    backgroundColor: "rgba(0,106,97,0.54)"
   },
   chartBarsRow: {
     flexDirection: "row",
@@ -1190,16 +1283,17 @@ const styles = StyleSheet.create({
   chartDayLabel: {
     color: profileColors.textMuted,
     fontSize: 9,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 11
   },
   chartLegendRow: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 10,
+    gap: 18,
     marginTop: 8,
-    paddingLeft: 24
+    paddingLeft: 24,
+    paddingRight: 8
   },
   chartLegendItem: {
     flexDirection: "row",
@@ -1214,7 +1308,7 @@ const styles = StyleSheet.create({
   chartLegendText: {
     color: profileColors.textSecondary,
     fontSize: 9,
-    fontWeight: "800"
+    fontFamily: "BeVietnamProBold"
   },
   progressOpenRow: {
     flexDirection: "row",
@@ -1225,7 +1319,7 @@ const styles = StyleSheet.create({
   progressOpenText: {
     color: profileColors.accent,
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 16
   },
   upgradeCard: {
@@ -1259,7 +1353,7 @@ const styles = StyleSheet.create({
   },
   upgradeTitle: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     color: "#ffffff"
   },
   upgradeSubtitle: {
@@ -1267,7 +1361,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: "rgba(255,255,255,0.86)",
-    marginBottom: 14
+    marginBottom: 14,
+    fontFamily: "BeVietnamPro"
   },
   upgradeButton: {
     flexDirection: "row",
@@ -1282,14 +1377,54 @@ const styles = StyleSheet.create({
   upgradeButtonText: {
     color: "#ffffff",
     fontSize: 13,
-    fontWeight: "800"
+    fontFamily: "BeVietnamProBold"
   },
   pressed: {
     opacity: 0.78,
-    transform: [{ scale: 0.985 }]
+    transform: [{ scale: 0.97 }]
   },
   bottomSpacer: {
-    height: 28
+    height: 84,
+    backgroundColor: profileColors.background
+  },
+  bottomNav: {
+    position: "absolute",
+    left: 14,
+    right: 14,
+    height: 72,
+    borderRadius: 28,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "rgba(255,255,255,0.90)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.78)",
+    shadowColor: profileColors.primary,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.13,
+    shadowRadius: 24,
+    elevation: 10
+  },
+  bottomNavItem: {
+    flex: 1,
+    height: 58,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2
+  },
+  bottomNavItemActive: {
+    backgroundColor: "#EEE7FF"
+  },
+  bottomNavLabel: {
+    color: profileColors.textMuted,
+    fontSize: 10,
+    fontFamily: "BeVietnamProBold"
+  },
+  bottomNavLabelActive: {
+    color: profileColors.accent
   },
   createOverlay: {
     flex: 1,
@@ -1316,20 +1451,20 @@ const styles = StyleSheet.create({
     height: 4,
     alignSelf: "center",
     borderRadius: 999,
-    backgroundColor: "rgba(10,30,61,0.18)",
+    backgroundColor: "rgba(73,68,84,0.18)",
     marginBottom: 18
   },
   createTitle: {
     color: profileColors.primary,
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     textAlign: "center",
     lineHeight: 24,
     marginBottom: 8
   },
   createList: {
     borderTopWidth: 1,
-    borderTopColor: "rgba(10,30,61,0.06)"
+    borderTopColor: "rgba(73,68,84,0.10)"
   },
   createOption: {
     minHeight: 58,
@@ -1338,7 +1473,7 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.06)"
+    borderBottomColor: "rgba(73,68,84,0.10)"
   },
   createIconWrap: {
     width: 30,
@@ -1348,7 +1483,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: profileColors.primary,
     fontSize: 17,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 23
   },
   createNewBadge: {
@@ -1360,7 +1495,7 @@ const styles = StyleSheet.create({
   createNewText: {
     color: "#FFFFFF",
     fontSize: 11,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 14
   }
 });

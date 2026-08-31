@@ -198,6 +198,7 @@ function MainTabNavigator() {
         name="Profile"
         component={ProfileTabScreen}
         options={{
+          tabBarStyle: { display: "none" },
           tabBarLabel: t("profile.meTitle", { defaultValue: "Me" }),
           tabBarIcon: ({ color }) => <CircleUserRound color={color} size={20} />
         }}
