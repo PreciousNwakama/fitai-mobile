@@ -4,11 +4,15 @@ import { decode } from "base64-arraybuffer";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Camera, Check, CheckCircle2, ChevronLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import { activityLevels, fitnessGoals, genderOptions, useProfile, type ActivityLevelId, type FitnessGoalId, type Gender } from "../data/profile";
 import { useAuth } from "../data/auth";
@@ -27,22 +31,29 @@ type EditProfileForm = {
 };
 
 const colors = {
-  background: "#F0F4F8",
-  card: "#FFFFFF",
-  primary: "#0A1E3D",
-  primaryLight: "#1A365D",
-  accent: "#3B82F6",
-  purple: "#8B5CF6",
-  success: "#10B981",
-  border: "#E2E8F0",
-  input: "rgba(241,245,249,0.34)",
-  textSecondary: "#64748B",
-  textMuted: "#94A3B8"
+  background: "#F5F0EB",
+  card: "rgba(255,255,255,0.88)",
+  primary: "#1A1A2E",
+  primaryLight: "#EEE7FF",
+  accent: "#6B38D4",
+  purple: "#A855F7",
+  success: "#34D399",
+  border: "rgba(255,255,255,0.75)",
+  input: "rgba(247,243,255,0.76)",
+  textSecondary: "#494454",
+  textMuted: "#8F8997"
 };
 
 export function EditProfileScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [fontsLoaded] = useFonts({
+    Manrope: Manrope_400Regular,
+    ManropeBold: Manrope_700Bold,
+    ManropeExtraBold: Manrope_800ExtraBold,
+    BeVietnamPro: BeVietnamPro_400Regular,
+    BeVietnamProBold: BeVietnamPro_700Bold
+  });
   const { user } = useAuth();
   const { profile, loading, refreshProfile, updateCachedProfile } = useProfile();
   const [saving, setSaving] = useState(false);
@@ -225,7 +236,7 @@ export function EditProfileScreen() {
 
   const avatarInitial = (form.fullName || profile.email || user?.email || "F").trim().slice(0, 1).toUpperCase();
 
-  if (loading) {
+  if (!fontsLoaded || loading) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
@@ -238,7 +249,7 @@ export function EditProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+      <Animated.View entering={FadeInDown.duration(450)} style={styles.header}>
         <View style={styles.headerLeft}>
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.back", { defaultValue: "Back" })} hitSlop={12} onPress={returnToProfile} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
             <ChevronLeft color={colors.textSecondary} size={24} strokeWidth={2.8} />
@@ -248,18 +259,18 @@ export function EditProfileScreen() {
         <Pressable accessibilityRole="button" disabled={saving} onPress={handleSave} style={({ pressed }) => [styles.headerSaveButton, pressed && styles.pressed, saving && styles.disabled]}>
           <Text style={styles.headerSaveText}>{saving ? t("common.saving", { defaultValue: "Saving..." }) : t("common.save", { defaultValue: "Save" })}</Text>
         </Pressable>
-      </View>
+      </Animated.View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.profileCard}>
+        <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.profileCard}>
           <View style={styles.avatarSection}>
             <Pressable accessibilityRole="button" disabled={uploadingAvatar} onPress={handleAvatarPress} style={({ pressed }) => [styles.avatarPressable, pressed && styles.pressed, uploadingAvatar && styles.disabled]}>
-              <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.avatarBorder}>
+              <LinearGradient colors={[colors.accent, colors.purple]} style={styles.avatarBorder}>
                 <View style={styles.avatar}>
                   {avatarUrl ? <Image source={{ uri: avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.avatarInitial}>{avatarInitial}</Text>}
                 </View>
               </LinearGradient>
-              <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.avatarEditButton}>
+              <LinearGradient colors={[colors.accent, colors.purple]} style={styles.avatarEditButton}>
                 {uploadingAvatar ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Camera color="#FFFFFF" size={15} strokeWidth={2.7} />}
               </LinearGradient>
             </Pressable>
@@ -280,12 +291,12 @@ export function EditProfileScreen() {
 
           <PillSelector label={t("profile.fitnessGoal", { defaultValue: "Fitness Goal" })} variant="tag" options={fitnessGoals.map((goal) => ({ id: goal.id, label: t(getGoalTranslationKey(goal.id), { defaultValue: goal.label }) }))} value={form.fitnessGoal} onChange={(fitnessGoal) => setForm((current) => ({ ...current, fitnessGoal }))} />
           <ActivitySelector value={form.activityLevel} onChange={(activityLevel) => setForm((current) => ({ ...current, activityLevel }))} />
-        </View>
+        </Animated.View>
       </ScrollView>
 
       <View style={styles.bottomSave}>
         <Pressable accessibilityRole="button" disabled={saving} onPress={handleSave} style={({ pressed }) => [styles.bottomSaveButton, pressed && styles.bottomSavePressed, saving && styles.disabled]}>
-          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomSaveGradient}>
+          <LinearGradient colors={[colors.accent, colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomSaveGradient}>
             {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Check color="#FFFFFF" size={18} strokeWidth={3} />}
             <Text style={styles.bottomSaveText}>{saving ? t("common.saving", { defaultValue: "Saving..." }) : t("profile.saveProfile", { defaultValue: "Save Profile" })}</Text>
           </LinearGradient>
@@ -444,19 +455,19 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 12,
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: "BeVietnamPro"
   },
   header: {
-    minHeight: 64,
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 14,
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.04)",
-    backgroundColor: "rgba(255,255,255,0.92)"
+    borderBottomColor: "rgba(255,255,255,0.78)",
+    backgroundColor: "rgba(255,255,255,0.72)"
   },
   headerLeft: {
     flex: 1,
@@ -471,13 +482,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: "#EEE7FF"
   },
   headerTitle: {
     flex: 1,
     color: colors.primary,
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: "ManropeExtraBold",
     letterSpacing: -0.3,
     lineHeight: 25
   },
@@ -491,28 +502,30 @@ const styles = StyleSheet.create({
   headerSaveText: {
     color: colors.accent,
     fontSize: 14,
-    fontWeight: "800"
+    fontFamily: "BeVietnamProBold"
   },
   scrollContent: {
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 120
+    paddingTop: 18,
+    paddingBottom: 132
   },
   profileCard: {
     gap: 16,
     paddingHorizontal: 18,
     paddingTop: 24,
-    paddingBottom: 20,
-    borderRadius: 20,
+    paddingBottom: 22,
+    borderRadius: 26,
     backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 30,
-    elevation: 4
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.10,
+    shadowRadius: 24,
+    elevation: 5
   },
   avatarSection: {
     alignItems: "center",
@@ -552,7 +565,7 @@ const styles = StyleSheet.create({
   avatarInitial: {
     color: "#FFFFFF",
     fontSize: 32,
-    fontWeight: "900"
+    fontFamily: "ManropeExtraBold"
   },
   avatarEditButton: {
     position: "absolute",
@@ -574,7 +587,7 @@ const styles = StyleSheet.create({
   changePhotoText: {
     color: colors.accent,
     fontSize: 13,
-    fontWeight: "800"
+    fontFamily: "BeVietnamProBold"
   },
   field: {
     gap: 7
@@ -583,7 +596,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     paddingLeft: 4,
     fontSize: 12,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 16
   },
   inputWrap: {
@@ -596,11 +609,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: "rgba(107,56,212,0.14)",
     borderRadius: 14,
     backgroundColor: colors.input,
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 19
   },
   fieldInputWithUnit: {
@@ -611,7 +624,7 @@ const styles = StyleSheet.create({
     right: 14,
     color: colors.textSecondary,
     fontSize: 12,
-    fontWeight: "900"
+    fontFamily: "ManropeBold"
   },
   row: {
     flexDirection: "row",
@@ -639,7 +652,7 @@ const styles = StyleSheet.create({
   genderPillText: {
     color: colors.textSecondary,
     fontSize: 13,
-    fontWeight: "800"
+    fontFamily: "BeVietnamProBold"
   },
   goalTags: {
     flexDirection: "row",
@@ -659,12 +672,12 @@ const styles = StyleSheet.create({
   goalTagText: {
     color: colors.textSecondary,
     fontSize: 13,
-    fontWeight: "800"
+    fontFamily: "BeVietnamProBold"
   },
   selectionActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
-    shadowColor: colors.primary,
+    borderColor: colors.accent,
+    backgroundColor: colors.accent,
+    shadowColor: colors.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.14,
     shadowRadius: 12,
@@ -691,7 +704,7 @@ const styles = StyleSheet.create({
   },
   activityOptionActive: {
     borderColor: colors.accent,
-    backgroundColor: "rgba(59,130,246,0.05)"
+    backgroundColor: "rgba(107,56,212,0.08)"
   },
   activityCopy: {
     flex: 1,
@@ -700,33 +713,33 @@ const styles = StyleSheet.create({
   activityTitle: {
     color: colors.primary,
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 19
   },
   activitySub: {
     color: colors.textSecondary,
     marginTop: 2,
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 16
   },
   bottomSave: {
     position: "absolute",
     left: 0,
     right: 0,
-    bottom: 0,
+    bottom: 10,
     alignItems: "center",
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 24,
-    backgroundColor: "rgba(240,244,248,0.94)"
+    paddingHorizontal: 32,
+    paddingTop: 8,
+    paddingBottom: 8,
+    backgroundColor: "rgba(245,240,235,0.92)"
   },
   bottomSaveButton: {
     width: "100%",
-    maxWidth: 380,
-    height: 56,
+    maxWidth: 340,
+    height: 48,
     overflow: "hidden",
-    borderRadius: 14,
+    borderRadius: 16,
     shadowColor: colors.accent,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
@@ -746,7 +759,7 @@ const styles = StyleSheet.create({
   bottomSaveText: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     lineHeight: 21
   },
   disabled: {
