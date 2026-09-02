@@ -28,7 +28,8 @@ import {
   Scale,
   Settings,
   Sparkles,
-  TrendingUp
+  TrendingUp,
+  X
 } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -436,7 +437,15 @@ function ProfileCreateSheet({
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={styles.createOverlay}>
         <Pressable style={styles.createSheet}>
           <View style={styles.createHandle} />
-          <Text style={styles.createTitle}>{t("profile.create", { defaultValue: "Create" })}</Text>
+          <View style={styles.createHeader}>
+            <View style={styles.createHeaderCopy}>
+              <Text style={styles.createTitle}>{t("profile.create", { defaultValue: "Create" })}</Text>
+              <Text style={styles.createSubtitle}>Share a moment with your FitAI community</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]}>
+              <X color={profileColors.textSecondary} size={20} strokeWidth={2.6} />
+            </Pressable>
+          </View>
           <View style={styles.createList}>
             {options.map((option) => (
               <Pressable key={option.id} accessibilityRole="button" onPress={() => onSelect(option.id)} style={({ pressed }) => [styles.createOption, pressed && styles.pressed]}>
@@ -1429,18 +1438,20 @@ const styles = StyleSheet.create({
   createOverlay: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(10,18,32,0.54)"
+    backgroundColor: "rgba(26,26,46,0.28)"
   },
   createSheet: {
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
     paddingTop: 10,
-    paddingBottom: 28,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.98)",
-    shadowColor: profileColors.primary,
+    paddingBottom: 26,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    borderWidth: 1,
+    borderColor: profileColors.border,
+    backgroundColor: "rgba(255,255,255,0.94)",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: -16 },
     shadowOpacity: 0.16,
     shadowRadius: 30,
@@ -1451,38 +1462,67 @@ const styles = StyleSheet.create({
     height: 4,
     alignSelf: "center",
     borderRadius: 999,
-    backgroundColor: "rgba(73,68,84,0.18)",
-    marginBottom: 18
+    backgroundColor: "#D8D1E0",
+    marginBottom: 14
+  },
+  createHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 14,
+    paddingHorizontal: 20,
+    marginBottom: 14
+  },
+  createHeaderCopy: {
+    flex: 1
   },
   createTitle: {
     color: profileColors.primary,
-    fontSize: 18,
-    fontFamily: "ManropeBold",
-    textAlign: "center",
-    lineHeight: 24,
-    marginBottom: 8
+    fontSize: 21,
+    fontFamily: "ManropeExtraBold",
+    lineHeight: 27
+  },
+  createSubtitle: {
+    color: profileColors.textSecondary,
+    fontSize: 12,
+    fontFamily: "BeVietnamPro",
+    marginTop: 3
+  },
+  createClose: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F0EBF8",
+    borderWidth: 1,
+    borderColor: profileColors.border
   },
   createList: {
     borderTopWidth: 1,
-    borderTopColor: "rgba(73,68,84,0.10)"
+    borderTopColor: "rgba(73,68,84,0.09)"
   },
   createOption: {
-    minHeight: 58,
+    minHeight: 62,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(73,68,84,0.10)"
+    borderBottomColor: "rgba(73,68,84,0.09)"
   },
   createIconWrap: {
-    width: 30,
-    alignItems: "center"
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#EFE8FF"
   },
   createOptionText: {
     flex: 1,
     color: profileColors.primary,
-    fontSize: 17,
+    fontSize: 15,
     fontFamily: "BeVietnamProBold",
     lineHeight: 23
   },
@@ -1490,10 +1530,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: profileColors.accent
+    backgroundColor: "#EFE8FF"
   },
   createNewText: {
-    color: "#FFFFFF",
+    color: profileColors.accent,
     fontSize: 11,
     fontFamily: "BeVietnamProBold",
     lineHeight: 14

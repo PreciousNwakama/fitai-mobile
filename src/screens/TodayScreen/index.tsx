@@ -68,7 +68,7 @@ export function TodayScreen() {
     <SafeAreaView edges={["top"]} style={styles.safeArea}>
       <View style={styles.screen}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
-          <Header name={data.user.name} avatar={data.user.avatar} />
+          <Header name={data.user.name} avatar={data.user.avatar} onNotifications={() => navigation.navigate("Notifications")} />
           <DateStrip selectedDate={selectedDate} onSelect={setSelectedDate} onToday={() => setSelectedDate(new Date())} />
           <WeightCard weight={dayData.weight} />
           <StepRing current={dayData.steps.current} goal={dayData.steps.goal} percentage={dayData.steps.percentage} />

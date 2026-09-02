@@ -14,7 +14,6 @@ import { BottomSheet } from "./components/BottomSheet";
 import { CalorieSummary } from "./components/CalorieSummary";
 import { DateSelector } from "./components/DateSelector";
 import { GlassCard } from "./components/GlassCard";
-import { Header } from "./components/Header";
 import { QuickActions } from "./components/QuickActions";
 import { SearchToolbar } from "./components/SearchToolbar";
 import { useFuelData, type FuelData, type MealName } from "./hooks/useFuelData";
@@ -65,7 +64,6 @@ export function FuelScreen() {
   const currentMealFoods = loggedFoods.filter((item) => item.meal === selectedMeal);
 
   return <SafeAreaView edges={["top"]} style={styles.safeArea}><View style={styles.screen}><Animated.View pointerEvents="none" style={[styles.ambientGlow, ambientStyle]} /><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
-    <Header onNotifications={() => navigation.navigate("Notifications")} />
     <DateSelector date={dateLabel} onPrevious={() => shiftDate(-1)} onToday={() => setDate(new Date(2026, 7, 23))} onNext={() => shiftDate(1)} />
     <CalorieSummary calories={calories} macros={macros} />
     <QuickActions onLogMeal={openMealSheet} onScanFood={() => setSheet("barcode")} onAddWater={() => setSheet("water")} />
