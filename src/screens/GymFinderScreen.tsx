@@ -215,6 +215,21 @@ export function GymFinderScreen() {
     fitMapToCoordinates(coordinates);
   }
 
+  function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profile") {
+    HapticService.selection();
+    if (target === "Today") {
+      navigation.navigate("Main", { screen: "Today" });
+    } else if (target === "Fuel") {
+      navigation.navigate("Main", { screen: "Fuel" });
+    } else if (target === "Move") {
+      navigation.navigate("Main", { screen: "Move" });
+    } else if (target === "Community") {
+      navigation.navigate("Main", { screen: "Community" });
+    } else {
+      navigation.navigate("Main", { screen: "Profile" });
+    }
+  }
+
   const sheetTransform = sheetAnim.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: [height * 0.96, height * 0.68, height * 0.24]
@@ -389,7 +404,7 @@ export function GymFinderScreen() {
         </BlurView>
       </Animated.View>
 
-      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 10, 18) }]}>
+      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 16, 40) }]}>
         {[
           { label: "Today", icon: "calendar-today" as const, target: "Today" as const },
           { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
@@ -397,7 +412,7 @@ export function GymFinderScreen() {
           { label: "Hub", icon: "groups" as const, target: "Community" as const },
           { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
         ].map((tab) => (
-          <Pressable key={tab.label} accessibilityRole="tab" onPress={() => navigation.navigate(tab.target as never)} style={({ pressed }) => [styles.bottomNavItem, tab.label === "Me" && styles.bottomNavItemActive, pressed && styles.pressed]}>
+          <Pressable key={tab.label} accessibilityRole="tab" onPress={() => handleTabPress(tab.target)} style={({ pressed }) => [styles.bottomNavItem, tab.label === "Me" && styles.bottomNavItemActive, pressed && styles.pressed]}>
             <MaterialIcons name={tab.icon} size={22} color={tab.label === "Me" ? "#6B38D4" : "#817B88"} />
             <Text style={[styles.bottomNavLabel, tab.label === "Me" && styles.bottomNavLabelActive]}>{tab.label}</Text>
           </Pressable>
@@ -826,7 +841,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 14,
     right: 14,
-    height: 78,
+    height: 80,
     zIndex: 40,
     flexDirection: "row",
     alignItems: "center",
