@@ -16,6 +16,14 @@ export type CalendarSyncStatus = {
   message: string;
 };
 
+export type PlannedCalendarEvent = {
+  title: string;
+  notes?: string | null;
+  scheduled_date: string;
+  start_time?: string | null;
+  starts_at?: string | null;
+};
+
 const fitaiCalendarTitle = "FitAI";
 const syncedEventIdsKey = "fitai:calendar:eventIds";
 const lastSyncedAtKey = "fitai:calendar:lastSyncedAt";
@@ -57,6 +65,7 @@ export async function getCalendarSyncStatus(): Promise<CalendarSyncStatus> {
 export async function syncActivityToDeviceCalendar(input: {
   foodLogs: FoodLog[];
   workouts: WorkoutLog[];
+  plannedEvents?: PlannedCalendarEvent[];
 }): Promise<CalendarSyncStatus> {
   if (Platform.OS === "web") {
     return getCalendarSyncStatus();
@@ -182,7 +191,7 @@ async function getOrCreateFitAICalendar() {
   });
 }
 
-function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: WorkoutLog[] }) {
+function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: WorkoutLog[]; plannedEvents?: PlannedCalendarEvent[] }) {
   const workoutEvents = input.workouts.map((workout) => {
     const startDate = new Date(workout.completedAt);
     const endDate = new Date(startDate.getTime() + Math.max(workout.durationMinutes ?? 30, 15) * 60000);
@@ -220,7 +229,18 @@ function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: Workou
     };
   });
 
-  return [...workoutEvents, ...foodEvents].sort((left, right) => left.startDate.getTime() - right.startDate.getTime());
+  const plannedEvents = (input.plannedEvents ?? []).map((event) => {
+    const startDate = event.starts_at ? new Date(event.starts_at) : new Date(`${event.scheduled_date}T${event.start_time ?? "08:00"}:00`);
+    const endDate = new Date(startDate.getTime() + 30 * 60000);
+    return {
+      title: `FitAI: ${event.title}`,
+      notes: [event.notes, i18n.t("calendar.syncedFromFitAI")].filter(Boolean).join("\n"),
+      startDate,
+      endDate
+    };
+  });
+
+  return [...workoutEvents, ...foodEvents, ...plannedEvents].sort((left, right) => left.startDate.getTime() - right.startDate.getTime());
 }
 
 async function loadSyncedEventIds() {

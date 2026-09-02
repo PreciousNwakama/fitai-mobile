@@ -210,7 +210,7 @@ export function CalendarScreen() {
     setSyncingCalendar(true);
     try {
       const nextStatus = enabled
-        ? await syncActivityToDeviceCalendar({ foodLogs, workouts })
+        ? await syncActivityToDeviceCalendar({ foodLogs, workouts, plannedEvents: allEvents })
         : await clearSyncedCalendarEvents();
       setCalendarSyncStatus(nextStatus);
       if (enabled && nextStatus.permissionStatus !== "granted") {
@@ -447,7 +447,7 @@ export function CalendarScreen() {
 
   async function handleCalendarSync() {
     setSyncingCalendar(true);
-    const nextStatus = await syncActivityToDeviceCalendar({ foodLogs, workouts });
+    const nextStatus = await syncActivityToDeviceCalendar({ foodLogs, workouts, plannedEvents: allEvents });
     setCalendarSyncStatus(nextStatus);
     setSyncingCalendar(false);
   }
@@ -594,7 +594,7 @@ export function CalendarScreen() {
         </Reanimated.View>
 
         <View style={styles.syncActions}>
-          <PrimaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar || foodLogs.length + workouts.length === 0} onPress={handleCalendarSync}>
+          <PrimaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar || foodLogs.length + workouts.length + allEvents.length === 0} onPress={handleCalendarSync}>
             {syncingCalendar ? t("common.syncing") : t("calendar.syncActivity", { count: formatLocalizedNumber(foodLogs.length + workouts.length, i18n.language) })}
           </PrimaryButton>
           <SecondaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar} onPress={handleClearCalendarSync}>
