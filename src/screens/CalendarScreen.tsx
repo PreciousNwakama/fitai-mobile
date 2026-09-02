@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { ArrowDown, ArrowUp, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Maximize2, Minimize2, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
@@ -548,7 +548,7 @@ export function CalendarScreen() {
                     onPress={() => setEventDrawerExpanded((expanded) => !expanded)}
                     style={({ pressed }) => [styles.modalIconButton, pressed && styles.pressed]}
                   >
-                    {eventDrawerExpanded ? <ArrowDown color="#6B38D4" size={20} strokeWidth={2.6} /> : <ArrowUp color="#6B38D4" size={20} strokeWidth={2.6} />}
+                    {eventDrawerExpanded ? <Minimize2 color="#6B38D4" size={20} strokeWidth={2.6} /> : <Maximize2 color="#6B38D4" size={20} strokeWidth={2.6} />}
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
