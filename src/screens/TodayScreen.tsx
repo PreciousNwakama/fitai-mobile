@@ -233,7 +233,7 @@ export function TodayScreen() {
               onPress={() => rootNavigation.navigate("Notifications")}
               style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
             >
-              <Bell color={todayColors.textPrimary} size={15} />
+              <Bell color={todayColors.textPrimary} size={18} strokeWidth={2.4} />
             </Pressable>
           </View>
         </View>
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     paddingHorizontal: theme.spacing.containerPadding,
     paddingTop: theme.spacing.md,
-    paddingBottom: 152
+    paddingBottom: 230
   },
   header: {
     minHeight: 66,
@@ -935,7 +935,10 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.sm
+    alignSelf: "flex-start",
+    gap: theme.spacing.sm,
+    marginRight: -2,
+    paddingTop: 3
   },
   greeting: {
     color: todayColors.textPrimary,
@@ -949,8 +952,8 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.labelMd.lineHeight
   },
   headerAction: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,

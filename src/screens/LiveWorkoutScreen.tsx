@@ -279,10 +279,14 @@ export function LiveWorkoutScreen() {
       <LinearGradient colors={["rgba(10,30,61,0.48)", "rgba(10,30,61,0.18)", "rgba(10,30,61,0.72)"]} style={styles.videoTint} />
 
       <SafeAreaView style={styles.safeArea}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.keyboardView}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}
+          style={styles.keyboardView}
+        >
           <Animated.View style={[styles.overlayContent, contentStyle]}>
             <View style={styles.topBar}>
-              <Pressable accessibilityRole="button" onPress={goBack} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}>
                 <ChevronLeft color="#FFFFFF" size={24} strokeWidth={2.7} />
               </Pressable>
 
@@ -297,7 +301,7 @@ export function LiveWorkoutScreen() {
                 </BlurView>
               </View>
 
-              <Pressable accessibilityRole="button" onPress={togglePlayback} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? "Pause workout" : "Play workout"} onPress={togglePlayback} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}>
                 {isPlaying ? <Pause color="#FFFFFF" size={20} fill="#FFFFFF" /> : <Play color="#FFFFFF" size={20} fill="#FFFFFF" />}
               </Pressable>
             </View>
@@ -338,14 +342,14 @@ export function LiveWorkoutScreen() {
 
               <View style={styles.floatingActions}>
                 <Animated.View style={{ transform: [{ scale: likeScale }] }}>
-                  <Pressable accessibilityRole="button" onPress={likeWorkout} style={({ pressed }) => [styles.actionButton, styles.likeButton, pressed && styles.pressed]}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Like live workout" onPress={likeWorkout} style={({ pressed }) => [styles.actionButton, styles.likeButton, pressed && styles.pressed]}>
                     <Heart color="#FFFFFF" size={21} fill="#FFFFFF" strokeWidth={2.4} />
                   </Pressable>
                 </Animated.View>
-                <Pressable accessibilityRole="button" onPress={shareLiveWorkout} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Share live workout" onPress={shareLiveWorkout} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
                   <Share2 color="#FFFFFF" size={20} strokeWidth={2.5} />
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={toggleMute} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={isMuted ? "Unmute workout" : "Mute workout"} onPress={toggleMute} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
                   {isMuted ? <VolumeX color="#FFFFFF" size={20} strokeWidth={2.5} /> : <Volume2 color="#FFFFFF" size={20} strokeWidth={2.5} />}
                 </Pressable>
               </View>
@@ -392,7 +396,7 @@ export function LiveWorkoutScreen() {
                 <Text style={styles.classTitle}>{t("newFeatures.liveWorkout.title")}</Text>
                 {detailsExpanded ? <Text style={styles.classDescription}>{t("newFeatures.liveWorkout.description")}</Text> : null}
               </View>
-              <Pressable accessibilityRole="button" onPress={() => setDetailsExpanded((current) => !current)} style={({ pressed }) => [styles.sheetToggle, pressed && styles.pressed]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={detailsExpanded ? "Collapse workout details" : "Expand workout details"} onPress={() => setDetailsExpanded((current) => !current)} style={({ pressed }) => [styles.sheetToggle, pressed && styles.pressed]}>
                 <ChevronDown color="#44474E" size={22} strokeWidth={2.6} style={!detailsExpanded ? styles.chevronCollapsed : undefined} />
               </Pressable>
             </View>
@@ -411,12 +415,13 @@ export function LiveWorkoutScreen() {
             ) : null}
 
             <View style={styles.interactionBar}>
-              <Pressable accessibilityRole="button" onPress={toggleCamera} style={({ pressed }) => [styles.utilityButton, cameraEnabled && styles.utilityButtonActive, pressed && styles.pressed]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={cameraEnabled ? "Turn camera off" : "Turn camera on"} onPress={toggleCamera} style={({ pressed }) => [styles.utilityButton, cameraEnabled && styles.utilityButtonActive, pressed && styles.pressed]}>
                 {cameraEnabled ? <Camera color="#FFFFFF" size={19} strokeWidth={2.5} /> : <CameraOff color="#44474E" size={19} strokeWidth={2.5} />}
               </Pressable>
               <View style={styles.inputWrap}>
                 <MessageCircle color="#6B7280" size={17} strokeWidth={2.3} />
-                <TextInput
+                  <TextInput
+                  accessibilityLabel="Live workout chat message"
                   value={chatInput}
                   onChangeText={setChatInput}
                   placeholder={t("newFeatures.liveWorkout.chatPlaceholder")}
@@ -425,11 +430,11 @@ export function LiveWorkoutScreen() {
                   returnKeyType="send"
                   onSubmitEditing={sendChatMessage}
                 />
-                <Pressable accessibilityRole="button" onPress={sendChatMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Send chat message" onPress={sendChatMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.pressed]}>
                   <Send color="#FFFFFF" size={16} strokeWidth={2.6} />
                 </Pressable>
               </View>
-              <Pressable accessibilityRole="button" onPress={toggleChat} style={({ pressed }) => [styles.utilityButton, chatVisible && styles.utilityButtonActive, pressed && styles.pressed]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={chatVisible ? "Hide live chat" : "Show live chat"} onPress={toggleChat} style={({ pressed }) => [styles.utilityButton, chatVisible && styles.utilityButtonActive, pressed && styles.pressed]}>
                 {chatVisible ? <MessageCircle color="#FFFFFF" size={19} strokeWidth={2.5} /> : <X color="#44474E" size={19} strokeWidth={2.5} />}
               </Pressable>
             </View>

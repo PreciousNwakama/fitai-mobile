@@ -10,6 +10,7 @@ import { ProfileProvider } from "./src/data/profile";
 import { configureLocalNotificationPresentation } from "./src/data/reminders";
 import { AppNavigator } from "./src/navigation";
 import { ErrorBoundary } from "./src/components/ErrorBoundary";
+import { DevBundleStamp } from "./src/components/DevBundleStamp";
 import { initializeCrashReporting, wrapWithCrashReporting } from "./src/services/CrashReportingService";
 import { FitAIThemeProvider, useFitAITheme } from "./src/theme/ThemeProvider";
 
@@ -53,6 +54,7 @@ function AppContent() {
           </ProfileProvider>
         </AuthProvider>
       </ErrorBoundary>
+      <DevBundleStamp />
     </>
   );
 }

@@ -645,7 +645,7 @@ export function ChannelOwnerDashboardScreen() {
 
         <ToolRow icon={<Plus color={blue} size={18} strokeWidth={2.7} />} title="Post to channel" subtitle="Publish text, image, poll, challenge, or pinned announcement." onPress={() => navigation.navigate("ChannelComposer", { channelId })} />
         <ToolRow icon={<UsersRound color={purple} size={18} strokeWidth={2.7} />} title="Review requests" subtitle="Approve or reject members who applied to join." onPress={() => navigation.navigate("ChannelRequests", { channelId })} />
-        <ToolRow icon={<Eye color="#10B981" size={18} strokeWidth={2.7} />} title="Advanced analytics" subtitle="Placeholder unlocked as your channel grows." onPress={() => Alert.alert("Coming soon", "Advanced analytics will connect to channel events and retention metrics.")} />
+        <ToolRow icon={<Eye color="#10B981" size={18} strokeWidth={2.7} />} title="Advanced analytics" subtitle="Ready for channel event and retention data." onPress={() => Alert.alert("Analytics setup", "Connect your channel data source to populate engagement and retention metrics.")} />
         <ToolRow icon={<Sparkles color="#F59E0B" size={18} strokeWidth={2.7} />} title="Structured programs" subtitle="Educator program publishing placeholder." onPress={() => Alert.alert("Educator tools", "Program publishing unlocks in the next educator milestone pass.")} />
         <ToolRow icon={<UserMinus color="#EF4444" size={18} strokeWidth={2.7} />} title="Member management" subtitle="Remove members and set moderation rules." onPress={() => Alert.alert("Moderation", "Member management is prepared for the backend membership table.")} />
       </ScrollView>
@@ -770,8 +770,8 @@ function CreateChannelSheet({ visible, onClose, onCreate }: { visible: boolean; 
             <IconCircle onPress={onClose} icon={<X color={muted} size={18} strokeWidth={2.6} />} />
           </View>
           <SheetOption icon={<UsersRound color={blue} size={22} strokeWidth={2.4} />} title="Channel" subtitle="Owner-led posts and member reactions" onPress={onCreate} />
-          <SheetOption icon={<ImagePlus color={purple} size={22} strokeWidth={2.4} />} title="Story" subtitle="Placeholder for quick progress updates" onPress={() => Alert.alert("Coming soon", "Stories are planned for the social media pass.")} />
-          <SheetOption icon={<Radio color="#EF4444" size={22} strokeWidth={2.4} />} title="Start Live" subtitle="Open live workout experience" onPress={() => Alert.alert("Coming soon", "Live publishing will connect to creator accounts later.")} />
+          <SheetOption icon={<ImagePlus color={purple} size={22} strokeWidth={2.4} />} title="Story" subtitle="Share a quick progress update" onPress={() => Alert.alert("Story setup", "Story publishing will be enabled when media storage is connected.")} />
+          <SheetOption icon={<Radio color="#EF4444" size={22} strokeWidth={2.4} />} title="Start Live" subtitle="Open live workout experience" onPress={() => Alert.alert("Live setup", "Live publishing will be enabled when creator streaming is connected.")} />
         </Pressable>
       </KeyboardAvoidingView>
     </Modal>

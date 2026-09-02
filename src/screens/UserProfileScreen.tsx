@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 14,
-    paddingBottom: 120,
+    paddingBottom: 230,
     maxWidth: 430,
     width: "100%",
     alignSelf: "center"

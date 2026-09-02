@@ -9,13 +9,23 @@ import { createClient } from "@supabase/supabase-js";
 type FitAIExpoExtra = {
   supabaseUrl?: string;
   supabaseAnonKey?: string;
+  supabasePublishableKey?: string;
 };
 
 const legacyManifest = Constants.manifest as { extra?: FitAIExpoExtra } | null;
 const expoExtra = (Constants.expoConfig?.extra ?? legacyManifest?.extra ?? {}) as FitAIExpoExtra;
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || expoExtra.supabaseUrl;
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || expoExtra.supabaseAnonKey;
+const supabaseUrl =
+  process.env.EXPO_PUBLIC_SUPABASE_URL ||
+  process.env.SUPABASE_URL ||
+  expoExtra.supabaseUrl;
+const supabaseAnonKey =
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
+  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  expoExtra.supabaseAnonKey ||
+  expoExtra.supabasePublishableKey;
 
 const secureStorage = {
   getItem: async (key: string) => {
@@ -61,5 +71,5 @@ export function getSupabaseConfigMessage() {
     return "Supabase is configured.";
   }
 
-  return "Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to .env to enable real authentication.";
+  return "Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env to enable real authentication.";
 }

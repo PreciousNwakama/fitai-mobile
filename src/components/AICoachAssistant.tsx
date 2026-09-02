@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,6 +22,7 @@ export function AICoachAssistant() {
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
   const insets = useSafeAreaInsets();
+  const tabSafeBottomInset = Platform.OS === "ios" ? Math.max(insets.bottom, 10) : Math.max(insets.bottom, 104);
   const [drawerMounted, setDrawerMounted] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -297,7 +298,7 @@ export function AICoachAssistant() {
             styles.fabWrap,
             {
               right: theme.spacing.md,
-              bottom: Math.max(insets.bottom, theme.spacing.sm) + 68
+              bottom: tabSafeBottomInset + 72
             }
           ]}
         />
@@ -426,6 +427,8 @@ function getErrorMessage(error: unknown, fallback: string) {
 const styles = StyleSheet.create({
   fabWrap: {
     position: "absolute",
-    zIndex: 20
+    zIndex: 50,
+    elevation: 50,
+    backgroundColor: "transparent"
   }
 });

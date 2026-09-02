@@ -51,21 +51,33 @@ type LoadTodayDataInput = {
 };
 
 export async function loadTodayData({ userId, email, fullName, profile, now = new Date() }: LoadTodayDataInput): Promise<TodayData> {
+  const fallbackStepRecord = {
+    userId,
+    stepCount: todaySummary.steps,
+    source: "manual" as const,
+    date: toDateKey(now)
+  };
   const [healthSummary, stepRecord, foodLogs, workouts] = await Promise.all([
-    loadTodayHealthSummary(),
-    userId ? syncStepsToSupabase(userId).catch(() => getTodaySteps(userId, now)) : getTodaySteps(undefined, now),
-    userId ? loadTodayFoodLogs(userId, now) : Promise.resolve([]),
-    userId ? loadTodayWorkouts(userId, now) : Promise.resolve([])
+    loadTodayHealthSummary().catch(() => todaySummary),
+    userId
+      ? syncStepsToSupabase(userId)
+          .catch(() => getTodaySteps(userId, now))
+          .catch(() => fallbackStepRecord)
+      : getTodaySteps(undefined, now).catch(() => fallbackStepRecord),
+    userId ? loadTodayFoodLogs(userId, now).catch(() => []) : Promise.resolve([]),
+    userId ? loadTodayWorkouts(userId, now).catch(() => []) : Promise.resolve([])
   ]);
   const summary = userId
     ? await rebuildDailySummaryForDate(userId, now).catch(() => getDailySummary(userId, toDateKey(now)).catch(() => null))
     : null;
-  const steps = summary?.totalSteps || stepRecord.stepCount || healthSummary.steps || todaySummary.steps;
-  const caloriesConsumed = summary?.totalCalories || sum(foodLogs, "calories") || healthSummary.caloriesConsumed || todaySummary.caloriesConsumed;
-  const workoutMinutes = summary?.workoutMinutes || workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
-  const caloriesBurned = summary?.caloriesBurned || estimateCaloriesBurned(steps, workoutMinutes, profile.weightKg);
+  const loggedCalories = sum(foodLogs, "calories");
+  const loggedWorkoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
+  const steps = firstPositive(summary?.totalSteps, stepRecord.stepCount, healthSummary.steps, todaySummary.steps);
+  const caloriesConsumed = firstPositive(summary?.totalCalories, loggedCalories, healthSummary.caloriesConsumed, todaySummary.caloriesConsumed);
+  const workoutMinutes = firstPositive(summary?.workoutMinutes, loggedWorkoutMinutes, healthSummary.activeMinutes, 0);
+  const caloriesBurned = firstPositive(summary?.caloriesBurned, estimateCaloriesBurned(steps, workoutMinutes, profile.weightKg));
   const stepGoal = profile.dailyStepGoal ?? healthSummary.stepGoal ?? todaySummary.stepGoal;
-  const activeMinutes = workoutMinutes || healthSummary.activeMinutes || todaySummary.activeMinutes;
+  const activeMinutes = firstPositive(workoutMinutes, healthSummary.activeMinutes, todaySummary.activeMinutes);
   const distanceKm = estimateDistanceKm(steps, profile.heightCm);
   const macros = {
     protein: {
@@ -137,7 +149,45 @@ function buildGreeting(now: Date) {
 }
 
 function getProfileName(profile: UserProfile, email?: string, fullName?: string) {
-  return profile.fullName?.trim() || fullName?.trim() || email?.split("@")[0] || "FitAI Member";
+  const directName = profile.fullName?.trim() || fullName?.trim();
+  if (directName) {
+    return directName;
+  }
+
+  const emailName = humanizeEmailName(profile.email || email);
+  return emailName || "FitAI Member";
+}
+
+function humanizeEmailName(email?: string) {
+  const handle = email?.split("@")[0]?.trim();
+  if (!handle) {
+    return undefined;
+  }
+
+  const cleaned = handle
+    .replace(/[._-]+/g, " ")
+    .replace(/\d+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleaned) {
+    return handle;
+  }
+
+  return cleaned
+    .split(" ")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function firstPositive(...values: Array<number | null | undefined>) {
+  for (const value of values) {
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+      return value;
+    }
+  }
+
+  return 0;
 }
 
 function buildAdaptiveTodayPlan(

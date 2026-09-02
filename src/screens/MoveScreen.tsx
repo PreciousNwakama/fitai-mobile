@@ -467,7 +467,7 @@ function formatLabel(value?: string | null) {
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: 16,
     backgroundColor: moveColors.background
   },
@@ -883,7 +883,8 @@ const styles = StyleSheet.create({
     lineHeight: 17
   },
   bottomSpacer: {
-    height: 112
+    height: 150,
+    backgroundColor: moveColors.background
   },
   pressed: {
     opacity: 0.82,

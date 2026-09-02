@@ -75,6 +75,7 @@ import { cancelLocalReminders, getLocalReminderStatus, syncLocalReminders, type 
 import { loadWorkoutsInRange, type WorkoutLog } from "../data/workoutsRepository";
 import type { RootStackParamList } from "../navigation";
 import { changeAppLanguage, languageOptions as i18nLanguageOptions } from "../i18n";
+import { isAuthBypassEnabled } from "../config/preview";
 import { supabase } from "../lib/supabase";
 import { clearChatHistory, getChatHistory, sendMessage as sendCoachMessage } from "../services/ChatService";
 import { handleScanResult } from "../services/BarcodeService";
@@ -1019,31 +1020,31 @@ export function CommunityFeedScreen() {
   }, [loadFeed]);
 
   useEffect(() => {
-    if (!supabase || !user?.id) {
+    if (isAuthBypassEnabled || !supabase || !user?.id) {
       return;
     }
 
     const communitySupabase = supabase;
 
-    const topicPrefix = `realtime:community-feed-${user.id}`;
+    let channel: ReturnType<typeof communitySupabase.channel> | undefined;
 
-    communitySupabase.getChannels()
-      .filter((existingChannel) => (existingChannel as { topic?: string }).topic?.startsWith(topicPrefix))
-      .forEach((staleChannel) => {
-        void communitySupabase.removeChannel(staleChannel);
-      });
+    try {
+      realtimeChannelSuffixRef.current += 1;
+      channel = communitySupabase.channel(`community-feed-${user.id}-${Date.now()}-${realtimeChannelSuffixRef.current}`);
+      channel
+        .on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => void loadFeed())
+        .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => void loadFeed())
+        .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => void loadFeed());
 
-    realtimeChannelSuffixRef.current += 1;
-    const channel = communitySupabase.channel(`community-feed-${user.id}-${Date.now()}-${realtimeChannelSuffixRef.current}`);
-    channel
-      .on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => void loadFeed())
-      .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => void loadFeed())
-      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => void loadFeed());
-
-    channel.subscribe();
+      void channel.subscribe();
+    } catch {
+      channel = undefined;
+    }
 
     return () => {
-      void communitySupabase.removeChannel(channel);
+      if (channel) {
+        void communitySupabase.removeChannel(channel);
+      }
     };
   }, [loadFeed, user?.id]);
 

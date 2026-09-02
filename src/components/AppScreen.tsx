@@ -3,6 +3,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type ColorValue,
   type RefreshControlProps,
   type StyleProp,
   type ViewStyle
@@ -21,7 +22,10 @@ type AppScreenProps = {
 
 export function AppScreen({ children, scroll = true, contentStyle, refreshControl }: AppScreenProps) {
   const { theme: activeTheme } = useFitAITheme();
-  const safeAreaStyle = [styles.safeArea, { backgroundColor: activeTheme.colors.background }];
+  const flattenedContentStyle = StyleSheet.flatten(contentStyle);
+  const screenBackgroundColor =
+    (flattenedContentStyle?.backgroundColor as ColorValue | undefined) ?? activeTheme.colors.background;
+  const safeAreaStyle = [styles.safeArea, { backgroundColor: screenBackgroundColor }];
 
   if (!scroll) {
     return (
@@ -53,6 +57,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.containerPadding
   },
   scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: theme.spacing.containerPadding,
     paddingBottom: theme.spacing.xl
   }

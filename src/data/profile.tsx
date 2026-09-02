@@ -204,7 +204,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 }
 
 function createDraftProfile(user: NonNullable<ReturnType<typeof useAuth>["user"]>): UserProfile {
-  const fullName = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : undefined;
+  const fullName = getUserMetadataName(user) ?? humanizeEmailName(user.email);
 
   return {
     email: user.email ?? undefined,
@@ -212,6 +212,41 @@ function createDraftProfile(user: NonNullable<ReturnType<typeof useAuth>["user"]
     onboardingCompleted: false,
     onboardingSkipped: false
   };
+}
+
+function getUserMetadataName(user: NonNullable<ReturnType<typeof useAuth>["user"]>) {
+  const metadataName =
+    typeof user.user_metadata?.full_name === "string"
+      ? user.user_metadata.full_name
+      : typeof user.user_metadata?.name === "string"
+        ? user.user_metadata.name
+        : undefined;
+
+  const trimmedName = metadataName?.trim();
+  return trimmedName || undefined;
+}
+
+function humanizeEmailName(email?: string | null) {
+  const localPart = email?.split("@")[0]?.trim();
+  if (!localPart) {
+    return undefined;
+  }
+
+  const words = localPart
+    .replace(/[._-]+/g, " ")
+    .replace(/\d+/g, " ")
+    .split(" ")
+    .map((word) => word.trim())
+    .filter(Boolean);
+
+  if (words.length === 0) {
+    return undefined;
+  }
+
+  return words
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
 }
 
 function getProfileCacheKey(userId: string) {

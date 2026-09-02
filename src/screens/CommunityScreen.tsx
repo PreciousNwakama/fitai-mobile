@@ -35,6 +35,7 @@ import {
   type QuoteCategory
 } from "../data/quotes";
 import type { RootStackParamList } from "../navigation";
+import { isAuthBypassEnabled } from "../config/preview";
 import { supabase } from "../lib/supabase";
 import { HapticService } from "../services/HapticService";
 import { getFruitEmoji } from "../utils/avatar";
@@ -179,8 +180,6 @@ export function CommunityScreen() {
   const [tabMenuOpen, setTabMenuOpen] = useState(false);
   const [postMenuPost, setPostMenuPost] = useState<CommunityPost | null>(null);
   const [status, setStatus] = useState("");
-  const realtimeChannelSuffixRef = useRef(0);
-
   const authorName = profile.fullName || user?.email?.split("@")[0] || "FitAI Member";
   const postsWithQuotes = useMemo(() => buildPostsWithInlineQuotes(posts, QUOTES), [posts]);
   const filteredQuotes = useMemo(
@@ -226,33 +225,10 @@ export function CommunityScreen() {
   }, [loadFeed]);
 
   useEffect(() => {
-    if (!supabase || !user?.id) {
-      return;
-    }
-
-    const communitySupabase = supabase;
-
-    const topicPrefix = `realtime:community-feed-light-${user.id}`;
-
-    communitySupabase.getChannels()
-      .filter((existingChannel) => (existingChannel as { topic?: string }).topic?.startsWith(topicPrefix))
-      .forEach((staleChannel) => {
-        void communitySupabase.removeChannel(staleChannel);
-      });
-
-    realtimeChannelSuffixRef.current += 1;
-    const channel = communitySupabase.channel(`community-feed-light-${user.id}-${Date.now()}-${realtimeChannelSuffixRef.current}`);
-    channel
-      .on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => void loadFeed())
-      .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => void loadFeed())
-      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => void loadFeed());
-
-    channel.subscribe();
-
-    return () => {
-      void communitySupabase.removeChannel(channel);
-    };
-  }, [loadFeed, user?.id]);
+    // Keep preview/mobile stable: Supabase can throw if postgres_changes
+    // handlers are added after a channel reconnects. Feed actions still reload data.
+    return undefined;
+  }, []);
 
   async function handleLike(postId: string) {
     HapticService.selection();
@@ -343,6 +319,9 @@ export function CommunityScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Today" })} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <ChevronLeft color="#64748B" size={24} strokeWidth={2.5} />
           </Pressable>
+          <View style={styles.headerTitleIcon}>
+            <UsersRound color="#0A1E3D" size={20} strokeWidth={2.6} />
+          </View>
           <Text style={styles.headerTitle}>{t("community.hubTitle", { defaultValue: "Hub" })}</Text>
         </View>
         <View style={styles.headerRight}>
@@ -1444,13 +1423,23 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     lineHeight: 25
   },
+  headerTitleIcon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(10,30,61,0.06)",
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.76)"
+  },
   content: {
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: 116
+    paddingBottom: 230
   },
   hubTabRow: {
     flexDirection: "row",

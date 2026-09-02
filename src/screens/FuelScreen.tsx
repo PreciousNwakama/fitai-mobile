@@ -2,7 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { decode } from "base64-arraybuffer";
 import * as FileSystem from "expo-file-system/legacy";
-import { Barcode, Bell, Bookmark, Camera, ChevronLeft, ChevronRight, Droplets, Heart, Minus, MoreHorizontal, Pencil, Plus, Search, Trash2, Utensils, Zap } from "lucide-react-native";
+import { Barcode, Bell, Bookmark, Camera, ChevronLeft, ChevronRight, Droplets, Heart, Minus, MoreHorizontal, Pencil, Plus, Search, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Animated, Easing, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
@@ -12,6 +12,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
+import { isAuthBypassEnabled } from "../config/preview";
 import { EducationInfoButton, type EducationTerm } from "../components/education";
 import {
   FoodDetailModal as EnhancedFoodDetailModal,
@@ -96,6 +97,62 @@ const defaultForm: FuelFoodForm = {
   nutritionBenefits: undefined
 };
 
+const previewMealImage =
+  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=700&q=80";
+
+function getPreviewFuelLogs(date: Date, userId = "fitai-ui-preview-user"): FoodLog[] {
+  const loggedAt = new Date(date);
+  loggedAt.setHours(13, 1, 0, 0);
+
+  return [
+    {
+      id: `preview-breakfast-${date.toISOString().slice(0, 10)}`,
+      userId,
+      mealType: "Breakfast",
+      foodName: "Photo meal estimate",
+      brand: "Photo estimate",
+      servingLabel: "1 plate",
+      servingQuantity: 1,
+      servingWeightG: 420,
+      calories: 320,
+      proteinG: 22,
+      carbsG: 34,
+      fatG: 12,
+      isFavorite: false,
+      imageUrl: previewMealImage,
+      ingredients: ["Chicken", "Rice", "Vegetables"],
+      nutritionBenefits: "A balanced high-protein plate with steady carbs.",
+      loggedAt: loggedAt.toISOString()
+    }
+  ];
+}
+
+function getPreviewRecentFoods(date: Date): RecentFood[] {
+  return [
+    {
+      id: `preview-recent-${date.toISOString().slice(0, 10)}`,
+      foodName: "Photo meal estimate",
+      lastUsed: date.toISOString(),
+      usageCount: 1
+    }
+  ];
+}
+
+function getPreviewSavedMeals(date: Date): SavedMeal[] {
+  return [
+    {
+      id: `preview-saved-${date.toISOString().slice(0, 10)}`,
+      name: "Breakfast template",
+      totalCalories: 320,
+      totalProtein: 22,
+      totalCarbs: 34,
+      totalFat: 12,
+      imageUrl: previewMealImage,
+      createdAt: date.toISOString()
+    }
+  ];
+}
+
 export function FuelScreen() {
   const { t, i18n } = useTranslation();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -129,14 +186,21 @@ export function FuelScreen() {
   const [activeFoodMenuLog, setActiveFoodMenuLog] = useState<FoodLog | undefined>();
   const [activeSavedMeal, setActiveSavedMeal] = useState<SavedMeal | undefined>();
 
+  const applyPreviewFuelData = useCallback(() => {
+    const previewLogs = getPreviewFuelLogs(selectedDate, user?.id);
+    setLogs(previewLogs);
+    setRecentFoods(getPreviewRecentFoods(selectedDate));
+    setFavoriteFoods([]);
+    setSavedMeals(getPreviewSavedMeals(selectedDate));
+    setWaterIntakeMl(300);
+    setWaterGoalMl(getFallbackWaterGoal(profile.dailyWaterGoal));
+    setError(undefined);
+    setLoading(false);
+  }, [profile.dailyWaterGoal, selectedDate, user?.id]);
+
   const refreshFuelData = useCallback(async () => {
-    if (!user || !isConfigured) {
-      setLogs([]);
-      setRecentFoods([]);
-      setFavoriteFoods([]);
-      setSavedMeals([]);
-      setWaterIntakeMl(0);
-      setWaterGoalMl(getFallbackWaterGoal(profile.dailyWaterGoal));
+    if (isAuthBypassEnabled || !user || !isConfigured) {
+      applyPreviewFuelData();
       return;
     }
 
@@ -159,11 +223,15 @@ export function FuelScreen() {
       setWaterIntakeMl(nextWaterIntake);
       setWaterGoalMl(nextWaterGoal);
     } catch (loadError) {
+      if (isAuthBypassEnabled) {
+        applyPreviewFuelData();
+        return;
+      }
       setError(getErrorMessage(loadError, "Could not load your food log."));
     } finally {
       setLoading(false);
     }
-  }, [isConfigured, profile.dailyWaterGoal, profile.weightKg, selectedDate, user]);
+  }, [applyPreviewFuelData, isConfigured, profile.weightKg, selectedDate, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -557,7 +625,7 @@ export function FuelScreen() {
       <View style={styles.fuelHeader}>
         <View style={styles.headerBrand}>
           <LinearGradient colors={[fuelColors.accent, fuelColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logoIcon}>
-            <Zap color="#ffffff" fill="#ffffff" size={19} />
+            <Utensils color="#ffffff" size={19} strokeWidth={2.6} />
           </LinearGradient>
           <View style={styles.headerTextBlock}>
             <Text style={styles.headerTitle} numberOfLines={1}>{t("fuel.title")}</Text>
@@ -1547,23 +1615,24 @@ function formatTime(value: string) {
 
 const styles = StyleSheet.create({
   screen: {
+    flexGrow: 1,
     gap: 20,
-    paddingBottom: 152,
+    paddingBottom: 230,
     backgroundColor: fuelColors.background
   },
   fuelHeader: {
-    minHeight: 74,
+    minHeight: 94,
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: theme.spacing.md,
-    paddingTop: 8
+    paddingTop: 30
   },
   headerBrand: {
     flex: 1,
     minWidth: 0,
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 10,
     paddingRight: theme.spacing.sm
   },
@@ -1596,7 +1665,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.sm,
-    paddingTop: 4
+    paddingTop: 0
   },
   headerIcon: {
     width: 40,
