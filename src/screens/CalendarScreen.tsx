@@ -1,6 +1,7 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
+import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
@@ -43,6 +44,7 @@ type DraftCalendarEvent = {
   type: CalendarEventType;
   time: string;
   notes: string;
+  scheduledDate: string;
 };
 
 const calendarLight = {
@@ -68,7 +70,7 @@ const eventTypes: Record<CalendarEventType, { labelKey: string; fallback: string
   recovery: { labelKey: "calendar.recovery", fallback: "Recovery", color: calendarLight.success, icon: HeartPulse, background: "rgba(16,185,129,0.12)" },
   appointment: { labelKey: "calendar.appointment", fallback: "Appointment", color: calendarLight.primaryLight, icon: CalendarDays, background: "rgba(26,26,46,0.08)" }
 };
-const defaultDraft: DraftCalendarEvent = { title: "", type: "workout", time: "08:00", notes: "" };
+const defaultDraft: DraftCalendarEvent = { title: "", type: "workout", time: "08:00", notes: "", scheduledDate: "" };
 
 export function CalendarScreen() {
   const { t, i18n } = useTranslation();
@@ -85,6 +87,7 @@ export function CalendarScreen() {
   const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(today));
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(today));
   const [events, setEvents] = useState<CalendarEventRow[]>([]);
+  const [localEvents, setLocalEvents] = useState<CalendarEventRow[]>([]);
   const [foodLogs, setFoodLogs] = useState<FoodLog[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,6 +99,7 @@ export function CalendarScreen() {
   const [eventTypePickerOpen, setEventTypePickerOpen] = useState(false);
   const [eventDrawerExpanded, setEventDrawerExpanded] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [eventDatePickerOpen, setEventDatePickerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
   const [syncingCalendar, setSyncingCalendar] = useState(false);
@@ -105,8 +109,9 @@ export function CalendarScreen() {
 
   const monthRange = useMemo(() => getMonthRange(visibleMonth), [visibleMonth]);
   const monthDays = useMemo(() => buildMonthCells(visibleMonth), [visibleMonth]);
-  const selectedDayEvents = useMemo(() => getEventsForDate(events, selectedDate), [events, selectedDate]);
-  const calendarDots = useMemo(() => buildEventDots(events, foodLogs, workouts), [events, foodLogs, workouts]);
+  const allEvents = useMemo(() => mergeCalendarEvents(events, localEvents), [events, localEvents]);
+  const selectedDayEvents = useMemo(() => getEventsForDate(allEvents, selectedDate), [allEvents, selectedDate]);
+  const calendarDots = useMemo(() => buildEventDots(allEvents, foodLogs, workouts), [allEvents, foodLogs, workouts]);
   const weekLabels = useMemo(() => buildLocalizedWeekdayLabels(i18n.language), [i18n.language]);
   const stats = useMemo(() => {
     const calories = foodLogs.reduce((total, log) => total + log.calories, 0);
@@ -118,6 +123,14 @@ export function CalendarScreen() {
       calories: calories ? formatLocalizedCompactNumber(calories, i18n.language) : "1.8k"
     };
   }, [foodLogs, i18n.language, t, workouts]);
+  const eventDateOptions = useMemo(() => {
+    const base = parseDateKey(draft.scheduledDate || selectedDate);
+    return [-2, -1, 0, 1, 2].map((offset) => {
+      const date = new Date(base);
+      date.setDate(base.getDate() + offset);
+      return { key: toDateKey(date), date };
+    });
+  }, [draft.scheduledDate, selectedDate]);
   const floatingCardStyle = useMemo(
     () => ({
       transform: [
@@ -175,6 +188,20 @@ export function CalendarScreen() {
       setTimeout(() => modalScrollRef.current?.scrollToEnd({ animated: true }), 140);
     }
   }, []);
+
+  function selectEventDate(date: Date) {
+    const nextDate = toDateKey(date);
+    setDraft((current) => ({ ...current, scheduledDate: nextDate }));
+    setSelectedDate(nextDate);
+    setVisibleMonth(startOfMonth(date));
+  }
+
+  function handleEventDateChange(_: DateTimePickerEvent, date?: Date) {
+    setEventDatePickerOpen(false);
+    if (date) {
+      selectEventDate(date);
+    }
+  }
 
   const loadCalendar = useCallback(async (mode: "initial" | "refresh" | "background" = "background") => {
     if (mode === "initial") {
@@ -261,6 +288,8 @@ export function CalendarScreen() {
     setDraft(defaultDraft);
     setTimePickerOpen(false);
     setEventTypePickerOpen(false);
+    setEventDatePickerOpen(false);
+    setDraft({ ...defaultDraft, scheduledDate: selectedDate });
     setEventDrawerExpanded(false);
     setModalVisible(true);
   }
@@ -273,10 +302,12 @@ export function CalendarScreen() {
       title: event.title,
       type: normalizeEventType(event.type ?? event.event_type),
       time: getRawEventTime(event),
-      notes: event.notes ?? event.description ?? ""
+      notes: event.notes ?? event.description ?? "",
+      scheduledDate: event.scheduled_date
     });
     setTimePickerOpen(false);
     setEventTypePickerOpen(false);
+    setEventDatePickerOpen(false);
     setEventDrawerExpanded(false);
     setModalVisible(true);
   }
@@ -285,17 +316,13 @@ export function CalendarScreen() {
     setModalVisible(false);
     setTimePickerOpen(false);
     setEventTypePickerOpen(false);
+    setEventDatePickerOpen(false);
     setEventDrawerExpanded(false);
     setEditingEventId(undefined);
     setDraft(defaultDraft);
   }
 
   async function saveEvent() {
-    if (!user || !supabase) {
-      setStatusMessage(t("calendar.signInToAdd", { defaultValue: "Sign in to add calendar events." }));
-      return;
-    }
-
     if (!draft.title.trim()) {
       Alert.alert(t("calendar.addEvent"), t("calendar.enterEventTitle", { defaultValue: "Please enter an event title." }));
       return;
@@ -307,22 +334,41 @@ export function CalendarScreen() {
       return;
     }
 
+    const scheduledDate = draft.scheduledDate || selectedDate;
+    const startsAt = new Date(`${scheduledDate}T${normalizedTime}:00`);
+    const eventType = draft.type;
+    const eventPayload = {
+      title: draft.title.trim(),
+      description: draft.notes.trim() || null,
+      notes: draft.notes.trim() || null,
+      type: eventType,
+      event_type: eventType,
+      scheduled_date: scheduledDate,
+      start_time: normalizedTime,
+      starts_at: startsAt.toISOString(),
+      metadata: { source: "fitai_calendar_screen" }
+    };
+
+    // Preview mode still supports planning: keep events locally visible on the
+    // selected calendar day until backend sync is enabled.
+    if (!user || !supabase) {
+      const localEvent: CalendarEventRow = {
+        id: editingEventId ?? `local-${Date.now()}`,
+        user_id: user?.id ?? "local",
+        ...eventPayload,
+        created_at: new Date().toISOString()
+      };
+      setLocalEvents((current) => editingEventId ? current.map((event) => event.id === editingEventId ? localEvent : event) : [...current, localEvent]);
+      setSelectedDate(scheduledDate);
+      const [year, month] = scheduledDate.split("-").map(Number);
+      setVisibleMonth(new Date(year, month - 1, 1));
+      HapticService.success();
+      closeEventModal();
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const startsAt = new Date(`${selectedDate}T${normalizedTime}:00`);
-      const eventType = draft.type;
-      const eventPayload = {
-        title: draft.title.trim(),
-        description: draft.notes.trim() || null,
-        notes: draft.notes.trim() || null,
-        type: eventType,
-        event_type: eventType,
-        scheduled_date: selectedDate,
-        start_time: normalizedTime,
-        starts_at: startsAt.toISOString(),
-        metadata: { source: "fitai_calendar_screen" }
-      };
-
       const { error } = editingEventId
         ? await supabase.from("calendar_events").update(eventPayload).eq("id", editingEventId).eq("user_id", user.id)
         : await supabase.from("calendar_events").insert({
@@ -335,6 +381,7 @@ export function CalendarScreen() {
       }
 
       HapticService.success();
+      setSelectedDate(scheduledDate);
       closeEventModal();
       await loadCalendar();
     } catch (error) {
@@ -359,6 +406,12 @@ export function CalendarScreen() {
   }
 
   async function deleteEvent(eventId: string) {
+    if (eventId.startsWith("local-")) {
+      setLocalEvents((current) => current.filter((event) => event.id !== eventId));
+      HapticService.success();
+      return;
+    }
+
     if (!user || !supabase) {
       return;
     }
@@ -562,6 +615,34 @@ export function CalendarScreen() {
               </View>
 
               <ScrollView ref={modalScrollRef} showsVerticalScrollIndicator={false} nestedScrollEnabled keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={styles.modalScrollContent}>
+                <View style={styles.modalField}>
+                  <View style={styles.modalDateHeader}>
+                    <Text style={styles.modalLabel}>{t("calendar.eventDate", { defaultValue: "Event date" })}</Text>
+                    <Pressable accessibilityRole="button" onPress={() => setEventDatePickerOpen((open) => !open)} style={({ pressed }) => [styles.chooseDateButton, pressed && styles.pressed]}>
+                      <CalendarDays color={calendarLight.accent} size={15} strokeWidth={2.4} />
+                      <Text style={styles.chooseDateText}>{t("calendar.chooseDate", { defaultValue: "Choose date" })}</Text>
+                    </Pressable>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.eventDateRail}>
+                    {eventDateOptions.map(({ key, date }) => {
+                      const active = key === (draft.scheduledDate || selectedDate);
+                      return (
+                        <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => selectEventDate(date)} style={({ pressed }) => [styles.eventDateChip, active && styles.eventDateChipActive, pressed && styles.pressed]}>
+                          <Text style={[styles.eventDateWeekday, active && styles.eventDateTextActive]}>{formatLocalizedDate(date, i18n.language, { weekday: "short" })}</Text>
+                          <Text style={[styles.eventDateNumber, active && styles.eventDateTextActive]}>{formatLocalizedDate(date, i18n.language, { day: "numeric" })}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                  <View style={styles.selectedDatePreview}>
+                    <CalendarDays color={calendarLight.accent} size={16} strokeWidth={2.3} />
+                    <Text style={styles.selectedDateText}>{formatSelectedDate(draft.scheduledDate || selectedDate, i18n.language)}</Text>
+                  </View>
+                  {eventDatePickerOpen ? (
+                    <DateTimePicker value={parseDateKey(draft.scheduledDate || selectedDate)} mode="date" display={Platform.OS === "ios" ? "spinner" : "calendar"} onChange={handleEventDateChange} />
+                  ) : null}
+                </View>
+
                 <View style={styles.modalField}>
                   <Text style={styles.modalLabel}>{t("calendar.eventTitle")}</Text>
                   <TextInput
@@ -855,6 +936,11 @@ function getEventsForDate(events: CalendarEventRow[], dateKey: string) {
   return events.filter((event) => event.scheduled_date === dateKey);
 }
 
+function mergeCalendarEvents(remoteEvents: CalendarEventRow[], localEvents: CalendarEventRow[]) {
+  const remoteIds = new Set(remoteEvents.map((event) => event.id));
+  return [...remoteEvents, ...localEvents.filter((event) => !remoteIds.has(event.id))];
+}
+
 function getMonthRange(month: Date) {
   const start = startOfMonth(month);
   const end = new Date(start);
@@ -876,6 +962,12 @@ function toDateKey(date: Date) {
     String(date.getMonth() + 1).padStart(2, "0"),
     String(date.getDate()).padStart(2, "0")
   ].join("-");
+}
+
+function parseDateKey(dateKey: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const fallback = new Date();
+  return new Date(year || fallback.getFullYear(), (month || fallback.getMonth() + 1) - 1, day || fallback.getDate());
 }
 
 function formatMonthTitle(date: Date, language: string) {
@@ -1492,6 +1584,80 @@ const styles = StyleSheet.create({
   },
   modalScrollContent: {
     paddingBottom: 36
+  },
+  modalDateHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10
+  },
+  chooseDateButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(238,231,255,0.9)"
+  },
+  chooseDateText: {
+    color: calendarLight.accent,
+    fontSize: 11,
+    fontFamily: "BeVietnamProBold"
+  },
+  eventDateRail: {
+    gap: 8,
+    paddingVertical: 2,
+    paddingRight: 4
+  },
+  eventDateChip: {
+    width: 58,
+    minHeight: 58,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+    borderWidth: 1.5,
+    borderColor: "rgba(112,96,148,0.2)",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.56)"
+  },
+  eventDateChipActive: {
+    borderColor: calendarLight.accent,
+    backgroundColor: calendarLight.accent,
+    shadowColor: calendarLight.accent,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 3
+  },
+  eventDateWeekday: {
+    color: calendarLight.textMuted,
+    fontSize: 10,
+    fontFamily: "BeVietnamProBold",
+    textTransform: "uppercase"
+  },
+  eventDateNumber: {
+    color: calendarLight.primary,
+    fontSize: 17,
+    fontFamily: "ManropeExtraBold"
+  },
+  eventDateTextActive: {
+    color: "#FFFFFF"
+  },
+  selectedDatePreview: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "rgba(238,231,255,0.64)"
+  },
+  selectedDateText: {
+    color: calendarLight.textSecondary,
+    fontSize: 12,
+    fontFamily: "BeVietnamProBold"
   },
   modalField: {
     marginBottom: 14
