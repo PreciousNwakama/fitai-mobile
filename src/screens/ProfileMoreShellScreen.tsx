@@ -21,7 +21,9 @@ import {
   HeartPulse,
   ImagePlus,
   MapPin,
+  Maximize2,
   MessageCircle,
+  Minimize2,
   Pencil,
   Plus,
   Radio,
@@ -81,6 +83,8 @@ export function ProfileMoreShellScreen() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [healthConnected, setHealthConnected] = useState(false);
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [mediaComposer, setMediaComposer] = useState<{ type: "reel" | "story" | "highlight"; assets: Array<{ uri: string; type?: string }> } | null>(null);
+  const [mediaComposerExpanded, setMediaComposerExpanded] = useState(true);
 
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
   const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
@@ -172,6 +176,15 @@ export function ProfileMoreShellScreen() {
       return;
     }
 
+    setMediaComposer({ type, assets: [] });
+    setMediaComposerExpanded(true);
+  }
+
+  async function chooseComposerMedia() {
+    if (!mediaComposer) {
+      return;
+    }
+
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       Alert.alert(t("profile.photoPermissionTitle", { defaultValue: "Permission needed" }), t("profile.photoPermissionMessage", { defaultValue: "Please allow photo access to choose media." }));
@@ -180,15 +193,15 @@ export function ProfileMoreShellScreen() {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images", "videos"],
-      allowsMultipleSelection: type !== "story",
+      allowsMultipleSelection: mediaComposer.type !== "story",
       quality: 0.85
     });
 
     if (!result.canceled) {
-      Alert.alert(
-        t("profile.createReadyTitle", { defaultValue: "Media selected" }),
-        t("profile.createReadyMessage", { defaultValue: "{{count}} item(s) are ready. Publishing sync will be connected in the social backend pass.", count: result.assets.length })
-      );
+      setMediaComposer((current) => current ? {
+        ...current,
+        assets: result.assets.map((asset) => ({ uri: asset.uri, type: asset.type ?? undefined }))
+      } : current);
     }
   }
 
@@ -378,6 +391,20 @@ export function ProfileMoreShellScreen() {
       </ScrollView>
       <ProfileBottomNav bottomOffset={Math.max(insets.bottom + 16, 40)} />
       <ProfileCreateSheet visible={createSheetOpen} onClose={() => setCreateSheetOpen(false)} onSelect={handleCreateAction} />
+      <ProfileMediaComposer
+        composer={mediaComposer}
+        expanded={mediaComposerExpanded}
+        onToggle={() => setMediaComposerExpanded((current) => !current)}
+        onClose={() => setMediaComposer(null)}
+        onChooseMedia={() => void chooseComposerMedia()}
+        onPublish={() => {
+          if (!mediaComposer?.assets.length) {
+            return;
+          }
+          Alert.alert("Ready to publish", `${mediaComposer.assets.length} item${mediaComposer.assets.length === 1 ? "" : "s"} selected. Publishing will sync when media storage is connected.`);
+          setMediaComposer(null);
+        }}
+      />
       </View>
     </SafeAreaView>
   );
@@ -435,7 +462,7 @@ function ProfileCreateSheet({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={styles.createOverlay}>
-        <Pressable style={styles.createSheet}>
+        <Pressable onPress={(event) => event.stopPropagation()} style={styles.createSheet}>
           <View style={styles.createHandle} />
           <View style={styles.createHeader}>
             <View style={styles.createHeaderCopy}>
@@ -459,6 +486,74 @@ function ProfileCreateSheet({
               </Pressable>
             ))}
           </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function ProfileMediaComposer({
+  composer,
+  expanded,
+  onToggle,
+  onClose,
+  onChooseMedia,
+  onPublish
+}: {
+  composer: { type: "reel" | "story" | "highlight"; assets: Array<{ uri: string; type?: string }> } | null;
+  expanded: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onChooseMedia: () => void;
+  onPublish: () => void;
+}) {
+  const title = composer?.type === "reel" ? "Create a reel" : composer?.type === "story" ? "Create a story" : "Create a highlight";
+  const subtitle = composer?.type === "reel" ? "Select a few moments to share" : "Choose media for your community";
+
+  return (
+    <Modal visible={Boolean(composer)} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close media composer" onPress={onClose} style={styles.mediaOverlay}>
+        <Pressable onPress={(event) => event.stopPropagation()} style={[styles.mediaSheet, !expanded && styles.mediaSheetCollapsed]}>
+          <View style={styles.createHandle} />
+          <View style={styles.mediaHeader}>
+            <View style={styles.createHeaderCopy}>
+              <Text style={styles.createTitle}>{title}</Text>
+              <Text style={styles.createSubtitle}>{subtitle}</Text>
+            </View>
+            <View style={styles.mediaHeaderActions}>
+              <Pressable accessibilityRole="button" accessibilityLabel={expanded ? "Collapse media composer" : "Expand media composer"} onPress={onToggle} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]}>
+                {expanded ? <Minimize2 color={profileColors.textSecondary} size={19} strokeWidth={2.5} /> : <Maximize2 color={profileColors.textSecondary} size={19} strokeWidth={2.5} />}
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close media composer" onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]}>
+                <X color={profileColors.textSecondary} size={20} strokeWidth={2.6} />
+              </Pressable>
+            </View>
+          </View>
+
+          {expanded ? (
+            <View style={styles.mediaBody}>
+              {composer?.assets.length ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mediaPreviewRow}>
+                  {composer.assets.map((asset) => <Image key={asset.uri} source={{ uri: asset.uri }} style={styles.mediaPreview} />)}
+                </ScrollView>
+              ) : (
+                <View style={styles.mediaEmpty}>
+                  <View style={styles.mediaEmptyIcon}><ImagePlus color={profileColors.accent} size={28} strokeWidth={2.3} /></View>
+                  <Text style={styles.mediaEmptyTitle}>Add photos or videos</Text>
+                  <Text style={styles.mediaEmptyText}>Pick from your library. You can review your selection before publishing.</Text>
+                </View>
+              )}
+              <Pressable accessibilityRole="button" accessibilityLabel="Choose photos or videos" onPress={onChooseMedia} style={({ pressed }) => [styles.mediaChooseButton, pressed && styles.pressed]}>
+                <ImagePlus color="#FFFFFF" size={18} strokeWidth={2.5} />
+                <Text style={styles.mediaChooseText}>{composer?.assets.length ? "Change selection" : "Choose media"}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Publish media" disabled={!composer?.assets.length} onPress={onPublish} style={({ pressed }) => [styles.mediaPublishButton, !composer?.assets.length && styles.mediaPublishDisabled, pressed && composer?.assets.length ? styles.pressed : null]}>
+                <Text style={styles.mediaPublishText}>Continue</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={styles.mediaCollapsedText}>{composer?.assets.length ? `${composer.assets.length} media item${composer.assets.length === 1 ? "" : "s"} selected` : "Choose media to get started"}</Text>
+          )}
         </Pressable>
       </Pressable>
     </Modal>
@@ -1537,5 +1632,130 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "BeVietnamProBold",
     lineHeight: 14
+  },
+  mediaOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(26,26,46,0.34)"
+  },
+  mediaSheet: {
+    width: "100%",
+    maxWidth: 428,
+    minHeight: "66%",
+    alignSelf: "center",
+    paddingTop: 10,
+    paddingBottom: 24,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    borderWidth: 1,
+    borderColor: profileColors.border,
+    backgroundColor: "rgba(255,255,255,0.96)",
+    shadowColor: "#302047",
+    shadowOffset: { width: 0, height: -16 },
+    shadowOpacity: 0.16,
+    shadowRadius: 30,
+    elevation: 12
+  },
+  mediaSheetCollapsed: {
+    minHeight: "30%"
+  },
+  mediaHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 20,
+    marginBottom: 16
+  },
+  mediaHeaderActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  mediaBody: {
+    flex: 1,
+    paddingHorizontal: 20
+  },
+  mediaEmpty: {
+    minHeight: 190,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: "rgba(107,56,212,0.28)",
+    backgroundColor: "#F8F5FC"
+  },
+  mediaEmptyIcon: {
+    width: 62,
+    height: 62,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#EEE7FF",
+    marginBottom: 12
+  },
+  mediaEmptyTitle: {
+    color: profileColors.primary,
+    fontSize: 17,
+    fontFamily: "ManropeBold"
+  },
+  mediaEmptyText: {
+    maxWidth: 290,
+    marginTop: 6,
+    color: profileColors.textSecondary,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
+    fontFamily: "BeVietnamPro"
+  },
+  mediaPreviewRow: {
+    gap: 10,
+    paddingVertical: 4
+  },
+  mediaPreview: {
+    width: 118,
+    height: 160,
+    borderRadius: 18,
+    backgroundColor: "#EEE7FF"
+  },
+  mediaChooseButton: {
+    minHeight: 50,
+    marginTop: 16,
+    borderRadius: 17,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: profileColors.accent
+  },
+  mediaChooseText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontFamily: "BeVietnamProBold"
+  },
+  mediaPublishButton: {
+    minHeight: 48,
+    marginTop: 10,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#E8F7F3"
+  },
+  mediaPublishDisabled: {
+    opacity: 0.48
+  },
+  mediaPublishText: {
+    color: profileColors.teal,
+    fontSize: 14,
+    fontFamily: "BeVietnamProBold"
+  },
+  mediaCollapsedText: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    color: profileColors.textSecondary,
+    fontSize: 13,
+    fontFamily: "BeVietnamPro"
   }
 });
