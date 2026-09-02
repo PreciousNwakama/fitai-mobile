@@ -435,7 +435,10 @@ export function BodyReportScreen() {
 
           <View style={styles.inputRow}>
             <ReportInput label={t("bodyReport.age")} required value={form.age} placeholder="28" onChangeText={(value) => updateField("age", value)} />
-            <View style={styles.inputHalf}>
+          </View>
+
+          <View style={styles.inputRow}>
+            <View style={styles.genderField}>
               <Text style={styles.inputLabel}>{t("bodyReport.gender")} *</Text>
               <View style={styles.genderContainer}>
                 <ScrollView
@@ -1952,6 +1955,12 @@ const styles = StyleSheet.create({
   inputHalf: {
     flex: 1,
     flexBasis: "47%",
+    minWidth: 0,
+    gap: 5
+  },
+  genderField: {
+    width: "100%",
+    flexBasis: "100%",
     minWidth: 0,
     gap: 5
   },
