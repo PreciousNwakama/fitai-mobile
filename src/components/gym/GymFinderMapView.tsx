@@ -128,7 +128,7 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
                   <Text numberOfLines={1} style={styles.markerTooltipText}>{getGymName(gym)}</Text>
                 </BlurView>
               ) : null}
-              <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.markerPin}>
+              <LinearGradient colors={selected ? ["#6B38D4", "#A855F7"] : ["#1A1A2E", "#494454"]} style={styles.markerPin}>
                 <MapPin color="#ffffff" fill="#ffffff" size={17} strokeWidth={2.5} />
               </LinearGradient>
             </View>
@@ -159,7 +159,7 @@ function FallbackGymMap({
   const visibleGyms = gyms.slice(0, 8);
 
   return (
-    <LinearGradient colors={["#EAF2FB", "#F7FAFE", "#E7F0F8"]} style={StyleSheet.absoluteFill}>
+    <LinearGradient colors={["#F5F0EB", "#FBF8F4", "#EEE7DF"]} style={StyleSheet.absoluteFill}>
       <View style={styles.fallbackRoadPrimary} />
       <View style={styles.fallbackRoadSecondary} />
       <View style={styles.fallbackRoadTertiary} />
@@ -186,7 +186,7 @@ function FallbackGymMap({
                 <Text numberOfLines={1} style={styles.markerTooltipText}>{getGymName(gym)}</Text>
               </BlurView>
             ) : null}
-            <LinearGradient colors={selected ? ["#3B82F6", "#8B5CF6"] : ["#0A1E3D", "#334155"]} style={styles.markerPin}>
+            <LinearGradient colors={selected ? ["#6B38D4", "#A855F7"] : ["#1A1A2E", "#494454"]} style={styles.markerPin}>
               <MapPin color="#ffffff" fill="#ffffff" size={17} strokeWidth={2.5} />
             </LinearGradient>
           </Pressable>
@@ -248,16 +248,16 @@ const lightMapStyle = [
   },
   {
     featureType: "water",
-    stylers: [{ color: "#D7E8F7" }]
+    stylers: [{ color: "#E8DED2" }]
   },
   {
     featureType: "road",
     elementType: "geometry",
-    stylers: [{ color: "#FFFFFF" }]
+    stylers: [{ color: "#FFFDFC" }]
   },
   {
     featureType: "landscape",
-    stylers: [{ color: "#EEF4FA" }]
+    stylers: [{ color: "#F5F0EB" }]
   }
 ];
 
@@ -273,9 +273,9 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderWidth: 2,
-    borderColor: "rgba(59,130,246,0.2)",
+    borderColor: "rgba(107,56,212,0.2)",
     borderRadius: 24,
-    backgroundColor: "rgba(59,130,246,0.12)"
+    backgroundColor: "rgba(107,56,212,0.12)"
   },
   userLocationDot: {
     width: 18,
@@ -283,8 +283,8 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: "#ffffff",
     borderRadius: 9,
-    backgroundColor: "#3B82F6",
-    shadowColor: "#3B82F6",
+    backgroundColor: "#6B38D4",
+    shadowColor: "#6B38D4",
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.34,
     shadowRadius: 14,
@@ -300,12 +300,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(255,255,255,0.72)",
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.9)"
   },
   markerTooltipText: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 10,
     fontWeight: "900",
     lineHeight: 13
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: "#ffffff",
     borderRadius: 18,
-    shadowColor: "#0A1E3D",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.16,
     shadowRadius: 12,
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     width: "42%",
     height: 5,
     borderRadius: 999,
-    backgroundColor: "#3B82F6",
+    backgroundColor: "#6B38D4",
     transform: [{ rotate: "-18deg" }],
     opacity: 0.9
   },
