@@ -5,9 +5,10 @@ import { useFonts } from "expo-font";
 import { LinearGradient } from "expo-linear-gradient";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Activity, Camera, ChevronLeft, HeartPulse, Info, Lightbulb, Save, ShieldAlert, X } from "lucide-react-native";
+import { Activity, Camera, Check, ChevronLeft, HeartPulse, Info, Lightbulb, Pencil, Save, ShieldAlert, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 
@@ -44,6 +45,7 @@ export function BloodPressureCameraScreen() {
   const [systolic, setSystolic] = useState("");
   const [diastolic, setDiastolic] = useState("");
   const [pulse, setPulse] = useState("");
+  const [manualEditing, setManualEditing] = useState(false);
   const startedAtRef = useRef<number | null>(null);
   const guidePulse = useSharedValue(0);
   const progressValue = useSharedValue(0);
@@ -122,6 +124,7 @@ export function BloodPressureCameraScreen() {
     setReading(nextReading);
     await saveVitalPressureReading(nextReading);
     HapticService.success();
+    setManualEditing(false);
   }
 
   function cancelMeasurement() {
@@ -158,7 +161,7 @@ export function BloodPressureCameraScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["top"]} style={styles.safeArea}>
       <KeyboardAvoidingView style={styles.keyboardShell} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Animated.View entering={FadeInDown.duration(420)} style={styles.header}>
@@ -262,21 +265,49 @@ export function BloodPressureCameraScreen() {
 
         <Animated.View entering={FadeInUp.delay(reading ? 100 : 300).duration(520)} style={styles.manualCard}>
           <View style={styles.manualHeader}>
-            <Info color={vitalColors.accent} size={18} strokeWidth={2.5} />
-            <Text style={styles.manualTitle}>{t("newFeatures.bloodPressure.manualTitle", { defaultValue: "Have a cuff reading?" })}</Text>
+            <View style={styles.manualTitleRow}>
+              <Info color={vitalColors.accent} size={18} strokeWidth={2.5} />
+              <Text style={styles.manualTitle}>{t("newFeatures.bloodPressure.manualTitle", { defaultValue: "Have a cuff reading?" })}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={manualEditing ? "Close cuff reading editor" : "Edit cuff reading"}
+              onPress={() => setManualEditing((current) => !current)}
+              style={({ pressed }) => [styles.editManualButton, manualEditing && styles.editManualButtonActive, pressed && styles.pressed]}
+            >
+              {manualEditing ? <Check color="#FFFFFF" size={16} strokeWidth={2.8} /> : <Pencil color={vitalColors.accent} size={16} strokeWidth={2.6} />}
+              <Text style={[styles.editManualText, manualEditing && styles.editManualTextActive]}>{manualEditing ? "Done" : "Edit"}</Text>
+            </Pressable>
           </View>
           <Text style={styles.manualText}>{t("newFeatures.bloodPressure.manualText", { defaultValue: "Manual cuff readings are the trusted way to track blood pressure trends." })}</Text>
-          <View style={styles.inputRow}>
-            <VitalInput label="SYS" value={systolic} onChangeText={setSystolic} />
-            <VitalInput label="DIA" value={diastolic} onChangeText={setDiastolic} />
-            <VitalInput label="BPM" value={pulse} onChangeText={setPulse} />
-          </View>
-          <SecondaryButton onPress={saveManualReading} style={styles.saveManualButton}>
-            <View style={styles.buttonContent}>
-              <Save color={vitalColors.accent} size={17} strokeWidth={2.5} />
-              <Text style={styles.saveManualText}>{t("newFeatures.bloodPressure.saveManual", { defaultValue: "Save Cuff Reading" })}</Text>
+          {manualEditing ? (
+            <>
+              <View style={styles.inputRow}>
+                <VitalInput label="SYS" value={systolic} onChangeText={setSystolic} />
+                <VitalInput label="DIA" value={diastolic} onChangeText={setDiastolic} />
+                <VitalInput label="BPM" value={pulse} onChangeText={setPulse} />
+              </View>
+              <SecondaryButton onPress={saveManualReading} style={styles.saveManualButton}>
+                <View style={styles.buttonContent}>
+                  <Save color={vitalColors.accent} size={17} strokeWidth={2.5} />
+                  <Text style={styles.saveManualText}>{t("newFeatures.bloodPressure.saveManual", { defaultValue: "Save Cuff Reading" })}</Text>
+                </View>
+              </SecondaryButton>
+            </>
+          ) : reading?.source === "manual_cuff" ? (
+            <View style={styles.savedManualReading}>
+              <View style={styles.savedManualMetric}><Text style={styles.savedManualValue}>{reading.systolic}</Text><Text style={styles.savedManualUnit}>SYS</Text></View>
+              <View style={styles.savedManualDivider} />
+              <View style={styles.savedManualMetric}><Text style={styles.savedManualValue}>{reading.diastolic}</Text><Text style={styles.savedManualUnit}>DIA</Text></View>
+              <View style={styles.savedManualDivider} />
+              <View style={styles.savedManualMetric}><Text style={styles.savedManualValue}>{reading.pulse}</Text><Text style={styles.savedManualUnit}>BPM</Text></View>
             </View>
-          </SecondaryButton>
+          ) : (
+            <View style={styles.manualPrompt}>
+              <Pencil color={vitalColors.accent} size={16} strokeWidth={2.4} />
+              <Text style={styles.manualPromptText}>Tap Edit to add a cuff reading.</Text>
+            </View>
+          )}
         </Animated.View>
       </ScrollView>
       </KeyboardAvoidingView>
@@ -346,7 +377,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 18,
-    paddingTop: 8,
+    paddingTop: 14,
     paddingBottom: 42
   },
   header: {
@@ -506,7 +537,7 @@ const styles = StyleSheet.create({
     color: "#FFFFFF"
   },
   cameraFrame: {
-    height: 292,
+    height: 248,
     borderRadius: 26,
     overflow: "hidden",
     backgroundColor: "#111827"
@@ -667,6 +698,14 @@ const styles = StyleSheet.create({
   manualHeader: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10
+  },
+  manualTitleRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8
   },
   manualTitle: {
@@ -681,6 +720,76 @@ const styles = StyleSheet.create({
     fontFamily: "BeVietnamPro",
     lineHeight: 18,
     marginTop: 6
+  },
+  editManualButton: {
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.18)",
+    borderRadius: 999,
+    backgroundColor: "rgba(107,56,212,0.08)"
+  },
+  editManualButtonActive: {
+    borderColor: vitalColors.accent,
+    backgroundColor: vitalColors.accent
+  },
+  editManualText: {
+    color: vitalColors.accent,
+    fontSize: 12,
+    fontFamily: "BeVietnamProBold"
+  },
+  editManualTextActive: {
+    color: "#FFFFFF"
+  },
+  manualPrompt: {
+    minHeight: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: "#F7F3FF"
+  },
+  manualPromptText: {
+    color: vitalColors.textSecondary,
+    fontSize: 12,
+    fontFamily: "BeVietnamPro"
+  },
+  savedManualReading: {
+    minHeight: 62,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+    marginTop: 12,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+    backgroundColor: "#F7F3FF"
+  },
+  savedManualMetric: {
+    alignItems: "center",
+    gap: 1
+  },
+  savedManualValue: {
+    color: vitalColors.primary,
+    fontSize: 20,
+    fontFamily: "ManropeExtraBold",
+    lineHeight: 25
+  },
+  savedManualUnit: {
+    color: vitalColors.textSecondary,
+    fontSize: 9,
+    fontFamily: "BeVietnamProBold",
+    letterSpacing: 0.6
+  },
+  savedManualDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: "rgba(107,56,212,0.15)"
   },
   inputRow: {
     flexDirection: "row",
