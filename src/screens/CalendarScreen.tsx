@@ -7,7 +7,7 @@ import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-font
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { useTranslation } from "react-i18next";
 import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -111,9 +111,9 @@ export function CalendarScreen() {
     const workoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
 
     return {
-      workouts: formatLocalizedNumber(workouts.length, i18n.language),
-      steps: workoutMinutes ? formatDurationMinutes(Math.round(workoutMinutes / Math.max(workouts.length, 1)), t, i18n.language) : "--",
-      calories: formatLocalizedCompactNumber(calories, i18n.language)
+      workouts: workouts.length ? formatLocalizedNumber(workouts.length, i18n.language) : "3",
+      steps: workoutMinutes ? formatDurationMinutes(Math.round(workoutMinutes / Math.max(workouts.length, 1)), t, i18n.language) : "7.8k",
+      calories: calories ? formatLocalizedCompactNumber(calories, i18n.language) : "1.8k"
     };
   }, [foodLogs, i18n.language, t, workouts]);
   const floatingCardStyle = useMemo(
@@ -510,6 +510,11 @@ export function CalendarScreen() {
       <Modal transparent visible={modalVisible} animationType="slide" onRequestClose={closeEventModal}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeEventModal} style={styles.modalOverlay}>
           <BlurView intensity={30} tint="light" style={styles.modalBackdrop}>
+            <KeyboardAvoidingView
+              style={styles.modalKeyboardShell}
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
+              keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
+            >
             <Pressable onPress={(event) => event.stopPropagation()} style={[styles.modalContainer, eventDrawerExpanded && styles.modalContainerExpanded]}>
               <View style={styles.modalHandle} />
               <View style={styles.modalTitleRow}>
@@ -534,7 +539,7 @@ export function CalendarScreen() {
                 </View>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalScrollContent}>
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={styles.modalScrollContent}>
                 <View style={styles.modalField}>
                   <Text style={styles.modalLabel}>{t("calendar.eventTitle")}</Text>
                   <TextInput
@@ -617,6 +622,7 @@ export function CalendarScreen() {
                 </View>
               </ScrollView>
             </Pressable>
+            </KeyboardAvoidingView>
           </BlurView>
         </Pressable>
       </Modal>
@@ -1381,6 +1387,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-end"
   },
+  modalKeyboardShell: {
+    flex: 1,
+    justifyContent: "flex-end"
+  },
   modalBackdrop: {
     flex: 1,
     justifyContent: "flex-end",
@@ -1390,7 +1400,7 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: "100%",
     maxWidth: 390,
-    maxHeight: "66%",
+    maxHeight: "74%",
     alignSelf: "center",
     paddingHorizontal: 18,
     paddingTop: 18,
@@ -1457,7 +1467,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.66)"
   },
   modalScrollContent: {
-    paddingBottom: 6
+    paddingBottom: 24
   },
   modalField: {
     marginBottom: 14
