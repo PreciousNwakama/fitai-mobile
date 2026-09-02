@@ -3,10 +3,14 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { decode } from "base64-arraybuffer";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
+import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { AlertCircle, BadgeCheck, Camera, ChevronLeft, FileCheck2, ShieldCheck, UploadCloud } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -17,31 +21,45 @@ import { HapticService } from "../services/HapticService";
 
 type VerificationStatus = "not_submitted" | "pending" | "verified" | "rejected";
 
+const verificationColors = {
+  background: "#F5F0EB",
+  primary: "#6B38D4",
+  secondary: "#006A61",
+  success: "#34D399",
+  warning: "#FBBF24",
+  error: "#F87171",
+  textPrimary: "#1A1A2E",
+  textSecondary: "#494454",
+  muted: "#817B88",
+  glass: "rgba(255,255,255,0.85)",
+  border: "rgba(255,255,255,0.65)"
+} as const;
+
 function getVerificationStatusCopy(t: ReturnType<typeof useTranslation>["t"], status: VerificationStatus) {
   switch (status) {
     case "pending":
       return {
         title: t("newFeatures.verification.status.pendingTitle"),
         text: t("newFeatures.verification.status.pendingText"),
-        color: "#F59E0B"
+        color: verificationColors.warning
       };
     case "verified":
       return {
         title: t("newFeatures.verification.status.verifiedTitle"),
         text: t("newFeatures.verification.status.verifiedText"),
-        color: "#10B981"
+        color: verificationColors.success
       };
     case "rejected":
       return {
         title: t("newFeatures.verification.status.rejectedTitle"),
         text: t("newFeatures.verification.status.rejectedText"),
-        color: "#EF4444"
+        color: verificationColors.error
       };
     default:
       return {
         title: t("newFeatures.verification.status.notSubmittedTitle"),
         text: t("newFeatures.verification.status.notSubmittedText"),
-        color: "#64748B"
+        color: verificationColors.muted
       };
   }
 }
@@ -50,6 +68,13 @@ export function VerificationScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [fontsLoaded] = useFonts({
+    Manrope: Manrope_400Regular,
+    ManropeBold: Manrope_700Bold,
+    ManropeExtraBold: Manrope_800ExtraBold,
+    BeVietnamPro: BeVietnamPro_400Regular,
+    BeVietnamProBold: BeVietnamPro_700Bold
+  });
   const entrance = useRef(new Animated.Value(0)).current;
   const [status, setStatus] = useState<VerificationStatus>("not_submitted");
   const [loading, setLoading] = useState(true);
@@ -194,11 +219,11 @@ export function VerificationScreen() {
     ]
   };
 
-  if (loading) {
+  if (!fontsLoaded || loading) {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.loading}>
-          <ActivityIndicator color="#0058BE" />
+          <ActivityIndicator color={verificationColors.primary} />
           <Text style={styles.loadingText}>{t("newFeatures.verification.loading")}</Text>
         </View>
       </SafeAreaView>
@@ -209,7 +234,7 @@ export function VerificationScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <ChevronLeft color="#64748B" size={22} strokeWidth={2.6} />
+          <ChevronLeft color={verificationColors.textSecondary} size={22} strokeWidth={2.6} />
         </Pressable>
         <View style={styles.headerCopy}>
           <Text style={styles.headerTitle}>{t("newFeatures.verification.title")}</Text>
@@ -217,9 +242,10 @@ export function VerificationScreen() {
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={18} style={styles.keyboardLayer}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Animated.View style={[styles.hero, animatedStyle]}>
-          <LinearGradient colors={["#0A1E3D", "#0058BE"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroGradient}>
+          <LinearGradient colors={[verificationColors.primary, "#A855F7", "#F97316"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroGradient}>
             <View style={styles.heroIcon}>
               <BadgeCheck color="#FFFFFF" size={32} strokeWidth={2.7} />
             </View>
@@ -229,6 +255,7 @@ export function VerificationScreen() {
         </Animated.View>
 
         <Animated.View style={[styles.statusCard, animatedStyle]}>
+          <BlurView intensity={18} tint="light" style={StyleSheet.absoluteFill} />
           <View style={[styles.statusIcon, { backgroundColor: `${copy.color}18` }]}>
             {status === "verified" ? <BadgeCheck color={copy.color} size={22} strokeWidth={2.7} /> : <AlertCircle color={copy.color} size={22} strokeWidth={2.7} />}
           </View>
@@ -239,12 +266,13 @@ export function VerificationScreen() {
         </Animated.View>
 
         <Animated.View style={[styles.formCard, animatedStyle]}>
+          <BlurView intensity={18} tint="light" style={StyleSheet.absoluteFill} />
           <Pressable accessibilityRole="button" onPress={pickDocument} style={({ pressed }) => [styles.documentPicker, pressed && styles.pressed]}>
             {documentUri ? (
               <Image source={{ uri: documentUri }} style={styles.documentPreview} />
             ) : (
               <View style={styles.documentPlaceholder}>
-                <UploadCloud color="#0058BE" size={32} strokeWidth={2.5} />
+              <UploadCloud color={verificationColors.primary} size={32} strokeWidth={2.5} />
                 <Text style={styles.documentTitle}>{t("newFeatures.verification.uploadTitle")}</Text>
                 <Text style={styles.documentText}>{t("newFeatures.verification.uploadText")}</Text>
               </View>
@@ -259,18 +287,19 @@ export function VerificationScreen() {
           <VerificationField label={t("newFeatures.verification.reason")} value={verificationReason} onChangeText={setVerificationReason} placeholder={t("newFeatures.verification.reasonPlaceholder")} multiline />
 
           <View style={styles.privacyNote}>
-            <ShieldCheck color="#0058BE" size={18} strokeWidth={2.6} />
+            <ShieldCheck color={verificationColors.secondary} size={18} strokeWidth={2.6} />
             <Text style={styles.privacyText}>{t("newFeatures.verification.privacy")}</Text>
           </View>
 
           <Pressable accessibilityRole="button" disabled={submitting} onPress={submitVerification} style={({ pressed }) => [styles.submitButton, submitting && styles.submitButtonDisabled, pressed && styles.buttonPressed]}>
-            <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.submitGradient}>
+            <LinearGradient colors={[verificationColors.primary, "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.submitGradient}>
               {submitting ? <ActivityIndicator color="#FFFFFF" /> : <FileCheck2 color="#FFFFFF" size={18} strokeWidth={2.6} />}
               <Text style={styles.submitText}>{submitting ? t("newFeatures.verification.submitting") : t("newFeatures.verification.submit")}</Text>
             </LinearGradient>
           </Pressable>
         </Animated.View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -325,18 +354,16 @@ function getImageMimeType(extension: string) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F0F4F8"
+    backgroundColor: verificationColors.background
   },
   header: {
-    minHeight: 62,
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.04)",
-    backgroundColor: "rgba(255,255,255,0.96)"
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: verificationColors.background
   },
   iconButton: {
     width: 38,
@@ -344,20 +371,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 19,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: "rgba(255,255,255,0.78)",
+    borderWidth: 1,
+    borderColor: verificationColors.border,
+    shadowColor: "#302047",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2
   },
   headerCopy: {
     flex: 1,
     minWidth: 0
   },
   headerTitle: {
-    color: "#0A1E3D",
+    color: verificationColors.textPrimary,
+    fontFamily: "ManropeBold",
     fontSize: 19,
     fontWeight: "900",
     lineHeight: 24
   },
   headerSubtitle: {
-    color: "#64748B",
+    color: verificationColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 11,
     fontWeight: "700",
     lineHeight: 15
@@ -368,7 +404,8 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   loadingText: {
-    color: "#64748B",
+    color: verificationColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     marginTop: 10,
     fontSize: 12,
     fontWeight: "700"
@@ -377,17 +414,21 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
-    padding: 16,
-    paddingBottom: 32
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 44
+  },
+  keyboardLayer: {
+    flex: 1
   },
   hero: {
     overflow: "hidden",
-    borderRadius: 28,
+    borderRadius: 26,
     marginBottom: 14
   },
   heroGradient: {
-    minHeight: 188,
-    padding: 20,
+    minHeight: 178,
+    padding: 18,
     justifyContent: "flex-end"
   },
   heroIcon: {
@@ -404,6 +445,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     color: "#FFFFFF",
     maxWidth: 270,
+    fontFamily: "ManropeExtraBold",
     fontSize: 25,
     fontWeight: "900",
     lineHeight: 31
@@ -412,6 +454,7 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.78)",
     maxWidth: 304,
     marginTop: 8,
+    fontFamily: "BeVietnamPro",
     fontSize: 13,
     fontWeight: "600",
     lineHeight: 19
@@ -423,9 +466,15 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     borderRadius: 22,
-    backgroundColor: "#FFFFFF",
+    overflow: "hidden",
+    backgroundColor: verificationColors.glass,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)",
+    borderColor: verificationColors.border,
+    shadowColor: "#302047",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 3,
     marginBottom: 14
   },
   statusIcon: {
@@ -440,13 +489,15 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   statusTitle: {
-    color: "#0A1E3D",
+    color: verificationColors.textPrimary,
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "900",
     lineHeight: 18
   },
   statusText: {
-    color: "#64748B",
+    color: verificationColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     marginTop: 3,
     fontSize: 12,
     fontWeight: "600",
@@ -455,10 +506,11 @@ const styles = StyleSheet.create({
   formCard: {
     padding: 16,
     borderRadius: 26,
-    backgroundColor: "#FFFFFF",
+    overflow: "hidden",
+    backgroundColor: verificationColors.glass,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)",
-    shadowColor: "#0A1E3D",
+    borderColor: verificationColors.border,
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.08,
     shadowRadius: 28,
@@ -469,9 +521,9 @@ const styles = StyleSheet.create({
     height: 182,
     overflow: "hidden",
     borderRadius: 24,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#F7F2FA",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(107,56,212,0.16)",
     marginBottom: 14
   },
   documentPreview: {
@@ -485,14 +537,16 @@ const styles = StyleSheet.create({
     padding: 18
   },
   documentTitle: {
-    color: "#0A1E3D",
+    color: verificationColors.textPrimary,
+    fontFamily: "ManropeBold",
     marginTop: 9,
     fontSize: 15,
     fontWeight: "900",
     lineHeight: 19
   },
   documentText: {
-    color: "#64748B",
+    color: verificationColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     marginTop: 3,
     fontSize: 12,
     fontWeight: "600",
@@ -507,13 +561,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 16,
-    backgroundColor: "#0A1E3D"
+    backgroundColor: verificationColors.primary
   },
   field: {
     marginBottom: 13
   },
   fieldLabel: {
-    color: "#64748B",
+    color: verificationColors.textSecondary,
+    fontFamily: "BeVietnamProBold",
     marginBottom: 7,
     fontSize: 11,
     fontWeight: "900",
@@ -524,10 +579,11 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(107,56,212,0.16)",
     borderRadius: 17,
-    color: "#0A1E3D",
-    backgroundColor: "#F8FAFC",
+    color: verificationColors.textPrimary,
+    backgroundColor: "rgba(255,255,255,0.7)",
+    fontFamily: "BeVietnamPro",
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 19
@@ -542,12 +598,15 @@ const styles = StyleSheet.create({
     gap: 9,
     padding: 12,
     borderRadius: 18,
-    backgroundColor: "rgba(0,88,190,0.08)",
+    backgroundColor: "#E7F7F1",
+    borderWidth: 1,
+    borderColor: "rgba(0,106,97,0.12)",
     marginBottom: 14
   },
   privacyText: {
     flex: 1,
-    color: "#64748B",
+    color: verificationColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 11,
     fontWeight: "700",
     lineHeight: 16
@@ -569,6 +628,7 @@ const styles = StyleSheet.create({
   },
   submitText: {
     color: "#FFFFFF",
+    fontFamily: "BeVietnamProBold",
     fontSize: 14,
     fontWeight: "900",
     lineHeight: 18
