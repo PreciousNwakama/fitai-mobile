@@ -2,10 +2,16 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronDown, ChevronLeft, ChevronUp, LocateFixed, Navigation, Search, Settings, SlidersHorizontal, Star, X } from "lucide-react-native";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
+import { Bell, ChevronLeft, LocateFixed, Maximize2, Minimize2, Navigation, Search, Settings, SlidersHorizontal, Star, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MaterialIcons } from "@expo/vector-icons";
+import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import { AppScreen } from "../components";
 import { GymFinderMapView, type GymFinderMapHandle } from "../components/gym/GymFinderMapView";
@@ -41,6 +47,14 @@ const travelModes: Array<{ id: TravelMode; label: string }> = [
 export function GymFinderScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
+  const [fontsLoaded] = useFonts({
+    Manrope: Manrope_400Regular,
+    ManropeBold: Manrope_700Bold,
+    ManropeExtraBold: Manrope_800ExtraBold,
+    BeVietnamPro: BeVietnamPro_400Regular,
+    BeVietnamProBold: BeVietnamPro_700Bold
+  });
   const mapRef = useRef<GymFinderMapHandle | null>(null);
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
@@ -57,6 +71,7 @@ export function GymFinderScreen() {
   const sheetAnim = useRef(new Animated.Value(1)).current;
 
   const selectedGym = gyms.find((gym) => gym.id === selectedGymId) ?? gyms[0];
+
   useEffect(() => {
     let mounted = true;
 
@@ -119,6 +134,10 @@ export function GymFinderScreen() {
       mounted = false;
     };
   }, [currentLocation, query, selectedCategory, t]);
+
+  if (!fontsLoaded) {
+    return <AppScreen scroll={false} contentStyle={styles.loading}><Text style={styles.loadingText}>{t("common.loading", { defaultValue: "Loading gyms..." })}</Text></AppScreen>;
+  }
 
   function toggleSheet(forceExpanded?: boolean) {
     HapticService.selection();
@@ -215,25 +234,26 @@ export function GymFinderScreen() {
           getGymName={(gym) => getLocalizedGymName(t, gym)}
         />
 
-        <View style={styles.topControls}>
+        <Reanimated.View entering={FadeInDown.duration(450)} style={styles.topControls}>
           <View style={styles.topRow}>
             <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
-              <ChevronLeft color="#0A1E3D" size={22} strokeWidth={2.5} />
+              <ChevronLeft color="#1A1A2E" size={22} strokeWidth={2.5} />
             </Pressable>
             <BlurView intensity={22} tint="light" style={styles.headerTitlePill}>
               <Text numberOfLines={1} style={styles.headerTitleText}>{t("gymFinder.title", { defaultValue: "Find Gyms" })}</Text>
               <Text numberOfLines={1} style={styles.headerSubtitleText}>{t("gymFinder.mapSearch", { defaultValue: "Gyms, studios and fitness centers" })}</Text>
             </BlurView>
             <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
-              <Bell color="#0A1E3D" size={19} strokeWidth={2.4} />
+              <Bell color="#1A1A2E" size={19} strokeWidth={2.4} />
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
-              <Settings color="#0A1E3D" size={19} strokeWidth={2.4} />
+              <Settings color="#1A1A2E" size={19} strokeWidth={2.4} />
             </Pressable>
           </View>
 
+          <Reanimated.View entering={FadeInUp.delay(90).duration(420)}>
           <BlurView intensity={24} tint="light" style={styles.searchBar}>
-            <Search color="#64748B" size={18} strokeWidth={2.4} />
+            <Search color="#494454" size={18} strokeWidth={2.4} />
             <TextInput
               style={styles.searchInput}
               placeholder={t("gymFinder.search", { defaultValue: "Search location, gym, studio..." })}
@@ -243,11 +263,12 @@ export function GymFinderScreen() {
               returnKeyType="search"
             />
             <Pressable accessibilityRole="button" onPress={resetSearch} style={({ pressed }) => [styles.locateButton, pressed && styles.pressed]}>
-              <LocateFixed color="#3B82F6" size={18} strokeWidth={2.5} />
+              <LocateFixed color="#6B38D4" size={18} strokeWidth={2.5} />
             </Pressable>
           </BlurView>
+          </Reanimated.View>
 
-          <View style={styles.categoryRow}>
+          <Reanimated.View entering={FadeInUp.delay(160).duration(420)} style={styles.categoryRow}>
             {gymCategories.map((category) => (
               <Pressable
                 key={category}
@@ -262,12 +283,12 @@ export function GymFinderScreen() {
                 <Text numberOfLines={1} style={[styles.categoryPillText, selectedCategory === category && styles.categoryPillTextActive]}>{getLocalizedGymCategory(t, category)}</Text>
               </Pressable>
             ))}
-          </View>
-        </View>
+          </Reanimated.View>
+        </Reanimated.View>
 
         <Pressable accessibilityRole="button" onPress={() => sheetVisible ? toggleSheet() : toggleSheet(true)} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
           <BlurView intensity={22} tint="light" style={styles.filterButtonBlur}>
-            <SlidersHorizontal color="#0A1E3D" size={23} strokeWidth={2.5} />
+            <SlidersHorizontal color="#1A1A2E" size={23} strokeWidth={2.5} />
           </BlurView>
         </Pressable>
 
@@ -305,11 +326,7 @@ export function GymFinderScreen() {
                   onPress={() => toggleSheet()}
                   style={({ pressed }) => [styles.sheetActionButton, pressed && styles.pressed]}
                 >
-                  {sheetExpanded ? (
-                    <ChevronDown color="#0A1E3D" size={18} strokeWidth={2.7} />
-                  ) : (
-                    <ChevronUp color="#0A1E3D" size={18} strokeWidth={2.7} />
-                  )}
+                  {sheetExpanded ? <Minimize2 color="#6B38D4" size={18} strokeWidth={2.5} /> : <Maximize2 color="#6B38D4" size={18} strokeWidth={2.5} />}
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -317,7 +334,7 @@ export function GymFinderScreen() {
                   onPress={hideSheet}
                   style={({ pressed }) => [styles.sheetActionButton, styles.sheetCloseButton, pressed && styles.pressed]}
                 >
-                  <X color="#64748B" size={18} strokeWidth={2.7} />
+                  <X color="#494454" size={18} strokeWidth={2.7} />
                 </Pressable>
               </View>
             </View>
@@ -353,6 +370,7 @@ export function GymFinderScreen() {
                 <GymCard
                   key={gym.id}
                   gym={gym}
+                  index={index}
                   language={i18n.language}
                   imageUrl={gymImages[index % gymImages.length]}
                   selected={selectedGym?.id === gym.id}
@@ -370,12 +388,28 @@ export function GymFinderScreen() {
           </ScrollView>
         </BlurView>
       </Animated.View>
+
+      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 10, 18) }]}>
+        {[
+          { label: "Today", icon: "calendar-today" as const, target: "Today" as const },
+          { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
+          { label: "Move", icon: "directions-run" as const, target: "Move" as const },
+          { label: "Hub", icon: "groups" as const, target: "Community" as const },
+          { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
+        ].map((tab) => (
+          <Pressable key={tab.label} accessibilityRole="tab" onPress={() => navigation.navigate(tab.target as never)} style={({ pressed }) => [styles.bottomNavItem, tab.label === "Me" && styles.bottomNavItemActive, pressed && styles.pressed]}>
+            <MaterialIcons name={tab.icon} size={22} color={tab.label === "Me" ? "#6B38D4" : "#817B88"} />
+            <Text style={[styles.bottomNavLabel, tab.label === "Me" && styles.bottomNavLabelActive]}>{tab.label}</Text>
+          </Pressable>
+        ))}
+      </View>
     </AppScreen>
   );
 }
 
 function GymCard({
   gym,
+  index,
   language,
   imageUrl,
   selected,
@@ -383,6 +417,7 @@ function GymCard({
   onDirections
 }: {
   gym: GymWithStatus;
+  index: number;
   language: string;
   imageUrl: string;
   selected: boolean;
@@ -393,11 +428,12 @@ function GymCard({
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
+    <Reanimated.View entering={FadeInUp.delay(220 + index * 80).duration(420)}>
     <BlurView intensity={24} tint="light" style={[styles.gymCard, selected && styles.gymCardSelected]}>
       <Pressable accessibilityRole="button" onPress={onSelect} style={({ pressed }) => [styles.gymCardContent, pressed && styles.pressed]}>
         <View style={styles.gymImageContainer}>
           {imageFailed ? (
-            <LinearGradient colors={["#E0F2FE", "#EDE9FE"]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={["#EEE7FF", "#E7F7F1"]} style={StyleSheet.absoluteFill} />
           ) : (
             <Image source={{ uri: imageUrl }} onError={() => setImageFailed(true)} style={styles.gymImage} />
           )}
@@ -424,7 +460,7 @@ function GymCard({
               </Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onDirections} style={({ pressed }) => [styles.gymDirectionsButton, pressed && styles.pressed]}>
-              <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gymDirectionsGradient}>
+              <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gymDirectionsGradient}>
                 <Text style={styles.gymDirectionsText}>{t("gymFinder.directions", { defaultValue: "Directions" })}</Text>
                 <Navigation color="#ffffff" size={13} strokeWidth={2.5} />
               </LinearGradient>
@@ -433,6 +469,7 @@ function GymCard({
         </View>
       </Pressable>
     </BlurView>
+    </Reanimated.View>
   );
 }
 
@@ -464,26 +501,37 @@ function getLocalizedGymStatus(t: ReturnType<typeof useTranslation>["t"], gym: G
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 0,
-    backgroundColor: "#E8EEF6"
+    backgroundColor: "#F5F0EB"
+  },
+  loading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F5F0EB"
+  },
+  loadingText: {
+    color: "#494454",
+    fontFamily: "BeVietnamPro",
+    fontSize: 15
   },
   mapContainer: {
     flex: 1,
     position: "relative",
     overflow: "hidden",
-    backgroundColor: "#E8EEF6"
+    backgroundColor: "#F5F0EB"
   },
   topControls: {
     position: "absolute",
-    top: 18,
+    top: 16,
     right: 16,
     left: 16,
-    gap: 10,
+    gap: 12,
     zIndex: 10
   },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10
+    gap: 8
   },
   roundButton: {
     width: 48,
@@ -491,10 +539,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.78)",
-    shadowColor: "#0A1E3D",
+    borderColor: "rgba(255,255,255,0.72)",
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.84)",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.08,
     shadowRadius: 18,
@@ -507,20 +555,22 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(255,255,255,0.72)",
     borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.78)"
+    backgroundColor: "rgba(255,255,255,0.86)"
   },
   headerTitleText: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 17,
+    fontFamily: "ManropeExtraBold",
     fontWeight: "900",
     lineHeight: 21
   },
   headerSubtitleText: {
-    color: "#64748B",
+    color: "#494454",
     marginTop: 1,
     fontSize: 10,
+    fontFamily: "BeVietnamPro",
     fontWeight: "800",
     lineHeight: 13
   },
@@ -533,10 +583,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(255,255,255,0.72)",
     borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.84)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.08,
     shadowRadius: 22,
@@ -545,7 +595,8 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     minWidth: 0,
-    color: "#0A1E3D",
+    color: "#1A1A2E",
+    fontFamily: "BeVietnamPro",
     fontSize: 15,
     fontWeight: "700",
     lineHeight: 21,
@@ -557,7 +608,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 17,
-    backgroundColor: "#E0F2FE"
+    backgroundColor: "#EEE7FF"
   },
   categoryRow: {
     flexDirection: "row",
@@ -574,17 +625,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(255,255,255,0.72)",
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.8)"
   },
   categoryPillActive: {
-    borderColor: "#0A1E3D",
-    backgroundColor: "#0A1E3D"
+    borderColor: "#6B38D4",
+    backgroundColor: "#6B38D4"
   },
   categoryPillText: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 10,
+    fontFamily: "BeVietnamProBold",
     fontWeight: "900",
     letterSpacing: 0.12,
     lineHeight: 13,
@@ -607,10 +659,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(255,255,255,0.72)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.78)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.12,
     shadowRadius: 20,
@@ -625,7 +677,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     padding: 12,
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.16)",
+    borderColor: "rgba(107,56,212,0.16)",
     borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.82)"
   },
@@ -651,8 +703,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 34,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.72)",
-    backgroundColor: "rgba(255,255,255,0.82)",
-    shadowColor: "#0A1E3D",
+    backgroundColor: "rgba(255,255,255,0.86)",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: -18 },
     shadowOpacity: 0.12,
     shadowRadius: 28,
@@ -668,7 +720,7 @@ const styles = StyleSheet.create({
     height: 5,
     marginBottom: 15,
     borderRadius: 999,
-    backgroundColor: "rgba(10,30,61,0.16)"
+    backgroundColor: "rgba(26,26,46,0.16)"
   },
   sheetHeader: {
     width: "100%",
@@ -687,7 +739,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   travelModeLabel: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 11,
     fontWeight: "900",
     letterSpacing: 0.25,
@@ -703,16 +755,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(255,255,255,0.72)",
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.72)"
   },
   travelModePillActive: {
-    borderColor: "#0A1E3D",
-    backgroundColor: "#0A1E3D"
+    borderColor: "#6B38D4",
+    backgroundColor: "#6B38D4"
   },
   travelModeText: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 12,
     fontWeight: "900"
   },
@@ -720,13 +772,14 @@ const styles = StyleSheet.create({
     color: "#FFFFFF"
   },
   sheetTitle: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 20,
+    fontFamily: "ManropeExtraBold",
     fontWeight: "900",
     lineHeight: 26
   },
   sheetSubtitle: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 12,
     fontWeight: "800",
     lineHeight: 16,
@@ -736,10 +789,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: "#E0F2FE"
+    backgroundColor: "#EEE7FF"
   },
   sheetCount: {
-    color: "#0F4E7A",
+    color: "#6B38D4",
     fontSize: 12,
     fontWeight: "900",
     lineHeight: 16
@@ -755,7 +808,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(255,255,255,0.72)",
     borderRadius: 14,
     backgroundColor: "rgba(255,255,255,0.74)"
   },
@@ -767,19 +820,59 @@ const styles = StyleSheet.create({
     paddingBottom: 16
   },
   sheetBottomSpacer: {
-    height: 80
+    height: 112
+  },
+  bottomNav: {
+    position: "absolute",
+    left: 14,
+    right: 14,
+    height: 78,
+    zIndex: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.78)",
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    shadowColor: "#1A1A2E",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 8
+  },
+  bottomNavItem: {
+    width: 60,
+    height: 62,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    borderRadius: 18
+  },
+  bottomNavLabel: {
+    color: "#817B88",
+    fontSize: 10,
+    fontFamily: "BeVietnamProBold",
+    fontWeight: "700"
+  },
+  bottomNavItemActive: {
+    backgroundColor: "#EEE7FF"
+  },
+  bottomNavLabelActive: {
+    color: "#6B38D4"
   },
   gymCard: {
     overflow: "hidden",
     marginBottom: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(255,255,255,0.74)",
     borderRadius: 22,
     backgroundColor: "rgba(255,255,255,0.86)"
   },
   gymCardSelected: {
-    borderColor: "rgba(59,130,246,0.42)",
+    borderColor: "rgba(107,56,212,0.42)",
     backgroundColor: "rgba(255,255,255,0.94)"
   },
   gymCardContent: {
@@ -809,8 +902,9 @@ const styles = StyleSheet.create({
   },
   gymName: {
     flex: 1,
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 16,
+    fontFamily: "ManropeBold",
     fontWeight: "900",
     lineHeight: 21
   },
@@ -826,23 +920,26 @@ const styles = StyleSheet.create({
     lineHeight: 16
   },
   gymDistance: {
-    color: "#3B82F6",
+    color: "#6B38D4",
     marginTop: 4,
     fontSize: 12,
+    fontFamily: "BeVietnamProBold",
     fontWeight: "900",
     lineHeight: 16
   },
   gymAddress: {
-    color: "#64748B",
+    color: "#494454",
     marginTop: 3,
     fontSize: 11,
+    fontFamily: "BeVietnamPro",
     fontWeight: "700",
     lineHeight: 15
   },
   gymBestFor: {
-    color: "#334155",
+    color: "#817B88",
     marginTop: 4,
     fontSize: 12,
+    fontFamily: "BeVietnamPro",
     fontWeight: "700",
     lineHeight: 16
   },
@@ -904,18 +1001,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     padding: 24,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(255,255,255,0.72)",
     borderRadius: 22,
     backgroundColor: "rgba(255,255,255,0.86)"
   },
   emptyTitle: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 17,
     fontWeight: "900",
     lineHeight: 22
   },
   emptyText: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 18,
