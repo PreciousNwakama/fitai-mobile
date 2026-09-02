@@ -9,7 +9,7 @@ import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-font
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Camera, CheckCircle2, ChevronLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -261,7 +261,12 @@ export function EditProfileScreen() {
         </Pressable>
       </Animated.View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView
+        style={styles.keyboardShell}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}
+      >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.profileCard}>
           <View style={styles.avatarSection}>
             <Pressable accessibilityRole="button" disabled={uploadingAvatar} onPress={handleAvatarPress} style={({ pressed }) => [styles.avatarPressable, pressed && styles.pressed, uploadingAvatar && styles.disabled]}>
@@ -293,6 +298,7 @@ export function EditProfileScreen() {
           <ActivitySelector value={form.activityLevel} onChange={(activityLevel) => setForm((current) => ({ ...current, activityLevel }))} />
         </Animated.View>
       </ScrollView>
+      </KeyboardAvoidingView>
 
     </SafeAreaView>
   );
@@ -437,6 +443,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background
+  },
+  keyboardShell: {
+    flex: 1
   },
   loadingContainer: {
     flex: 1,

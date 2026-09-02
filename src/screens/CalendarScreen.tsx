@@ -5,9 +5,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ArrowDown, ArrowUp, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { useTranslation } from "react-i18next";
 import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -95,11 +95,13 @@ export function CalendarScreen() {
   const [timePickerOpen, setTimePickerOpen] = useState(false);
   const [eventTypePickerOpen, setEventTypePickerOpen] = useState(false);
   const [eventDrawerExpanded, setEventDrawerExpanded] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
   const [syncingCalendar, setSyncingCalendar] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>();
   const floatAnimation = useMemo(() => new RNAnimated.Value(0), []);
+  const modalScrollRef = useRef<ScrollView>(null);
 
   const monthRange = useMemo(() => getMonthRange(visibleMonth), [visibleMonth]);
   const monthDays = useMemo(() => buildMonthCells(visibleMonth), [visibleMonth]);
@@ -153,6 +155,26 @@ export function CalendarScreen() {
       animation.stop();
     };
   }, [floatAnimation]);
+
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener("keyboardDidShow", () => {
+      setKeyboardVisible(true);
+      setEventDrawerExpanded(true);
+    });
+    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
+  const revealModalField = useCallback((scrollToEnd = false) => {
+    setEventDrawerExpanded(true);
+    if (scrollToEnd) {
+      setTimeout(() => modalScrollRef.current?.scrollToEnd({ animated: true }), 140);
+    }
+  }, []);
 
   const loadCalendar = useCallback(async (mode: "initial" | "refresh" | "background" = "background") => {
     if (mode === "initial") {
@@ -513,9 +535,9 @@ export function CalendarScreen() {
             <KeyboardAvoidingView
               style={styles.modalKeyboardShell}
               behavior={Platform.OS === "ios" ? "padding" : "height"}
-              keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
+              keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}
             >
-            <Pressable onPress={(event) => event.stopPropagation()} style={[styles.modalContainer, eventDrawerExpanded && styles.modalContainerExpanded]}>
+            <Pressable onPress={(event) => event.stopPropagation()} style={[styles.modalContainer, (eventDrawerExpanded || keyboardVisible) && styles.modalContainerExpanded]}>
               <View style={styles.modalHandle} />
               <View style={styles.modalTitleRow}>
                 <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
@@ -526,7 +548,7 @@ export function CalendarScreen() {
                     onPress={() => setEventDrawerExpanded((expanded) => !expanded)}
                     style={({ pressed }) => [styles.modalIconButton, pressed && styles.pressed]}
                   >
-                    {eventDrawerExpanded ? <ChevronDown color="#6B38D4" size={20} strokeWidth={2.6} /> : <ChevronUp color="#6B38D4" size={20} strokeWidth={2.6} />}
+                    {eventDrawerExpanded ? <ArrowDown color="#6B38D4" size={20} strokeWidth={2.6} /> : <ArrowUp color="#6B38D4" size={20} strokeWidth={2.6} />}
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -539,12 +561,13 @@ export function CalendarScreen() {
                 </View>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={styles.modalScrollContent}>
+              <ScrollView ref={modalScrollRef} showsVerticalScrollIndicator={false} nestedScrollEnabled keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={styles.modalScrollContent}>
                 <View style={styles.modalField}>
                   <Text style={styles.modalLabel}>{t("calendar.eventTitle")}</Text>
                   <TextInput
                     value={draft.title}
                     onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
+                    onFocus={() => revealModalField(false)}
                     placeholder={t("calendar.enterEventTitle")}
                     placeholderTextColor={calendarLight.textMuted}
                     style={styles.modalInput}
@@ -604,6 +627,7 @@ export function CalendarScreen() {
                     multiline
                     value={draft.notes}
                     onChangeText={(notes) => setDraft((current) => ({ ...current, notes }))}
+                    onFocus={() => revealModalField(true)}
                     placeholder={t("calendar.addNotes")}
                     placeholderTextColor={calendarLight.textMuted}
                     style={[styles.modalInput, styles.modalInputMultiline]}
@@ -1447,14 +1471,14 @@ const styles = StyleSheet.create({
     gap: 8
   },
   modalIconButton: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "rgba(107,56,212,0.18)",
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.52)"
+    borderRadius: 20,
+    backgroundColor: "rgba(238,231,255,0.84)"
   },
   modalCloseButton: {
     width: 36,
@@ -1467,7 +1491,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.66)"
   },
   modalScrollContent: {
-    paddingBottom: 24
+    paddingBottom: 36
   },
   modalField: {
     marginBottom: 14

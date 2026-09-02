@@ -9,7 +9,7 @@ import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo
 import { CalendarDays, CheckCircle2, ChevronLeft, Download, Flame, HeartPulse, History, Maximize2, Minimize2, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue, type StyleProp, type TextStyle } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue, type StyleProp, type TextStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
@@ -369,6 +369,7 @@ export function BodyReportScreen() {
 
   return (
     <AppScreen scroll={false} contentStyle={styles.container}>
+      <KeyboardAvoidingView style={styles.keyboardShell} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}>
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
@@ -807,6 +808,7 @@ export function BodyReportScreen() {
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <Modal visible={filterVisible} transparent animationType="slide" onRequestClose={() => setFilterVisible(false)}>
         <View style={styles.modalScrim}>
@@ -1689,6 +1691,9 @@ const styles = StyleSheet.create({
     position: "relative",
     backgroundColor: bodyReportLight.background,
     paddingHorizontal: 0
+  },
+  keyboardShell: {
+    flex: 1
   },
   loadingContainer: {
     flex: 1,
