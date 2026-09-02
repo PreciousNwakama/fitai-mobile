@@ -2,11 +2,15 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Easing, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { useTranslation } from "react-i18next";
+import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import { AppScreen, PrimaryButton, SecondaryButton } from "../components";
 import { clearSyncedCalendarEvents, getCalendarSyncStatus, syncActivityToDeviceCalendar, type CalendarSyncStatus } from "../data/calendarSync";
@@ -42,26 +46,27 @@ type DraftCalendarEvent = {
 };
 
 const calendarLight = {
-  background: "#F0F4F8",
-  card: "#FFFFFF",
-  primary: "#0A1E3D",
-  primaryLight: "#1A365D",
-  accent: "#3B82F6",
-  purple: "#8B5CF6",
-  success: "#10B981",
-  warning: "#F59E0B",
-  danger: "#EF4444",
-  border: "rgba(10,30,61,0.05)",
-  textSecondary: "#64748B",
-  textMuted: "#94A3B8"
+  background: "#F5F0EB",
+  card: "rgba(255,255,255,0.86)",
+  primary: "#1A1A2E",
+  primaryLight: "#494454",
+  accent: "#6B38D4",
+  purple: "#A855F7",
+  teal: "#006A61",
+  success: "#34D399",
+  warning: "#FBBF24",
+  danger: "#F87171",
+  border: "rgba(255,255,255,0.72)",
+  textSecondary: "#494454",
+  textMuted: "#8B8494"
 };
 
 const eventTypes: Record<CalendarEventType, { labelKey: string; fallback: string; color: string; icon: typeof Dumbbell; background: string }> = {
   workout: { labelKey: "calendar.workout", fallback: "Workout", color: calendarLight.purple, icon: Dumbbell, background: "rgba(139,92,246,0.1)" },
-  meal: { labelKey: "calendar.meal", fallback: "Meal", color: calendarLight.accent, icon: Utensils, background: "rgba(59,130,246,0.1)" },
+  meal: { labelKey: "calendar.meal", fallback: "Meal", color: calendarLight.accent, icon: Utensils, background: "rgba(107,56,212,0.1)" },
   reminder: { labelKey: "calendar.reminder", fallback: "Reminder", color: calendarLight.warning, icon: Droplets, background: "rgba(245,158,11,0.12)" },
   recovery: { labelKey: "calendar.recovery", fallback: "Recovery", color: calendarLight.success, icon: HeartPulse, background: "rgba(16,185,129,0.12)" },
-  appointment: { labelKey: "calendar.appointment", fallback: "Appointment", color: calendarLight.primaryLight, icon: CalendarDays, background: "rgba(10,30,61,0.08)" }
+  appointment: { labelKey: "calendar.appointment", fallback: "Appointment", color: calendarLight.primaryLight, icon: CalendarDays, background: "rgba(26,26,46,0.08)" }
 };
 const defaultDraft: DraftCalendarEvent = { title: "", type: "workout", time: "08:00", notes: "" };
 
@@ -69,6 +74,13 @@ export function CalendarScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
+  const [fontsLoaded] = useFonts({
+    Manrope: Manrope_400Regular,
+    ManropeBold: Manrope_700Bold,
+    ManropeExtraBold: Manrope_800ExtraBold,
+    BeVietnamPro: BeVietnamPro_400Regular,
+    BeVietnamProBold: BeVietnamPro_700Bold
+  });
   const today = useMemo(() => new Date(), []);
   const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(today));
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(today));
@@ -87,7 +99,7 @@ export function CalendarScreen() {
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
   const [syncingCalendar, setSyncingCalendar] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>();
-  const floatAnimation = useMemo(() => new Animated.Value(0), []);
+  const floatAnimation = useMemo(() => new RNAnimated.Value(0), []);
 
   const monthRange = useMemo(() => getMonthRange(visibleMonth), [visibleMonth]);
   const monthDays = useMemo(() => buildMonthCells(visibleMonth), [visibleMonth]);
@@ -119,15 +131,15 @@ export function CalendarScreen() {
   );
 
   useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(floatAnimation, {
+    const animation = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(floatAnimation, {
           toValue: 1,
           duration: 2600,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true
         }),
-        Animated.timing(floatAnimation, {
+        RNAnimated.timing(floatAnimation, {
           toValue: 0,
           duration: 2600,
           easing: Easing.inOut(Easing.quad),
@@ -353,7 +365,7 @@ export function CalendarScreen() {
     setSyncingCalendar(false);
   }
 
-  if (loading && !refreshing) {
+  if (!fontsLoaded || (loading && !refreshing)) {
     return (
       <AppScreen contentStyle={styles.loadingScreen}>
         <ActivityIndicator color={calendarLight.accent} size="large" />
@@ -369,7 +381,7 @@ export function CalendarScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadCalendar("refresh")} tintColor={calendarLight.accent} />}
       >
-        <View style={styles.header}>
+        <Reanimated.View entering={FadeInDown.duration(420)} style={styles.header}>
           <View style={styles.headerLeft}>
             <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
               <ChevronLeft color={calendarLight.textSecondary} size={23} strokeWidth={2.6} />
@@ -381,22 +393,25 @@ export function CalendarScreen() {
               <Bell color={calendarLight.textSecondary} size={19} strokeWidth={2.5} />
             </Pressable>
           </View>
-        </View>
+        </Reanimated.View>
 
         {!user ? (
-          <View style={styles.noticeCard}>
+          <Reanimated.View entering={FadeInUp.delay(60).duration(420)} style={styles.noticeCard}>
             <Text style={styles.noticeText}>{t("calendar.signInNotice", { defaultValue: "Sign in to see saved events and add new calendar plans." })}</Text>
-          </View>
+          </Reanimated.View>
         ) : null}
         {statusMessage ? <Text style={styles.errorText}>{statusMessage}</Text> : null}
 
-        <Animated.View style={[styles.statsRow, floatingCardStyle]}>
+        <Reanimated.View entering={FadeInUp.delay(80).duration(460)}>
+        <RNAnimated.View style={[styles.statsRow, floatingCardStyle]}>
           <StatCard icon={Dumbbell} tone="blue" label={t("calendar.workouts")} value={`${stats.workouts}`} note={t("calendar.thisMonth")} />
           <StatCard icon={Footprints} tone="green" label={t("calendar.avgSteps")} value={stats.steps} note={t("calendar.perWorkout")} />
           <StatCard icon={Flame} tone="purple" label={t("calendar.calories")} value={stats.calories} note={t("calendar.loggedFood")} />
-        </Animated.View>
+        </RNAnimated.View>
+        </Reanimated.View>
 
-        <Animated.View style={[styles.calendarCard, floatingCardStyle]}>
+        <Reanimated.View entering={FadeInUp.delay(160).duration(500)}>
+        <RNAnimated.View style={[styles.calendarCard, floatingCardStyle]}>
           <View style={styles.calendarHeader}>
             <Text style={styles.calendarTitle}>{formatMonthTitle(visibleMonth, i18n.language)}</Text>
             <View style={styles.calendarNav}>
@@ -433,9 +448,10 @@ export function CalendarScreen() {
               />
             ))}
           </View>
-        </Animated.View>
+        </RNAnimated.View>
+        </Reanimated.View>
 
-        <View style={styles.dayDetailContainer}>
+        <Reanimated.View entering={FadeInUp.delay(240).duration(500)} style={styles.dayDetailContainer}>
           <View style={styles.dayDetailHeader}>
             <View>
               <Text style={styles.dayDetailDate}>{formatSelectedDate(selectedDate, i18n.language)}</Text>
@@ -463,15 +479,15 @@ export function CalendarScreen() {
               </View>
             )}
           </View>
-        </View>
+        </Reanimated.View>
 
-        <View style={styles.syncCard}>
+        <Reanimated.View entering={FadeInUp.delay(320).duration(500)} style={styles.syncCard}>
           <CalendarDays color={calendarSyncStatus?.supported ? calendarLight.accent : calendarLight.textMuted} size={22} strokeWidth={2.4} />
           <View style={styles.syncCopy}>
             <Text style={styles.syncTitle}>{calendarSyncStatus?.supported ? t("calendar.deviceCalendarSync", { defaultValue: "Device Calendar Sync" }) : t("settings.browserPreviewMode")}</Text>
             <Text style={styles.syncText}>{calendarSyncStatus?.message ?? t("calendar.checkingSupport", { defaultValue: "Checking calendar support..." })}</Text>
           </View>
-        </View>
+        </Reanimated.View>
 
         <View style={styles.syncActions}>
           <PrimaryButton disabled={!calendarSyncStatus?.supported || syncingCalendar || foodLogs.length + workouts.length === 0} onPress={handleCalendarSync}>
@@ -486,7 +502,7 @@ export function CalendarScreen() {
       </ScrollView>
 
       <Pressable accessibilityRole="button" accessibilityLabel={t("calendar.addEvent")} onPress={openAddEvent} style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
-        <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
+        <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabGradient}>
           <Plus color="#FFFFFF" size={23} strokeWidth={2.8} />
         </LinearGradient>
       </Pressable>
@@ -505,7 +521,7 @@ export function CalendarScreen() {
                     onPress={() => setEventDrawerExpanded((expanded) => !expanded)}
                     style={({ pressed }) => [styles.modalIconButton, pressed && styles.pressed]}
                   >
-                    {eventDrawerExpanded ? <ChevronDown color="#6D3ADE" size={20} strokeWidth={2.6} /> : <ChevronUp color="#6D3ADE" size={20} strokeWidth={2.6} />}
+                    {eventDrawerExpanded ? <ChevronDown color="#6B38D4" size={20} strokeWidth={2.6} /> : <ChevronUp color="#6B38D4" size={20} strokeWidth={2.6} />}
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -594,7 +610,7 @@ export function CalendarScreen() {
                     <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" disabled={submitting} onPress={saveEvent} style={({ pressed }) => [styles.modalButton, styles.modalButtonSave, submitting && styles.disabled, pressed && styles.pressed]}>
-                    <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
+                    <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.modalButtonGradient}>
                       <Text style={styles.modalSaveText}>{submitting ? t("common.loading") : t("calendar.saveEvent")}</Text>
                     </LinearGradient>
                   </Pressable>
@@ -914,26 +930,25 @@ const styles = StyleSheet.create({
   loadingText: {
     color: calendarLight.textSecondary,
     fontSize: 16,
+    fontFamily: "BeVietnamProBold",
     lineHeight: 22
   },
   scrollContent: {
     width: "100%",
     maxWidth: 428,
-    maxHeight: "88%",
     alignSelf: "center",
-    paddingTop: 20,
-    paddingBottom: 132
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 180
   },
   header: {
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.04)",
-    backgroundColor: "rgba(255,255,255,0.92)"
+    paddingHorizontal: 2,
+    paddingVertical: 8,
+    backgroundColor: "transparent"
   },
   headerLeft: {
     flex: 1,
@@ -952,23 +967,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: "rgba(255,255,255,0.86)",
+    borderWidth: 1,
+    borderColor: calendarLight.border,
+    shadowColor: calendarLight.primary,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 3
   },
   headerTitle: {
     flex: 1,
     color: calendarLight.primary,
-    fontSize: 20,
-    fontWeight: "800",
-    lineHeight: 25
+    fontSize: 23,
+    fontFamily: "ManropeExtraBold",
+    lineHeight: 29
   },
   noticeCard: {
     overflow: "hidden",
-    marginHorizontal: 20,
+    marginHorizontal: 0,
     marginBottom: 12,
     padding: 14,
     borderWidth: 1,
     borderColor: calendarLight.border,
-    borderRadius: 16,
+    borderRadius: 20,
     backgroundColor: calendarLight.card,
     shadowColor: calendarLight.primary,
     shadowOffset: { width: 0, height: 8 },
@@ -979,6 +1001,7 @@ const styles = StyleSheet.create({
   noticeText: {
     color: calendarLight.textSecondary,
     fontSize: 14,
+    fontFamily: "BeVietnamPro",
     lineHeight: 20
   },
   errorText: {
@@ -991,18 +1014,20 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: "row",
     gap: 12,
-    paddingHorizontal: 20,
+    paddingHorizontal: 0,
     marginBottom: 16
   },
   statCard: {
     flex: 1,
     alignItems: "center",
     overflow: "hidden",
-    minHeight: 104,
+    minHeight: 112,
     justifyContent: "center",
     paddingHorizontal: 10,
     paddingVertical: 14,
-    borderRadius: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: calendarLight.border,
     backgroundColor: calendarLight.card,
     shadowColor: calendarLight.primary,
     shadowOffset: { width: 0, height: 8 },
@@ -1014,7 +1039,7 @@ const styles = StyleSheet.create({
     color: calendarLight.textSecondary,
     marginTop: 5,
     fontSize: 10,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     letterSpacing: 0.3,
     lineHeight: 14,
     textTransform: "uppercase"
@@ -1023,22 +1048,24 @@ const styles = StyleSheet.create({
     color: calendarLight.primary,
     marginTop: 2,
     fontSize: 21,
-    fontWeight: "900",
+    fontFamily: "ManropeExtraBold",
     lineHeight: 26
   },
   statChange: {
     color: calendarLight.textSecondary,
     marginTop: 1,
     fontSize: 10,
-    fontWeight: "800",
+    fontFamily: "BeVietnamPro",
     lineHeight: 13
   },
   calendarCard: {
     overflow: "hidden",
-    marginHorizontal: 20,
+    marginHorizontal: 0,
     marginBottom: 16,
     padding: 18,
-    borderRadius: 20,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: calendarLight.border,
     backgroundColor: calendarLight.card,
     shadowColor: calendarLight.primary,
     shadowOffset: { width: 0, height: 8 },
@@ -1055,7 +1082,7 @@ const styles = StyleSheet.create({
   calendarTitle: {
     color: calendarLight.primary,
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 21
   },
   calendarNav: {
@@ -1068,7 +1095,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 16,
-    backgroundColor: "rgba(59,130,246,0.06)"
+    backgroundColor: "rgba(107,56,212,0.08)"
   },
   weekDays: {
     flexDirection: "row",
@@ -1078,7 +1105,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: calendarLight.textSecondary,
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     letterSpacing: 0.3,
     lineHeight: 16,
     textAlign: "center",
@@ -1103,7 +1130,7 @@ const styles = StyleSheet.create({
     borderRadius: 12
   },
   dayCellSelected: {
-    backgroundColor: "rgba(59,130,246,0.08)",
+    backgroundColor: "rgba(107,56,212,0.1)",
     shadowColor: calendarLight.accent,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.12,
@@ -1121,17 +1148,17 @@ const styles = StyleSheet.create({
   dayText: {
     color: calendarLight.textSecondary,
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 18
   },
   dayTextSelected: {
     color: calendarLight.accent,
     fontSize: 14,
-    fontWeight: "900"
+    fontFamily: "ManropeBold"
   },
   dayTextToday: {
     color: "#ffffff",
-    fontWeight: "900"
+    fontFamily: "ManropeBold"
   },
   dayDots: {
     flexDirection: "row",
@@ -1144,7 +1171,7 @@ const styles = StyleSheet.create({
     borderRadius: 1.5
   },
   dayDetailContainer: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 0,
     marginBottom: 16
   },
   dayDetailHeader: {
@@ -1158,13 +1185,13 @@ const styles = StyleSheet.create({
     color: calendarLight.textSecondary,
     marginTop: 2,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 18
   },
   dayDetailDate: {
     color: calendarLight.primary,
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 24
   },
   addEventButton: {
@@ -1175,12 +1202,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: "rgba(107,56,212,0.1)"
   },
   addEventText: {
     color: calendarLight.accent,
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     letterSpacing: 0.5,
     lineHeight: 16,
     textTransform: "uppercase"
@@ -1194,7 +1221,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     overflow: "hidden",
     padding: 12,
-    borderRadius: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: calendarLight.border,
     backgroundColor: calendarLight.card,
     shadowColor: calendarLight.primary,
     shadowOffset: { width: 0, height: 8 },
@@ -1217,12 +1246,13 @@ const styles = StyleSheet.create({
   eventTitle: {
     color: calendarLight.primary,
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 19
   },
   eventDetails: {
     color: calendarLight.textSecondary,
     fontSize: 12,
+    fontFamily: "BeVietnamPro",
     lineHeight: 16
   },
   eventDelete: {
@@ -1254,7 +1284,7 @@ const styles = StyleSheet.create({
   swipeActionText: {
     color: "#ffffff",
     fontSize: 11,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 14
   },
   noEventsCard: {
@@ -1263,7 +1293,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingVertical: 26,
     paddingHorizontal: 18,
-    borderRadius: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: calendarLight.border,
     backgroundColor: calendarLight.card,
     shadowColor: calendarLight.primary,
     shadowOffset: { width: 0, height: 8 },
@@ -1274,12 +1306,13 @@ const styles = StyleSheet.create({
   noEventsTitle: {
     color: calendarLight.primary,
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 22
   },
   noEventsSubtext: {
     color: calendarLight.textSecondary,
     fontSize: 12,
+    fontFamily: "BeVietnamPro",
     lineHeight: 16,
     textAlign: "center"
   },
@@ -1288,10 +1321,12 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 12,
     overflow: "hidden",
-    marginHorizontal: 20,
+    marginHorizontal: 0,
     marginBottom: 12,
     padding: 14,
-    borderRadius: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: calendarLight.border,
     backgroundColor: calendarLight.card,
     shadowColor: calendarLight.primary,
     shadowOffset: { width: 0, height: 8 },
@@ -1306,17 +1341,18 @@ const styles = StyleSheet.create({
   syncTitle: {
     color: calendarLight.primary,
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     lineHeight: 20
   },
   syncText: {
     color: calendarLight.textSecondary,
     fontSize: 13,
+    fontFamily: "BeVietnamPro",
     lineHeight: 18
   },
   syncActions: {
     gap: 10,
-    paddingHorizontal: 20,
+    paddingHorizontal: 0,
     marginBottom: 16
   },
   fab: {
@@ -1348,7 +1384,7 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(10,30,61,0.24)",
+    backgroundColor: "rgba(26,26,46,0.24)",
     paddingHorizontal: 10
   },
   modalContainer: {
@@ -1363,7 +1399,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 30,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.62)",
-    backgroundColor: "rgba(245,241,255,0.92)",
+    backgroundColor: "rgba(250,247,255,0.94)",
     shadowColor: calendarLight.primary,
     shadowOffset: { width: 0, height: -10 },
     shadowOpacity: 0.14,
@@ -1379,14 +1415,14 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: 20,
     borderRadius: 999,
-    backgroundColor: "rgba(10,30,61,0.18)"
+    backgroundColor: "rgba(26,26,46,0.18)"
   },
   modalTitle: {
     flex: 1,
     minWidth: 0,
     color: calendarLight.primary,
     fontSize: 24,
-    fontWeight: "900",
+    fontFamily: "ManropeExtraBold",
     lineHeight: 30
   },
   modalTitleRow: {
@@ -1416,7 +1452,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
+    borderColor: "rgba(26,26,46,0.08)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.66)"
   },
@@ -1427,11 +1463,11 @@ const styles = StyleSheet.create({
     marginBottom: 14
   },
   modalLabel: {
-    color: "rgba(10,30,61,0.56)",
+    color: calendarLight.textSecondary,
     marginBottom: 7,
     paddingLeft: 6,
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 16
   },
   modalInput: {
@@ -1444,7 +1480,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.5)",
     color: calendarLight.primary,
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 20
   },
   modalInputMultiline: {
@@ -1476,7 +1512,7 @@ const styles = StyleSheet.create({
   timeFieldText: {
     color: calendarLight.primary,
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 20
   },
   timeFieldPlaceholder: {
@@ -1504,7 +1540,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: calendarLight.primary,
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 20
   },
   timePickerContainer: {
@@ -1542,11 +1578,11 @@ const styles = StyleSheet.create({
   timePickerText: {
     color: calendarLight.textSecondary,
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: "ManropeBold",
     lineHeight: 24
   },
   timePickerTextActive: {
-    color: "#6D3ADE"
+    color: "#6B38D4"
   },
   timePickerColon: {
     color: calendarLight.primary,
@@ -1580,11 +1616,11 @@ const styles = StyleSheet.create({
   modalTypeText: {
     color: calendarLight.textSecondary,
     fontSize: 9,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 12
   },
   modalTypeTextActive: {
-    color: "#6D3ADE"
+    color: "#6B38D4"
   },
   periodPickerColumn: {
     width: 60,
@@ -1598,8 +1634,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.44)"
   },
   periodPickerItemActive: {
-    backgroundColor: "#6D3ADE",
-    shadowColor: "#6D3ADE",
+    backgroundColor: "#6B38D4",
+    shadowColor: "#6B38D4",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.22,
     shadowRadius: 16,
@@ -1608,7 +1644,7 @@ const styles = StyleSheet.create({
   periodPickerText: {
     color: calendarLight.textSecondary,
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 16
   },
   periodPickerTextActive: {
@@ -1633,14 +1669,14 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.1)"
   },
   modalCancelText: {
-    color: "#6D3ADE",
+    color: "#6B38D4",
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 18
   },
   modalButtonSave: {
-    backgroundColor: "#6D3ADE",
-    shadowColor: "#6D3ADE",
+    backgroundColor: "#6B38D4",
+    shadowColor: "#6B38D4",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.24,
     shadowRadius: 18,
@@ -1655,7 +1691,7 @@ const styles = StyleSheet.create({
   modalSaveText: {
     color: "#ffffff",
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: "BeVietnamProBold",
     lineHeight: 22
   },
   disabled: {
