@@ -12,9 +12,13 @@ import {
   UserRound,
   type LucideIcon
 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View, Animated } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../data/auth";
@@ -48,23 +52,26 @@ type ReminderPreference = {
 };
 
 const toneColors: Record<NotificationTone, { background: string; color: string }> = {
-  ai: { background: "rgba(59,130,246,0.1)", color: "#3B82F6" },
-  success: { background: "rgba(16,185,129,0.1)", color: "#10B981" },
-  warning: { background: "rgba(245,158,11,0.12)", color: "#F59E0B" },
-  purple: { background: "rgba(139,92,246,0.12)", color: "#8B5CF6" },
-  friend: { background: "rgba(236,72,153,0.1)", color: "#EC4899" }
+  ai: { background: "#EFE8FF", color: "#6B38D4" },
+  success: { background: "#E7F7F1", color: "#006A61" },
+  warning: { background: "#FFF4D6", color: "#B7791F" },
+  purple: { background: "#F1EBFF", color: "#A855F7" },
+  friend: { background: "#FCE7F3", color: "#DB2777" }
 };
 
 const preferenceToneColors = {
-  green: { background: "rgba(16,185,129,0.1)", color: "#10B981" },
-  blue: { background: "rgba(59,130,246,0.1)", color: "#3B82F6" },
-  purple: { background: "rgba(139,92,246,0.12)", color: "#8B5CF6" }
+  green: { background: "#E7F7F1", color: "#006A61" },
+  blue: { background: "#EFE8FF", color: "#6B38D4" },
+  purple: { background: "#F1EBFF", color: "#A855F7" }
 };
 
 export function NotificationsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const insets = useSafeAreaInsets();
+  const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
+  const entrance = useRef(new Animated.Value(0)).current;
   const initialNotifications = useMemo<FitAINotification[]>(
     () => [
       {
@@ -152,6 +159,10 @@ export function NotificationsScreen() {
   const [preferences, setPreferences] = useState({ steps: true, meals: true, workouts: false });
 
   useEffect(() => {
+    Animated.spring(entrance, { toValue: 1, tension: 72, friction: 10, useNativeDriver: true }).start();
+  }, [entrance]);
+
+  useEffect(() => {
     let mounted = true;
 
     async function loadPreferences() {
@@ -188,6 +199,8 @@ export function NotificationsScreen() {
     setNotifications([]);
   }
 
+  const animatedStyle = { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] };
+
   function followBack() {
     HapticService.success();
     setFollowed(true);
@@ -212,12 +225,16 @@ export function NotificationsScreen() {
     }
   }
 
+  if (!fontsLoaded) {
+    return <SafeAreaView style={styles.safeArea}><View style={styles.loading}><ActivityIndicator color="#6B38D4" /><Text style={styles.loadingText}>Loading notifications...</Text></View></SafeAreaView>;
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-            <ChevronLeft color="#64748B" size={24} strokeWidth={2.5} />
+            <ChevronLeft color="#494454" size={24} strokeWidth={2.5} />
           </Pressable>
           <Text style={styles.headerTitle}>{t("notifications.title", { defaultValue: "Notifications" })}</Text>
         </View>
@@ -233,7 +250,8 @@ export function NotificationsScreen() {
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <Animated.View style={[styles.body, animatedStyle]}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: 136 + insets.bottom }]}>
         <Text style={styles.sectionTitle}>{t("notifications.reminderPreferences", { defaultValue: "Reminder Preferences" })}</Text>
         <View style={styles.preferencesCard}>
           {reminderPreferences.map((preference, index) => (
@@ -269,13 +287,24 @@ export function NotificationsScreen() {
         ) : (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIcon}>
-              <BellOff color="#64748B" size={40} strokeWidth={2.2} />
+              <BellOff color="#817B88" size={40} strokeWidth={2.2} />
             </View>
             <Text style={styles.emptyTitle}>{t("notifications.allCaughtUp", { defaultValue: "All caught up!" })}</Text>
             <Text style={styles.emptySubtext}>{t("notifications.allCaughtUpSub", { defaultValue: "Check back later for new health insights and reminders." })}</Text>
           </View>
         )}
       </ScrollView>
+      </Animated.View>
+
+      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 16, 40) }]}>
+        {[
+          { label: "Today", icon: "today" as const, target: "Today" as const },
+          { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
+          { label: "Move", icon: "directions-run" as const, target: "Move" as const },
+          { label: "Hub", icon: "groups" as const, target: "Community" as const },
+          { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
+        ].map((tab) => <Pressable key={tab.label} accessibilityRole="tab" onPress={() => navigation.navigate("Main", { screen: tab.target })} style={({ pressed }) => [styles.bottomNavItem, pressed && styles.pressed]}><MaterialIcons name={tab.icon} size={22} color="#817B88" /><Text style={styles.bottomNavLabel}>{tab.label}</Text></Pressable>)}
+      </View>
 
     </SafeAreaView>
   );
@@ -309,7 +338,7 @@ function PreferenceRow({
       <Switch
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ false: "#CBD5E1", true: "#3B82F6" }}
+        trackColor={{ false: "#D8D2DD", true: "#006A61" }}
         thumbColor="#ffffff"
         ios_backgroundColor="#CBD5E1"
       />
@@ -389,21 +418,31 @@ function NotificationCard({
 }
 
 const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  loadingText: {
+    marginTop: 10,
+    color: "#494454",
+    fontFamily: "BeVietnamPro",
+    fontSize: 13,
+    fontWeight: "700"
+  },
   safeArea: {
     flex: 1,
-    backgroundColor: "#F0F4F8"
+    backgroundColor: "#F5F0EB"
   },
   header: {
-    minHeight: 64,
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.04)",
-    backgroundColor: "rgba(255,255,255,0.92)"
+    backgroundColor: "#F5F0EB"
   },
   headerLeft: {
     flex: 1,
@@ -418,10 +457,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: "rgba(255,255,255,0.78)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.65)",
+    shadowColor: "#302047",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2
   },
   headerTitle: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
+    fontFamily: "ManropeBold",
     fontSize: 20,
     fontWeight: "900",
     lineHeight: 25
@@ -434,10 +481,13 @@ const styles = StyleSheet.create({
   clearButton: {
     minHeight: 34,
     justifyContent: "center",
-    paddingHorizontal: 4
+    paddingHorizontal: 11,
+    borderRadius: 999,
+    backgroundColor: "#EFE8FF"
   },
   clearButtonText: {
-    color: "#3B82F6",
+    color: "#6B38D4",
+    fontFamily: "BeVietnamProBold",
     fontSize: 13,
     fontWeight: "800",
     lineHeight: 17
@@ -447,11 +497,15 @@ const styles = StyleSheet.create({
     maxWidth: 428,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 116
+    paddingTop: 8,
+    paddingBottom: 136
+  },
+  body: {
+    flex: 1
   },
   sectionTitle: {
-    color: "#64748B",
+    color: "#817B88",
+    fontFamily: "BeVietnamProBold",
     marginBottom: 10,
     paddingHorizontal: 4,
     fontSize: 11,
@@ -464,10 +518,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.04)",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#0A1E3D",
+    borderColor: "rgba(255,255,255,0.65)",
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 30,
@@ -482,7 +536,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.04)"
+    borderBottomColor: "rgba(73,68,84,0.09)"
   },
   preferenceRowLast: {
     borderBottomWidth: 0
@@ -506,13 +560,15 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   preferenceTitle: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "800",
     lineHeight: 18
   },
   preferenceSubtitle: {
-    color: "#64748B",
+    color: "#494454",
+    fontFamily: "BeVietnamPro",
     marginTop: 2,
     fontSize: 12,
     fontWeight: "600",
@@ -531,18 +587,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.04)",
-    borderRadius: 14,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#0A1E3D",
+    borderColor: "rgba(255,255,255,0.65)",
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 30,
     elevation: 4
   },
   notificationCardUnread: {
-    borderColor: "rgba(59,130,246,0.1)",
-    backgroundColor: "#FFFFFF"
+    borderColor: "rgba(107,56,212,0.28)",
+    backgroundColor: "rgba(255,255,255,0.95)"
   },
   notificationIconWrap: {
     width: 44,
@@ -572,22 +628,25 @@ const styles = StyleSheet.create({
   notificationTitle: {
     flex: 1,
     minWidth: 0,
-    color: "#0A1E3D",
+    color: "#1A1A2E",
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "800",
     lineHeight: 18
   },
   notificationTime: {
-    color: "#64748B",
+    color: "#817B88",
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
     fontWeight: "900",
     lineHeight: 14
   },
   notificationTimeNow: {
-    color: "#3B82F6"
+    color: "#6B38D4"
   },
   notificationMessage: {
-    color: "#64748B",
+    color: "#494454",
+    fontFamily: "BeVietnamPro",
     marginTop: 3,
     fontSize: 13,
     fontWeight: "500",
@@ -600,8 +659,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 3,
     borderRadius: 999,
-    color: "#3B82F6",
-    backgroundColor: "rgba(59,130,246,0.08)",
+    color: "#6B38D4",
+    backgroundColor: "#EFE8FF",
+    fontFamily: "BeVietnamProBold",
     fontSize: 9,
     fontWeight: "900",
     letterSpacing: 0.3,
@@ -618,13 +678,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "#3B82F6"
+    backgroundColor: "#6B38D4"
   },
   followButtonDone: {
-    backgroundColor: "#10B981"
+    backgroundColor: "#006A61"
   },
   followButtonText: {
     color: "#ffffff",
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "800",
     lineHeight: 15
@@ -634,7 +695,7 @@ const styles = StyleSheet.create({
     height: 7,
     marginTop: 4,
     borderRadius: 4,
-    backgroundColor: "#3B82F6"
+    backgroundColor: "#6B38D4"
   },
   emptyContainer: {
     minHeight: 340,
@@ -649,10 +710,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
     borderRadius: 40,
-    backgroundColor: "rgba(59,130,246,0.06)"
+    backgroundColor: "#EFE8FF"
   },
   emptyTitle: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
+    fontFamily: "ManropeBold",
     fontSize: theme.typography.headlineSm.fontSize,
     fontWeight: "900",
     lineHeight: theme.typography.headlineSm.lineHeight,
@@ -660,12 +722,46 @@ const styles = StyleSheet.create({
   },
   emptySubtext: {
     maxWidth: 280,
-    color: "#64748B",
+    color: "#494454",
+    fontFamily: "BeVietnamPro",
     marginTop: 5,
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20,
     textAlign: "center"
+  },
+  bottomNav: {
+    position: "absolute",
+    left: 14,
+    right: 14,
+    height: 80,
+    borderRadius: 28,
+    paddingHorizontal: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+    backgroundColor: "rgba(255,255,255,0.90)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.78)",
+    shadowColor: "#302047",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 8
+  },
+  bottomNavItem: {
+    width: 60,
+    height: 62,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3
+  },
+  bottomNavLabel: {
+    color: "#817B88",
+    fontFamily: "BeVietnamProBold",
+    fontSize: 10,
+    fontWeight: "700"
   },
   pressed: {
     opacity: 0.78,

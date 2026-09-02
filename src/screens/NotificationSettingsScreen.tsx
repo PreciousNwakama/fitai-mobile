@@ -1,27 +1,29 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
+import { MaterialIcons } from "@expo/vector-icons";
 import {
   ArrowLeft,
   Bell,
   BellRing,
   ChevronRight,
   Clock3,
-  Heart,
   HelpCircle,
   MessageCircle,
   Radio,
   Sparkles,
   ThumbsUp,
   UserPlus,
-  UsersRound,
   Volume2,
   Waves
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
@@ -43,18 +45,18 @@ type DevicePreferences = {
 };
 
 const notificationColors = {
-  background: "#F6FAFE",
+  background: "#F5F0EB",
   surface: "#FFFFFF",
-  primary: "#000515",
-  secondary: "#0058BE",
-  onSurface: "#171C1F",
-  onSurfaceVariant: "#44474E",
-  muted: "#7A818C",
-  surfaceContainer: "#EAEEF2",
-  border: "#DFE3E7",
-  toggleInactive: "#DFE3E7",
-  success: "#10B981",
-  warning: "#F59E0B"
+  primary: "#6B38D4",
+  secondary: "#006A61",
+  onSurface: "#1A1A2E",
+  onSurfaceVariant: "#494454",
+  muted: "#817B88",
+  surfaceContainer: "#F0EBF8",
+  border: "rgba(255,255,255,0.65)",
+  toggleInactive: "#D8D2DD",
+  success: "#34D399",
+  warning: "#FBBF24"
 };
 
 const notificationSettings = {
@@ -91,6 +93,8 @@ function getBannerStyleLabel(t: ReturnType<typeof useTranslation>["t"], style: D
 export function NotificationSettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const entrance = useRef(new Animated.Value(0)).current;
   const [activityTypes, setActivityTypes] = useState<ActivityPreference[]>(() => getActivityPreferences(t));
   const [devicePreferences, setDevicePreferences] = useState<DevicePreferences>(notificationSettings.devicePreferences);
@@ -175,6 +179,10 @@ export function NotificationSettingsScreen() {
     Alert.alert(t("newFeatures.notificationSettings.editTitle"), t("newFeatures.notificationSettings.editText"));
   }
 
+  if (!fontsLoaded) {
+    return <SafeAreaView style={styles.safeArea}><View style={styles.loading}><Text style={styles.loadingText}>Loading notification settings...</Text></View></SafeAreaView>;
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
@@ -187,7 +195,7 @@ export function NotificationSettingsScreen() {
         </Pressable>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: 136 + insets.bottom }]}>
         <Animated.View style={[styles.hero, animatedStyle]}>
           <View style={styles.heroIcon}>
             <BellRing color="#FFFFFF" size={30} strokeWidth={2.5} />
@@ -274,15 +282,18 @@ export function NotificationSettingsScreen() {
           </View>
         </Animated.View>
 
-        <View style={styles.bottomNavPreview}>
-          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.home")} icon={Bell} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
-          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.workout")} icon={Radio} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
-          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.community")} icon={UsersRound} active onPress={() => navigation.navigate("Main", { screen: "Community" })} />
-          <NavPreviewItem label={t("newFeatures.notificationSettings.nav.profile")} icon={Heart} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
-        </View>
-
         <View style={styles.bottomSpacer} />
       </ScrollView>
+
+      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 16, 40) }]}>
+        {[
+          { label: "Today", icon: "today" as const, target: "Today" as const },
+          { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
+          { label: "Move", icon: "directions-run" as const, target: "Move" as const },
+          { label: "Hub", icon: "groups" as const, target: "Community" as const },
+          { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
+        ].map((tab) => <Pressable key={tab.label} accessibilityRole="tab" onPress={() => navigation.navigate("Main", { screen: tab.target })} style={({ pressed }) => [styles.bottomNavItem, pressed && styles.pressed]}><MaterialIcons name={tab.icon} size={22} color="#817B88" /><Text style={styles.bottomNavLabel}>{tab.label}</Text></Pressable>)}
+      </View>
     </SafeAreaView>
   );
 }
@@ -353,31 +364,32 @@ function SettingsSwitch({ value, onValueChange }: { value: boolean; onValueChang
   );
 }
 
-function NavPreviewItem({ label, icon: Icon, active, onPress }: { label: string; icon: typeof Bell; active?: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.pressed]}>
-      <Icon color={active ? "#FFFFFF" : notificationColors.onSurfaceVariant} size={18} strokeWidth={2.6} />
-      <Text style={[styles.navText, active && styles.navTextActive]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  loadingText: {
+    marginTop: 10,
+    color: notificationColors.onSurfaceVariant,
+    fontFamily: "BeVietnamPro",
+    fontSize: 13,
+    fontWeight: "700"
+  },
   safeArea: {
     flex: 1,
     backgroundColor: notificationColors.background
   },
   header: {
-    minHeight: 64,
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(223,227,231,0.8)",
-    backgroundColor: "rgba(255,255,255,0.92)"
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: notificationColors.background
   },
   headerButton: {
     width: 42,
@@ -385,11 +397,19 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: notificationColors.surfaceContainer
+    backgroundColor: "rgba(255,255,255,0.78)",
+    borderWidth: 1,
+    borderColor: notificationColors.border,
+    shadowColor: "#302047",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2
   },
   headerTitle: {
     flex: 1,
     color: notificationColors.onSurface,
+    fontFamily: "ManropeBold",
     fontSize: 18,
     fontWeight: "900"
   },
@@ -400,10 +420,11 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0,88,190,0.1)"
+    backgroundColor: "#EFE8FF"
   },
   editText: {
     color: notificationColors.secondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 13,
     fontWeight: "900"
   },
@@ -411,9 +432,9 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 460,
     alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 28
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 136
   },
   hero: {
     flexDirection: "row",
@@ -422,10 +443,10 @@ const styles = StyleSheet.create({
     minHeight: 136,
     borderRadius: 30,
     padding: 18,
-    backgroundColor: notificationColors.surface,
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
     borderColor: notificationColors.border,
-    shadowColor: "#0A1E3D",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.08,
     shadowRadius: 26,
@@ -445,12 +466,14 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     color: notificationColors.onSurface,
+    fontFamily: "ManropeBold",
     fontSize: 28,
     lineHeight: 34,
     fontWeight: "900"
   },
   heroSubtitle: {
     color: notificationColors.onSurfaceVariant,
+    fontFamily: "BeVietnamPro",
     fontSize: 13,
     lineHeight: 19,
     fontWeight: "600",
@@ -462,21 +485,24 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0,88,190,0.1)"
+    backgroundColor: "#E7F7F1"
   },
   enabledValue: {
     color: notificationColors.secondary,
+    fontFamily: "ManropeBold",
     fontSize: 17,
     fontWeight: "900"
   },
   enabledLabel: {
     color: notificationColors.onSurfaceVariant,
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
     fontWeight: "800"
   },
   sectionTitle: {
     color: notificationColors.onSurfaceVariant,
-    fontSize: 12,
+    fontFamily: "BeVietnamProBold",
+    fontSize: 11,
     lineHeight: 15,
     fontWeight: "900",
     textTransform: "uppercase",
@@ -488,10 +514,10 @@ const styles = StyleSheet.create({
   card: {
     overflow: "hidden",
     borderRadius: 24,
-    backgroundColor: notificationColors.surface,
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
     borderColor: notificationColors.border,
-    shadowColor: "#0A1E3D",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.06,
     shadowRadius: 22,
@@ -505,7 +531,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(223,227,231,0.75)"
+    borderBottomColor: "rgba(73,68,84,0.09)"
   },
   creatorAvatar: {
     width: 48,
@@ -538,7 +564,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(223,227,231,0.75)"
+    borderBottomColor: "rgba(73,68,84,0.09)"
   },
   rowLast: {
     borderBottomWidth: 0
@@ -556,7 +582,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0,88,190,0.1)"
+    backgroundColor: "#EFE8FF"
   },
   rowCopy: {
     flex: 1,
@@ -564,11 +590,13 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     color: notificationColors.onSurface,
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "800"
   },
   rowSubtitle: {
     color: notificationColors.onSurfaceVariant,
+    fontFamily: "BeVietnamPro",
     fontSize: 12,
     lineHeight: 17,
     fontWeight: "600",
@@ -596,12 +624,14 @@ const styles = StyleSheet.create({
   },
   actionTextPrimary: {
     color: "#FFFFFF",
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     textAlign: "center",
     fontWeight: "900"
   },
   actionText: {
     color: notificationColors.secondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     textAlign: "center",
     fontWeight: "900"
@@ -614,47 +644,50 @@ const styles = StyleSheet.create({
     marginTop: 10,
     padding: 13,
     borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.76)",
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
     borderColor: notificationColors.border
   },
   infoText: {
     flex: 1,
     color: notificationColors.onSurfaceVariant,
+    fontFamily: "BeVietnamPro",
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "700"
   },
-  bottomNavPreview: {
-    height: 76,
-    marginTop: 20,
+  bottomNav: {
+    position: "absolute",
+    left: 14,
+    right: 14,
+    height: 80,
     borderRadius: 28,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: notificationColors.surface,
+    backgroundColor: "rgba(255,255,255,0.90)",
     borderWidth: 1,
-    borderColor: notificationColors.border
+    borderColor: "rgba(255,255,255,0.78)",
+    shadowColor: "#302047",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 8
   },
-  navItem: {
-    flex: 1,
-    height: 56,
-    borderRadius: 22,
+  bottomNavItem: {
+    width: 60,
+    height: 62,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4
+    gap: 3
   },
-  navItemActive: {
-    backgroundColor: notificationColors.primary
-  },
-  navText: {
-    color: notificationColors.onSurfaceVariant,
+  bottomNavLabel: {
+    color: notificationColors.muted,
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
-    fontWeight: "900"
-  },
-  navTextActive: {
-    color: "#FFFFFF"
+    fontWeight: "700"
   },
   bottomSpacer: {
     height: 18
