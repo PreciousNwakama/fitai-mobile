@@ -871,6 +871,7 @@
     "bodyFat": "BODY FAT %",
     "male": "Male",
     "female": "Female",
+    "other": "Other",
     "preferNot": "Prefer not to say",
     "generateReport": "Generate Report",
     "analyzing": "Analyzing...",

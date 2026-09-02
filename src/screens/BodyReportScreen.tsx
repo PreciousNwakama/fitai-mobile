@@ -55,8 +55,14 @@ type HistoryDateFilter = {
 const genderOptions: Array<{ id: Gender; labelKey: string }> = [
   { id: "male", labelKey: "bodyReport.male" },
   { id: "female", labelKey: "bodyReport.female" },
-  { id: "other", labelKey: "bodyReport.preferNot" }
+  { id: "other", labelKey: "bodyReport.other" }
 ];
+
+function translateGender(gender: Gender, t: TranslationFn) {
+  const key = gender === "male" ? "male" : gender === "female" ? "female" : "other";
+  const fallback = gender === "male" ? "Male" : gender === "female" ? "Female" : "Other";
+  return t(`bodyReport.${key}`, { defaultValue: fallback });
+}
 
 const bodyReportLight = {
   background: "#F5F0EB",
@@ -82,7 +88,7 @@ export function BodyReportScreen() {
     BeVietnamProBold: BeVietnamPro_700Bold
   });
   const { user } = useAuth();
-  const { profile } = useProfile();
+  const { profile, updateCachedProfile } = useProfile();
   const scrollRef = useRef<ScrollView>(null);
   const [form, setForm] = useState<BodyReportForm>(() => createInitialForm(profile));
   const [report, setReport] = useState<BodyReportResult>();
@@ -187,6 +193,9 @@ export function BodyReportScreen() {
 
   function updateField<K extends keyof BodyReportForm>(key: K, value: BodyReportForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+    if (key === "gender") {
+      updateCachedProfile({ gender: value as Gender });
+    }
   }
 
   function scrollToInputs() {
@@ -405,7 +414,7 @@ export function BodyReportScreen() {
               {form.weightKg || "--"}kg - {form.heightCm || "--"}cm - {form.age || "--"} {t("bodyReport.yearsShort", { defaultValue: "yrs" })}
             </Text>
             <Text style={styles.profileSummaryMeta} numberOfLines={1}>
-              {t(`bodyReport.${form.gender === "male" ? "male" : form.gender === "female" ? "female" : "preferNot"}`)} - {t(`activityLevels.${form.activityLevel}`, { defaultValue: form.activityLevel.replace(/_/g, " ") })}
+              {translateGender(form.gender, t)} - {t(`activityLevels.${form.activityLevel}`, { defaultValue: form.activityLevel.replace(/_/g, " ") })}
             </Text>
             <View style={styles.profileVerifiedRow}>
               <CheckCircle2 color={bodyReportLight.success} size={14} />
@@ -455,7 +464,7 @@ export function BodyReportScreen() {
                         adjustsFontSizeToFit
                         minimumFontScale={0.7}
                       >
-                        {t(option.labelKey)}
+                        {t(option.labelKey, { defaultValue: option.id === "male" ? "Male" : option.id === "female" ? "Female" : "Other" })}
                       </Text>
                     </Pressable>
                   ))}
@@ -613,7 +622,7 @@ export function BodyReportScreen() {
               </View>
               <View style={styles.infoGrid}>
                 <InfoTile label={t("profile.name", { defaultValue: "Name" })} value={profile.fullName ?? t("common.notProvided", { defaultValue: "Not provided" })} />
-                <InfoTile label={t("bodyReport.gender")} value={t(`bodyReport.${report.gender === "male" ? "male" : report.gender === "female" ? "female" : "preferNot"}`)} />
+                <InfoTile label={t("bodyReport.gender")} value={translateGender(report.gender, t)} />
                 <InfoTile label={t("bodyReport.age")} value={`${report.age}`} />
                 <InfoTile label={t("bodyReport.height")} value={`${report.heightCm} cm`} />
                 <InfoTile label={t("bodyReport.weight")} value={`${report.weightKg} kg`} />
@@ -1078,7 +1087,7 @@ function PersonalInfoReportCard({ report, profile, t }: { report: BodyReportResu
   return (
     <ReportCardSection title={t("bodyReport.personalInformation", { defaultValue: "Personal Information" }).toUpperCase()} icon="ID" colors={["#6c3ce1", "#4a00e0"]}>
       <ReportField icon="N" label={t("profile.name", { defaultValue: "Name" })} value={profile.fullName ?? t("common.notProvided", { defaultValue: "Not provided" })} />
-      <ReportField icon="G" label={t("bodyReport.gender")} value={t(`bodyReport.${report.gender === "male" ? "male" : report.gender === "female" ? "female" : "preferNot"}`)} />
+      <ReportField icon="G" label={t("bodyReport.gender")} value={translateGender(report.gender, t)} />
       <ReportField icon="A" label={t("bodyReport.age")} value={`${report.age}`} />
       <ReportField icon="H" label={t("bodyReport.height")} value={`${report.heightCm} cm`} />
       <ReportField icon="W" label={t("bodyReport.weight")} value={`${report.weightKg} kg`} />
