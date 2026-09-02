@@ -64,18 +64,7 @@ export async function syncActivityToDeviceCalendar(input: {
 
   const eventInputs = buildCalendarEventInputs(input);
 
-  if (!eventInputs.length) {
-    return {
-      supported: true,
-      permissionStatus: "undetermined",
-      syncedEventCount: 0,
-      message: i18n.t("calendar.noActivityToSync")
-    };
-  }
-
   try {
-    await clearSyncedCalendarEvents();
-
     const permissions = await Calendar.requestCalendarPermissionsAsync();
     if (permissions.status !== "granted") {
       return {
@@ -87,6 +76,17 @@ export async function syncActivityToDeviceCalendar(input: {
           : i18n.t("calendar.permissionNeeded")
       };
     }
+
+    if (!eventInputs.length) {
+      return {
+        supported: true,
+        permissionStatus: "granted",
+        syncedEventCount: 0,
+        message: i18n.t("calendar.noActivityToSync")
+      };
+    }
+
+    await clearSyncedCalendarEvents();
 
     const calendarId = await getOrCreateFitAICalendar();
     const eventIds = await Promise.all(

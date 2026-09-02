@@ -8,7 +8,7 @@ import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-font
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Maximize2, Minimize2, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { useTranslation } from "react-i18next";
 import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -102,6 +102,7 @@ export function CalendarScreen() {
   const [eventDatePickerOpen, setEventDatePickerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<CalendarSyncStatus>();
+  const [deviceCalendarSyncEnabled, setDeviceCalendarSyncEnabled] = useState(false);
   const [syncingCalendar, setSyncingCalendar] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>();
   const floatAnimation = useMemo(() => new RNAnimated.Value(0), []);
@@ -173,6 +174,7 @@ export function CalendarScreen() {
     const showSubscription = Keyboard.addListener("keyboardDidShow", () => {
       setKeyboardVisible(true);
       setEventDrawerExpanded(true);
+      setTimeout(() => modalScrollRef.current?.scrollToEnd({ animated: true }), 160);
     });
     const hideSubscription = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
 
@@ -200,6 +202,22 @@ export function CalendarScreen() {
     setEventDatePickerOpen(false);
     if (date) {
       selectEventDate(date);
+    }
+  }
+
+  async function handleDeviceCalendarToggle(enabled: boolean) {
+    setDeviceCalendarSyncEnabled(enabled);
+    setSyncingCalendar(true);
+    try {
+      const nextStatus = enabled
+        ? await syncActivityToDeviceCalendar({ foodLogs, workouts })
+        : await clearSyncedCalendarEvents();
+      setCalendarSyncStatus(nextStatus);
+      if (enabled && nextStatus.permissionStatus !== "granted") {
+        setDeviceCalendarSyncEnabled(false);
+      }
+    } finally {
+      setSyncingCalendar(false);
     }
   }
 
@@ -247,6 +265,7 @@ export function CalendarScreen() {
     void getCalendarSyncStatus().then((nextStatus) => {
       if (active) {
         setCalendarSyncStatus(nextStatus);
+        setDeviceCalendarSyncEnabled(nextStatus.permissionStatus === "granted" && nextStatus.syncedEventCount > 0);
       }
     });
 
@@ -562,6 +581,16 @@ export function CalendarScreen() {
             <Text style={styles.syncTitle}>{calendarSyncStatus?.supported ? t("calendar.deviceCalendarSync", { defaultValue: "Device Calendar Sync" }) : t("settings.browserPreviewMode")}</Text>
             <Text style={styles.syncText}>{calendarSyncStatus?.message ?? t("calendar.checkingSupport", { defaultValue: "Checking calendar support..." })}</Text>
           </View>
+          <Switch
+            accessibilityRole="switch"
+            accessibilityLabel={t("calendar.deviceCalendarSync", { defaultValue: "Device Calendar Sync" })}
+            accessibilityState={{ checked: deviceCalendarSyncEnabled, disabled: !calendarSyncStatus?.supported || syncingCalendar }}
+            value={deviceCalendarSyncEnabled}
+            onValueChange={handleDeviceCalendarToggle}
+            disabled={!calendarSyncStatus?.supported || syncingCalendar}
+            trackColor={{ false: "rgba(139,132,148,0.24)", true: "rgba(52,211,153,0.55)" }}
+            thumbColor={deviceCalendarSyncEnabled ? calendarLight.success : "#FFFFFF"}
+          />
         </Reanimated.View>
 
         <View style={styles.syncActions}>
@@ -1516,7 +1545,8 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: "100%",
     maxWidth: 390,
-    maxHeight: "74%",
+    height: "80%",
+    maxHeight: "80%",
     alignSelf: "center",
     paddingHorizontal: 18,
     paddingTop: 18,
@@ -1533,7 +1563,8 @@ const styles = StyleSheet.create({
     elevation: 10
   },
   modalContainerExpanded: {
-    maxHeight: "90%"
+    height: "96%",
+    maxHeight: "96%"
   },
   modalHandle: {
     width: 44,
