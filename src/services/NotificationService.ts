@@ -138,34 +138,45 @@ export async function setupNotifications(userId?: string): Promise<NotificationS
     };
   }
 
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false
-    })
-  });
+  // Notification APIs are optional in Expo Go and older preview runtimes.
+  // Keep registration inside one boundary so a missing native module falls
+  // back to an in-app status instead of crashing the navigation tree.
+  try {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false
+      })
+    });
 
-  await ensureAndroidNotificationChannel();
+    await ensureAndroidNotificationChannel();
 
-  const permission = await requestPermissions();
-  if (!permission.granted) {
-    return permission;
+    const permission = await requestPermissions();
+    if (!permission.granted) {
+      return permission;
+    }
+
+    const pushToken = await getPushToken();
+    if (pushToken && userId) {
+      await savePushToken(userId, pushToken);
+    }
+
+    return {
+      ...permission,
+      pushToken,
+      message: pushToken
+        ? "Notifications are ready and a push token was created."
+        : "Local notifications are ready. Push token creation will be retried from a device build."
+    };
+  } catch {
+    return {
+      granted: false,
+      status: "unavailable",
+      message: "Notifications are not available in this runtime. Your in-app notification center is still available."
+    };
   }
-
-  const pushToken = await getPushToken();
-  if (pushToken && userId) {
-    await savePushToken(userId, pushToken);
-  }
-
-  return {
-    ...permission,
-    pushToken,
-    message: pushToken
-      ? "Notifications are ready and a push token was created."
-      : "Local notifications are ready. Push token creation will be retried from a device build."
-  };
 }
 
 export async function scheduleDailyStepReminder(options: {
