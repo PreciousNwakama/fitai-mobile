@@ -404,7 +404,7 @@ export function GymFinderScreen() {
         </BlurView>
       </Animated.View>
 
-      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 16, 40) }]}>
+      <View style={[styles.bottomNav, { bottom: Math.max(0, 40 - insets.bottom) }]}>
         {[
           { label: "Today", icon: "calendar-today" as const, target: "Today" as const },
           { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
