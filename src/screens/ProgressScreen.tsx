@@ -8,7 +8,7 @@ import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo
 import { ArrowDown, ArrowUp, Bell, CalendarRange, ChevronLeft, Dumbbell, FileDown, Flame, Footprints, Settings, TrendingUp } from "lucide-react-native";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { Easing as ReanimatedEasing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop, Text as SvgText } from "react-native-svg";
 import { useTranslation } from "react-i18next";
@@ -26,9 +26,6 @@ import {
 } from "../services/AnalyticsService";
 import { HapticService } from "../services/HapticService";
 import { formatLocalizedNumber } from "../utils/localeFormat";
-
-const avatarUrl =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDL1Q7AC5rj-LNtl4Wo-hOek-NVHoUn6gZ6mvLO9chlLmDeVNeOekTbzmQNVY1QDdRnQPklPa0FjEa18f3ekFxOl7X9RFyildcOoEWCKW6cc0Q0Q8fGNDNfAEwE-MhKSVNccb17Ecxs0mgvqWtIQyFO3pe0-g6G6Y_1L26d4ImQ63NvKZ-tUHMbfqKgc8zScC2wGUDDElrn6ldS5rtM1twMvhK0JdmhVGwbfe9QFZJI2UrRKvRjF1ZBren23KOA0gq85VnTP8b0QYA";
 
 const progressColors = {
   background: "#F5F0EB",
@@ -183,15 +180,7 @@ export function ProgressScreen() {
               style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
             >
               <ChevronLeft color={progressColors.accent} size={20} strokeWidth={2.8} />
-              <Text style={styles.backButtonText}>{t("common.back", { defaultValue: "Back" })}</Text>
             </Pressable>
-            <View style={styles.avatarContainer}>
-              <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-            </View>
-            <View>
-              <Text style={styles.headerTitle}>{toTitleCase(t("progress.title"))}</Text>
-              <Text style={styles.headerSubtitle} numberOfLines={2}>{toTitleCase(t("progress.subtitle"))}</Text>
-            </View>
           </View>
           <View style={styles.headerActions}>
             <Pressable
@@ -707,10 +696,6 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-function toTitleCase(value: string) {
-  return value.replace(/\S+/g, (word) => `${word.charAt(0).toLocaleUpperCase()}${word.slice(1).toLocaleLowerCase()}`);
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -752,44 +737,10 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 3
   },
-  backButtonText: {
-    display: "none"
-  },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8
-  },
-  avatarContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.9)",
-    backgroundColor: "#FFFFFF",
-    shadowColor: progressColors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 3
-  },
-  avatar: {
-    width: "100%",
-    height: "100%"
-  },
-  headerTitle: {
-    color: progressColors.primary,
-    fontFamily: "ManropeBold",
-    fontSize: 22,
-    fontWeight: "800"
-  },
-  headerSubtitle: {
-    color: progressColors.secondaryText,
-    fontFamily: "BeVietnamPro",
-    fontSize: 11,
-    fontWeight: "500",
-    letterSpacing: 0
   },
   notificationButton: {
     width: 40,
