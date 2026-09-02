@@ -3,6 +3,10 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
+import { MaterialIcons } from "@expo/vector-icons";
 import {
   ArrowLeft,
   BadgePercent,
@@ -26,7 +30,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Animated, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import { useTranslation } from "react-i18next";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import QRCode from "react-native-qrcode-svg";
 
 import { useAuth } from "../data/auth";
@@ -55,18 +59,18 @@ type ReferralHistoryItem = {
 };
 
 const rewardColors = {
-  background: "#F0F4F8",
+  background: "#F5F0EB",
   surface: "#FFFFFF",
-  surfaceSoft: "#EAEEF2",
-  primary: "#0A1E3D",
-  secondary: "#3B82F6",
-  tertiary: "#8B5CF6",
-  success: "#10B981",
-  warning: "#F59E0B",
-  danger: "#EF4444",
-  textSecondary: "#475569",
-  textMuted: "#94A3B8",
-  border: "rgba(10,30,61,0.08)"
+  surfaceSoft: "#F0EBF8",
+  primary: "#6B38D4",
+  secondary: "#006A61",
+  tertiary: "#A855F7",
+  success: "#34D399",
+  warning: "#FBBF24",
+  danger: "#F87171",
+  textSecondary: "#494454",
+  textMuted: "#817B88",
+  border: "rgba(255,255,255,0.65)"
 };
 
 const referralData = {
@@ -95,8 +99,17 @@ export function ReferralScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const insets = useSafeAreaInsets();
+  const [fontsLoaded] = useFonts({
+    Manrope: Manrope_400Regular,
+    ManropeBold: Manrope_700Bold,
+    ManropeExtraBold: Manrope_800ExtraBold,
+    BeVietnamPro: BeVietnamPro_400Regular,
+    BeVietnamProBold: BeVietnamPro_700Bold
+  });
   const entrance = useRef(new Animated.Value(0)).current;
   const progress = useRef(new Animated.Value(0)).current;
+  const glowPulse = useRef(new Animated.Value(0)).current;
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
 
@@ -118,6 +131,10 @@ export function ReferralScreen() {
       }
     ]
   };
+  const giftGlowStyle = {
+    opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
+    transform: [{ scale: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.08] }) }]
+  };
 
   useEffect(() => {
     Animated.spring(entrance, {
@@ -132,7 +149,18 @@ export function ReferralScreen() {
       duration: 900,
       useNativeDriver: false
     }).start();
-  }, [entrance, progress]);
+
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowPulse, { toValue: 1, duration: 1400, useNativeDriver: true }),
+        Animated.timing(glowPulse, { toValue: 0, duration: 1400, useNativeDriver: true })
+      ])
+    ).start();
+  }, [entrance, glowPulse, progress]);
+
+  if (!fontsLoaded) {
+    return <View style={styles.loading}><Text style={styles.loadingText}>Loading rewards...</Text></View>;
+  }
 
   function goBack() {
     if (navigation.canGoBack()) {
@@ -179,13 +207,13 @@ export function ReferralScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <LinearGradient colors={["#0A1E3D", "#123A6D", "#3B82F6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: 142 + insets.bottom }]}>
+        <LinearGradient colors={["#6B38D4", "#8B5CF6", "#F97316"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.heroTopRow}>
             <Pressable accessibilityRole="button" onPress={goBack} style={({ pressed }) => [styles.heroIconButton, pressed && styles.pressed]}>
               <ArrowLeft color="#FFFFFF" size={22} strokeWidth={2.7} />
             </Pressable>
-            <LinearGradient colors={["#BDC3C7", "#2C3E50"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tierBadge}>
+            <LinearGradient colors={["#FBBF24", "#F97316"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tierBadge}>
               <Trophy color="#FFFFFF" size={14} strokeWidth={2.7} />
               <Text style={styles.tierText}>{t("newFeatures.referral.tier", { tier: t("newFeatures.referral.silver") })}</Text>
             </LinearGradient>
@@ -195,7 +223,7 @@ export function ReferralScreen() {
           </View>
 
           <View style={styles.giftWrap}>
-            <View style={styles.giftGlow} />
+            <Animated.View style={[styles.giftGlow, giftGlowStyle]} />
             <View style={styles.giftIcon}>
               <Gift color="#FFFFFF" size={34} strokeWidth={2.5} />
             </View>
@@ -265,7 +293,7 @@ export function ReferralScreen() {
           </View>
 
           <Pressable accessibilityRole="button" onPress={() => void shareInvite()} style={({ pressed }) => [styles.shareButton, pressed && styles.buttonPressed]}>
-            <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.shareGradient}>
+            <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.shareGradient}>
               <Share2 color="#FFFFFF" size={19} strokeWidth={2.6} />
               <Text style={styles.shareText}>{t("newFeatures.referral.shareInviteLink")}</Text>
             </LinearGradient>
@@ -299,23 +327,32 @@ export function ReferralScreen() {
           </View>
         </Animated.View>
 
-        <View style={styles.bottomNavPreview}>
-          <NavPreviewItem label={t("newFeatures.referral.nav.home")} icon={Star} onPress={() => navigation.navigate("Main", { screen: "Today" })} />
-          <NavPreviewItem label={t("newFeatures.referral.nav.workouts")} icon={Trophy} onPress={() => navigation.navigate("Main", { screen: "Move" })} />
-          <NavPreviewItem
-            label={t("newFeatures.referral.nav.rewards")}
-            icon={Gift}
-            active
-            onPress={() => {
-              HapticService.selection();
-              Alert.alert(t("newFeatures.referral.nav.rewards"), t("newFeatures.referral.alreadyViewing"));
-            }}
-          />
-          <NavPreviewItem label={t("newFeatures.referral.nav.profile")} icon={UsersRound} onPress={() => navigation.navigate("Main", { screen: "Profile" })} />
-        </View>
-
         <View style={styles.bottomSpacer} />
       </ScrollView>
+
+      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 16, 40) }]}>
+        {[
+          { label: "Today", icon: "today" as const, target: "Today" as const },
+          { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
+          { label: "Move", icon: "directions-run" as const, target: "Move" as const },
+          { label: "Hub", icon: "groups" as const, target: "Community" as const },
+          { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
+        ].map((tab) => (
+          <Pressable
+            key={tab.label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab.label === "Me" }}
+            onPress={() => {
+              HapticService.selection();
+              navigation.navigate("Main", { screen: tab.target });
+            }}
+            style={({ pressed }) => [styles.bottomNavItem, tab.label === "Me" && styles.bottomNavItemActive, pressed && styles.buttonPressed]}
+          >
+            <MaterialIcons name={tab.icon} size={22} color={tab.label === "Me" ? rewardColors.primary : rewardColors.textMuted} />
+            <Text style={[styles.bottomNavLabel, tab.label === "Me" && styles.bottomNavLabelActive]}>{tab.label}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       <Modal transparent visible={qrOpen} animationType="fade" onRequestClose={() => setQrOpen(false)}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => setQrOpen(false)} style={styles.qrModalOverlay}>
@@ -330,7 +367,7 @@ export function ReferralScreen() {
               <Text style={styles.qrModalTitle}>{t("newFeatures.referral.profileQrTitle", { defaultValue: "Your FitAI Profile Code" })}</Text>
               <Text style={styles.qrModalText}>{t("newFeatures.referral.profileQrSubtitle", { defaultValue: "Friends can scan this to open your profile, follow you, and connect inside FitAI." })}</Text>
               <Pressable accessibilityRole="button" onPress={() => void shareProfileCode()} style={({ pressed }) => [styles.qrModalShareButton, pressed && styles.buttonPressed]}>
-                <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qrModalShareGradient}>
+                <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qrModalShareGradient}>
                   <Share2 color="#FFFFFF" size={18} strokeWidth={2.6} />
                   <Text style={styles.qrModalShareText}>{t("common.share", { defaultValue: "Share" })}</Text>
                 </LinearGradient>
@@ -435,15 +472,6 @@ function getReferralStatusKey(status: ReferralStatus) {
   }
 }
 
-function NavPreviewItem({ label, icon: Icon, active, onPress }: { label: string; icon: typeof Star; active?: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.navPreviewItem, active && styles.navPreviewItemActive, pressed && styles.pressed]}>
-      <Icon color={active ? "#FFFFFF" : rewardColors.textSecondary} size={18} strokeWidth={2.6} />
-      <Text style={[styles.navPreviewText, active && styles.navPreviewTextActive]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function getStatusStyle(status: ReferralStatus) {
   switch (status) {
     case "Subscribed":
@@ -456,6 +484,18 @@ function getStatusStyle(status: ReferralStatus) {
 }
 
 const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: rewardColors.background
+  },
+  loadingText: {
+    color: rewardColors.primary,
+    fontFamily: "BeVietnamPro",
+    fontSize: 14,
+    fontWeight: "700"
+  },
   safeArea: {
     flex: 1,
     backgroundColor: rewardColors.background
@@ -464,15 +504,16 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 480,
     alignSelf: "center",
-    padding: 14,
+    paddingHorizontal: 20,
+    paddingTop: 10,
     paddingBottom: 28
   },
   hero: {
-    borderRadius: 34,
-    padding: 20,
-    minHeight: 280,
+    borderRadius: 28,
+    padding: 18,
+    minHeight: 252,
     overflow: "hidden",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 18 },
     shadowOpacity: 0.16,
     shadowRadius: 30,
@@ -490,9 +531,9 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.14)",
+    backgroundColor: "rgba(255,255,255,0.18)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)"
+    borderColor: "rgba(255,255,255,0.35)"
   },
   tierBadge: {
     height: 38,
@@ -507,6 +548,7 @@ const styles = StyleSheet.create({
   tierText: {
     color: "#FFFFFF",
     fontSize: 12,
+    fontFamily: "BeVietnamProBold",
     fontWeight: "900"
   },
   giftWrap: {
@@ -519,7 +561,7 @@ const styles = StyleSheet.create({
     width: 92,
     height: 92,
     borderRadius: 46,
-    backgroundColor: "rgba(139,92,246,0.34)",
+    backgroundColor: "rgba(255,255,255,0.24)",
     left: -8,
     top: -8
   },
@@ -536,7 +578,8 @@ const styles = StyleSheet.create({
   heroTitle: {
     color: "#FFFFFF",
     textAlign: "center",
-    fontSize: 28,
+    fontFamily: "ManropeExtraBold",
+    fontSize: 27,
     lineHeight: 34,
     fontWeight: "900"
   },
@@ -545,18 +588,19 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 14,
     lineHeight: 20,
+    fontFamily: "BeVietnamPro",
     fontWeight: "600",
     marginTop: 8
   },
   progressCard: {
-    marginTop: -28,
-    marginHorizontal: 8,
-    padding: 18,
-    borderRadius: 28,
+    marginTop: -24,
+    marginHorizontal: 4,
+    padding: 16,
+    borderRadius: 24,
     backgroundColor: "rgba(255,255,255,0.92)",
     borderWidth: 1,
     borderColor: rewardColors.border,
-    shadowColor: "#0A1E3D",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.1,
     shadowRadius: 26,
@@ -570,20 +614,23 @@ const styles = StyleSheet.create({
   },
   progressEyebrow: {
     color: rewardColors.textMuted,
-    fontSize: 11,
+    fontFamily: "BeVietnamProBold",
+    fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase",
     letterSpacing: 0.5
   },
   progressTitle: {
     color: rewardColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 20,
     fontWeight: "900",
     marginTop: 3
   },
   progressSubtitle: {
     color: rewardColors.textSecondary,
-    fontSize: 13,
+    fontFamily: "BeVietnamPro",
+    fontSize: 12,
     fontWeight: "700",
     marginTop: 3
   },
@@ -594,24 +641,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "rgba(59,130,246,0.1)"
+    backgroundColor: "#E7F7F1"
   },
   levelText: {
     color: rewardColors.secondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "900"
   },
   progressTrack: {
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#DCE3EB",
+    backgroundColor: "#EEE9F0",
     marginTop: 34,
     marginBottom: 32
   },
   progressFill: {
     height: "100%",
     borderRadius: 7,
-    backgroundColor: rewardColors.secondary
+    backgroundColor: rewardColors.primary
   },
   markerWrap: {
     position: "absolute",
@@ -628,11 +676,12 @@ const styles = StyleSheet.create({
     borderColor: "#CBD5E1"
   },
   markerDotReached: {
-    backgroundColor: rewardColors.secondary,
-    borderColor: "#BFDBFE"
+    backgroundColor: rewardColors.primary,
+    borderColor: "#D8C9FF"
   },
   markerText: {
     color: rewardColors.textMuted,
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
     fontWeight: "900",
     marginTop: 4
@@ -646,13 +695,14 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderRadius: 18,
-    backgroundColor: "rgba(139,92,246,0.1)",
+    backgroundColor: "#F1EBFF",
     borderWidth: 1,
-    borderColor: "rgba(139,92,246,0.18)"
+    borderColor: "rgba(107,56,212,0.16)"
   },
   unlockText: {
     flex: 1,
     color: rewardColors.primary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 13,
     fontWeight: "800"
   },
@@ -667,17 +717,19 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     paddingVertical: 14,
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.8)",
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
     borderColor: rewardColors.border
   },
   summaryValue: {
     color: rewardColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 18,
     fontWeight: "900"
   },
   summaryLabel: {
     color: rewardColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 11,
     fontWeight: "800",
     marginTop: 2
@@ -691,11 +743,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: rewardColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 18,
     fontWeight: "900"
   },
   sectionSubtitle: {
     color: rewardColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 13,
     lineHeight: 18,
     fontWeight: "600",
@@ -711,7 +765,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "rgba(255,255,255,0.82)",
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
     borderColor: rewardColors.border
   },
@@ -737,11 +791,13 @@ const styles = StyleSheet.create({
   },
   milestoneTitle: {
     color: rewardColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "900"
   },
   milestoneDescription: {
     color: rewardColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 12,
     lineHeight: 17,
     fontWeight: "600",
@@ -764,7 +820,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     padding: 16,
     borderRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.82)",
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
     borderColor: rewardColors.border
   },
@@ -784,6 +840,7 @@ const styles = StyleSheet.create({
   },
   linkLabel: {
     color: rewardColors.textMuted,
+    fontFamily: "BeVietnamProBold",
     fontSize: 11,
     fontWeight: "900",
     textTransform: "uppercase",
@@ -791,6 +848,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     color: rewardColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "800",
     marginTop: 2
@@ -821,6 +879,7 @@ const styles = StyleSheet.create({
   },
   shareText: {
     color: "#FFFFFF",
+    fontFamily: "BeVietnamProBold",
     fontSize: 14,
     fontWeight: "900"
   },
@@ -831,7 +890,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     padding: 12,
     borderRadius: 24,
-    backgroundColor: "rgba(240,244,248,0.8)"
+    backgroundColor: "#F6F2FA"
   },
   qrCode: {
     width: 94,
@@ -849,11 +908,13 @@ const styles = StyleSheet.create({
   },
   qrTitle: {
     color: rewardColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 15,
     fontWeight: "900"
   },
   qrText: {
     color: rewardColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 12,
     lineHeight: 17,
     fontWeight: "600",
@@ -861,6 +922,7 @@ const styles = StyleSheet.create({
   },
   qrHint: {
     color: rewardColors.secondary,
+    fontFamily: "BeVietnamProBold",
     marginTop: 7,
     fontSize: 11,
     fontWeight: "900",
@@ -991,13 +1053,14 @@ const styles = StyleSheet.create({
   },
   socialText: {
     color: rewardColors.primary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "900"
   },
   historyCard: {
     borderRadius: 28,
     overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.86)",
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
     borderColor: rewardColors.border
   },
@@ -1031,11 +1094,13 @@ const styles = StyleSheet.create({
   },
   historyName: {
     color: rewardColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "900"
   },
   historyMeta: {
     color: rewardColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 12,
     fontWeight: "700",
     marginTop: 2
@@ -1046,39 +1111,48 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   statusText: {
+    fontFamily: "BeVietnamProBold",
     fontSize: 11,
     fontWeight: "900"
   },
-  bottomNavPreview: {
-    marginTop: 20,
-    height: 76,
+  bottomNav: {
+    position: "absolute",
+    left: 14,
+    right: 14,
+    height: 80,
     borderRadius: 28,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "rgba(255,255,255,0.86)",
+    justifyContent: "space-around",
+    backgroundColor: "rgba(255,255,255,0.90)",
     borderWidth: 1,
-    borderColor: rewardColors.border
+    borderColor: "rgba(255,255,255,0.78)",
+    shadowColor: "#302047",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 8
   },
-  navPreviewItem: {
-    flex: 1,
-    height: 56,
-    borderRadius: 22,
+  bottomNavItem: {
+    width: 60,
+    height: 62,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4
+    gap: 3
   },
-  navPreviewItemActive: {
-    backgroundColor: rewardColors.primary
+  bottomNavItemActive: {
+    backgroundColor: "#EFE8FF"
   },
-  navPreviewText: {
-    color: rewardColors.textSecondary,
+  bottomNavLabel: {
+    color: rewardColors.textMuted,
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
-    fontWeight: "900"
+    fontWeight: "700"
   },
-  navPreviewTextActive: {
-    color: "#FFFFFF"
+  bottomNavLabelActive: {
+    color: rewardColors.primary
   },
   bottomSpacer: {
     height: 18
