@@ -2,6 +2,9 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import {
   Bell,
   Bot,
@@ -97,18 +100,18 @@ const reminderHourOptions = Array.from({ length: 12 }, (_, index) => (index + 1)
 const reminderMinuteOptions = ["00", "15", "30", "45"];
 const reminderPeriodOptions = ["AM", "PM"] as const;
 const settingsLightColors = {
-  background: "#F0F4F8",
+  background: "#F5F0EB",
   card: "#FFFFFF",
-  primary: "#0A1E3D",
-  primaryLight: "#1A365D",
-  accent: "#3B82F6",
-  purple: "#8B5CF6",
-  success: "#10B981",
-  warning: "#F59E0B",
-  danger: "#EF4444",
-  textSecondary: "#64748B",
-  textMuted: "#94A3B8",
-  border: "rgba(10,30,61,0.06)"
+  primary: "#1A1A2E",
+  primaryLight: "#494454",
+  accent: "#6B38D4",
+  purple: "#A855F7",
+  success: "#34D399",
+  warning: "#FBBF24",
+  danger: "#F87171",
+  textSecondary: "#494454",
+  textMuted: "#817B88",
+  border: "rgba(255,255,255,0.65)"
 };
 const communityTabs: Array<{ id: "posts" | "motivation" | "saved" | "myPosts"; label: string; icon: string }> = [
   { id: "posts", label: "Posts", icon: "✍️" },
@@ -1775,6 +1778,7 @@ export function SettingsScreen() {
   const { user } = auth;
   const { profile } = useProfile();
   const { isDark, setThemePreference } = useFitAITheme();
+  const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
   const [reminderStatus, setReminderStatus] = useState<LocalReminderStatus>();
@@ -1944,6 +1948,10 @@ export function SettingsScreen() {
     const nextSettings = await voiceService.updateSettings(patch);
     setVoiceSettings(nextSettings);
     setSettingsStatus(t("voice.saved", { defaultValue: "Voice preferences saved on this device." }));
+  }
+
+  if (!fontsLoaded) {
+    return <AppScreen scroll={false} contentStyle={styles.settingsContainer}><View style={styles.settingsLoadingCard}><ActivityIndicator color={settingsLightColors.accent} /><Text style={styles.settingsStatusText}>Loading settings...</Text></View></AppScreen>;
   }
 
   return (
@@ -4430,7 +4438,7 @@ const styles = StyleSheet.create({
     maxWidth: 428,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingTop: 14,
+    paddingTop: 10,
     paddingBottom: 112
   },
   settingsHeader: {
@@ -4450,11 +4458,11 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20,
+    borderRadius: 22,
     backgroundColor: "rgba(255,255,255,0.86)",
     borderWidth: 1,
     borderColor: settingsLightColors.border,
-    shadowColor: settingsLightColors.primary,
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 18,
@@ -4462,6 +4470,7 @@ const styles = StyleSheet.create({
   },
   settingsHeaderTitle: {
     color: settingsLightColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 20,
     fontWeight: "800",
     letterSpacing: -0.3
@@ -4471,10 +4480,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    borderRadius: 16,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: settingsLightColors.border,
-    backgroundColor: settingsLightColors.card,
+    backgroundColor: "rgba(255,255,255,0.85)",
     marginBottom: 16,
     shadowColor: settingsLightColors.primary,
     shadowOffset: { width: 0, height: 10 },
@@ -4489,13 +4498,14 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.16)",
-    backgroundColor: "rgba(59,130,246,0.08)",
+    borderColor: "rgba(107,56,212,0.16)",
+    backgroundColor: "#EFE8FF",
     marginBottom: 16
   },
   settingsStatusText: {
     flex: 1,
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 14,
     lineHeight: 20
   },
@@ -4504,6 +4514,7 @@ const styles = StyleSheet.create({
   },
   settingsSectionTitle: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.5,
@@ -4513,11 +4524,11 @@ const styles = StyleSheet.create({
   },
   settingsSectionCard: {
     overflow: "hidden",
-    borderRadius: 16,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: settingsLightColors.border,
-    backgroundColor: settingsLightColors.card,
-    shadowColor: settingsLightColors.primary,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.08,
     shadowRadius: 24,
@@ -4532,7 +4543,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(10,30,61,0.05)"
+    borderBottomColor: "rgba(73,68,84,0.09)"
   },
   settingsPreferenceLeft: {
     flex: 1,
@@ -4545,11 +4556,13 @@ const styles = StyleSheet.create({
   },
   settingsPreferenceLabel: {
     color: settingsLightColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "700"
   },
   settingsPreferenceSubtitle: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 12,
     lineHeight: 17,
     marginTop: 2
@@ -4561,6 +4574,7 @@ const styles = StyleSheet.create({
   },
   settingsPreferenceValue: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 13,
     fontWeight: "600"
   },
@@ -4573,28 +4587,28 @@ const styles = StyleSheet.create({
     flexShrink: 0
   },
   settingsIconBlue: {
-    backgroundColor: "rgba(59,130,246,0.1)"
+    backgroundColor: "#EFE8FF"
   },
   settingsIconGreen: {
-    backgroundColor: "rgba(16,185,129,0.1)"
+    backgroundColor: "#E7F7F1"
   },
   settingsIconPurple: {
-    backgroundColor: "rgba(139,92,246,0.1)"
+    backgroundColor: "#F1EBFF"
   },
   settingsIconOrange: {
-    backgroundColor: "rgba(245,158,11,0.1)"
+    backgroundColor: "#FFF4D6"
   },
   settingsIconRed: {
-    backgroundColor: "rgba(239,68,68,0.1)"
+    backgroundColor: "#FDE8E8"
   },
   settingsIconGray: {
-    backgroundColor: "rgba(100,116,139,0.08)"
+    backgroundColor: "#F0EBF8"
   },
   settingsUnitToggle: {
     flexDirection: "row",
     padding: 3,
     borderRadius: 999,
-    backgroundColor: "rgba(241,245,249,0.8)"
+    backgroundColor: "#F0EBF8"
   },
   settingsUnitButton: {
     minWidth: 64,
@@ -4604,10 +4618,11 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   settingsUnitButtonActive: {
-    backgroundColor: settingsLightColors.primary
+    backgroundColor: settingsLightColors.accent
   },
   settingsUnitText: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "800"
   },
@@ -4627,11 +4642,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: settingsLightColors.border,
-    backgroundColor: "rgba(241,245,249,0.8)"
+    backgroundColor: "#F0EBF8"
   },
   settingsOptionPillActive: {
-    borderColor: settingsLightColors.primary,
-    backgroundColor: settingsLightColors.primary
+    borderColor: settingsLightColors.accent,
+    backgroundColor: settingsLightColors.accent
   },
   settingsLanguageOption: {
     width: "100%",
@@ -4644,11 +4659,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: settingsLightColors.border,
     borderRadius: 12,
-    backgroundColor: "rgba(241,245,249,0.8)"
+    backgroundColor: "#F7F3FA"
   },
   settingsLanguageOptionActive: {
-    borderColor: "rgba(59,130,246,0.3)",
-    backgroundColor: "rgba(59,130,246,0.08)"
+    borderColor: "rgba(107,56,212,0.3)",
+    backgroundColor: "#EFE8FF"
   },
   settingsLanguageCopy: {
     flex: 1
@@ -4659,7 +4674,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#CBD5E1",
+    borderColor: "#D8D1E5",
     borderRadius: 11
   },
   settingsRadioSelected: {
@@ -4673,6 +4688,7 @@ const styles = StyleSheet.create({
   },
   settingsOptionText: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "800"
   },
@@ -4688,10 +4704,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(10,30,61,0.05)"
+    borderBottomColor: "rgba(73,68,84,0.09)"
   },
   settingsMenuItemDanger: {
-    backgroundColor: "rgba(239,68,68,0.035)"
+    backgroundColor: "rgba(248,113,113,0.06)"
   },
   settingsMenuLeft: {
     flex: 1,
@@ -4701,6 +4717,7 @@ const styles = StyleSheet.create({
   },
   settingsMenuLabel: {
     color: settingsLightColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 14,
     fontWeight: "700"
   },
@@ -4709,6 +4726,7 @@ const styles = StyleSheet.create({
   },
   settingsMenuRightText: {
     color: settingsLightColors.accent,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "900",
     textTransform: "uppercase"
@@ -4723,10 +4741,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     paddingVertical: 16,
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: settingsLightColors.border,
-    backgroundColor: settingsLightColors.card,
+    backgroundColor: "rgba(255,255,255,0.85)",
     marginTop: 8,
     shadowColor: settingsLightColors.primary,
     shadowOffset: { width: 0, height: 10 },
@@ -4736,6 +4754,7 @@ const styles = StyleSheet.create({
   },
   settingsSignOutText: {
     color: settingsLightColors.danger,
+    fontFamily: "BeVietnamProBold",
     fontSize: 14,
     fontWeight: "800"
   },
@@ -4745,13 +4764,15 @@ const styles = StyleSheet.create({
   },
   settingsVersionText: {
     color: settingsLightColors.textMuted,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,
     textTransform: "uppercase"
   },
   settingsVersionSubtext: {
-    color: "rgba(100,116,139,0.5)",
+    color: "rgba(73,68,84,0.5)",
+    fontFamily: "BeVietnamPro",
     fontSize: 10,
     letterSpacing: 1,
     marginTop: 4,
@@ -4765,6 +4786,7 @@ const styles = StyleSheet.create({
   },
   settingsResetText: {
     color: settingsLightColors.accent,
+    fontFamily: "BeVietnamProBold",
     fontSize: 13,
     fontWeight: "900",
     textTransform: "uppercase"
@@ -4774,24 +4796,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "rgba(10,30,61,0.28)"
+    backgroundColor: "rgba(26,26,46,0.28)"
   },
   settingsModalCard: {
     width: "100%",
     maxWidth: 420,
     padding: 22,
-    borderRadius: 24,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: settingsLightColors.border,
-    backgroundColor: settingsLightColors.card
+    backgroundColor: "rgba(255,255,255,0.94)"
   },
   settingsModalTitle: {
     color: settingsLightColors.primary,
+    fontFamily: "ManropeExtraBold",
     fontSize: 24,
     fontWeight: "900"
   },
   settingsModalText: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamPro",
     fontSize: 15,
     lineHeight: 22,
     marginTop: 10
@@ -4810,7 +4834,7 @@ const styles = StyleSheet.create({
   settingsTimeModalOverlay: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(10,30,61,0.28)"
+    backgroundColor: "rgba(26,26,46,0.28)"
   },
   settingsTimeModalCard: {
     width: "100%",
@@ -4847,12 +4871,14 @@ const styles = StyleSheet.create({
   },
   settingsTimeModalTitle: {
     color: settingsLightColors.primary,
+    fontFamily: "ManropeExtraBold",
     fontSize: 20,
     fontWeight: "900",
     letterSpacing: -0.3
   },
   settingsTimeModalSubtitle: {
     color: settingsLightColors.accent,
+    fontFamily: "BeVietnamProBold",
     fontSize: 13,
     fontWeight: "800",
     marginTop: 3
@@ -4863,7 +4889,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 18,
-    backgroundColor: "rgba(241,245,249,0.9)",
+    backgroundColor: "#F0EBF8",
     borderWidth: 1,
     borderColor: settingsLightColors.border
   },
@@ -4878,11 +4904,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     borderColor: settingsLightColors.border,
-    backgroundColor: "rgba(241,245,249,0.72)",
+    backgroundColor: "#F7F3FA",
     overflow: "hidden"
   },
   settingsTimeColumnLabel: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
     fontWeight: "900",
     letterSpacing: 0.5,
@@ -4904,8 +4931,8 @@ const styles = StyleSheet.create({
     borderRadius: 12
   },
   settingsTimeOptionActive: {
-    backgroundColor: settingsLightColors.primary,
-    shadowColor: settingsLightColors.primary,
+    backgroundColor: settingsLightColors.accent,
+    shadowColor: settingsLightColors.accent,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.16,
     shadowRadius: 16,
@@ -4913,6 +4940,7 @@ const styles = StyleSheet.create({
   },
   settingsTimeOptionText: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "ManropeBold",
     fontSize: 15,
     fontWeight: "800"
   },
@@ -4932,10 +4960,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: settingsLightColors.border,
-    backgroundColor: "rgba(241,245,249,0.85)"
+    backgroundColor: "#F0EBF8"
   },
   settingsTimeSecondaryText: {
     color: settingsLightColors.textSecondary,
+    fontFamily: "BeVietnamProBold",
     fontSize: 14,
     fontWeight: "900"
   },
@@ -4949,6 +4978,7 @@ const styles = StyleSheet.create({
   },
   settingsTimePrimaryText: {
     color: "#ffffff",
+    fontFamily: "BeVietnamProBold",
     fontSize: 14,
     fontWeight: "900"
   },

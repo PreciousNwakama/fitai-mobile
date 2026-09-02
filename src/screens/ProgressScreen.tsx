@@ -2,6 +2,9 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { ArrowDown, ArrowUp, Bell, CalendarRange, ChevronLeft, Dumbbell, FileDown, Flame, Footprints, Settings, TrendingUp } from "lucide-react-native";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -28,20 +31,20 @@ const avatarUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuDL1Q7AC5rj-LNtl4Wo-hOek-NVHoUn6gZ6mvLO9chlLmDeVNeOekTbzmQNVY1QDdRnQPklPa0FjEa18f3ekFxOl7X9RFyildcOoEWCKW6cc0Q0Q8fGNDNfAEwE-MhKSVNccb17Ecxs0mgvqWtIQyFO3pe0-g6G6Y_1L26d4ImQ63NvKZ-tUHMbfqKgc8zScC2wGUDDElrn6ldS5rtM1twMvhK0JdmhVGwbfe9QFZJI2UrRKvRjF1ZBren23KOA0gq85VnTP8b0QYA";
 
 const progressColors = {
-  background: "#F0F4F8",
+  background: "#F5F0EB",
   card: "#FFFFFF",
-  cardSoft: "rgba(255,255,255,0.72)",
-  border: "rgba(10,30,61,0.08)",
-  primary: "#0A1E3D",
-  primarySoft: "#1A365D",
-  accent: "#3B82F6",
-  purple: "#8B5CF6",
-  success: "#10B981",
-  warning: "#F59E0B",
-  danger: "#EF4444",
-  secondaryText: "#64748B",
-  mutedText: "#94A3B8",
-  chartLine: "rgba(10,30,61,0.07)"
+  cardSoft: "rgba(255,255,255,0.85)",
+  border: "rgba(255,255,255,0.65)",
+  primary: "#1A1A2E",
+  primarySoft: "#494454",
+  accent: "#6B38D4",
+  purple: "#A855F7",
+  success: "#34D399",
+  warning: "#FBBF24",
+  danger: "#F87171",
+  secondaryText: "#494454",
+  mutedText: "#817B88",
+  chartLine: "rgba(73,68,84,0.12)"
 };
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -58,6 +61,7 @@ export function ProgressScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { profile } = useProfile();
+  const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const { width } = useWindowDimensions();
   const [range, setRange] = useState<AnalyticsRange>("week");
   const [analytics, setAnalytics] = useState<AnalyticsDashboardData>();
@@ -136,6 +140,10 @@ export function ProgressScreen() {
     void loadAnalytics();
   }, [loadAnalytics]);
 
+  if (!fontsLoaded) {
+    return <AppScreen scroll={false} contentStyle={styles.container}><View style={styles.loadingState}><ActivityIndicator color={progressColors.accent} /><Text style={styles.loadingText}>Loading progress...</Text></View></AppScreen>;
+  }
+
   async function handleExport() {
     if (!analytics || exporting) {
       return;
@@ -174,7 +182,7 @@ export function ProgressScreen() {
               onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Profile" })}
               style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
             >
-              <ChevronLeft color="#FFFFFF" size={18} strokeWidth={2.8} />
+              <ChevronLeft color={progressColors.accent} size={20} strokeWidth={2.8} />
               <Text style={styles.backButtonText}>{t("common.back", { defaultValue: "Back" })}</Text>
             </Pressable>
             <View style={styles.avatarContainer}>
@@ -430,7 +438,7 @@ function AnimatedStepChart({ values, labels, maxValue }: { values: number[]; lab
           </SvgLinearGradient>
           <SvgLinearGradient id="stepStrokeGradient" x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0%" stopColor={progressColors.accent} />
-            <Stop offset="50%" stopColor="#60A5FA" />
+            <Stop offset="50%" stopColor={progressColors.purple} />
             <Stop offset="100%" stopColor={progressColors.purple} />
           </SvgLinearGradient>
         </Defs>
@@ -595,7 +603,7 @@ function GoalRing({ label, value, colors, gradientId }: { label: string; value: 
               <Stop offset="100%" stopColor={colors[1]} />
             </SvgLinearGradient>
           </Defs>
-          <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#E8EDF5" strokeWidth={strokeWidth} />
+          <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#EEE9F5" strokeWidth={strokeWidth} />
           <AnimatedCircle
             animatedProps={animatedProps}
             cx={size / 2}
@@ -710,7 +718,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 10,
     paddingBottom: 118,
     width: "100%",
     maxWidth: 560,
@@ -730,26 +738,22 @@ const styles = StyleSheet.create({
     paddingRight: 12
   },
   backButton: {
-    minWidth: 68,
-    height: 36,
+    width: 42,
+    height: 42,
     alignItems: "center",
     justifyContent: "center",
-    flexDirection: "row",
-    gap: 3,
-    borderRadius: 18,
+    borderRadius: 21,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
-    backgroundColor: progressColors.primary,
-    shadowColor: progressColors.primary,
+    borderColor: progressColors.border,
+    backgroundColor: progressColors.cardSoft,
+    shadowColor: "#302047",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.14,
     shadowRadius: 14,
     elevation: 3
   },
   backButtonText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "900"
+    display: "none"
   },
   headerActions: {
     flexDirection: "row",
@@ -776,11 +780,13 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: progressColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 22,
     fontWeight: "800"
   },
   headerSubtitle: {
     color: progressColors.secondaryText,
+    fontFamily: "BeVietnamPro",
     fontSize: 11,
     fontWeight: "500",
     letterSpacing: 0
@@ -809,7 +815,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: progressColors.border,
     backgroundColor: progressColors.cardSoft,
-    marginBottom: 16,
+    marginBottom: 18,
     shadowColor: progressColors.primary,
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.08,
@@ -824,10 +830,11 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   pillActive: {
-    backgroundColor: progressColors.primary
+    backgroundColor: progressColors.accent
   },
   pillText: {
     color: progressColors.secondaryText,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -844,8 +851,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.16)",
-    backgroundColor: "rgba(59,130,246,0.08)",
+    borderColor: "rgba(107,56,212,0.16)",
+    backgroundColor: "#EFE8FF",
     marginBottom: 16,
     shadowColor: progressColors.accent,
     shadowOffset: { width: 0, height: 10 },
@@ -856,6 +863,7 @@ const styles = StyleSheet.create({
   noticeText: {
     flex: 1,
     color: progressColors.secondaryText,
+    fontFamily: "BeVietnamPro",
     fontSize: 14,
     lineHeight: 20
   },
@@ -864,7 +872,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
-    borderRadius: 18,
+    borderRadius: 24,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: progressColors.border,
@@ -884,7 +892,7 @@ const styles = StyleSheet.create({
   statCard: {
     minHeight: 126,
     padding: 14,
-    borderRadius: 18,
+    borderRadius: 22,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: progressColors.border,
@@ -904,6 +912,7 @@ const styles = StyleSheet.create({
   },
   statCardLabel: {
     color: progressColors.secondaryText,
+    fontFamily: "BeVietnamProBold",
     fontSize: 9,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -920,12 +929,14 @@ const styles = StyleSheet.create({
   },
   statCardValue: {
     marginTop: 4,
+    fontFamily: "ManropeExtraBold",
     fontSize: 20,
     fontWeight: "900"
   },
   statCardSubtext: {
     marginTop: 2,
     color: progressColors.mutedText,
+    fontFamily: "BeVietnamPro",
     fontSize: 10,
     fontWeight: "600"
   },
@@ -938,12 +949,13 @@ const styles = StyleSheet.create({
     borderRadius: 999
   },
   statChangePositive: {
-    backgroundColor: "rgba(16,185,129,0.12)"
+    backgroundColor: "#E7F7F1"
   },
   statChangeNegative: {
-    backgroundColor: "rgba(239,68,68,0.12)"
+    backgroundColor: "#FDE8E8"
   },
   statChangeText: {
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
     fontWeight: "900"
   },
@@ -959,7 +971,7 @@ const styles = StyleSheet.create({
   chartCard: {
     width: "100%",
     padding: 16,
-    borderRadius: 20,
+    borderRadius: 24,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: progressColors.border,
@@ -980,12 +992,14 @@ const styles = StyleSheet.create({
   chartTitle: {
     flexShrink: 1,
     color: progressColors.primary,
+    fontFamily: "ManropeBold",
     fontSize: 18,
     fontWeight: "900"
   },
   chartDateRange: {
     maxWidth: "48%",
     color: progressColors.secondaryText,
+    fontFamily: "BeVietnamProBold",
     fontSize: 12,
     fontWeight: "700",
     textAlign: "right"
@@ -1001,7 +1015,7 @@ const styles = StyleSheet.create({
   calorieChartCard: {
     width: "100%",
     padding: 16,
-    borderRadius: 20,
+    borderRadius: 24,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: progressColors.border,
@@ -1039,6 +1053,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: progressColors.secondaryText,
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase",
@@ -1046,7 +1061,7 @@ const styles = StyleSheet.create({
   },
   goalCard: {
     padding: 16,
-    borderRadius: 20,
+    borderRadius: 24,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: progressColors.border,
@@ -1090,11 +1105,13 @@ const styles = StyleSheet.create({
   },
   goalRingPercent: {
     color: progressColors.primary,
+    fontFamily: "ManropeExtraBold",
     fontSize: 16,
     fontWeight: "900"
   },
   goalRingLabel: {
     color: progressColors.secondaryText,
+    fontFamily: "BeVietnamProBold",
     fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase",
@@ -1121,6 +1138,7 @@ const styles = StyleSheet.create({
   },
   insightTitle: {
     color: "#FFFFFF",
+    fontFamily: "ManropeBold",
     fontSize: 18,
     fontWeight: "900"
   },
@@ -1139,7 +1157,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "rgba(10,30,61,0.22)"
+    backgroundColor: "rgba(26,26,46,0.22)"
   },
   insightNumberWarm: {
     backgroundColor: "rgba(255,255,255,0.18)"
@@ -1155,6 +1173,7 @@ const styles = StyleSheet.create({
   insightText: {
     flex: 1,
     color: "rgba(255,255,255,0.9)",
+    fontFamily: "BeVietnamPro",
     fontSize: 14,
     lineHeight: 20
   },
@@ -1179,6 +1198,7 @@ const styles = StyleSheet.create({
   },
   exportText: {
     color: "#ffffff",
+    fontFamily: "BeVietnamProBold",
     fontSize: 14,
     fontWeight: "800"
   },
@@ -1188,5 +1208,17 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 20
+  },
+  loadingState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingHorizontal: 24
+  },
+  loadingText: {
+    color: progressColors.secondaryText,
+    fontFamily: "BeVietnamProBold",
+    fontSize: 14
   }
 });
