@@ -871,6 +871,7 @@
     "bodyFat": "% TŁUSZCZU W CIAŁO",
     "male": "Mężczyzna",
     "female": "Kobieta",
+    "other": "Inne",
     "preferNot": "Wolę nie mówić",
     "generateReport": "Wygeneruj raport",
     "analyzing": "Analizuję...",

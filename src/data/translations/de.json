@@ -871,6 +871,7 @@
     "bodyFat": "KÖRPERFETT %",
     "male": "Männlich",
     "female": "Weiblich",
+    "other": "Andere",
     "preferNot": "Möchte ich nicht sagen",
     "generateReport": "Bericht erstellen",
     "analyzing": "Analysiere...",

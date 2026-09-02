@@ -1,11 +1,15 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import { useFonts } from "expo-font";
 import { LinearGradient } from "expo-linear-gradient";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Activity, Camera, ChevronLeft, HeartPulse, Info, Lightbulb, Save, ShieldAlert, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 
 import { PrimaryButton, SecondaryButton } from "../components";
 import { useProfile } from "../data/profile";
@@ -25,6 +29,13 @@ export function BloodPressureCameraScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const { profile } = useProfile();
+  const [fontsLoaded] = useFonts({
+    Manrope: Manrope_400Regular,
+    ManropeBold: Manrope_700Bold,
+    ManropeExtraBold: Manrope_800ExtraBold,
+    BeVietnamPro: BeVietnamPro_400Regular,
+    BeVietnamProBold: BeVietnamPro_700Bold
+  });
   const [permission, requestPermission] = useCameraPermissions();
   const [measuring, setMeasuring] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -34,10 +45,36 @@ export function BloodPressureCameraScreen() {
   const [diastolic, setDiastolic] = useState("");
   const [pulse, setPulse] = useState("");
   const startedAtRef = useRef<number | null>(null);
+  const guidePulse = useSharedValue(0);
+  const progressValue = useSharedValue(0);
 
   const progress = Math.min(elapsedMs / measurementMs, 1);
   const remainingSeconds = Math.max(0, Math.ceil((measurementMs - elapsedMs) / 1000));
   const category = useMemo(() => reading ? getPressureCategory(reading) : null, [reading]);
+
+  useEffect(() => {
+    guidePulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 1200 }),
+        withTiming(0, { duration: 1200 })
+      ),
+      -1,
+      false
+    );
+  }, [guidePulse]);
+
+  useEffect(() => {
+    progressValue.value = withTiming(progress, { duration: 420 });
+  }, [progress, progressValue]);
+
+  const guidePulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + guidePulse.value * 0.07 }],
+    opacity: 0.82 + guidePulse.value * 0.18
+  }));
+
+  const progressStyle = useAnimatedStyle(() => ({
+    width: `${progressValue.value * 100}%`
+  }));
 
   useEffect(() => {
     if (!measuring) {
@@ -109,10 +146,22 @@ export function BloodPressureCameraScreen() {
     HapticService.success();
   }
 
+  if (!fontsLoaded) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loadingContainer}>
+          <Activity color={vitalColors.accent} size={24} />
+          <Text style={styles.loadingText}>{t("newFeatures.bloodPressure.loading", { defaultValue: "Loading blood pressure check..." })}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <View style={styles.header}>
+      <KeyboardAvoidingView style={styles.keyboardShell} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Animated.View entering={FadeInDown.duration(420)} style={styles.header}>
           <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <ChevronLeft color={vitalColors.textSecondary} size={22} strokeWidth={2.6} />
           </Pressable>
@@ -125,9 +174,10 @@ export function BloodPressureCameraScreen() {
               <X color="#FFFFFF" size={19} strokeWidth={2.6} />
             </Pressable>
           ) : null}
-        </View>
+        </Animated.View>
 
-        <LinearGradient colors={["#FFFFFF", "#EEF8FF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroCard}>
+        <Animated.View entering={FadeInUp.delay(80).duration(480)}>
+        <LinearGradient colors={["#FFFFFF", "#F1ECFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroCard}>
           <View style={styles.heroIcon}>
             <HeartPulse color="#FFFFFF" size={26} strokeWidth={2.6} />
           </View>
@@ -138,15 +188,16 @@ export function BloodPressureCameraScreen() {
             </Text>
           </View>
         </LinearGradient>
+        </Animated.View>
 
-        <View style={styles.safetyCard}>
+        <Animated.View entering={FadeInUp.delay(150).duration(480)} style={styles.safetyCard}>
           <ShieldAlert color={vitalColors.warning} size={20} strokeWidth={2.5} />
           <Text style={styles.safetyText}>
             {t("newFeatures.bloodPressure.safety", { defaultValue: "Not a medical device. Camera-only blood pressure is not clinically reliable. Use a validated cuff for medical decisions." })}
           </Text>
-        </View>
+        </Animated.View>
 
-        <View style={styles.cameraCard}>
+        <Animated.View entering={FadeInUp.delay(220).duration(520)} style={styles.cameraCard}>
           <View style={styles.cameraHeader}>
             <View>
               <Text style={styles.cardEyebrow}>{t("newFeatures.bloodPressure.camera", { defaultValue: "Camera + Light" })}</Text>
@@ -173,24 +224,24 @@ export function BloodPressureCameraScreen() {
               </View>
             )}
             <View pointerEvents="none" style={styles.fingerGuide}>
-              <View style={[styles.guideRing, measuring && styles.guideRingActive]}>
+              <Animated.View style={[styles.guideRing, measuring && styles.guideRingActive, guidePulseStyle]}>
                 <Activity color={measuring ? vitalColors.teal : vitalColors.textMuted} size={34} strokeWidth={2.2} />
-              </View>
+              </Animated.View>
               <Text style={styles.guideText}>{measuring ? `${remainingSeconds}s` : t("newFeatures.bloodPressure.coverLens", { defaultValue: "Cover camera + light" })}</Text>
             </View>
           </View>
 
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+            <Animated.View style={[styles.progressFill, progressStyle]} />
           </View>
 
           <PrimaryButton disabled={measuring} onPress={startMeasurement} style={styles.measureButton}>
             {permission?.granted ? t("newFeatures.bloodPressure.start", { defaultValue: "Start Camera Check" }) : t("newFeatures.bloodPressure.allowAndStart", { defaultValue: "Allow Camera & Start" })}
           </PrimaryButton>
-        </View>
+        </Animated.View>
 
         {reading && category ? (
-          <View style={styles.resultCard}>
+          <Animated.View entering={FadeInUp.duration(500)} style={styles.resultCard}>
             <View style={styles.resultHeader}>
               <View>
                 <Text style={styles.cardEyebrow}>{reading.source === "manual_cuff" ? t("newFeatures.bloodPressure.manualResult", { defaultValue: "Manual Reading" }) : t("newFeatures.bloodPressure.estimateResult", { defaultValue: "Camera Estimate" })}</Text>
@@ -206,10 +257,10 @@ export function BloodPressureCameraScreen() {
               <ResultMetric label={t("newFeatures.bloodPressure.pulse", { defaultValue: "Pulse" })} value={reading.pulse} unit="bpm" />
             </View>
             <Text style={styles.resultNote}>{category.description} {reading.note}</Text>
-          </View>
+          </Animated.View>
         ) : null}
 
-        <View style={styles.manualCard}>
+        <Animated.View entering={FadeInUp.delay(reading ? 100 : 300).duration(520)} style={styles.manualCard}>
           <View style={styles.manualHeader}>
             <Info color={vitalColors.accent} size={18} strokeWidth={2.5} />
             <Text style={styles.manualTitle}>{t("newFeatures.bloodPressure.manualTitle", { defaultValue: "Have a cuff reading?" })}</Text>
@@ -226,8 +277,9 @@ export function BloodPressureCameraScreen() {
               <Text style={styles.saveManualText}>{t("newFeatures.bloodPressure.saveManual", { defaultValue: "Save Cuff Reading" })}</Text>
             </View>
           </SecondaryButton>
-        </View>
+        </Animated.View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -259,16 +311,17 @@ function ResultMetric({ label, value, unit }: { label: string; value: number; un
 }
 
 const vitalColors = {
-  background: "#F0F4F8",
-  card: "#FFFFFF",
-  primary: "#0A1E3D",
-  accent: "#3B82F6",
-  teal: "#0D9488",
-  warning: "#F59E0B",
-  danger: "#EF4444",
-  textSecondary: "#64748B",
-  textMuted: "#94A3B8",
-  border: "rgba(10,30,61,0.08)"
+  background: "#F5F0EB",
+  card: "rgba(255,255,255,0.86)",
+  primary: "#1A1A2E",
+  accent: "#6B38D4",
+  teal: "#006A61",
+  success: "#34D399",
+  warning: "#FBBF24",
+  danger: "#F87171",
+  textSecondary: "#494454",
+  textMuted: "#8B8494",
+  border: "rgba(255,255,255,0.72)"
 };
 
 const styles = StyleSheet.create({
@@ -276,9 +329,25 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: vitalColors.background
   },
+  keyboardShell: {
+    flex: 1
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    padding: 24
+  },
+  loadingText: {
+    color: vitalColors.textSecondary,
+    fontSize: 14,
+    fontFamily: "BeVietnamProBold"
+  },
   content: {
     paddingHorizontal: 18,
-    paddingBottom: 36
+    paddingTop: 8,
+    paddingBottom: 42
   },
   header: {
     flexDirection: "row",
@@ -288,14 +357,19 @@ const styles = StyleSheet.create({
     paddingBottom: 14
   },
   iconButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EAF0F7",
+    backgroundColor: "rgba(255,255,255,0.84)",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.04)"
+    borderColor: vitalColors.border,
+    shadowColor: vitalColors.primary,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 3
   },
   cancelButton: {
     backgroundColor: vitalColors.danger
@@ -306,20 +380,22 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: vitalColors.primary,
     fontSize: 20,
-    fontWeight: "900"
+    fontFamily: "ManropeExtraBold",
+    lineHeight: 26
   },
   headerSubtitle: {
     color: vitalColors.textSecondary,
     fontSize: 12,
-    fontWeight: "700",
-    marginTop: 1
+    fontFamily: "BeVietnamPro",
+    lineHeight: 17,
+    marginTop: 2
   },
   heroCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    padding: 16,
-    borderRadius: 24,
+    padding: 18,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: vitalColors.border,
     shadowColor: vitalColors.primary,
@@ -329,12 +405,17 @@ const styles = StyleSheet.create({
     elevation: 5
   },
   heroIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
+    width: 58,
+    height: 58,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: vitalColors.teal
+    backgroundColor: vitalColors.accent,
+    shadowColor: vitalColors.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.24,
+    shadowRadius: 18,
+    elevation: 5
   },
   heroCopy: {
     flex: 1
@@ -342,12 +423,13 @@ const styles = StyleSheet.create({
   heroTitle: {
     color: vitalColors.primary,
     fontSize: 18,
-    fontWeight: "900"
+    fontFamily: "ManropeExtraBold",
+    lineHeight: 24
   },
   heroText: {
     color: vitalColors.textSecondary,
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: "BeVietnamPro",
     lineHeight: 18,
     marginTop: 4
   },
@@ -355,30 +437,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    padding: 14,
+    padding: 15,
     borderRadius: 20,
-    backgroundColor: "rgba(245,158,11,0.12)",
+    backgroundColor: "rgba(255,255,255,0.78)",
     borderWidth: 1,
-    borderColor: "rgba(245,158,11,0.18)",
+    borderColor: "rgba(251,191,36,0.3)",
     marginTop: 14
   },
   safetyText: {
     flex: 1,
     color: vitalColors.primary,
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "BeVietnamPro",
     lineHeight: 18
   },
   cameraCard: {
     marginTop: 14,
-    padding: 14,
+    padding: 16,
     borderRadius: 26,
     backgroundColor: vitalColors.card,
     borderWidth: 1,
     borderColor: vitalColors.border,
     shadowColor: vitalColors.primary,
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.1,
     shadowRadius: 24,
     elevation: 5
   },
@@ -392,14 +474,15 @@ const styles = StyleSheet.create({
   cardEyebrow: {
     color: vitalColors.teal,
     fontSize: 11,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     textTransform: "uppercase",
     letterSpacing: 0.5
   },
   cardTitle: {
     color: vitalColors.primary,
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
+    lineHeight: 24,
     marginTop: 2
   },
   torchPill: {
@@ -409,7 +492,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: "rgba(13,148,136,0.1)"
+    backgroundColor: "rgba(0,106,97,0.1)"
   },
   torchPillActive: {
     backgroundColor: vitalColors.teal
@@ -417,7 +500,7 @@ const styles = StyleSheet.create({
   torchText: {
     color: vitalColors.teal,
     fontSize: 11,
-    fontWeight: "900"
+    fontFamily: "BeVietnamProBold"
   },
   torchTextActive: {
     color: "#FFFFFF"
@@ -444,13 +527,13 @@ const styles = StyleSheet.create({
   permissionTitle: {
     color: "#FFFFFF",
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     marginTop: 12
   },
   permissionText: {
     color: "rgba(255,255,255,0.7)",
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: "BeVietnamPro",
     lineHeight: 19,
     textAlign: "center",
     marginTop: 6
@@ -463,7 +546,7 @@ const styles = StyleSheet.create({
     left: 0,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(10,30,61,0.22)"
+    backgroundColor: "rgba(26,26,46,0.3)"
   },
   guideRing: {
     width: 112,
@@ -473,7 +556,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.9)",
     borderWidth: 10,
-    borderColor: "rgba(255,255,255,0.35)"
+    borderColor: "rgba(255,255,255,0.5)",
+    shadowColor: vitalColors.teal,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.45,
+    shadowRadius: 20,
+    elevation: 7
   },
   guideRingActive: {
     borderColor: "rgba(13,148,136,0.42)"
@@ -487,7 +575,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 8,
     borderRadius: 999,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: "#E8E1EC",
     overflow: "hidden",
     marginTop: 14,
     marginBottom: 12
@@ -517,7 +605,8 @@ const styles = StyleSheet.create({
   resultTitle: {
     color: vitalColors.primary,
     fontSize: 20,
-    fontWeight: "900",
+    fontFamily: "ManropeExtraBold",
+    lineHeight: 26,
     marginTop: 2
   },
   categoryBadge: {
@@ -527,7 +616,7 @@ const styles = StyleSheet.create({
   },
   categoryBadgeText: {
     fontSize: 11,
-    fontWeight: "900"
+    fontFamily: "BeVietnamProBold"
   },
   resultGrid: {
     flexDirection: "row",
@@ -539,29 +628,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 12,
     borderRadius: 18,
-    backgroundColor: "#F0F4F8"
+    backgroundColor: "#F7F3FF",
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.1)"
   },
   resultMetricLabel: {
     color: vitalColors.textSecondary,
     fontSize: 10,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     textTransform: "uppercase"
   },
   resultMetricValue: {
     color: vitalColors.primary,
     fontSize: 25,
-    fontWeight: "900",
+    fontFamily: "ManropeExtraBold",
     marginTop: 4
   },
   resultMetricUnit: {
     color: vitalColors.textSecondary,
     fontSize: 10,
-    fontWeight: "800"
+    fontFamily: "BeVietnamProBold"
   },
   resultNote: {
     color: vitalColors.textSecondary,
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "BeVietnamPro",
     lineHeight: 18,
     marginTop: 12
   },
@@ -581,12 +672,13 @@ const styles = StyleSheet.create({
   manualTitle: {
     color: vitalColors.primary,
     fontSize: 17,
-    fontWeight: "900"
+    fontFamily: "ManropeBold",
+    lineHeight: 23
   },
   manualText: {
     color: vitalColors.textSecondary,
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "BeVietnamPro",
     lineHeight: 18,
     marginTop: 6
   },
@@ -601,19 +693,19 @@ const styles = StyleSheet.create({
   vitalInputLabel: {
     color: vitalColors.textSecondary,
     fontSize: 10,
-    fontWeight: "900",
+    fontFamily: "BeVietnamProBold",
     textTransform: "uppercase",
     marginBottom: 6
   },
   vitalInput: {
     height: 46,
     borderRadius: 16,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#FBF9FF",
     borderWidth: 1,
     borderColor: vitalColors.border,
     color: vitalColors.primary,
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: "ManropeBold",
     textAlign: "center"
   },
   saveManualButton: {
@@ -628,7 +720,7 @@ const styles = StyleSheet.create({
   saveManualText: {
     color: vitalColors.accent,
     fontSize: 14,
-    fontWeight: "900"
+    fontFamily: "BeVietnamProBold"
   },
   pressed: {
     opacity: 0.72

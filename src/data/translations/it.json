@@ -871,6 +871,7 @@
     "bodyFat": "GRASSO CORPOREO %",
     "male": "Uomo",
     "female": "Donna",
+    "other": "Altro",
     "preferNot": "Preferisco non dirlo",
     "generateReport": "Genera report",
     "analyzing": "Analisi...",

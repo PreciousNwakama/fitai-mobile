@@ -871,6 +871,7 @@
     "bodyFat": "체지방 %",
     "male": "남성",
     "female": "여성",
+    "other": "기타",
     "preferNot": "말하지 않는 것이 좋습니다",
     "generateReport": "보고서 생성",
     "analyzing": "분석 중...",
