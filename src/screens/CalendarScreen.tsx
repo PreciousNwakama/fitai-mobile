@@ -8,7 +8,7 @@ import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-font
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Maximize2, Minimize2, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { useTranslation } from "react-i18next";
 import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -76,6 +76,7 @@ export function CalendarScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isConfigured } = useAuth();
+  const { height: windowHeight } = useWindowDimensions();
   const [fontsLoaded] = useFonts({
     Manrope: Manrope_400Regular,
     ManropeBold: Manrope_700Bold,
@@ -132,6 +133,11 @@ export function CalendarScreen() {
       return { key: toDateKey(date), date };
     });
   }, [draft.scheduledDate, selectedDate]);
+  const modalHeightStyle = useMemo(() => {
+    const expanded = eventDrawerExpanded || keyboardVisible;
+    const height = Math.max(expanded ? 420 : 360, windowHeight * (expanded ? 0.96 : 0.8) - (expanded ? 15 : 10));
+    return { height, maxHeight: height };
+  }, [eventDrawerExpanded, keyboardVisible, windowHeight]);
   const floatingCardStyle = useMemo(
     () => ({
       transform: [
@@ -619,7 +625,7 @@ export function CalendarScreen() {
               behavior={Platform.OS === "ios" ? "padding" : "height"}
               keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}
             >
-            <Pressable onPress={(event) => event.stopPropagation()} style={[styles.modalContainer, (eventDrawerExpanded || keyboardVisible) && styles.modalContainerExpanded]}>
+            <Pressable onPress={(event) => event.stopPropagation()} style={[styles.modalContainer, (eventDrawerExpanded || keyboardVisible) && styles.modalContainerExpanded, modalHeightStyle]}>
               <View style={styles.modalHandle} />
               <View style={styles.modalTitleRow}>
                 <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
@@ -783,7 +789,7 @@ function TimePicker({ selectedTime, onSelectTime }: { selectedTime: string; onSe
   const selectedPeriod = parsedHour >= 12 ? "PM" : "AM";
   const selectedHour12 = String(parsedHour % 12 || 12).padStart(2, "0");
   const hours = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
-  const minutes = ["00", "15", "30", "45"];
+  const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
   const periods = ["AM", "PM"] as const;
 
   function updateTime(nextHour12: string, nextMinute: string, nextPeriod: "AM" | "PM") {
@@ -1775,36 +1781,39 @@ const styles = StyleSheet.create({
     lineHeight: 20
   },
   timePickerContainer: {
-    minHeight: 112,
+    minHeight: 148,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 10,
     marginTop: -2,
     marginBottom: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderWidth: 1.5,
-    borderColor: "rgba(112,96,148,0.2)",
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.44)"
+    borderColor: "rgba(107,56,212,0.18)",
+    borderRadius: 20,
+    backgroundColor: "rgba(238,231,255,0.42)"
   },
   timePickerColumn: {
-    width: 62,
-    height: 92,
+    width: 70,
+    height: 122,
     overflow: "hidden"
   },
   timePickerColumnContent: {
-    paddingVertical: 29
+    paddingVertical: 41
   },
   timePickerItem: {
-    height: 34,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999
+    borderRadius: 12,
+    marginVertical: 1
   },
   timePickerItemActive: {
-    backgroundColor: "rgba(107,56,212,0.12)"
+    backgroundColor: "rgba(107,56,212,0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.28)"
   },
   timePickerText: {
     color: calendarLight.textSecondary,
@@ -1861,11 +1870,14 @@ const styles = StyleSheet.create({
     height: 38,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.44)"
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(112,96,148,0.14)",
+    backgroundColor: "rgba(255,255,255,0.62)"
   },
   periodPickerItemActive: {
     backgroundColor: "#6B38D4",
+    borderColor: "#6B38D4",
     shadowColor: "#6B38D4",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.22,
