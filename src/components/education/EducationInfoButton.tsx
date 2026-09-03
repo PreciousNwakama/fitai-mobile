@@ -65,8 +65,14 @@ export function EducationInfoButton({ term, label, compact = false, tint = "ligh
   const iconColor = tint === "dark" ? activeTheme.colors.primary : "#6B38D4";
 
   function openPopover() {
-    buttonRef.current?.measureInWindow((x, y, measuredWidth, measuredHeight) => {
-      setAnchor({ x, y, width: measuredWidth, height: measuredHeight });
+    // Open immediately with a safe centered fallback. Some Android host views
+    // do not return a measure callback while a sheet/animated card is settling.
+    // Measuring afterwards keeps the popover next to the icon when available.
+    setAnchor({ x: width / 2 - 9, y: height / 2 - 9, width: 18, height: 18 });
+    requestAnimationFrame(() => {
+      buttonRef.current?.measureInWindow((x, y, measuredWidth, measuredHeight) => {
+        setAnchor({ x, y, width: measuredWidth, height: measuredHeight });
+      });
     });
   }
 

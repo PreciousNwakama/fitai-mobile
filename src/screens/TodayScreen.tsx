@@ -547,9 +547,11 @@ function MiniEnergyChart({ consumed, burned, onInfoPress }: { consumed: number; 
 
 function InfoButton({ label, onPress, compact = false }: { label: string; onPress: (anchor: TodayInfoAnchor) => void; compact?: boolean }) {
   const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
   const buttonRef = useRef<View | null>(null);
 
   function handlePress() {
+    onPress({ x: width / 2 - 11, y: height / 2 - 11, width: 22, height: 22 });
     buttonRef.current?.measureInWindow((x, y, width, height) => {
       onPress({ x, y, width, height });
     });
