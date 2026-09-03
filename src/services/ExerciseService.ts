@@ -4,6 +4,7 @@ import { classifyExerciseDifficulty } from "../utils/difficultyClassifier";
 
 const DATASET_MEDIA_BASE_URL = "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/";
 const EXERCISEDB_CDN_MEDIA_BASE_URL = "https://static.exercisedb.dev/media/";
+export const EXERCISE_CATALOG_FALLBACK_COUNT = 1324;
 
 export type DatasetWorkoutType = "home" | "gym" | "studio";
 export type DatasetDifficulty = "beginner" | "intermediate" | "advanced";
@@ -62,6 +63,27 @@ export type ExerciseMarkState = {
 };
 
 export class ExerciseService {
+  /**
+   * Returns the number of exercises available in the catalog without loading
+   * the full dataset. The fallback mirrors the bundled Supabase seed so the
+   * Move screen can still show an accurate library size while offline.
+   */
+  async getExerciseCount() {
+    if (!supabase) {
+      return EXERCISE_CATALOG_FALLBACK_COUNT;
+    }
+
+    try {
+      const { count, error } = await supabase
+        .from("exercises")
+        .select("id", { count: "exact", head: true });
+
+      return error || typeof count !== "number" ? EXERCISE_CATALOG_FALLBACK_COUNT : count;
+    } catch {
+      return EXERCISE_CATALOG_FALLBACK_COUNT;
+    }
+  }
+
   async getAllExercises(limit = 1324) {
     if (!supabase) {
       return getLocalFallbackExercises(limit);
