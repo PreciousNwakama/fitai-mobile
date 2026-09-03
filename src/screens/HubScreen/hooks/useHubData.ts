@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
+import type { AudienceSelection } from "../../../data/privacy";
 
-export type HubPost = { id: string; author: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string } };
+export type HubPost = { id: string; author: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection };
 export type HubThread = { id: string; name: string; role: string; message: string; unread: number; group?: boolean };
 export type HubStory = {
   id: string;
@@ -12,6 +13,7 @@ export type HubStory = {
   uri: string;
   caption?: string;
   viewed?: boolean;
+  audience?: AudienceSelection;
 };
 
 const initialPosts: HubPost[] = [

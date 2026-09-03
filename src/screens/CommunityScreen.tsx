@@ -39,6 +39,9 @@ import { isAuthBypassEnabled } from "../config/preview";
 import { supabase } from "../lib/supabase";
 import { HapticService } from "../services/HapticService";
 import { getFruitEmoji } from "../utils/avatar";
+import { AudienceChip, AudiencePickerSheet } from "../components/privacy/AudiencePickerSheet";
+import { usePrivacySettings } from "../hooks/usePrivacySettings";
+import type { AudienceSelection } from "../data/privacy";
 
 type FeedTab = "posts" | "motivation" | "saved" | "myPosts";
 type CommunityHubTab = "feed" | "chat" | "channels" | "live" | "creators";
@@ -297,13 +300,14 @@ export function CommunityScreen() {
     setCommentDrafts((current) => ({ ...current, [postId]: "" }));
   }
 
-  async function handleCreatePost(input: { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; images: string[] }) {
+  async function handleCreatePost(input: { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; images: string[]; audience: AudienceSelection }) {
     const nextPosts = await createCommunityPost({
       authorName,
       title: input.title,
       body: input.body,
       categories: input.categories,
-      imageUris: input.images
+      imageUris: input.images,
+      audience: input.audience
     });
 
     setPosts(shuffleCommunityPosts(nextPosts));
@@ -1144,7 +1148,7 @@ function CreatePostModal({
   visible: boolean;
   authorName: string;
   onClose: () => void;
-  onCreate: (input: { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; images: string[] }) => Promise<void>;
+  onCreate: (input: { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; images: string[]; audience: AudienceSelection }) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
@@ -1152,6 +1156,10 @@ function CreatePostModal({
   const [categories, setCategories] = useState<Array<Exclude<CommunityCategory, "All">>>(["Motivation"]);
   const [images, setImages] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const { profile: currentProfile } = useProfile();
+  const { settings: privacySettings } = usePrivacySettings(currentProfile.id);
+  const [audience, setAudience] = useState<AudienceSelection>(privacySettings.defaultPostAudience);
+  const [audiencePickerOpen, setAudiencePickerOpen] = useState(false);
 
   async function addImage() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -1215,7 +1223,8 @@ function CreatePostModal({
         title: title.trim(),
         body: body.trim(),
         categories,
-        images
+        images,
+        audience
       });
       setTitle("");
       setBody("");
@@ -1262,6 +1271,7 @@ function CreatePostModal({
 
           <TextInput value={title} onChangeText={setTitle} placeholder={t("community.postTitlePlaceholder", { defaultValue: "Post title" })} placeholderTextColor="#94A3B8" style={styles.input} />
           <TextInput value={body} onChangeText={setBody} placeholder={t("community.postPlaceholder", { defaultValue: "Share a recipe, workout win, or motivation note..." })} placeholderTextColor="#94A3B8" multiline style={[styles.input, styles.bodyInput]} />
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}><Text style={{ color: "#475569", fontWeight: "700" }}>Who can see this?</Text><AudienceChip value={audience} onPress={() => setAudiencePickerOpen(true)} /></View>
 
           {images.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.imagePreviewRow}>
@@ -1298,6 +1308,7 @@ function CreatePostModal({
           </View>
         </Pressable>
       </Pressable>
+      <AudiencePickerSheet visible={audiencePickerOpen} value={audience} defaultValue={privacySettings.defaultPostAudience} onClose={() => setAudiencePickerOpen(false)} onChange={setAudience} />
     </Modal>
   );
 }

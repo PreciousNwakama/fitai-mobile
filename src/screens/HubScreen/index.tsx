@@ -19,6 +19,9 @@ import { HubCreateSheet, type HubCreateType } from "./components/HubCreateSheet"
 import { HubCollectionsSheet } from "./components/HubCollectionsSheet";
 import { StoryComposerSheet, type StoryDraft } from "./components/StoryComposerSheet";
 import { StoryViewer } from "./components/StoryViewer";
+import { AudienceChip, AudiencePickerSheet } from "../../components/privacy/AudiencePickerSheet";
+import { usePrivacySettings } from "../../hooks/usePrivacySettings";
+import type { AudienceSelection } from "../../data/privacy";
 import { useHubData, type HubPost } from "./hooks/useHubData";
 import { colors, styles } from "./styles";
 
@@ -46,6 +49,7 @@ export function HubScreen() {
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const { posts, setPosts, stories, addStory, markStoryViewed, pruneStories, threads, refreshing, refresh, unreadChats, unreadChannels, liveNow } = useHubData();
   const { profile } = useProfile();
+  const { settings: privacySettings } = usePrivacySettings(profile.id);
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<HubTab>("feed");
   const [category, setCategory] = useState("All");
@@ -60,7 +64,7 @@ export function HubScreen() {
   const storyUser = { id: profile.id ?? "current-user", name: profile.fullName || "You", avatar: profile.avatarUrl };
   useFocusEffect(useCallback(() => { pruneStories(); }, [pruneStories]));
   const handleStoryPost = useCallback((draft: StoryDraft) => {
-    addStory({ userId: storyUser.id, userName: storyUser.name, avatar: storyUser.avatar, mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption });
+    addStory({ userId: storyUser.id, userName: storyUser.name, avatar: storyUser.avatar, mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption, audience: draft.audience });
   }, [addStory, storyUser.avatar, storyUser.id, storyUser.name]);
   const openStoryGroup = useCallback((group: StoryGroup, groups: StoryGroup[]) => {
     const groupIndex = groups.findIndex((item) => item.userId === group.userId);
@@ -97,12 +101,12 @@ export function HubScreen() {
       {activeTab === "creators" ? <CreatorsPanel onOpen={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </ScrollView>
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="Hub" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
-    <ComposerSheet visible={composerOpen} onClose={() => setComposerOpen(false)} onPost={(body: string) => { const text = body.trim(); if (!text) return; setPosts((current) => [{ id: `post-${Date.now()}`, author: profile.fullName || "You", avatar: profile.avatarUrl, time: "Just now", category: "General", title: "Community update", body: text, likes: 0, comments: 0 }, ...current]); setComposerOpen(false); }} />
+    <PrivacyComposerSheet visible={composerOpen} defaultAudience={privacySettings.defaultPostAudience} onClose={() => setComposerOpen(false)} onPost={({ body, audience }: { body: string; audience: AudienceSelection }) => { const text = body.trim(); if (!text) return; setPosts((current) => [{ id: `post-${Date.now()}`, author: profile.fullName || "You", avatar: profile.avatarUrl, time: "Just now", category: "General", title: "Community update", body: text, likes: 0, comments: 0, audience }, ...current]); setComposerOpen(false); }} />
     <HubCollectionsSheet visible={moreOpen} posts={posts} onClose={() => setMoreOpen(false)} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { setPostMenu(null); navigation.navigate("CreatorProfile", { creatorId: postMenu?.id }); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
-    <StoryComposerSheet visible={storyComposerOpen} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
+    <StoryComposerSheet visible={storyComposerOpen} defaultAudience={privacySettings.defaultStoryAudience} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
     <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} />
   </SafeAreaView>;
 }
@@ -160,3 +164,11 @@ function GuidanceSheet({ visible, onClose }: any) { return <Sheet visible={visib
 function FloatingNav({ active, onNavigate, bottom }: { active: string; onNavigate: (tab: string) => void; bottom: number }) { const items = [{ label: "Today", icon: "today" }, { label: "Fuel", icon: "restaurant" }, { label: "Move", icon: "directions-run" }, { label: "Hub", icon: "groups" }, { label: "Me", icon: "person-outline" }]; return <BlurView intensity={30} tint="light" style={[styles.bottomNav, { bottom }]}>{items.map((item) => <Pressable key={item.label} accessibilityRole="tab" accessibilityState={{ selected: active === item.label }} onPress={() => onNavigate(item.label)} style={({ pressed }) => [styles.navItem, active === item.label && styles.navActive, pressed && { transform: [{ scale: 0.95 }] }]}><MaterialIcons name={item.icon as never} size={22} color={active === item.label ? colors.primary : "#737080"} /><Text style={[styles.navText, active === item.label && styles.navTextActive]}>{item.label}</Text></Pressable>)}</BlurView>; }
 
 export default HubScreen;
+
+function PrivacyComposerSheet({ visible, defaultAudience, onClose, onPost }: { visible: boolean; defaultAudience: AudienceSelection; onClose: () => void; onPost: (value: { body: string; audience: AudienceSelection }) => void }) {
+  const [body, setBody] = useState("");
+  const [audience, setAudience] = useState(defaultAudience);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const emojis = ["💪", "🔥", "🥗", "🏃", "✨", "🙌"];
+  return <Sheet visible={visible} onClose={onClose}><Text style={styles.sheetTitle}>Create a community post</Text><Text style={styles.sheetText}>Share a small win, useful tip, or encouragement.</Text><TextInput value={body} onChangeText={setBody} multiline placeholder="What's on your mind?" placeholderTextColor="#948D9D" style={[styles.input, { minHeight: 110, textAlignVertical: "top" }]} /><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 }}><Text style={{ color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 }}>Add feeling</Text>{emojis.map((emoji) => <Pressable key={emoji} onPress={() => setBody((current) => current + (current ? " " : "") + emoji)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: "#F2EEF7", alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 17 }}>{emoji}</Text></Pressable>)}</View><View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14 }}><Text style={{ color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 }}>Who can see this?</Text><AudienceChip value={audience} onPress={() => setPickerOpen(true)} /></View><PressScale onPress={() => { if (body.trim()) onPost({ body, audience }); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Post to Hub</Text></PressScale><AudiencePickerSheet visible={pickerOpen} value={audience} defaultValue={defaultAudience} onClose={() => setPickerOpen(false)} onChange={setAudience} /></Sheet>;
+}

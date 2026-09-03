@@ -4,16 +4,20 @@ import { useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, styles } from "../styles";
+import { AudienceChip, AudiencePickerSheet } from "../../../components/privacy/AudiencePickerSheet";
+import type { AudienceSelection } from "../../../data/privacy";
 
-export type StoryDraft = { mediaType: "image" | "video"; uri: string; caption?: string };
+export type StoryDraft = { mediaType: "image" | "video"; uri: string; caption?: string; audience: AudienceSelection };
 
-export function StoryComposerSheet({ visible, onClose, onPost }: { visible: boolean; onClose: () => void; onPost: (draft: StoryDraft) => void }) {
+export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }: { visible: boolean; defaultAudience: AudienceSelection; onClose: () => void; onPost: (draft: StoryDraft) => void }) {
   const [expanded, setExpanded] = useState(false);
   const [media, setMedia] = useState<{ type: "image" | "video"; uri: string } | null>(null);
   const [caption, setCaption] = useState("");
+  const [audience, setAudience] = useState(defaultAudience);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const emojis = ["💪", "🔥", "🥗", "🏃", "✨", "🙌"];
 
-  const close = () => { setMedia(null); setCaption(""); setExpanded(false); onClose(); };
+  const close = () => { setMedia(null); setCaption(""); setExpanded(false); setAudience(defaultAudience); onClose(); };
   const pickMedia = async (camera: boolean) => {
     const result = camera
       ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images", "videos"], quality: 0.85 })
@@ -22,7 +26,7 @@ export function StoryComposerSheet({ visible, onClose, onPost }: { visible: bool
   };
   const submit = () => {
     if (!media) { Alert.alert("Add a photo or video", "Choose a moment to share before posting your story."); return; }
-    onPost({ mediaType: media.type, uri: media.uri, caption: caption.trim() || undefined });
+    onPost({ mediaType: media.type, uri: media.uri, caption: caption.trim() || undefined, audience });
     close();
   };
 
@@ -40,10 +44,11 @@ export function StoryComposerSheet({ visible, onClose, onPost }: { visible: bool
           <Text style={styles.sheetFieldLabel}>Caption (optional)</Text>
           <TextInput value={caption} onChangeText={setCaption} multiline placeholder="Add a thought..." placeholderTextColor="#948D9D" style={[styles.input, styles.storyCaptionInput]} />
           <View style={styles.storyEmojiRow}><Text style={styles.sheetFieldLabel}>Add feeling</Text>{emojis.map((emoji) => <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={`Add ${emoji}`} onPress={() => setCaption((value) => `${value}${value ? " " : ""}${emoji}`)} style={({ pressed }) => [styles.storyEmoji, pressed && styles.pressed]}><Text style={{ fontSize: 17 }}>{emoji}</Text></Pressable>)}</View>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 13 }}><Text style={styles.sheetFieldLabel}>Who can see this?</Text><AudienceChip value={audience} onPress={() => setPickerOpen(true)} /></View>
           <Pressable onPress={submit} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}><Text style={styles.primaryButtonText}>Post story</Text></Pressable>
         </ScrollView>
       </View>
     </KeyboardAvoidingView>
+    <AudiencePickerSheet visible={pickerOpen} value={audience} defaultValue={defaultAudience} onClose={() => setPickerOpen(false)} onChange={setAudience} />
   </Modal>;
 }
-

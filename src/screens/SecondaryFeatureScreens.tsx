@@ -47,6 +47,7 @@ import {
   Star,
   Sun,
   Trash2,
+  UsersRound,
   Volume2,
   X,
   type LucideIcon
@@ -83,6 +84,9 @@ import { voiceService, type VoiceSettings } from "../services/VoiceService";
 import { theme } from "../theme";
 import { useFitAITheme } from "../theme/ThemeProvider";
 import { getFruitEmoji } from "../utils/avatar";
+import { AudienceChip, AudiencePickerSheet } from "../components/privacy/AudiencePickerSheet";
+import { usePrivacySettings } from "../hooks/usePrivacySettings";
+import { profileVisibilityLabels, type AudienceSelection, type ProfileVisibility } from "../data/privacy";
 
 type FeatureRow = {
   icon: LucideIcon;
@@ -1792,6 +1796,8 @@ export function SettingsScreen() {
   const [settingsStatus, setSettingsStatus] = useState<string | undefined>();
   const [voiceSettingsVisible, setVoiceSettingsVisible] = useState(false);
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(voiceService.getSettings());
+  const { settings: privacySettings, updateSettings: updatePrivacySettings } = usePrivacySettings(user?.id);
+  const [privacyPicker, setPrivacyPicker] = useState<"post" | "story" | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -2028,6 +2034,23 @@ export function SettingsScreen() {
           <SettingsToggleItem tone="orange" icon={Bell} label={t("settings.dailyStepRecap")} subtitle={t("settings.dailyStepRecapSubtitle")} value={preferences.dailyStepReminders} onValueChange={(value) => setPreference("dailyStepReminders", value)} />
         </SettingsSection>
 
+        <SettingsSection title="Privacy & audience">
+          <SettingsMenuItem tone="purple" icon={LockKeyhole} label="Profile visibility" subtitle="Choose who can view your public profile" rightText={profileVisibilityLabels[privacySettings.profileVisibility]} onPress={() => {
+            const order: ProfileVisibility[] = ["friends", "public", "private"];
+            const next = order[(order.indexOf(privacySettings.profileVisibility) + 1) % order.length];
+            void updatePrivacySettings({ profileVisibility: next });
+          }} />
+          <View style={styles.settingsPreferenceItem}>
+            <View style={styles.settingsPreferenceLeft}><View style={[styles.settingsIconWrap, styles.settingsIconPurple]}><UsersRound color={settingsLightColors.accent} size={20} /></View><View style={styles.settingsPreferenceCopy}><Text style={styles.settingsPreferenceLabel}>Default post audience</Text><Text style={styles.settingsPreferenceSubtitle}>New posts start with this audience</Text></View></View>
+            <AudienceChip value={privacySettings.defaultPostAudience} onPress={() => setPrivacyPicker("post")} />
+          </View>
+          <View style={styles.settingsPreferenceItem}>
+            <View style={styles.settingsPreferenceLeft}><View style={[styles.settingsIconWrap, styles.settingsIconGreen]}><Globe2 color={settingsLightColors.success} size={20} /></View><View style={styles.settingsPreferenceCopy}><Text style={styles.settingsPreferenceLabel}>Default story audience</Text><Text style={styles.settingsPreferenceSubtitle}>Stories expire after 24 hours</Text></View></View>
+            <AudienceChip value={privacySettings.defaultStoryAudience} onPress={() => setPrivacyPicker("story")} />
+          </View>
+          <View style={styles.settingsNoticeCard}><LockKeyhole color={settingsLightColors.accent} size={17} /><Text style={styles.settingsStatusText}>Health metrics, body report and blood pressure stay private by default.</Text></View>
+        </SettingsSection>
+
         <SettingsSection title={t("settings.sections.notifications")}>
           <SettingsToggleItem tone="purple" icon={Dumbbell} label={t("settings.workoutReminders")} subtitle={t("settings.workoutRemindersSubtitle", { time: formatReminderTimeLabel(preferences.workoutReminderTime) })} value={preferences.workoutReminders} onValueChange={(value) => setPreference("workoutReminders", value)} />
           <SettingsTimePickerItem
@@ -2127,6 +2150,16 @@ export function SettingsScreen() {
           void handleVoiceSettingsChange(patch);
         }}
         onClose={() => setVoiceSettingsVisible(false)}
+      />
+      <AudiencePickerSheet
+        visible={privacyPicker !== null}
+        value={privacyPicker === "story" ? privacySettings.defaultStoryAudience : privacySettings.defaultPostAudience}
+        defaultValue={privacyPicker === "story" ? privacySettings.defaultStoryAudience : privacySettings.defaultPostAudience}
+        onClose={() => setPrivacyPicker(null)}
+        onChange={(value: AudienceSelection) => {
+          void updatePrivacySettings(privacyPicker === "story" ? { defaultStoryAudience: value } : { defaultPostAudience: value });
+          setPrivacyPicker(null);
+        }}
       />
     </AppScreen>
   );

@@ -3,6 +3,7 @@ import { decode } from "base64-arraybuffer";
 import * as FileSystem from "expo-file-system/legacy";
 
 import { supabase } from "../lib/supabase";
+import type { AudienceSelection } from "./privacy";
 
 export type CommunityCategory = "All" | "Recipes" | "Workouts" | "Nutrition" | "Motivation" | "General";
 
@@ -32,6 +33,7 @@ export type CommunityPost = {
   imageUrl?: string;
   imageTall?: boolean;
   repostedFrom?: string;
+  audience?: AudienceSelection;
 };
 
 export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Workouts", "Nutrition", "Motivation", "General"];
@@ -264,13 +266,14 @@ export async function createCommunityPost(input: {
   title: string;
   body: string;
   imageUris?: string[];
+  audience?: AudienceSelection;
 }) {
   const selectedCategories = normalizePostCategories(input.categories?.length ? input.categories : input.category ? [input.category] : ["Motivation"]);
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
     const mediaUrls = await uploadCommunityImages(input.imageUris ?? [], user.id);
-    const { error } = await supabase.from("community_posts").insert({
+    const { data: insertedPost, error } = await supabase.from("community_posts").insert({
       user_id: user.id,
       content: `${input.title.trim()}\n\n${input.body.trim()}`,
       media_urls: mediaUrls.length ? mediaUrls.slice(0, 5) : null,
@@ -278,10 +281,18 @@ export async function createCommunityPost(input: {
       post_type: toDbPostType(primaryCategory),
       likes_count: 0,
       comments_count: 0,
+      audience_scope: input.audience?.scope ?? "friends",
+      audience_exclusions: input.audience?.excludedFriendIds ?? [],
+      audience_allowlist: input.audience?.allowedFriendIds ?? [],
       updated_at: new Date().toISOString()
-    });
+    }).select("id").single();
 
     if (!error) {
+      const selectedIds = input.audience?.scope === "friends_except" ? input.audience.excludedFriendIds ?? [] : input.audience?.allowedFriendIds ?? [];
+      const relationType = input.audience?.scope === "friends_except" ? "exclude" : "allow";
+      if (insertedPost?.id && selectedIds.length) {
+        await supabase.from("content_audience_members").insert(selectedIds.map((viewerId) => ({ content_type: "post", content_id: insertedPost.id, viewer_id: viewerId, relation_type: relationType })));
+      }
       return loadCommunityPosts();
     }
   }
@@ -302,7 +313,8 @@ export async function createCommunityPost(input: {
     saved: false,
     liked: false,
     accentColor: getCategoryAccent(primaryCategory),
-    imageUrl: input.imageUris?.[0]
+    imageUrl: input.imageUris?.[0],
+    audience: input.audience ?? { scope: "friends" }
   };
   const nextPosts = [nextPost, ...currentPosts];
 
@@ -508,7 +520,7 @@ async function loadRemoteCommunityPosts() {
 
   const { data: postRows, error: postError } = await supabase
     .from("community_posts")
-    .select("id,user_id,content,media_urls,post_type,category,likes_count,comments_count,created_at")
+    .select("id,user_id,content,media_urls,post_type,category,likes_count,comments_count,created_at,audience_scope,audience_exclusions,audience_allowlist")
     .order("created_at", { ascending: false });
 
   if (postError || !postRows) {
@@ -522,18 +534,16 @@ async function loadRemoteCommunityPosts() {
   const postIds = postRows.map((post) => post.id as string);
   const authorIds = Array.from(new Set(postRows.map((post) => post.user_id as string).filter(Boolean)));
 
-  const [{ data: profileRows }, { data: commentRows }, { data: likedRows }, { data: savedRows }] = await Promise.all([
-    supabase.from("profiles").select("id,full_name,avatar_url").in("id", authorIds),
+  const [{ data: commentRows }, { data: likedRows }, { data: savedRows }] = await Promise.all([
     supabase.from("community_comments").select("id,post_id,user_id,content,created_at").in("post_id", postIds).order("created_at", { ascending: true }),
     supabase.from("community_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds),
     supabase.from("user_saves").select("content_id").eq("user_id", user.id).eq("content_type", "post").in("content_id", postIds)
   ]);
+  const profileRows = await loadPublicProfiles(authorIds);
 
   const commentAuthorIds = Array.from(new Set((commentRows ?? []).map((comment) => comment.user_id as string).filter(Boolean)));
   const missingAuthorIds = commentAuthorIds.filter((id) => !authorIds.includes(id));
-  const { data: commentProfileRows } = missingAuthorIds.length
-    ? await supabase.from("profiles").select("id,full_name,avatar_url").in("id", missingAuthorIds)
-    : { data: [] as Array<{ id: string; full_name: string | null; avatar_url: string | null }> };
+  const commentProfileRows = await loadPublicProfiles(missingAuthorIds);
 
   const profiles = new Map<string, { full_name?: string | null; avatar_url?: string | null }>();
   [...(profileRows ?? []), ...(commentProfileRows ?? [])].forEach((profile) => {
@@ -580,11 +590,22 @@ async function loadRemoteCommunityPosts() {
       liked: likedPostIds.has(post.id as string),
       accentColor: getCategoryAccent(category),
       avatarUrl: authorProfile?.avatar_url ?? undefined,
-      imageUrl: getImageFromMediaUrls(post.media_urls)
+      imageUrl: getImageFromMediaUrls(post.media_urls),
+      audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined }
     } satisfies CommunityPost;
   });
 
   return addStarterPostsWhenFeedIsQuiet(remotePosts);
+}
+
+async function loadPublicProfiles(ids: string[]) {
+  if (!supabase || !ids.length) return [] as Array<{ id: string; full_name: string | null; avatar_url: string | null; handle?: string | null; bio?: string | null }>;
+  const client = supabase;
+  const results = await Promise.all(ids.map((profileId) => client.rpc("get_public_profile", { profile_id: profileId })));
+  const projectionRows = results.flatMap((result) => Array.isArray(result.data) ? result.data as Array<{ id: string; full_name: string | null; avatar_url: string | null; handle?: string | null; bio?: string | null }> : []);
+  if (projectionRows.length || !results.some((result) => result.error)) return projectionRows;
+  const fallback = await client.from("profiles").select("id,full_name,avatar_url").in("id", ids);
+  return (fallback.data ?? []) as Array<{ id: string; full_name: string | null; avatar_url: string | null }>;
 }
 
 async function getCurrentSupabaseUser() {
