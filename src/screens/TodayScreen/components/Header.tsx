@@ -1,8 +1,9 @@
-import { Image, Text, View } from "react-native";
+import { Bell } from "lucide-react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { styles } from "../styles";
+import { colors, styles } from "../styles";
 
-export function Header({ name, avatar }: { name: string; avatar: string }) {
+export function Header({ name, avatar, onNotifications }: { name: string; avatar: string; onNotifications: () => void }) {
   return (
     <Animated.View entering={FadeInDown.duration(450)} style={styles.header}>
       <View style={styles.greetingRow}>
@@ -13,6 +14,15 @@ export function Header({ name, avatar }: { name: string; avatar: string }) {
           <Text style={styles.date}>{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric" }).format(new Date())}</Text>
         </View>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Notifications"
+        accessibilityHint="Open your notifications"
+        onPress={onNotifications}
+        style={({ pressed }) => [styles.headerButton, pressed && { transform: [{ scale: 0.95 }] }]}
+      >
+        <Bell color={colors.textPrimary} size={20} strokeWidth={2.4} />
+      </Pressable>
     </Animated.View>
   );
 }
