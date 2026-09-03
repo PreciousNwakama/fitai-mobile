@@ -64,6 +64,7 @@ export function FuelScreen() {
   const currentMealFoods = loggedFoods.filter((item) => item.meal === selectedMeal);
 
   return <SafeAreaView edges={["top"]} style={styles.safeArea}><View style={styles.screen}><Animated.View pointerEvents="none" style={[styles.ambientGlow, ambientStyle]} /><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
+    <View style={{ height: 10 }} />
     <DateSelector date={dateLabel} onPrevious={() => shiftDate(-1)} onToday={() => setDate(new Date(2026, 7, 23))} onNext={() => shiftDate(1)} />
     <CalorieSummary calories={calories} macros={macros} />
     <QuickActions onLogMeal={openMealSheet} onScanFood={() => setSheet("barcode")} onAddWater={() => setSheet("water")} />
