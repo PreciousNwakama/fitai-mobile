@@ -25,7 +25,6 @@ import {
   MessageCircle,
   Minimize2,
   Pencil,
-  Plus,
   Radio,
   Scale,
   Settings,
@@ -250,9 +249,6 @@ export function ProfileMoreShellScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <Animated.View entering={FadeInDown.duration(450)} style={[styles.header, styles.headerCompact]}>
           <View style={styles.headerRight}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("profile.create", { defaultValue: "Create" })} onPress={() => setCreateSheetOpen(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <Plus color={profileColors.primary} size={20} strokeWidth={2.7} />
-            </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <Bell color={profileColors.textSecondary} size={20} />
             </Pressable>
