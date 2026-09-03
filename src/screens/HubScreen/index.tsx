@@ -9,11 +9,14 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useProfile } from "../../data/profile";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
+import { StoriesRail, type StoryGroup } from "./components/StoriesRail";
+import { StoryComposerSheet, type StoryDraft } from "./components/StoryComposerSheet";
+import { StoryViewer } from "./components/StoryViewer";
 import { useHubData, type HubPost } from "./hooks/useHubData";
 import { colors, styles } from "./styles";
 
@@ -39,7 +42,7 @@ function PressScale({ children, onPress, style, pressableStyle }: { children: Re
 export function HubScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
-  const { posts, setPosts, threads, refreshing, refresh, unreadChats, unreadChannels, liveNow } = useHubData();
+  const { posts, setPosts, stories, addStory, markStoryViewed, pruneStories, threads, refreshing, refresh, unreadChats, unreadChannels, liveNow } = useHubData();
   const { profile } = useProfile();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<HubTab>("feed");
@@ -48,7 +51,14 @@ export function HubScreen() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [postMenu, setPostMenu] = useState<HubPost | null>(null);
   const [commentsPost, setCommentsPost] = useState<HubPost | null>(null);
+  const [storyComposerOpen, setStoryComposerOpen] = useState(false);
+  const [storyGroup, setStoryGroup] = useState<StoryGroup | null>(null);
   const filteredPosts = useMemo(() => category === "All" ? posts : posts.filter((post) => post.category === category), [category, posts]);
+  const storyUser = { id: profile.id ?? "current-user", name: profile.fullName || "You", avatar: profile.avatarUrl };
+  useFocusEffect(useCallback(() => { pruneStories(); }, [pruneStories]));
+  const handleStoryPost = useCallback((draft: StoryDraft) => {
+    addStory({ userId: storyUser.id, userName: storyUser.name, avatar: storyUser.avatar, mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption });
+  }, [addStory, storyUser.avatar, storyUser.id, storyUser.name]);
 
   const toggleLike = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, liked: !post.liked, likes: post.likes + (post.liked ? -1 : 1) } : post)), [setPosts]);
   const toggleSave = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, saved: !post.saved } : post)), [setPosts]);
@@ -58,6 +68,7 @@ export function HubScreen() {
   return <SafeAreaView style={styles.safe} edges={["top"]}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
       <View style={{ height: 10 }} />
+      <StoriesRail stories={stories} currentUser={storyUser} onCreate={() => setStoryComposerOpen(true)} onOpen={setStoryGroup} />
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveNow ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
       {activeTab === "feed" ? <>
@@ -77,6 +88,8 @@ export function HubScreen() {
     <MoreSheet visible={moreOpen} onClose={() => setMoreOpen(false)} active={activeTab} onSelect={(tab: string) => { setMoreOpen(false); if (tab === "Motivation" || tab === "Feed") setActiveTab("feed"); }} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { setPostMenu(null); navigation.navigate("CreatorProfile", { creatorId: postMenu?.id }); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} />
+    <StoryComposerSheet visible={storyComposerOpen} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
+    <StoryViewer group={storyGroup} onClose={() => setStoryGroup(null)} onViewed={markStoryViewed} />
   </SafeAreaView>;
 }
 
