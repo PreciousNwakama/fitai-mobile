@@ -15,6 +15,8 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
 import { StoriesRail, type StoryGroup } from "./components/StoriesRail";
+import { HubCreateSheet, type HubCreateType } from "./components/HubCreateSheet";
+import { HubMediaComposerSheet } from "./components/HubMediaComposerSheet";
 import { StoryComposerSheet, type StoryDraft } from "./components/StoryComposerSheet";
 import { StoryViewer } from "./components/StoryViewer";
 import { useHubData, type HubPost } from "./hooks/useHubData";
@@ -24,7 +26,7 @@ type HubTab = "feed" | "chat" | "channels" | "live" | "creators";
 const hubTabs: Array<{ id: HubTab; label: string; icon: typeof UsersRound }> = [
   { id: "feed", label: "Feed", icon: UsersRound }, { id: "chat", label: "Chats", icon: MessageCircle }, { id: "channels", label: "Channels", icon: BookOpen }, { id: "live", label: "Live", icon: Radio }, { id: "creators", label: "Creators", icon: Video }
 ];
-const categories = ["All", "Recipes", "Workouts", "Nutrition", "Motivation", "General"];
+const categories = ["All", "Recipes", "Workouts", "Nutrition", "Motivation"];
 
 function PulsingLiveIcon({ color }: { color: string }) {
   const scale = useSharedValue(1);
@@ -51,14 +53,27 @@ export function HubScreen() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [postMenu, setPostMenu] = useState<HubPost | null>(null);
   const [commentsPost, setCommentsPost] = useState<HubPost | null>(null);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [mediaCreateType, setMediaCreateType] = useState<"reel" | "highlight" | null>(null);
   const [storyComposerOpen, setStoryComposerOpen] = useState(false);
-  const [storyGroup, setStoryGroup] = useState<StoryGroup | null>(null);
+  const [storyViewer, setStoryViewer] = useState<{ groups: StoryGroup[]; groupIndex: number } | null>(null);
   const filteredPosts = useMemo(() => category === "All" ? posts : posts.filter((post) => post.category === category), [category, posts]);
   const storyUser = { id: profile.id ?? "current-user", name: profile.fullName || "You", avatar: profile.avatarUrl };
   useFocusEffect(useCallback(() => { pruneStories(); }, [pruneStories]));
   const handleStoryPost = useCallback((draft: StoryDraft) => {
     addStory({ userId: storyUser.id, userName: storyUser.name, avatar: storyUser.avatar, mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption });
   }, [addStory, storyUser.avatar, storyUser.id, storyUser.name]);
+  const openStoryGroup = useCallback((group: StoryGroup, groups: StoryGroup[]) => {
+    const groupIndex = groups.findIndex((item) => item.userId === group.userId);
+    setStoryViewer({ groups, groupIndex: Math.max(0, groupIndex) });
+  }, []);
+  const handleCreate = useCallback((type: HubCreateType) => {
+    setCreateMenuOpen(false);
+    if (type === "story") setStoryComposerOpen(true);
+    else if (type === "post") setComposerOpen(true);
+    else if (type === "live") navigation.navigate("LiveWorkout", { streamId: "profile-live-preview" });
+    else setMediaCreateType(type);
+  }, [navigation]);
 
   const toggleLike = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, liked: !post.liked, likes: post.likes + (post.liked ? -1 : 1) } : post)), [setPosts]);
   const toggleSave = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, saved: !post.saved } : post)), [setPosts]);
@@ -68,7 +83,7 @@ export function HubScreen() {
   return <SafeAreaView style={styles.safe} edges={["top"]}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
       <View style={{ height: 10 }} />
-      <StoriesRail stories={stories} currentUser={storyUser} onCreate={() => setStoryComposerOpen(true)} onOpen={setStoryGroup} />
+      <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup} />
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveNow ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
       {activeTab === "feed" ? <>
@@ -88,8 +103,10 @@ export function HubScreen() {
     <MoreSheet visible={moreOpen} onClose={() => setMoreOpen(false)} active={activeTab} onSelect={(tab: string) => { setMoreOpen(false); if (tab === "Motivation" || tab === "Feed") setActiveTab("feed"); }} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { setPostMenu(null); navigation.navigate("CreatorProfile", { creatorId: postMenu?.id }); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} />
+    <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
+    <HubMediaComposerSheet type={mediaCreateType} onClose={() => setMediaCreateType(null)} />
     <StoryComposerSheet visible={storyComposerOpen} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
-    <StoryViewer group={storyGroup} onClose={() => setStoryGroup(null)} onViewed={markStoryViewed} />
+    <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} />
   </SafeAreaView>;
 }
 
