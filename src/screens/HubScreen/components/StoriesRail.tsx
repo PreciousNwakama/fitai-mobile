@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react-native";
+import { MoreHorizontal, Plus } from "lucide-react-native";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -33,14 +33,14 @@ function StoryRing({ avatar, name, status }: { avatar?: string; name: string; st
   return <View style={[styles.storyRing, status === "own" ? styles.storyRingOwn : styles.storyRingViewed]}><Avatar avatar={avatar} name={name} /></View>;
 }
 
-export function StoriesRail({ stories, currentUser, onCreateMenu, onCreateStory, onOpen }: { stories: HubStory[]; currentUser: CurrentUser; onCreateMenu: () => void; onCreateStory: () => void; onOpen: (group: StoryGroup, groups: StoryGroup[]) => void }) {
+export function StoriesRail({ stories, currentUser, onCreateMenu, onCreateStory, onMore, onOpen }: { stories: HubStory[]; currentUser: CurrentUser; onCreateMenu: () => void; onCreateStory: () => void; onMore: () => void; onOpen: (group: StoryGroup, groups: StoryGroup[]) => void }) {
   const groups = groupStories(stories.filter((story) => Date.now() - story.createdAt < 24 * 60 * 60 * 1000));
   const ownGroup = groups.find((group) => group.userId === currentUser.id);
   const otherGroups = groups.filter((group) => group.userId !== currentUser.id);
   const allGroups = ownGroup ? [ownGroup, ...otherGroups] : otherGroups;
 
   return <Animated.View entering={FadeInDown.delay(80).duration(450)} style={styles.storiesSection}>
-    <View style={styles.storiesHeader}><Text style={styles.storiesSubtitle}>Share a moment with your community</Text><Pressable accessibilityRole="button" accessibilityLabel="Create" onPress={onCreateMenu} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><Plus color={colors.primary} size={21} strokeWidth={2.5} /></Pressable></View>
+    <View style={styles.storiesHeader}><Text style={styles.storiesSubtitle}>Share a moment with your community</Text><View style={{ flexDirection: "row", gap: 8 }}><Pressable accessibilityRole="button" accessibilityLabel="Create" onPress={onCreateMenu} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><Plus color={colors.primary} size={21} strokeWidth={2.5} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Saved and highlighted posts" onPress={onMore} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><MoreHorizontal color={colors.text} size={21} strokeWidth={2.5} /></Pressable></View></View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storyRail}>
       <View style={styles.storyItem}>
         <View style={styles.storyBubble}>

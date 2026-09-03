@@ -16,7 +16,7 @@ import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
 import { StoriesRail, type StoryGroup } from "./components/StoriesRail";
 import { HubCreateSheet, type HubCreateType } from "./components/HubCreateSheet";
-import { HubMediaComposerSheet } from "./components/HubMediaComposerSheet";
+import { HubCollectionsSheet } from "./components/HubCollectionsSheet";
 import { StoryComposerSheet, type StoryDraft } from "./components/StoryComposerSheet";
 import { StoryViewer } from "./components/StoryViewer";
 import { useHubData, type HubPost } from "./hooks/useHubData";
@@ -54,7 +54,6 @@ export function HubScreen() {
   const [postMenu, setPostMenu] = useState<HubPost | null>(null);
   const [commentsPost, setCommentsPost] = useState<HubPost | null>(null);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
-  const [mediaCreateType, setMediaCreateType] = useState<"reel" | "highlight" | null>(null);
   const [storyComposerOpen, setStoryComposerOpen] = useState(false);
   const [storyViewer, setStoryViewer] = useState<{ groups: StoryGroup[]; groupIndex: number } | null>(null);
   const filteredPosts = useMemo(() => category === "All" ? posts : posts.filter((post) => post.category === category), [category, posts]);
@@ -72,7 +71,6 @@ export function HubScreen() {
     if (type === "story") setStoryComposerOpen(true);
     else if (type === "post") setComposerOpen(true);
     else if (type === "live") navigation.navigate("LiveWorkout", { streamId: "profile-live-preview" });
-    else setMediaCreateType(type);
   }, [navigation]);
 
   const toggleLike = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, liked: !post.liked, likes: post.likes + (post.liked ? -1 : 1) } : post)), [setPosts]);
@@ -83,7 +81,7 @@ export function HubScreen() {
   return <SafeAreaView style={styles.safe} edges={["top"]}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
       <View style={{ height: 10 }} />
-      <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup} />
+      <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onMore={() => setMoreOpen(true)} onOpen={openStoryGroup} />
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveNow ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
       {activeTab === "feed" ? <>
@@ -100,11 +98,10 @@ export function HubScreen() {
     </ScrollView>
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="Hub" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
     <ComposerSheet visible={composerOpen} onClose={() => setComposerOpen(false)} onPost={(body: string) => { const text = body.trim(); if (!text) return; setPosts((current) => [{ id: `post-${Date.now()}`, author: profile.fullName || "You", avatar: profile.avatarUrl, time: "Just now", category: "General", title: "Community update", body: text, likes: 0, comments: 0 }, ...current]); setComposerOpen(false); }} />
-    <MoreSheet visible={moreOpen} onClose={() => setMoreOpen(false)} active={activeTab} onSelect={(tab: string) => { setMoreOpen(false); if (tab === "Motivation" || tab === "Feed") setActiveTab("feed"); }} />
+    <HubCollectionsSheet visible={moreOpen} posts={posts} onClose={() => setMoreOpen(false)} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { setPostMenu(null); navigation.navigate("CreatorProfile", { creatorId: postMenu?.id }); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
-    <HubMediaComposerSheet type={mediaCreateType} onClose={() => setMediaCreateType(null)} />
     <StoryComposerSheet visible={storyComposerOpen} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
     <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} />
   </SafeAreaView>;
