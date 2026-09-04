@@ -5,9 +5,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { BadgeCheck, Bell, Bookmark, ChevronLeft, Edit3, Heart, LockKeyhole, MessageCircle, MoreHorizontal, Play, Radio, Repeat2, Send, Share2, ShoppingBag, Sparkles, Star, UserPlus, UsersRound, X } from "lucide-react-native";
+import { BadgeCheck, Bell, Bookmark, ChevronLeft, Edit3, Heart, LockKeyhole, Maximize2, MessageCircle, Minimize2, MoreHorizontal, Play, Radio, Repeat2, Send, Share2, ShoppingBag, Sparkles, Star, UserPlus, UsersRound, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import QRCode from "react-native-qrcode-svg";
@@ -181,20 +181,63 @@ function ActionButton({ icon, title, primary, onPress }: { icon: React.ReactNode
 }
 
 function ProfilePostTile({ post, liked, saved, onOpen, onComments, onLike, onSave, index }: { post: CommunityProfilePost; liked: boolean; saved: boolean; onOpen: () => void; onComments: () => void; onLike: () => void; onSave: () => void; index: number }) {
-  return <Animated.View entering={FadeInUp.delay(220 + index * 55).duration(350)} style={styles.postTileWrap}><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.title}`} onPress={onOpen} style={({ pressed }) => [styles.postTile, pressed && styles.pressed]}>{post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={styles.postTileImage} /> : <LinearGradient colors={[colors.primary, "#A855F7", colors.orange]} style={styles.postTileImage}><Play color={colors.white} size={25} fill={colors.white} /></LinearGradient>}<View style={styles.postTileOverlay}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike} style={styles.tileMetric}><Heart color={liked ? "#F87171" : colors.white} fill={liked ? "#F87171" : "transparent"} size={12} /><Text style={styles.tileMetricText}>{post.likes}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="View comments" onPress={onComments} style={styles.tileMetric}><MessageCircle color={colors.white} size={12} /><Text style={styles.tileMetricText}>{post.comments}</Text></Pressable>{saved ? <Bookmark color={colors.white} fill={colors.white} size={12} /> : null}</View></Pressable><View style={styles.tileActions}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={15} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Save post" onPress={onSave}><Bookmark color={saved ? colors.primary : colors.muted} fill={saved ? colors.primary : "transparent"} size={15} /></Pressable></View></Animated.View>;
+  return <Animated.View entering={FadeInUp.delay(220 + index * 55).duration(350)} style={styles.postTileWrap}><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.title}`} onPress={onOpen} style={({ pressed }) => [styles.postTile, pressed && styles.pressed]}>{post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={styles.postTileImage} /> : <LinearGradient colors={[colors.primary, "#A855F7", colors.orange]} style={styles.postTileImage}><Play color={colors.white} size={25} fill={colors.white} /></LinearGradient>}<View style={styles.postTileOverlay}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={(event) => { event.stopPropagation(); onLike(); }} style={styles.tileMetric}><Heart color={liked ? "#F87171" : colors.white} fill={liked ? "#F87171" : "transparent"} size={12} /><Text style={styles.tileMetricText}>{post.likes}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="View comments" onPress={(event) => { event.stopPropagation(); onComments(); }} style={styles.tileMetric}><MessageCircle color={colors.white} size={12} /><Text style={styles.tileMetricText}>{post.comments}</Text></Pressable>{saved ? <Bookmark color={colors.white} fill={colors.white} size={12} /> : null}</View></Pressable><View style={styles.tileActions}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={15} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Save post" onPress={onSave}><Bookmark color={saved ? colors.primary : colors.muted} fill={saved ? colors.primary : "transparent"} size={15} /></Pressable></View></Animated.View>;
 }
+
+type ProfileComment = { id: string; name: string; text: string; likes: number; liked: boolean; replyTo?: string };
 
 function ProfileCommentsModal({ post, onClose }: { post: CommunityProfilePost | null; onClose: () => void }) {
   const [draft, setDraft] = useState("");
-  const [comments, setComments] = useState(() => [{ id: "1", name: "Priya", text: "This looks so good!", likes: 9, liked: false }, { id: "2", name: "Noah", text: "Saving this for my next session.", likes: 4, liked: false }]);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [comments, setComments] = useState<ProfileComment[]>([
+    { id: "1", name: "Priya", text: "This looks so good!", likes: 9, liked: false },
+    { id: "2", name: "Noah", text: "Saving this for my next session.", likes: 4, liked: false }
+  ]);
   if (!post) return null;
-  const submit = () => { const text = draft.trim(); if (!text) return; setComments((current) => [...current, { id: String(Date.now()), name: "You", text, likes: 0, liked: false }]); setDraft(""); };
-  return <Modal transparent visible animationType="slide" onRequestClose={onClose}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close comments" onPress={onClose} style={StyleSheet.absoluteFill} /><View style={styles.commentsCard}><View style={styles.previewHeader}><View><Text style={styles.sectionTitle}>Comments</Text><Text style={styles.bodyText}>{post.comments} people joined the conversation</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close comments" onPress={onClose} style={styles.closeButton}><X color={colors.text} size={20} /></Pressable></View><ScrollView keyboardShouldPersistTaps="handled" style={styles.commentsList}>{comments.map((comment) => <View key={comment.id} style={styles.commentRow}><View style={styles.commentAvatar}><Text style={styles.avatarFallback}>{comment.name.slice(0, 1)}</Text></View><View style={{ flex: 1 }}><Text style={styles.commentName}>{comment.name}</Text><Text style={styles.commentBody}>{comment.text}</Text><View style={styles.commentActions}><Pressable accessibilityRole="button" accessibilityLabel={`Like ${comment.name}'s comment`} onPress={() => setComments((current) => current.map((item) => item.id === comment.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))}><Heart color={comment.liked ? "#F87171" : colors.muted} fill={comment.liked ? "#F87171" : "transparent"} size={14} /></Pressable><Text style={styles.commentActionText}>{comment.likes}</Text><Text style={styles.commentActionText}>Reply</Text></View></View></View>)}</ScrollView><View style={styles.commentInputRow}><TextInput value={draft} onChangeText={setDraft} onSubmitEditing={submit} returnKeyType="send" placeholder="Add a comment…" placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityRole="button" accessibilityLabel="Post comment" onPress={submit} style={styles.commentSend}><Send color={colors.white} size={17} /></Pressable></View></View></View></Modal>;
+  const submit = () => {
+    const text = draft.trim();
+    if (!text) return;
+    setComments((current) => [...current, { id: String(Date.now()), name: "You", text, likes: 0, liked: false, replyTo: replyTo ?? undefined }]);
+    setDraft("");
+    setReplyTo(null);
+  };
+  return <Modal transparent visible animationType="slide" onRequestClose={onClose}>
+    <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}>
+      <View style={styles.modalBackdrop}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close comments" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <View style={styles.commentsCard}>
+          <View style={styles.previewHeader}>
+            <View><Text style={styles.sectionTitle}>Comments</Text><Text style={styles.bodyText}>{post.comments} people joined the conversation</Text></View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close comments" onPress={onClose} style={styles.closeButton}><X color={colors.text} size={20} /></Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" style={styles.commentsList}>
+            {comments.map((comment) => <View key={comment.id} style={styles.commentRow}>
+              <View style={styles.commentAvatar}><Text style={styles.avatarFallback}>{comment.name.slice(0, 1)}</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.commentName}>{comment.name}</Text>
+                {comment.replyTo ? <Text style={styles.commentReplyLabel}>Replying to @{comment.replyTo}</Text> : null}
+                <Text style={styles.commentBody}>{comment.text}</Text>
+                <View style={styles.commentActions}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Like ${comment.name}'s comment`} onPress={() => setComments((current) => current.map((item) => item.id === comment.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))}><Heart color={comment.liked ? "#F87171" : colors.muted} fill={comment.liked ? "#F87171" : "transparent"} size={14} /></Pressable>
+                  <Text style={styles.commentActionText}>{comment.likes}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Reply to ${comment.name}`} onPress={() => { setReplyTo(comment.name); setDraft(`@${comment.name} `); }}><Text style={styles.commentActionText}>Reply</Text></Pressable>
+                </View>
+              </View>
+            </View>)}
+          </ScrollView>
+          {replyTo ? <View style={styles.replyBanner}><Text style={styles.replyBannerText}>Replying to @{replyTo}</Text><Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => { setReplyTo(null); setDraft(""); }}><Text style={styles.replyCancelText}>Cancel</Text></Pressable></View> : null}
+          <View style={styles.commentInputRow}><TextInput value={draft} onChangeText={setDraft} onSubmitEditing={submit} returnKeyType="send" placeholder={replyTo ? `Reply to @${replyTo}` : "Add a comment…"} placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityRole="button" accessibilityLabel={replyTo ? "Post reply" : "Post comment"} onPress={submit} style={styles.commentSend}><Send color={colors.white} size={17} /></Pressable></View>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+  </Modal>;
 }
 
 function PostPreview({ post, creator, subscribed, liked, saved, onLike, onSave, onComments, onRepost, onShare, onSubscribe, onClose }: { post: CommunityProfilePost | null; creator: boolean; subscribed: boolean; liked: boolean; saved: boolean; onLike: () => void; onSave: () => void; onComments: () => void; onRepost: () => void; onShare: () => void; onSubscribe: () => void; onClose: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => { setExpanded(false); }, [post?.id]);
   if (!post) return null;
-  return <Modal transparent visible animationType="fade" onRequestClose={onClose}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close post preview" onPress={onClose} style={StyleSheet.absoluteFill} /><View style={styles.previewCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Post preview</Text><Pressable accessibilityRole="button" accessibilityLabel="Close post preview" onPress={onClose} style={styles.closeButton}><X color={colors.text} size={20} /></Pressable></View>{post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={styles.previewImage} /> : <View style={styles.videoPreview}><Play color={colors.white} size={28} fill={colors.white} /></View>}<Text style={styles.previewTitle}>{post.title}</Text><Text style={styles.bodyText}>{post.body}</Text>{creator && post.locked && !subscribed ? <Pressable onPress={onSubscribe} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Subscribe to unlock</Text></Pressable> : <><View style={styles.previewActions}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike} style={styles.previewAction}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={18} /><Text style={styles.postActionText}>{post.likes + (liked ? 1 : 0)}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Open comments" onPress={onComments} style={styles.previewAction}><MessageCircle color={colors.muted} size={18} /><Text style={styles.postActionText}>{post.comments}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Repost post" onPress={onRepost} style={styles.previewAction}><Repeat2 color={colors.muted} size={18} /><Text style={styles.postActionText}>Repost</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Save post" onPress={onSave} style={styles.previewAction}><Bookmark color={saved ? colors.primary : colors.muted} fill={saved ? colors.primary : "transparent"} size={18} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Share post" onPress={onShare} style={styles.previewAction}><Send color={colors.muted} size={18} /></Pressable></View></>}</View></View></Modal>;
+  return <Modal transparent visible animationType="fade" onRequestClose={onClose}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close post preview" onPress={onClose} style={StyleSheet.absoluteFill} /><View style={[styles.previewCard, expanded && styles.previewCardExpanded]}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Post preview</Text><View style={styles.previewHeaderActions}><Pressable accessibilityRole="button" accessibilityLabel={expanded ? "Collapse post preview" : "Expand post preview"} onPress={() => setExpanded((value) => !value)} style={styles.closeButton}>{expanded ? <Minimize2 color={colors.text} size={19} /> : <Maximize2 color={colors.text} size={19} />}</Pressable><Pressable accessibilityRole="button" accessibilityLabel="Close post preview" onPress={onClose} style={styles.closeButton}><X color={colors.text} size={20} /></Pressable></View></View>{post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={[styles.previewImage, expanded && styles.previewImageExpanded]} /> : <View style={[styles.videoPreview, expanded && styles.videoPreviewExpanded]}><Play color={colors.white} size={28} fill={colors.white} /></View>}<Text style={styles.previewTitle}>{post.title}</Text><Text style={styles.bodyText}>{post.body}</Text>{creator && post.locked && !subscribed ? <Pressable onPress={onSubscribe} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Subscribe to unlock</Text></Pressable> : <><View style={styles.previewActions}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike} style={styles.previewAction}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={18} /><Text style={styles.postActionText}>{post.likes + (liked ? 1 : 0)}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Open comments" onPress={onComments} style={styles.previewAction}><MessageCircle color={colors.muted} size={18} /><Text style={styles.postActionText}>{post.comments}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Repost post" onPress={onRepost} style={styles.previewAction}><Repeat2 color={colors.muted} size={18} /><Text style={styles.postActionText}>Repost</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Save post" onPress={onSave} style={styles.previewAction}><Bookmark color={saved ? colors.primary : colors.muted} fill={saved ? colors.primary : "transparent"} size={18} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Share post" onPress={onShare} style={styles.previewAction}><Send color={colors.muted} size={18} /></Pressable></View></>}</View></View></Modal>;
 }
 
 const styles = StyleSheet.create({
@@ -275,6 +318,7 @@ const styles = StyleSheet.create({
   postBody: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 13, lineHeight: 20, marginTop: 6 },
   postImage: { width: "100%", height: 190, borderRadius: 17, marginTop: 13 },
   videoPreview: { height: 190, borderRadius: 17, marginTop: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
+  videoPreviewExpanded: { height: 320 },
   videoLabel: { color: colors.white, fontFamily: "BeVietnamProBold", fontSize: 11, marginTop: 7 },
   postActions: { flexDirection: "row", alignItems: "center", gap: 22, borderTopWidth: 1, borderTopColor: colors.line, marginTop: 14, paddingTop: 11 },
   postAction: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -285,13 +329,17 @@ const styles = StyleSheet.create({
   aboutLabel: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 },
   aboutValue: { color: colors.primary, fontFamily: "BeVietnamProBold", fontSize: 11 },
   emptyCard: { alignItems: "center", padding: 25, borderRadius: 23, backgroundColor: colors.card },
+  modalKeyboard: { flex: 1 },
   modalBackdrop: { flex: 1, justifyContent: "center", padding: 18, backgroundColor: "rgba(26,26,46,0.45)" },
-  previewCard: { maxHeight: "85%", padding: 18, borderRadius: 25, backgroundColor: "#FCFAFD" },
+  previewCard: { maxHeight: "68%", padding: 18, borderRadius: 25, backgroundColor: "#FCFAFD" },
+  previewCardExpanded: { maxHeight: "92%" },
   qrCard: { alignItems: "center", padding: 20, borderRadius: 25, backgroundColor: "#FCFAFD" },
   qrHandle: { color: colors.primary, fontFamily: "ManropeBold", fontSize: 16, marginTop: 14 },
   previewHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  previewHeaderActions: { flexDirection: "row", alignItems: "center", gap: 7 },
   closeButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft },
   previewImage: { width: "100%", height: 220, borderRadius: 17, marginTop: 14 },
+  previewImageExpanded: { height: 360 },
   previewTitle: { color: colors.text, fontFamily: "ManropeExtraBold", fontSize: 19, marginTop: 14 },
   previewMeta: { color: colors.quiet, fontFamily: "BeVietnamProBold", fontSize: 11, marginTop: 13 },
   previewActions: { flexDirection: "row", alignItems: "center", gap: 15, marginTop: 15, paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.line },
@@ -306,6 +354,10 @@ const styles = StyleSheet.create({
   commentBody: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 13, marginTop: 3 },
   commentActions: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 7 },
   commentActionText: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  commentReplyLabel: { color: colors.primary, fontFamily: "BeVietnamProBold", fontSize: 10, marginTop: 3 },
+  replyBanner: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 10, backgroundColor: colors.primarySoft },
+  replyBannerText: { color: colors.primary, fontFamily: "BeVietnamProBold", fontSize: 10 },
+  replyCancelText: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 10 },
   commentInputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 4, borderTopWidth: 1, borderTopColor: colors.line },
   commentInput: { flex: 1, minHeight: 44, paddingHorizontal: 13, borderRadius: 14, backgroundColor: "#F2EEF7", color: colors.text, fontFamily: "BeVietnamPro", fontSize: 13 },
   commentSend: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary }

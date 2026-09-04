@@ -16,7 +16,6 @@ import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
 import { StoriesRail, type StoryGroup } from "./components/StoriesRail";
 import { HubCreateSheet, type HubCreateType } from "./components/HubCreateSheet";
-import { HubCollectionsSheet } from "./components/HubCollectionsSheet";
 import { StoryComposerSheet, type StoryDraft } from "./components/StoryComposerSheet";
 import { StoryViewer } from "./components/StoryViewer";
 import { AudienceChip, AudiencePickerSheet } from "../../components/privacy/AudiencePickerSheet";
@@ -54,7 +53,6 @@ export function HubScreen() {
   const [activeTab, setActiveTab] = useState<HubTab>("feed");
   const [category, setCategory] = useState("All");
   const [composerOpen, setComposerOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [postMenu, setPostMenu] = useState<HubPost | null>(null);
   const [commentsPost, setCommentsPost] = useState<HubPost | null>(null);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
@@ -90,7 +88,7 @@ export function HubScreen() {
   return <SafeAreaView style={styles.safe} edges={["top"]}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
       <View style={{ height: 10 }} />
-      <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onMore={() => setMoreOpen(true)} onOpen={openStoryGroup} />
+      <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup} />
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveNow ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
       {activeTab === "feed" ? <>
@@ -107,7 +105,6 @@ export function HubScreen() {
     </ScrollView>
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="Hub" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
     <PrivacyComposerSheet visible={composerOpen} defaultAudience={privacySettings.defaultPostAudience} onClose={() => setComposerOpen(false)} onPost={({ body, audience }: { body: string; audience: AudienceSelection }) => { const text = body.trim(); if (!text) return; setPosts((current) => [{ id: `post-${Date.now()}`, authorId: profile.id, authorHandle: profile.handle, author: profile.fullName || "You", avatar: profile.avatarUrl, time: "Just now", category: "General", title: "Community update", body: text, likes: 0, comments: 0, audience }, ...current]); setComposerOpen(false); }} />
-    <HubCollectionsSheet visible={moreOpen} posts={posts} onClose={() => setMoreOpen(false)} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
