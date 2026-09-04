@@ -22,6 +22,8 @@ import { calculateTargets, getActivityLabel, getGoalLabel } from "../services/Pr
 
 type EditProfileForm = {
   fullName: string;
+  username: string;
+  bio: string;
   age: string;
   gender: Gender;
   heightCm: string;
@@ -163,11 +165,13 @@ export function EditProfileScreen() {
     }
 
     const fullName = form.fullName.trim();
+    const username = form.username.trim().replace(/^@+/, "").toLowerCase();
+    const bio = form.bio.trim();
     const age = Number.parseInt(form.age, 10);
     const heightCm = Number.parseFloat(form.heightCm);
     const weightKg = Number.parseFloat(form.weightKg);
 
-    if (!fullName || !age || !heightCm || !weightKg) {
+    if (!fullName || !age || !heightCm || !weightKg || username.length < 3 || username.length > 24 || !/^[a-z0-9._]+$/.test(username)) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), t("profile.editValidation", { defaultValue: "Please complete your name, age, height, and weight." }));
       return;
     }
@@ -186,6 +190,8 @@ export function EditProfileScreen() {
       const targets = calculateTargets(input);
       const { error } = await supabase.from("profiles").update({
         full_name: fullName,
+        handle: username,
+        bio: bio || null,
         age,
         gender: form.gender,
         height_cm: heightCm,
@@ -209,6 +215,8 @@ export function EditProfileScreen() {
 
       updateCachedProfile({
         fullName,
+        handle: `@${username}`,
+        bio,
         age,
         gender: form.gender,
         heightCm,
@@ -285,6 +293,16 @@ export function EditProfileScreen() {
           </View>
 
           <Field label={t("profile.fullName", { defaultValue: "Full Name" })} value={form.fullName} placeholder={t("profile.fullNamePlaceholder", { defaultValue: "Enter your full name" })} onChangeText={(fullName) => setForm((current) => ({ ...current, fullName }))} />
+          <View style={styles.field}>
+            <View style={styles.labelRow}><Text style={styles.fieldLabel}>Username</Text><Text style={styles.characterCount}>{form.username.length}/24</Text></View>
+            <View style={styles.inputWrap}><Text style={styles.usernamePrefix}>@</Text><TextInput value={form.username} onChangeText={(username) => setForm((current) => ({ ...current, username: username.replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9._]/g, "") }))} maxLength={24} autoCapitalize="none" autoCorrect={false} placeholder="your_username" placeholderTextColor={colors.textMuted} style={[styles.fieldInput, styles.usernameInput]} /></View>
+            <Text style={styles.helperText}>3–24 characters · letters, numbers, periods, and underscores</Text>
+          </View>
+          <View style={styles.field}>
+            <View style={styles.labelRow}><Text style={styles.fieldLabel}>Profile description</Text><Text style={styles.characterCount}>{form.bio.length}/150</Text></View>
+            <TextInput value={form.bio} onChangeText={(bio) => setForm((current) => ({ ...current, bio }))} maxLength={150} multiline textAlignVertical="top" placeholder="Tell the FitAI community about yourself" placeholderTextColor={colors.textMuted} style={[styles.fieldInput, styles.bioInput]} />
+            <Text style={styles.helperText}>A short description shown on your public profile.</Text>
+          </View>
           <Field label={t("profile.age", { defaultValue: "Age" })} value={form.age} placeholder="25" keyboardType="numeric" onChangeText={(age) => setForm((current) => ({ ...current, age }))} />
 
           <PillSelector label={t("profile.gender", { defaultValue: "Gender" })} variant="gender" options={genderOptions.map((option) => ({ id: option.id, label: t(getGenderTranslationKey(option.id), { defaultValue: option.label }) }))} value={form.gender} onChange={(gender) => setForm((current) => ({ ...current, gender }))} />
@@ -389,6 +407,8 @@ function ActivitySelector({ value, onChange }: { value: ActivityLevelId; onChang
 function createForm(profile: ReturnType<typeof useProfile>["profile"]): EditProfileForm {
   return {
     fullName: profile.fullName ?? "",
+    username: (profile.handle ?? profile.fullName?.toLowerCase().replace(/[^a-z0-9]+/g, "_") ?? "fitai_member").replace(/^@+/, "").slice(0, 24),
+    bio: profile.bio ?? "",
     age: profile.age ? String(profile.age) : "",
     gender: profile.gender ?? "other",
     heightCm: profile.heightCm ? String(profile.heightCm) : "",
@@ -599,6 +619,39 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "BeVietnamProBold",
     lineHeight: 16
+  },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingRight: 4
+  },
+  characterCount: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontFamily: "BeVietnamProBold"
+  },
+  helperText: {
+    color: colors.textMuted,
+    fontSize: 10,
+    fontFamily: "BeVietnamPro",
+    paddingLeft: 4
+  },
+  usernamePrefix: {
+    position: "absolute",
+    left: 15,
+    zIndex: 1,
+    color: colors.accent,
+    fontSize: 16,
+    fontFamily: "ManropeBold"
+  },
+  usernameInput: {
+    paddingLeft: 32
+  },
+  bioInput: {
+    minHeight: 92,
+    paddingTop: 13,
+    textAlignVertical: "top"
   },
   inputWrap: {
     position: "relative",

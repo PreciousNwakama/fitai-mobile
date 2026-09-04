@@ -10,9 +10,10 @@ type StoryViewerProps = {
   initialGroupIndex: number;
   onClose: () => void;
   onViewed: (storyId: string) => void;
+  onProfile?: (userId: string) => void;
 };
 
-export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed }: StoryViewerProps) {
+export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onProfile }: StoryViewerProps) {
   const [groupIndex, setGroupIndex] = useState(initialGroupIndex);
   const [storyIndex, setStoryIndex] = useState(0);
   const group = groups[groupIndex] ?? null;
@@ -78,10 +79,10 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed }: St
     <View style={styles.storyViewer}>
       <View style={styles.storyProgressRow}>{group.stories.map((item, itemIndex) => <View key={item.id} style={styles.storyProgressTrack}><View style={[styles.storyProgressFill, itemIndex <= storyIndex && styles.storyProgressFillActive]} /></View>)}</View>
       <View style={styles.storyViewerHeader}>
-        <View style={styles.storyViewerIdentity}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${group.userName} profile`} onPress={() => onProfile?.(group.userId)} style={styles.storyViewerIdentity}>
           <View style={styles.storyViewerAvatar}>{group.avatar ? <Image source={{ uri: group.avatar }} style={styles.storyViewerAvatarImage} /> : <Text style={styles.storyViewerAvatarText}>{group.userName.slice(0, 1)}</Text>}</View>
           <View><Text style={styles.storyViewerName}>{group.userName}</Text><Text style={styles.storyViewerTime}>FitAI story · {formatStoryAge(story.createdAt)}</Text></View>
-        </View>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} style={({ pressed }) => [styles.storyViewerClose, pressed && styles.pressed]}><X color="#fff" size={22} /></Pressable>
       </View>
       <View {...panResponder.panHandlers} style={styles.storyViewerMedia}>

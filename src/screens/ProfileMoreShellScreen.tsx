@@ -287,6 +287,15 @@ export function ProfileMoreShellScreen() {
             <View style={styles.goalDot} />
             <Text style={styles.goalText}>{goalText}</Text>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View public profile"
+            onPress={() => navigation.navigate("UserProfile", { userId: profile.id ?? auth.user?.id ?? "fitai-member" })}
+            style={({ pressed }) => [styles.viewProfileButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.viewProfileText}>View profile</Text>
+            <ChevronRight color={profileColors.accent} size={16} />
+          </Pressable>
         </Animated.View>
 
         <Animated.View entering={FadeInUp.delay(150).duration(500)} style={styles.socialStatsRow}>
@@ -972,6 +981,23 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "BeVietnamProBold",
     color: profileColors.accent
+  },
+  viewProfileButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    marginTop: 11,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.78)",
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.16)"
+  },
+  viewProfileText: {
+    color: profileColors.accent,
+    fontFamily: "BeVietnamProBold",
+    fontSize: 12
   },
   socialStatsRow: {
     flexDirection: "row",

@@ -50,6 +50,8 @@ const previewProfile: UserProfile = {
   id: previewUser.id,
   email: previewUser.email,
   fullName: "Obinna Obi",
+  handle: "@obinna_obi",
+  bio: "Building healthier habits one small choice at a time.",
   age: 32,
   gender: "male",
   heightCm: 174,

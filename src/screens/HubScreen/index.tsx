@@ -62,6 +62,11 @@ export function HubScreen() {
   const [storyViewer, setStoryViewer] = useState<{ groups: StoryGroup[]; groupIndex: number } | null>(null);
   const filteredPosts = useMemo(() => category === "All" ? posts : posts.filter((post) => post.category === category), [category, posts]);
   const storyUser = { id: profile.id ?? "current-user", name: profile.fullName || "You", avatar: profile.avatarUrl };
+  const openAuthorProfile = useCallback((post: HubPost) => {
+    const authorId = post.authorId ?? post.id;
+    if (authorId === "sarah-fit") navigation.navigate("CreatorProfile", { creatorId: authorId });
+    else navigation.navigate("UserProfile", { userId: authorId });
+  }, [navigation]);
   useFocusEffect(useCallback(() => { pruneStories(); }, [pruneStories]));
   const handleStoryPost = useCallback((draft: StoryDraft) => {
     addStory({ userId: storyUser.id, userName: storyUser.name, avatar: storyUser.avatar, mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption, audience: draft.audience });
@@ -79,7 +84,7 @@ export function HubScreen() {
 
   const toggleLike = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, liked: !post.liked, likes: post.likes + (post.liked ? -1 : 1) } : post)), [setPosts]);
   const toggleSave = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, saved: !post.saved } : post)), [setPosts]);
-  const repost = useCallback((post: HubPost) => setPosts((current) => [{ ...post, id: `${post.id}-repost-${Date.now()}`, author: "You reposted", avatar: profile.avatarUrl, time: "Just now", likes: 0, comments: 0, liked: false, saved: false }, ...current]), [profile.avatarUrl, setPosts]);
+  const repost = useCallback((post: HubPost) => setPosts((current) => [{ ...post, id: `${post.id}-repost-${Date.now()}`, authorId: profile.id, authorHandle: profile.handle, author: profile.fullName || "You reposted", avatar: profile.avatarUrl, time: "Just now", likes: 0, comments: 0, liked: false, saved: false }, ...current]), [profile.avatarUrl, profile.fullName, profile.handle, profile.id, setPosts]);
 
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -91,7 +96,7 @@ export function HubScreen() {
       {activeTab === "feed" ? <>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <PressScale key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{item}</Text></PressScale>)}</ScrollView>
         <Animated.View entering={FadeInUp.delay(220).duration(500)} style={styles.card}><View style={styles.composer}><View style={styles.avatar}><Text style={styles.avatarText}>O</Text></View><TextInput placeholder="Share something with the community…" placeholderTextColor="#8D8796" style={styles.composerInput} onFocus={() => setComposerOpen(true)} /><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><ImagePlus color={colors.primary} size={20} /><Text style={styles.quickActionText}>Photo</Text></PressScale><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><Video color={colors.secondary} size={20} /><Text style={styles.quickActionText}>Video</Text></PressScale></View></Animated.View>
-        {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} onLike={() => toggleLike(post.id)} onDoubleTap={() => toggleLike(post.id)} onSave={() => toggleSave(post.id)} onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: post.id })} onComments={() => setCommentsPost(post)} onRepost={() => repost(post)} onShare={() => Share.share({ title: post.title, message: `${post.title}\n\n${post.body}` })} /></Animated.View>) : <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View>}
+        {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} onLike={() => toggleLike(post.id)} onDoubleTap={() => toggleLike(post.id)} onSave={() => toggleSave(post.id)} onAuthorPress={() => openAuthorProfile(post)} onComments={() => setCommentsPost(post)} onRepost={() => repost(post)} onShare={() => Share.share({ title: post.title, message: `${post.title}\n\n${post.body}` })} /></Animated.View>) : <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View>}
         <View style={styles.endFeed}><View style={styles.endLine} /><Text style={styles.endFeedText}>You’re all caught up</Text><Text style={styles.endFeedSub}>Pull down to refresh the community feed</Text></View>
       </> : null}
 
@@ -101,13 +106,13 @@ export function HubScreen() {
       {activeTab === "creators" ? <CreatorsPanel onOpen={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </ScrollView>
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="Hub" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
-    <PrivacyComposerSheet visible={composerOpen} defaultAudience={privacySettings.defaultPostAudience} onClose={() => setComposerOpen(false)} onPost={({ body, audience }: { body: string; audience: AudienceSelection }) => { const text = body.trim(); if (!text) return; setPosts((current) => [{ id: `post-${Date.now()}`, author: profile.fullName || "You", avatar: profile.avatarUrl, time: "Just now", category: "General", title: "Community update", body: text, likes: 0, comments: 0, audience }, ...current]); setComposerOpen(false); }} />
+    <PrivacyComposerSheet visible={composerOpen} defaultAudience={privacySettings.defaultPostAudience} onClose={() => setComposerOpen(false)} onPost={({ body, audience }: { body: string; audience: AudienceSelection }) => { const text = body.trim(); if (!text) return; setPosts((current) => [{ id: `post-${Date.now()}`, authorId: profile.id, authorHandle: profile.handle, author: profile.fullName || "You", avatar: profile.avatarUrl, time: "Just now", category: "General", title: "Community update", body: text, likes: 0, comments: 0, audience }, ...current]); setComposerOpen(false); }} />
     <HubCollectionsSheet visible={moreOpen} posts={posts} onClose={() => setMoreOpen(false)} />
-    <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { setPostMenu(null); navigation.navigate("CreatorProfile", { creatorId: postMenu?.id }); }} />
+    <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
     <StoryComposerSheet visible={storyComposerOpen} defaultAudience={privacySettings.defaultStoryAudience} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
-    <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} />
+    <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} onProfile={(userId) => { setStoryViewer(null); if (userId === "sarah-fit") navigation.navigate("CreatorProfile", { creatorId: userId }); else navigation.navigate("UserProfile", { userId }); }} />
   </SafeAreaView>;
 }
 

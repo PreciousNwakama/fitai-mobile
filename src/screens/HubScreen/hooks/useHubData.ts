@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import type { AudienceSelection } from "../../../data/privacy";
 
-export type HubPost = { id: string; author: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection };
+export type HubPost = { id: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection };
 export type HubThread = { id: string; name: string; role: string; message: string; unread: number; group?: boolean };
 export type HubStory = {
   id: string;
@@ -17,9 +17,9 @@ export type HubStory = {
 };
 
 const initialPosts: HubPost[] = [
-  { id: "1", author: "Amaka Okafor", time: "18 min ago", category: "Recipes", title: "My 15-minute protein bowl", body: "Greek yoghurt, berries, oats and a spoon of peanut butter. Simple, filling and ready before my morning walk. I batch the ingredients on Sunday so weekday breakfasts stay easy, colourful, and satisfying.", likes: 48, comments: 12, media: { type: "image", uri: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=80" } },
-  { id: "2", author: "Daniel Mensah", time: "1 hr ago", category: "Workouts", title: "Small win, big energy", body: "Finished the beginner strength plan today. Showing up consistently is starting to feel easier.", likes: 76, comments: 18, media: { type: "video", uri: "workout-preview" } },
-  { id: "3", author: "Sarah Miller", time: "Yesterday", category: "Motivation", title: "Progress is not always loud", body: "A gentle reminder for the community: one healthy choice is still progress worth celebrating.", likes: 113, comments: 27 }
+  { id: "1", authorId: "amaka-okafor", authorHandle: "@amaka_okafor", author: "Amaka Okafor", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=320&q=85", time: "18 min ago", category: "Recipes", title: "My 15-minute protein bowl", body: "Greek yoghurt, berries, oats and a spoon of peanut butter. Simple, filling and ready before my morning walk. I batch the ingredients on Sunday so weekday breakfasts stay easy, colourful, and satisfying.", likes: 48, comments: 12, media: { type: "image", uri: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=80" } },
+  { id: "2", authorId: "daniel-mensah", authorHandle: "@daniel_moves", author: "Daniel Mensah", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=85", time: "1 hr ago", category: "Workouts", title: "Small win, big energy", body: "Finished the beginner strength plan today. Showing up consistently is starting to feel easier.", likes: 76, comments: 18, media: { type: "video", uri: "workout-preview" } },
+  { id: "3", authorId: "sarah-fit", authorHandle: "@sarah_fit", author: "Sarah Miller", avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=360&q=85", time: "Yesterday", category: "Motivation", title: "Progress is not always loud", body: "A gentle reminder for the community: one healthy choice is still progress worth celebrating.", likes: 113, comments: 27 }
 ];
 
 const threads: HubThread[] = [
@@ -60,10 +60,10 @@ export function useHubData() {
     await new Promise((resolve) => setTimeout(resolve, 500));
     const stamp = Date.now();
     setPosts([
-      { id: `refresh-${stamp}-1`, author: "Elena Rodriguez", time: "Just now", category: "Nutrition", title: "My colourful lunch prep", body: "A little planning made this balanced bowl easy to enjoy between meetings.", likes: 21, comments: 4, media: { type: "image", uri: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80" } },
-      { id: `refresh-${stamp}-2`, author: "Marcus Vane", time: "4 min ago", category: "Workouts", title: "Move for ten minutes", body: "Sharing a quick mobility flow for anyone who needs a reset today.", likes: 34, comments: 7, media: { type: "video", uri: "workout-refresh" } },
-      { id: `refresh-${stamp}-3`, author: "Amaka Okafor", time: "12 min ago", category: "Recipes", title: "Protein snacks that travel well", body: "Three simple options to keep your afternoon energy steady.", likes: 52, comments: 9 },
-      { id: `refresh-${stamp}-4`, author: "Noah James", time: "26 min ago", category: "Motivation", title: "Today counts too", body: "You do not need a perfect week to make a meaningful choice today.", likes: 68, comments: 11 }
+      { id: `refresh-${stamp}-1`, authorId: "elena-rodriguez", author: "Elena Rodriguez", avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=320&q=85", time: "Just now", category: "Nutrition", title: "My colourful lunch prep", body: "A little planning made this balanced bowl easy to enjoy between meetings.", likes: 21, comments: 4, media: { type: "image", uri: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80" } },
+      { id: `refresh-${stamp}-2`, authorId: "marcus-vane", author: "Marcus Vane", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=320&q=85", time: "4 min ago", category: "Workouts", title: "Move for ten minutes", body: "Sharing a quick mobility flow for anyone who needs a reset today.", likes: 34, comments: 7, media: { type: "video", uri: "workout-refresh" } },
+      { id: `refresh-${stamp}-3`, authorId: "amaka-okafor", author: "Amaka Okafor", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=320&q=85", time: "12 min ago", category: "Recipes", title: "Protein snacks that travel well", body: "Three simple options to keep your afternoon energy steady.", likes: 52, comments: 9 },
+      { id: `refresh-${stamp}-4`, authorId: "noah-steps", author: "Noah James", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=320&q=85", time: "26 min ago", category: "Motivation", title: "Today counts too", body: "You do not need a perfect week to make a meaningful choice today.", likes: 68, comments: 11 }
     ]);
     setStories((current) => activeStories(current));
     setRefreshing(false);

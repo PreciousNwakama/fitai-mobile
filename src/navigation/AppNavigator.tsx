@@ -33,8 +33,7 @@ import {
 import { DirectMessagesScreen } from "../screens/DirectMessagesScreen";
 import { ChatDetailScreen } from "../screens/ChatDetailScreen";
 import { ProfileConnectionsScreen } from "../screens/ProfileConnectionsScreen";
-import { CreatorProfileScreen } from "../screens/CreatorProfileScreen";
-import { UserProfileScreen } from "../screens/UserProfileScreen";
+import { CommunityProfileScreen } from "../screens/CommunityProfileScreen";
 import { LiveWorkoutScreen } from "../screens/LiveWorkoutScreen";
 import { ReferralScreen } from "../screens/ReferralScreen";
 import { CalendarScreen } from "../screens/CalendarScreen";
@@ -350,8 +349,8 @@ export function AppNavigator() {
             <RootStack.Screen name="DirectMessages" component={DirectMessagesScreen} options={modalOptions} />
             <RootStack.Screen name="ChatDetail" component={ChatDetailScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
-            <RootStack.Screen name="UserProfile" component={UserProfileScreen} options={modalOptions} />
-            <RootStack.Screen name="CreatorProfile" component={CreatorProfileScreen} options={modalOptions} />
+            <RootStack.Screen name="UserProfile" component={CommunityProfileScreen} options={modalOptions} />
+            <RootStack.Screen name="CreatorProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />
             <RootStack.Screen name="Referral" component={ReferralScreen} options={modalOptions} />
             <RootStack.Screen name="Settings" component={SettingsScreen} options={modalOptions} />

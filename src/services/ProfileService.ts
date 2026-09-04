@@ -67,6 +67,8 @@ export type ProfileRecord = OnboardingProfileInput &
     goal: FitnessGoalLabel;
     activityLabel: ActivityLevelLabel;
     avatarUrl?: string;
+    handle?: string;
+    bio?: string;
     dietPreference?: string;
     units: Units;
     onboardingCompleted: boolean;
@@ -95,6 +97,8 @@ type ProfileRow = {
   onboarding_completed: boolean;
   onboarding_skipped: boolean;
   avatar_url: string | null;
+  handle?: string | null;
+  bio?: string | null;
   experience_level: ExperienceLevel | null;
   motivation_style: MotivationStyle | null;
   biggest_barrier: BiggestBarrier | null;
@@ -309,6 +313,8 @@ function mapRowToProfile(row: ProfileRow): ProfileRecord {
     goal: getGoalLabel(row.fitness_goal),
     activityLabel: getActivityLabel(row.activity_level),
     avatarUrl: row.avatar_url ?? undefined,
+    handle: row.handle ?? undefined,
+    bio: row.bio ?? undefined,
     dailyCalorieGoal: row.daily_calorie_goal ?? targets.dailyCalorieGoal,
     dailyProteinGoal: Number(row.daily_protein_goal ?? targets.dailyProteinGoal),
     dailyCarbsGoal: Number(row.daily_carbs_goal ?? targets.dailyCarbsGoal),

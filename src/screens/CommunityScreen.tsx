@@ -401,7 +401,7 @@ export function CommunityScreen() {
                 onShare={() => handleRepostPost(item.post)}
                 onAddComment={() => handleAddComment(item.post.id)}
                 onMore={() => handlePostMore(item.post)}
-                onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: item.post.userId ?? item.post.id })}
+                onAuthorPress={() => navigation.navigate("UserProfile", { userId: item.post.userId ?? item.post.id })}
               />
             ) : (
               <QuoteCard
@@ -462,7 +462,7 @@ export function CommunityScreen() {
             onPostLike={handleLike}
             onPostSave={handleSave}
             onPostShare={handleRepostPost}
-            onAuthorPress={(post) => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })}
+            onAuthorPress={(post) => navigation.navigate("UserProfile", { userId: post.userId ?? post.id })}
             onQuoteLike={handleQuoteLike}
             onQuoteSave={handleQuoteSave}
             onQuoteShare={handleShareQuote}
@@ -481,7 +481,7 @@ export function CommunityScreen() {
               onShare={() => handleRepostPost(post)}
               onAddComment={() => handleAddComment(post.id)}
               onMore={() => handlePostMore(post)}
-              onAuthorPress={() => navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id })}
+              onAuthorPress={() => navigation.navigate("UserProfile", { userId: post.userId ?? post.id })}
             />
           )) : (
             <CommunityEmptyState text={t("community.noMyPosts", { defaultValue: "You have not posted yet. Share a recipe, workout win, or motivation note with the community." })} />
@@ -550,7 +550,7 @@ export function CommunityScreen() {
         onClose={() => setPostMenuPost(null)}
         onViewCreator={(post) => {
           setPostMenuPost(null);
-          navigation.navigate("CreatorProfile", { creatorId: post.userId ?? post.id });
+          navigation.navigate("UserProfile", { userId: post.userId ?? post.id });
         }}
         onRepost={handleRepostPost}
         onToggleSave={async (post) => {

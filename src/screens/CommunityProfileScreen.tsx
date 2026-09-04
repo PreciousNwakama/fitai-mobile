@@ -1,0 +1,313 @@
+import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
+import { useFonts } from "expo-font";
+import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
+import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
+import { BadgeCheck, Bell, Bookmark, ChevronLeft, Edit3, Heart, LockKeyhole, MessageCircle, MoreHorizontal, Play, Radio, Share2, ShoppingBag, Sparkles, Star, UserPlus, UsersRound, X } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
+import QRCode from "react-native-qrcode-svg";
+
+import { useAuth } from "../data/auth";
+import { loadCommunityProfile, type CommunityProfile, type CommunityProfilePost } from "../data/communityProfiles";
+import { useProfile } from "../data/profile";
+import type { RootStackParamList } from "../navigation";
+import { supabase } from "../lib/supabase";
+
+const colors = {
+  background: "#F5F0EB",
+  card: "rgba(255,255,255,0.9)",
+  primary: "#6B38D4",
+  primarySoft: "#EEE7FF",
+  secondary: "#006A61",
+  orange: "#F97316",
+  success: "#34D399",
+  text: "#1A1A2E",
+  muted: "#494454",
+  quiet: "#8F8997",
+  line: "#E8E1EB",
+  white: "#FFFFFF"
+};
+
+type ProfileTab = "feed" | "exclusive" | "shop" | "live" | "community" | "about" | "saved" | "highlight";
+
+const creatorTabs: Array<{ id: ProfileTab; label: string; icon: typeof UsersRound }> = [
+  { id: "feed", label: "Feed", icon: UsersRound },
+  { id: "exclusive", label: "Exclusive", icon: LockKeyhole },
+  { id: "shop", label: "Shop", icon: ShoppingBag },
+  { id: "live", label: "Live", icon: Radio },
+  { id: "community", label: "Community", icon: MessageCircle },
+  { id: "saved", label: "Saved", icon: Bookmark },
+  { id: "highlight", label: "Highlight", icon: Sparkles }
+];
+
+const memberTabs: Array<{ id: ProfileTab; label: string; icon: typeof UsersRound }> = [
+  { id: "feed", label: "Feed", icon: UsersRound },
+  { id: "about", label: "About", icon: BadgeCheck },
+  { id: "saved", label: "Saved", icon: Bookmark },
+  { id: "highlight", label: "Highlight", icon: Sparkles }
+];
+
+export function CommunityProfileScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const { profile: currentProfile } = useProfile();
+  const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
+  const isCreatorRoute = route.name === "CreatorProfile";
+  const ownId = currentProfile.id ?? user?.id;
+  const profileId = route.params?.creatorId ?? route.params?.userId ?? (isCreatorRoute ? "sarah-fit" : ownId ?? "fitai-member");
+  const isSelf = Boolean(ownId && profileId === ownId);
+  const [loadedProfile, setLoadedProfile] = useState<CommunityProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<ProfileTab>("feed");
+  const [following, setFollowing] = useState(false);
+  const [friendAdded, setFriendAdded] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
+  const [alertsEnabled, setAlertsEnabled] = useState(true);
+  const [liked, setLiked] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [selectedPost, setSelectedPost] = useState<CommunityProfilePost | null>(null);
+  const [commentsPost, setCommentsPost] = useState<CommunityProfilePost | null>(null);
+  const [qrVisible, setQrVisible] = useState(false);
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    const next = await loadCommunityProfile(profileId, isSelf ? currentProfile.fullName : undefined);
+    setLoadedProfile(next);
+    setLoading(false);
+  }, [currentProfile.fullName, isSelf, profileId]);
+
+  useEffect(() => { void reload(); }, [reload]);
+  useFocusEffect(useCallback(() => { void reload(); return undefined; }, [reload]));
+
+  useEffect(() => {
+    if (!loadedProfile) return;
+    setSaved((current) => current.length ? current : loadedProfile.posts.filter((_post, index) => index % 5 === 1).map((post) => post.id));
+    setLiked((current) => current.length ? current : loadedProfile.posts.filter((_post, index) => index % 4 === 0).map((post) => post.id));
+  }, [loadedProfile]);
+
+  const profile = useMemo(() => {
+    if (!loadedProfile) return null;
+    if (!isSelf) return loadedProfile;
+    const name = currentProfile.fullName || user?.user_metadata?.full_name || loadedProfile.name;
+    const fallbackHandle = `@${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "fitai_member"}`;
+    return { ...loadedProfile, id: profileId, name, handle: currentProfile.handle ? (currentProfile.handle.startsWith("@") ? currentProfile.handle : `@${currentProfile.handle}`) : (loadedProfile.handle === "@fitai_member" ? fallbackHandle : loadedProfile.handle), bio: currentProfile.bio || loadedProfile.bio, avatar: currentProfile.avatarUrl || loadedProfile.avatar };
+  }, [currentProfile.avatarUrl, currentProfile.fullName, isSelf, loadedProfile, profileId, user?.user_metadata?.full_name]);
+
+  const creator = Boolean(profile?.isCreator || isCreatorRoute);
+  const tabs = creator ? creatorTabs : memberTabs;
+  const visiblePosts = useMemo(() => {
+    if (!profile) return [];
+    if (activeTab === "exclusive") return profile.posts.filter((post) => post.locked);
+    if (activeTab === "shop") return profile.posts.filter((post) => post.category === "Shop");
+    if (activeTab === "live") return profile.posts.filter((post) => post.category === "Live");
+    if (activeTab === "community") return profile.posts.filter((post) => !post.locked);
+    if (activeTab === "saved") return profile.posts.filter((post) => saved.includes(post.id));
+    if (activeTab === "highlight") return profile.posts.filter((post) => liked.includes(post.id) || saved.includes(post.id));
+    return profile.posts;
+  }, [activeTab, liked, profile, saved]);
+
+  const goBack = useCallback(() => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate("Main", { screen: "Community" });
+  }, [navigation]);
+
+  const shareProfile = useCallback(async () => {
+    if (!profile) return;
+    const username = profile.handle.replace(/^@/, "") || profile.id;
+    await Share.share({ title: `${profile.name} on FitAI`, message: `Connect with ${profile.name} on FitAI: https://www.fitai.com/user-${username}` });
+  }, [profile]);
+
+  const toggleAlerts = useCallback(async (value: boolean) => {
+    setAlertsEnabled(value);
+    if (!supabase || !user || !creator) return;
+    const { error } = await supabase.from("creator_notification_preferences").upsert({ user_id: user.id, creator_id: profileId, enabled: value, updated_at: new Date().toISOString() }, { onConflict: "user_id,creator_id" });
+    if (error) setAlertsEnabled(!value);
+  }, [creator, profileId, user]);
+
+  if (!fontsLoaded || loading || !profile) {
+    return <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Loading profile…</Text></View>;
+  }
+
+  return <SafeAreaView edges={["top"]} style={styles.safeArea}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <Animated.View entering={FadeInDown.duration(450)} style={styles.coverWrap}>
+        {profile.coverImage ? <Image source={{ uri: profile.coverImage }} style={styles.coverImage} /> : <LinearGradient colors={[colors.primary, "#9B6BFF", colors.orange]} style={StyleSheet.absoluteFillObject} />}
+        <LinearGradient colors={["rgba(26,26,46,0.05)", "rgba(26,26,46,0.62)"]} style={StyleSheet.absoluteFillObject} />
+        <View style={styles.coverTop}>
+          <IconButton label="Go back" onPress={goBack}><ChevronLeft color={colors.white} size={23} strokeWidth={2.8} /></IconButton>
+          <View style={styles.coverActions}>
+            <IconButton label="Notifications" onPress={() => navigation.navigate("Notifications")}><Bell color={colors.white} size={19} /></IconButton>
+            <IconButton label="Profile options" onPress={() => void shareProfile()}><MoreHorizontal color={colors.white} size={22} /></IconButton>
+          </View>
+        </View>
+        {creator && profile.creatorCategory ? <View style={styles.coverBottom}><View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.liveText}>CREATOR · {profile.creatorCategory.toUpperCase()}</Text></View><Text style={styles.coverName}>{profile.name}</Text><View style={styles.rating}><Star color={colors.warning} fill={colors.warning} size={15} /><Text style={styles.ratingText}>4.9 (2.3k)</Text></View></View> : null}
+      </Animated.View>
+
+      <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.profileCard}>
+        <View style={styles.identityRow}><View style={styles.avatarWrap}>{profile.avatar ? <Image source={{ uri: profile.avatar }} style={styles.avatar} /> : <Text style={styles.avatarFallback}>{profile.name.slice(0, 1)}</Text>}</View><View style={styles.identityCopy}><View style={styles.nameRow}><Text numberOfLines={1} style={styles.name}>{profile.name}</Text>{profile.isVerified ? <BadgeCheck color={colors.secondary} size={20} /> : null}</View><View style={styles.handleRow}><Text style={styles.handle}>{profile.handle}</Text>{creator ? <View style={styles.creatorBadge}><Text style={styles.creatorBadgeText}>Creator</Text></View> : null}</View></View></View>
+        <Text style={styles.bio}>{profile.bio}</Text>
+        <View style={styles.statsRow}>{(creator && profile.creatorStats ? Object.entries(profile.creatorStats).map(([label, value]) => ({ label, value })) : [{ label: "followers", value: profile.stats.followers }, { label: "following", value: profile.stats.following }, { label: "posts", value: profile.stats.posts }]).map((item) => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{item.value}</Text><Text style={styles.statLabel}>{item.label.toUpperCase()}</Text></View>)}</View>
+        {isSelf ? <><View style={styles.actionRow}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title="Edit profile" primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>Show profile QR code</Text></Pressable></> : <View style={styles.actionRow}><ActionButton icon={<UsersRound color={colors.white} size={17} />} title={following ? "Following" : "Follow"} primary onPress={() => setFollowing((value) => !value)} /><ActionButton icon={<UserPlus color={friendAdded ? colors.success : colors.primary} size={17} />} title={friendAdded ? "Added" : "Add friend"} onPress={() => { setFriendAdded(true); Alert.alert("Friend request ready", "This request is saved locally for now."); }} /></View>}
+        {!isSelf ? <View style={styles.utilityRow}><ActionButton icon={<MessageCircle color={colors.primary} size={17} />} title="Message" onPress={() => navigation.navigate("ChatDetail", { threadId: profile.id, recipientName: profile.name })} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} />{creator ? <ActionButton icon={<Star color={colors.primary} size={17} />} title={subscribed ? "Subscribed" : "Subscribe"} onPress={() => setSubscribed((value) => !value)} /> : null}</View> : null}
+        {creator && !isSelf ? <View style={styles.alertRow}><View><Text style={styles.alertTitle}>Creator alerts</Text><Text style={styles.alertText}>{alertsEnabled ? "Posts, live sessions, and offers are on." : "Alerts are muted."}</Text></View><Switch value={alertsEnabled} onValueChange={(value) => void toggleAlerts(value)} trackColor={{ false: "#DDD7E2", true: colors.secondary }} thumbColor={colors.white} /></View> : null}
+      </Animated.View>
+
+      {creator && profile.creatorStats ? <View style={styles.creatorStatsRow}>{Object.entries(profile.creatorStats).map(([label, value]) => <View key={label} style={styles.creatorStat}><Text style={styles.creatorStatValue}>{value}</Text><Text style={styles.creatorStatLabel}>{label.toUpperCase()}</Text></View>)}</View> : null}
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRail}>{tabs.map(({ id, label, icon: Icon }) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: activeTab === id }} onPress={() => setActiveTab(id)} style={({ pressed }) => [styles.tab, activeTab === id && styles.tabActive, pressed && styles.pressed]}><Icon color={activeTab === id ? colors.white : colors.muted} size={16} /><Text style={[styles.tabText, activeTab === id && styles.tabTextActive]}>{label}</Text></Pressable>)}</ScrollView>
+
+      {activeTab === "about" ? <Animated.View entering={FadeInUp.duration(450)} style={styles.aboutCard}><Text style={styles.sectionTitle}>About {profile.name}</Text><Text style={styles.bodyText}>{profile.bio}</Text><View style={styles.aboutLine}><Text style={styles.aboutLabel}>Community posts</Text><Text style={styles.aboutValue}>{profile.stats.posts}</Text></View><View style={styles.aboutLine}><Text style={styles.aboutLabel}>Profile visibility</Text><Text style={styles.aboutValue}>FitAI community</Text></View></Animated.View> : <><View style={styles.feedHeader}><Text style={styles.sectionTitle}>{tabs.find((tab) => tab.id === activeTab)?.label}</Text><Text style={styles.feedCount}>{visiblePosts.length} posts</Text></View>{visiblePosts.length ? <View style={styles.postGrid}>{visiblePosts.map((post, index) => <ProfilePostTile key={post.id} post={post} onOpen={() => setSelectedPost(post)} onComments={() => setCommentsPost(post)} liked={liked.includes(post.id)} saved={saved.includes(post.id)} onLike={() => setLiked((current) => current.includes(post.id) ? current.filter((id) => id !== post.id) : [...current, post.id])} onSave={() => setSaved((current) => current.includes(post.id) ? current.filter((id) => id !== post.id) : [...current, post.id])} index={index} />)}</View> : <View style={styles.emptyCard}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.bodyText}>{activeTab === "saved" ? "Saved posts will appear here." : activeTab === "highlight" ? "Posts you react to will appear here." : `${profile.name} has not shared anything here.`}</Text></View>}</>}
+      <View style={{ height: 130 }} />
+    </ScrollView>
+    <PostPreview post={selectedPost} creator={creator} subscribed={subscribed} liked={Boolean(selectedPost && liked.includes(selectedPost.id))} saved={Boolean(selectedPost && saved.includes(selectedPost.id))} onLike={() => selectedPost && setLiked((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onSave={() => selectedPost && setSaved((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onComments={() => { if (selectedPost) setCommentsPost(selectedPost); setSelectedPost(null); }} onRepost={() => Alert.alert("Reposted", "This post was added to your Hub activity.")} onShare={() => selectedPost && void Share.share({ title: selectedPost.title, message: selectedPost.body })} onSubscribe={() => setSubscribed(true)} onClose={() => setSelectedPost(null)} />
+    <ProfileCommentsModal post={commentsPost} onClose={() => setCommentsPost(null)} />
+    <Modal transparent visible={qrVisible} animationType="fade" onRequestClose={() => setQrVisible(false)}><View style={styles.modalBackdrop}><View style={styles.qrCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Share profile</Text><Pressable accessibilityRole="button" accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={styles.closeButton}><X color={colors.text} size={20} /></Pressable></View><QRCode value={`https://www.fitai.com/user-${profile.handle.replace(/^@/, "") || profile.id}`} size={190} color={colors.primary} backgroundColor="#FFFFFF" /><Text style={styles.qrHandle}>{profile.handle}</Text><Text style={styles.bodyText}>Scan to open this FitAI profile.</Text></View></View></Modal>
+  </SafeAreaView>;
+}
+
+function IconButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>{children}</Pressable>;
+}
+
+function ActionButton({ icon, title, primary, onPress }: { icon: React.ReactNode; title: string; primary?: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, primary && styles.actionButtonPrimary, pressed && styles.pressed]}>{icon}<Text style={[styles.actionText, primary && styles.actionTextPrimary]}>{title}</Text></Pressable>;
+}
+
+function ProfilePostTile({ post, liked, saved, onOpen, onComments, onLike, onSave, index }: { post: CommunityProfilePost; liked: boolean; saved: boolean; onOpen: () => void; onComments: () => void; onLike: () => void; onSave: () => void; index: number }) {
+  return <Animated.View entering={FadeInUp.delay(220 + index * 55).duration(350)} style={styles.postTileWrap}><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.title}`} onPress={onOpen} style={({ pressed }) => [styles.postTile, pressed && styles.pressed]}>{post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={styles.postTileImage} /> : <LinearGradient colors={[colors.primary, "#A855F7", colors.orange]} style={styles.postTileImage}><Play color={colors.white} size={25} fill={colors.white} /></LinearGradient>}<View style={styles.postTileOverlay}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike} style={styles.tileMetric}><Heart color={liked ? "#F87171" : colors.white} fill={liked ? "#F87171" : "transparent"} size={12} /><Text style={styles.tileMetricText}>{post.likes}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="View comments" onPress={onComments} style={styles.tileMetric}><MessageCircle color={colors.white} size={12} /><Text style={styles.tileMetricText}>{post.comments}</Text></Pressable>{saved ? <Bookmark color={colors.white} fill={colors.white} size={12} /> : null}</View></Pressable><View style={styles.tileActions}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={15} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Save post" onPress={onSave}><Bookmark color={saved ? colors.primary : colors.muted} fill={saved ? colors.primary : "transparent"} size={15} /></Pressable></View></Animated.View>;
+}
+
+function ProfileCommentsModal({ post, onClose }: { post: CommunityProfilePost | null; onClose: () => void }) {
+  const [draft, setDraft] = useState("");
+  const [comments, setComments] = useState(() => [{ id: "1", name: "Priya", text: "This looks so good!", likes: 9, liked: false }, { id: "2", name: "Noah", text: "Saving this for my next session.", likes: 4, liked: false }]);
+  if (!post) return null;
+  const submit = () => { const text = draft.trim(); if (!text) return; setComments((current) => [...current, { id: String(Date.now()), name: "You", text, likes: 0, liked: false }]); setDraft(""); };
+  return <Modal transparent visible animationType="slide" onRequestClose={onClose}><View style={styles.modalBackdrop}><View style={styles.commentsCard}><View style={styles.previewHeader}><View><Text style={styles.sectionTitle}>Comments</Text><Text style={styles.bodyText}>{post.comments} people joined the conversation</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close comments" onPress={onClose} style={styles.closeButton}><X color={colors.text} size={20} /></Pressable></View><ScrollView keyboardShouldPersistTaps="handled" style={styles.commentsList}>{comments.map((comment) => <View key={comment.id} style={styles.commentRow}><View style={styles.commentAvatar}><Text style={styles.avatarFallback}>{comment.name.slice(0, 1)}</Text></View><View style={{ flex: 1 }}><Text style={styles.commentName}>{comment.name}</Text><Text style={styles.commentBody}>{comment.text}</Text><View style={styles.commentActions}><Pressable onPress={() => setComments((current) => current.map((item) => item.id === comment.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))}><Heart color={comment.liked ? "#F87171" : colors.muted} fill={comment.liked ? "#F87171" : "transparent"} size={14} /></Pressable><Text style={styles.commentActionText}>{comment.likes}</Text><Text style={styles.commentActionText}>Reply</Text></View></View></View>)}</ScrollView><View style={styles.commentInputRow}><TextInput value={draft} onChangeText={setDraft} onSubmitEditing={submit} returnKeyType="send" placeholder="Add a comment…" placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityRole="button" accessibilityLabel="Post comment" onPress={submit} style={styles.commentSend}><Share2 color={colors.white} size={17} /></Pressable></View></View></View></Modal>;
+}
+
+function PostPreview({ post, creator, subscribed, liked, saved, onLike, onSave, onComments, onRepost, onShare, onSubscribe, onClose }: { post: CommunityProfilePost | null; creator: boolean; subscribed: boolean; liked: boolean; saved: boolean; onLike: () => void; onSave: () => void; onComments: () => void; onRepost: () => void; onShare: () => void; onSubscribe: () => void; onClose: () => void }) {
+  if (!post) return null;
+  return <Modal transparent visible animationType="fade" onRequestClose={onClose}><View style={styles.modalBackdrop}><View style={styles.previewCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Post preview</Text><Pressable accessibilityRole="button" accessibilityLabel="Close post preview" onPress={onClose} style={styles.closeButton}><X color={colors.text} size={20} /></Pressable></View>{post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={styles.previewImage} /> : <View style={styles.videoPreview}><Play color={colors.white} size={28} fill={colors.white} /></View>}<Text style={styles.previewTitle}>{post.title}</Text><Text style={styles.bodyText}>{post.body}</Text>{creator && post.locked && !subscribed ? <Pressable onPress={onSubscribe} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Subscribe to unlock</Text></Pressable> : <><View style={styles.previewActions}><Pressable accessibilityRole="button" onPress={onLike} style={styles.previewAction}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={18} /><Text style={styles.postActionText}>{post.likes + (liked ? 1 : 0)}</Text></Pressable><Pressable accessibilityRole="button" onPress={onComments} style={styles.previewAction}><MessageCircle color={colors.muted} size={18} /><Text style={styles.postActionText}>{post.comments}</Text></Pressable><Pressable accessibilityRole="button" onPress={onRepost} style={styles.previewAction}><Share2 color={colors.muted} size={18} /><Text style={styles.postActionText}>Repost</Text></Pressable><Pressable accessibilityRole="button" onPress={onSave} style={styles.previewAction}><Bookmark color={saved ? colors.primary : colors.muted} fill={saved ? colors.primary : "transparent"} size={18} /></Pressable><Pressable accessibilityRole="button" onPress={onShare} style={styles.previewAction}><Share2 color={colors.muted} size={18} /></Pressable></View></>}</View></View></Modal>;
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: 18, paddingBottom: 30 },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: colors.background },
+  loadingText: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 14 },
+  coverWrap: { height: 278, marginHorizontal: -18, overflow: "hidden", backgroundColor: colors.primary },
+  coverImage: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  coverTop: { paddingHorizontal: 18, paddingTop: 14, flexDirection: "row", justifyContent: "space-between" },
+  coverActions: { flexDirection: "row", gap: 8 },
+  iconButton: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(26,26,46,0.33)", borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
+  coverBottom: { position: "absolute", left: 20, right: 20, bottom: 18 },
+  livePill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, backgroundColor: "rgba(248,113,113,0.74)" },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.white },
+  liveText: { color: colors.white, fontFamily: "BeVietnamProBold", fontSize: 10, letterSpacing: 0.5 },
+  coverName: { color: colors.white, fontFamily: "ManropeExtraBold", fontSize: 27, marginTop: 10 },
+  rating: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
+  ratingText: { color: colors.white, fontFamily: "BeVietnamProBold", fontSize: 12 },
+  profileCard: { marginTop: -36, borderRadius: 28, padding: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: "rgba(255,255,255,0.78)", shadowColor: "#3D3150", shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
+  identityRow: { flexDirection: "row", alignItems: "center", gap: 13 },
+  avatarWrap: { width: 82, height: 82, borderRadius: 41, padding: 3, marginTop: -38, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.primarySoft, overflow: "hidden" },
+  avatar: { width: "100%", height: "100%", borderRadius: 38 },
+  avatarFallback: { color: colors.primary, fontFamily: "ManropeExtraBold", fontSize: 22 },
+  identityCopy: { flex: 1, minWidth: 0 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  name: { flexShrink: 1, color: colors.text, fontFamily: "ManropeExtraBold", fontSize: 22 },
+  handleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 3 },
+  handle: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 13 },
+  creatorBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: "#E8F1FF" },
+  creatorBadgeText: { color: "#1769B0", fontFamily: "BeVietnamProBold", fontSize: 10 },
+  bio: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 13, lineHeight: 20, marginTop: 14 },
+  statsRow: { flexDirection: "row", gap: 8, marginTop: 15 },
+  statItem: { flex: 1, paddingVertical: 10, alignItems: "center", borderRadius: 15, backgroundColor: "#F8F5FA" },
+  statValue: { color: colors.text, fontFamily: "ManropeExtraBold", fontSize: 17 },
+  statLabel: { color: colors.quiet, fontFamily: "BeVietnamProBold", fontSize: 9, marginTop: 3 },
+  actionRow: { flexDirection: "row", gap: 9, marginTop: 15 },
+  utilityRow: { flexDirection: "row", gap: 8, marginTop: 9 },
+  actionButton: { flex: 1, minHeight: 42, borderRadius: 14, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: "rgba(107,56,212,0.14)" },
+  actionButtonPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
+  actionText: { color: colors.primary, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  actionTextPrimary: { color: colors.white },
+  qrLink: { alignSelf: "center", marginTop: 10, paddingHorizontal: 12, paddingVertical: 5 },
+  qrLinkText: { color: colors.primary, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  alertRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, padding: 12, borderRadius: 16, backgroundColor: "#F8F5FA" },
+  alertTitle: { color: colors.text, fontFamily: "ManropeBold", fontSize: 12 },
+  alertText: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 10, marginTop: 3 },
+  creatorStatsRow: { flexDirection: "row", gap: 8, marginTop: 12 },
+  creatorStat: { flex: 1, paddingVertical: 12, alignItems: "center", borderRadius: 17, backgroundColor: colors.card, borderWidth: 1, borderColor: "rgba(255,255,255,0.78)" },
+  creatorStatValue: { color: colors.primary, fontFamily: "ManropeExtraBold", fontSize: 17 },
+  creatorStatLabel: { color: colors.quiet, fontFamily: "BeVietnamProBold", fontSize: 8, marginTop: 3 },
+  tabRail: { gap: 8, paddingVertical: 15 },
+  tab: { minHeight: 41, borderRadius: 14, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.78)", borderWidth: 1, borderColor: colors.line },
+  tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tabText: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  tabTextActive: { color: colors.white },
+  pressed: { transform: [{ scale: 0.97 }] },
+  feedHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 9 },
+  sectionTitle: { color: colors.text, fontFamily: "ManropeExtraBold", fontSize: 20 },
+  feedCount: { color: colors.quiet, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  postGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-start", gap: 4 },
+  postTileWrap: { width: "32.2%", marginBottom: 4 },
+  postTile: { width: "100%", aspectRatio: 1, borderRadius: 13, overflow: "hidden", backgroundColor: colors.primarySoft },
+  postTileImage: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
+  postTileOverlay: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 6, paddingVertical: 5, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "rgba(26,26,46,0.48)" },
+  tileMetric: { flexDirection: "row", alignItems: "center", gap: 3 },
+  tileMetricText: { color: colors.white, fontFamily: "BeVietnamProBold", fontSize: 9 },
+  tileActions: { flexDirection: "row", justifyContent: "flex-end", gap: 10, paddingTop: 4, paddingRight: 3 },
+  postCard: { marginBottom: 13, padding: 16, borderRadius: 24, backgroundColor: colors.card, borderWidth: 1, borderColor: "rgba(255,255,255,0.78)", shadowColor: "#3D3150", shadowOpacity: 0.1, shadowRadius: 15, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  postMetaRow: { flexDirection: "row", alignItems: "center", gap: 9 },
+  postAvatar: { width: 37, height: 37, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft },
+  postAvatarImage: { width: "100%", height: "100%", borderRadius: 19 },
+  postAuthor: { color: colors.text, fontFamily: "ManropeBold", fontSize: 12 },
+  postTime: { color: colors.quiet, fontFamily: "BeVietnamPro", fontSize: 10, marginTop: 2 },
+  postTag: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 10, backgroundColor: "#E5F6EF" },
+  postTagText: { color: colors.secondary, fontFamily: "BeVietnamProBold", fontSize: 9 },
+  postTitle: { color: colors.text, fontFamily: "ManropeExtraBold", fontSize: 17, marginTop: 13 },
+  postBody: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 13, lineHeight: 20, marginTop: 6 },
+  postImage: { width: "100%", height: 190, borderRadius: 17, marginTop: 13 },
+  videoPreview: { height: 190, borderRadius: 17, marginTop: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
+  videoLabel: { color: colors.white, fontFamily: "BeVietnamProBold", fontSize: 11, marginTop: 7 },
+  postActions: { flexDirection: "row", alignItems: "center", gap: 22, borderTopWidth: 1, borderTopColor: colors.line, marginTop: 14, paddingTop: 11 },
+  postAction: { flexDirection: "row", alignItems: "center", gap: 5 },
+  postActionText: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  aboutCard: { padding: 17, borderRadius: 23, backgroundColor: colors.card, borderWidth: 1, borderColor: "rgba(255,255,255,0.78)" },
+  bodyText: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 13, lineHeight: 20, marginTop: 7 },
+  aboutLine: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
+  aboutLabel: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  aboutValue: { color: colors.primary, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  emptyCard: { alignItems: "center", padding: 25, borderRadius: 23, backgroundColor: colors.card },
+  modalBackdrop: { flex: 1, justifyContent: "center", padding: 18, backgroundColor: "rgba(26,26,46,0.45)" },
+  previewCard: { maxHeight: "85%", padding: 18, borderRadius: 25, backgroundColor: "#FCFAFD" },
+  qrCard: { alignItems: "center", padding: 20, borderRadius: 25, backgroundColor: "#FCFAFD" },
+  qrHandle: { color: colors.primary, fontFamily: "ManropeBold", fontSize: 16, marginTop: 14 },
+  previewHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  closeButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft },
+  previewImage: { width: "100%", height: 220, borderRadius: 17, marginTop: 14 },
+  previewTitle: { color: colors.text, fontFamily: "ManropeExtraBold", fontSize: 19, marginTop: 14 },
+  previewMeta: { color: colors.quiet, fontFamily: "BeVietnamProBold", fontSize: 11, marginTop: 13 },
+  previewActions: { flexDirection: "row", alignItems: "center", gap: 15, marginTop: 15, paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.line },
+  previewAction: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 5 },
+  subscribeCta: { alignItems: "center", paddingVertical: 12, borderRadius: 14, marginTop: 14, backgroundColor: colors.primary },
+  subscribeCtaText: { color: colors.white, fontFamily: "BeVietnamProBold", fontSize: 12 },
+  commentsCard: { width: "100%", maxHeight: "82%", padding: 18, borderRadius: 28, backgroundColor: "#FCFAFD" },
+  commentsList: { marginTop: 14 },
+  commentRow: { flexDirection: "row", gap: 10, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.line },
+  commentAvatar: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft },
+  commentName: { color: colors.text, fontFamily: "ManropeBold", fontSize: 13 },
+  commentBody: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 13, marginTop: 3 },
+  commentActions: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 7 },
+  commentActionText: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 },
+  commentInputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 4, borderTopWidth: 1, borderTopColor: colors.line },
+  commentInput: { flex: 1, minHeight: 44, paddingHorizontal: 13, borderRadius: 14, backgroundColor: "#F2EEF7", color: colors.text, fontFamily: "BeVietnamPro", fontSize: 13 },
+  commentSend: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary }
+});
+
+export default CommunityProfileScreen;
