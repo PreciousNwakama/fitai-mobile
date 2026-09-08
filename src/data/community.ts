@@ -37,6 +37,20 @@ export type CommunityPost = {
   audience?: AudienceSelection;
 };
 
+export type CommunityStory = {
+  id: string;
+  userId: string;
+  userName: string;
+  avatarUrl?: string;
+  mediaType: "image" | "video";
+  mediaUrl: string;
+  mediaStoragePath?: string;
+  caption?: string;
+  createdAt: string;
+  expiresAt: string;
+  audience?: AudienceSelection;
+};
+
 export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Workouts", "Nutrition", "Motivation", "General"];
 
 const communityPostsKey = "fitai:community:posts";
@@ -360,12 +374,14 @@ export async function repostCommunityPost(postId: string, authorName: string) {
       post_type: toDbPostType(originalPost.category),
       likes_count: 0,
       comments_count: 0,
+      audience_scope: "friends",
+      audience_exclusions: [],
+      audience_allowlist: [],
       updated_at: new Date().toISOString()
     });
 
-    if (!error) {
-      return loadCommunityPosts();
-    }
+    if (error) throw error;
+    return loadCommunityPosts();
   }
 
   const repost: CommunityPost = {
@@ -398,9 +414,11 @@ export async function toggleCommunityLike(postId: string) {
       .maybeSingle<{ id: string }>();
 
     if (existingLike) {
-      await supabase.from("community_likes").delete().eq("id", existingLike.id);
+      const { error } = await supabase.from("community_likes").delete().eq("id", existingLike.id);
+      if (error) throw error;
     } else {
-      await supabase.from("community_likes").insert({ post_id: postId, user_id: user.id });
+      const { error } = await supabase.from("community_likes").insert({ post_id: postId, user_id: user.id });
+      if (error) throw error;
     }
 
     await refreshRemotePostCounts(postId);
@@ -427,8 +445,7 @@ export async function toggleCommunityLike(postId: string) {
 export async function toggleCommunitySave(postId: string) {
   const user = await getCurrentSupabaseUser();
   if (supabase && user && !isLocalOnlyPostId(postId)) {
-    try {
-      const { data: existingSave, error: findError } = await supabase
+    const { data: existingSave, error: findError } = await supabase
         .from("user_saves")
         .select("id")
         .eq("user_id", user.id)
@@ -436,26 +453,16 @@ export async function toggleCommunitySave(postId: string) {
         .eq("content_id", postId)
         .maybeSingle<{ id: string }>();
 
-      if (findError) {
-        throw findError;
-      }
+    if (findError) throw findError;
 
-      if (existingSave) {
-        const { error } = await supabase.from("user_saves").delete().eq("id", existingSave.id);
-        if (error) {
-          throw error;
-        }
-      } else {
-        const { error } = await supabase.from("user_saves").insert({ user_id: user.id, content_type: "post", content_id: postId });
-        if (error) {
-          throw error;
-        }
-      }
-
-      return loadCommunityPosts();
-    } catch {
-      // Fall back to local state if the remote saves table has not been migrated yet.
+    if (existingSave) {
+      const { error } = await supabase.from("user_saves").delete().eq("id", existingSave.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.from("user_saves").insert({ user_id: user.id, content_type: "post", content_id: postId });
+      if (error) throw error;
     }
+    return loadCommunityPosts();
   }
 
   const currentPosts = await loadCommunityPosts();
@@ -474,10 +481,9 @@ export async function addCommunityComment(postId: string, authorName: string, te
       content: text.trim()
     });
 
-    if (!error) {
-      await refreshRemotePostCounts(postId);
-      return loadCommunityPosts();
-    }
+    if (error) throw error;
+    await refreshRemotePostCounts(postId);
+    return loadCommunityPosts();
   }
 
   const currentPosts = await loadCommunityPosts();
@@ -502,6 +508,102 @@ export async function addCommunityComment(postId: string, authorName: string, te
 
   await saveCommunityPosts(nextPosts);
   return nextPosts;
+}
+
+const viewedStoriesKey = "fitai:community:viewed-stories";
+
+export async function getViewedCommunityStoryIds(userId?: string) {
+  const key = `${viewedStoriesKey}:${userId ?? "anonymous"}`;
+  try {
+    const value = await AsyncStorage.getItem(key);
+    const parsed = value ? JSON.parse(value) : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function markCommunityStoryViewed(storyId: string, userId?: string) {
+  const key = `${viewedStoriesKey}:${userId ?? "anonymous"}`;
+  const current = await getViewedCommunityStoryIds(userId);
+  if (!current.includes(storyId)) await AsyncStorage.setItem(key, JSON.stringify([...current, storyId]));
+}
+
+export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
+  const user = await getCurrentSupabaseUser();
+  if (!supabase || !user) return null;
+
+  const { data, error } = await supabase
+    .from("community_stories")
+    .select("id,user_id,media_type,media_url,caption,created_at,expires_at,audience_scope,audience_exclusions,audience_allowlist")
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: true });
+  if (error || !data) return null;
+  if (!data.length) return [];
+
+  const authorIds = Array.from(new Set(data.map((story) => story.user_id as string).filter(Boolean)));
+  const profiles = await loadPublicProfiles(authorIds);
+  const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+  return Promise.all(data.map(async (story) => {
+    const resolved = await resolveMediaReference(story.media_url as string);
+    const profile = profileById.get(story.user_id as string);
+    return {
+      id: story.id as string,
+      userId: story.user_id as string,
+      userName: profile?.full_name ?? "FitAI Member",
+      avatarUrl: profile?.avatar_url ?? undefined,
+      mediaType: (story.media_type as "image" | "video") ?? "image",
+      mediaUrl: resolved.imageUrl ?? (story.media_url as string),
+      mediaStoragePath: resolved.imageStoragePath,
+      caption: (story.caption as string | null) ?? undefined,
+      createdAt: story.created_at as string,
+      expiresAt: story.expires_at as string,
+      audience: {
+        scope: (story.audience_scope as AudienceSelection["scope"]) ?? "friends",
+        excludedFriendIds: Array.isArray(story.audience_exclusions) ? story.audience_exclusions as string[] : undefined,
+        allowedFriendIds: Array.isArray(story.audience_allowlist) ? story.audience_allowlist as string[] : undefined
+      }
+    } satisfies CommunityStory;
+  }));
+}
+
+export async function createCommunityStory(input: {
+  mediaType: "image" | "video";
+  uri: string;
+  caption?: string;
+  audience?: AudienceSelection;
+}) {
+  const user = await getCurrentSupabaseUser();
+  if (!supabase || !user) return null;
+
+  const uploads = await uploadCommunityImages([input.uri], user.id);
+  const upload = uploads[0];
+  if (!upload?.reference) throw new Error("Story media could not be prepared.");
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const audience = input.audience ?? { scope: "friends" as const };
+  const { data: story, error } = await supabase.from("community_stories").insert({
+    user_id: user.id,
+    media_type: input.mediaType,
+    media_url: upload.reference,
+    caption: input.caption?.trim() || null,
+    expires_at: expiresAt,
+    audience_scope: audience.scope,
+    audience_exclusions: audience.excludedFriendIds ?? [],
+    audience_allowlist: audience.allowedFriendIds ?? []
+  }).select("id").single();
+  if (error || !story) throw error ?? new Error("Story could not be saved.");
+
+  const selectedIds = audience.scope === "friends_except" ? audience.excludedFriendIds ?? [] : audience.allowedFriendIds ?? [];
+  if (selectedIds.length) {
+    const relationType = audience.scope === "friends_except" ? "exclude" : "allow";
+    const { error: audienceError } = await supabase.from("content_audience_members").insert(selectedIds.map((viewerId) => ({ content_type: "story", content_id: story.id, viewer_id: viewerId, relation_type: relationType })));
+    if (audienceError) throw audienceError;
+  }
+  if (upload.objectPath) {
+    const { error: assetError } = await supabase.from("community_media_assets").insert({ object_path: upload.objectPath, bucket_id: communityMediaBucket, owner_id: user.id, content_type: "story", content_id: story.id });
+    if (assetError) throw assetError;
+  }
+  return loadCommunityStories();
 }
 
 export function filterCommunityPosts(posts: CommunityPost[], category: CommunityCategory) {
@@ -547,9 +649,7 @@ async function loadRemoteCommunityPosts() {
     return null;
   }
 
-  if (postRows.length === 0) {
-    return mockCommunityPosts;
-  }
+  if (postRows.length === 0) return [];
 
   const postIds = postRows.map((post) => post.id as string);
   const authorIds = Array.from(new Set(postRows.map((post) => post.user_id as string).filter(Boolean)));
@@ -619,7 +719,7 @@ async function loadRemoteCommunityPosts() {
     } satisfies CommunityPost;
   }));
 
-  return addStarterPostsWhenFeedIsQuiet(remotePosts);
+  return remotePosts;
 }
 
 async function loadPublicProfiles(ids: string[]) {
@@ -740,17 +840,6 @@ function isLocalOnlyPostId(postId: string) {
   return postId.startsWith("local-") || postId.startsWith("repost-") || mockCommunityPosts.some((post) => post.id === postId);
 }
 
-function addStarterPostsWhenFeedIsQuiet(posts: CommunityPost[]) {
-  if (posts.length >= 6) {
-    return posts;
-  }
-
-  const existingIds = new Set(posts.map((post) => post.id));
-  const starterPosts = mockCommunityPosts.filter((post) => !existingIds.has(post.id));
-
-  return [...posts, ...starterPosts].slice(0, Math.max(8, posts.length));
-}
-
 async function uploadCommunityImages(imageUris: string[], userId: string): Promise<Array<{ reference: string; objectPath?: string }>> {
   if (!supabase || !imageUris.length) {
     return imageUris.map((reference) => ({ reference }));
@@ -795,7 +884,7 @@ function getFileExtension(uri: string) {
   const cleanUri = uri.split("?")[0] ?? uri;
   const extension = cleanUri.split(".").pop()?.toLowerCase();
 
-  if (extension === "png" || extension === "webp" || extension === "heic" || extension === "heif") {
+  if (extension === "png" || extension === "webp" || extension === "heic" || extension === "heif" || extension === "mp4" || extension === "mov" || extension === "m4v") {
     return extension;
   }
 
@@ -811,6 +900,11 @@ function getImageContentType(extension: string) {
     case "heic":
     case "heif":
       return "image/heic";
+    case "mp4":
+    case "m4v":
+      return "video/mp4";
+    case "mov":
+      return "video/quicktime";
     default:
       return "image/jpeg";
   }

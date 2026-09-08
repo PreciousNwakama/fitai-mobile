@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   Dumbbell,
   Footprints,
+  Heart,
   Sparkles,
   Utensils,
   UserRound,
@@ -24,7 +25,8 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
-import { applyReminderPreferences, getNotificationPreferences, saveNotificationPreferences } from "../services/NotificationService";
+import { applyReminderPreferences, clearRemoteNotifications, getNotificationPreferences, getRemoteNotifications, markRemoteNotificationRead, saveNotificationPreferences, type RemoteNotification } from "../services/NotificationService";
+import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 
 type NotificationTone = "ai" | "success" | "warning" | "purple" | "friend";
@@ -64,6 +66,16 @@ const preferenceToneColors = {
   blue: { background: "#EFE8FF", color: "#6B38D4" },
   purple: { background: "#F1EBFF", color: "#A855F7" }
 };
+
+function mapRemoteNotification(notification: RemoteNotification): FitAINotification {
+  const icon = notification.type === "like" ? Heart : notification.type === "comment" ? Sparkles : notification.type === "follow" ? UserRound : notification.type === "friend_request" ? UserRound : notification.type === "repost" ? Award : Dumbbell;
+  const created = new Date(notification.createdAt);
+  const dayLabel: FitAINotification["section"] = created.toDateString() === new Date().toDateString() ? "today" : "yesterday";
+  const minutes = Math.max(1, Math.round((Date.now() - created.getTime()) / 60000));
+  const time = minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : "Yesterday";
+  const tone: NotificationTone = notification.type === "like" ? "friend" : notification.type === "comment" ? "ai" : notification.type === "follow" ? "purple" : "success";
+  return { id: notification.id, tone, icon, title: notification.title, message: notification.message, time, section: dayLabel, read: Boolean(notification.readAt) };
+}
 
 export function NotificationsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -154,7 +166,7 @@ export function NotificationsScreen() {
     ],
     [t]
   );
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [notifications, setNotifications] = useState<FitAINotification[]>([]);
   const [followed, setFollowed] = useState(false);
   const [preferences, setPreferences] = useState({ steps: true, meals: true, workouts: false });
 
@@ -185,6 +197,23 @@ export function NotificationsScreen() {
     };
   }, [user?.id]);
 
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const remote = await getRemoteNotifications(user?.id);
+        if (mounted) setNotifications(remote.map(mapRemoteNotification));
+      } catch {
+        if (mounted) setNotifications([]);
+      }
+    };
+    void load();
+    if (!supabase || !user?.id) return () => { mounted = false; };
+    const client = supabase;
+    const channel = client.channel(`notifications:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => { void load(); }).subscribe();
+    return () => { mounted = false; void client.removeChannel(channel); };
+  }, [user?.id]);
+
   const todayNotifications = notifications.filter((notification) => notification.section === "today");
   const yesterdayNotifications = notifications.filter((notification) => notification.section === "yesterday");
   const hasNotifications = notifications.length > 0;
@@ -192,11 +221,13 @@ export function NotificationsScreen() {
   function markAsRead(id: string) {
     HapticService.selection();
     setNotifications((current) => current.map((notification) => (notification.id === id ? { ...notification, read: true, time: notification.read ? notification.time : t("notifications.time.justNow", { defaultValue: "Just now" }) } : notification)));
+    void markRemoteNotificationRead(user?.id, id).catch(() => undefined);
   }
 
   function clearAll() {
     HapticService.impactLight();
     setNotifications([]);
+    void clearRemoteNotifications(user?.id).catch(() => undefined);
   }
 
   const animatedStyle = { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] };

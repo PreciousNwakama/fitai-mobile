@@ -46,7 +46,7 @@ function PressScale({ children, onPress, style, pressableStyle }: { children: Re
 export function HubScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
-  const { posts, setPosts, stories, addStory, markStoryViewed, pruneStories, threads, refreshing, refresh, unreadChats, unreadChannels, liveNow } = useHubData();
+  const { posts, stories, markStoryViewed, pruneStories, threads, refreshing, refresh, unreadChats, unreadChannels, liveNow, likePost, savePost, repostPost, addComment, createPost, createStory, error } = useHubData();
   const { profile } = useProfile();
   const { settings: privacySettings } = usePrivacySettings(profile.id);
   const insets = useSafeAreaInsets();
@@ -66,9 +66,9 @@ export function HubScreen() {
     else navigation.navigate("UserProfile", { userId: authorId });
   }, [navigation]);
   useFocusEffect(useCallback(() => { pruneStories(); }, [pruneStories]));
-  const handleStoryPost = useCallback((draft: StoryDraft) => {
-    addStory({ userId: storyUser.id, userName: storyUser.name, avatar: storyUser.avatar, mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption, audience: draft.audience });
-  }, [addStory, storyUser.avatar, storyUser.id, storyUser.name]);
+  const handleStoryPost = useCallback(async (draft: StoryDraft) => {
+    await createStory({ mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption, audience: draft.audience });
+  }, [createStory]);
   const openStoryGroup = useCallback((group: StoryGroup, groups: StoryGroup[]) => {
     const groupIndex = groups.findIndex((item) => item.userId === group.userId);
     setStoryViewer({ groups, groupIndex: Math.max(0, groupIndex) });
@@ -80,10 +80,6 @@ export function HubScreen() {
     else if (type === "live") navigation.navigate("LiveWorkout", { streamId: "profile-live-preview" });
   }, [navigation]);
 
-  const toggleLike = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, liked: !post.liked, likes: post.likes + (post.liked ? -1 : 1) } : post)), [setPosts]);
-  const toggleSave = useCallback((id: string) => setPosts((current) => current.map((post) => post.id === id ? { ...post, saved: !post.saved } : post)), [setPosts]);
-  const repost = useCallback((post: HubPost) => setPosts((current) => [{ ...post, id: `${post.id}-repost-${Date.now()}`, authorId: profile.id, authorHandle: profile.handle, author: profile.fullName || "You reposted", avatar: profile.avatarUrl, time: "Just now", likes: 0, comments: 0, liked: false, saved: false }, ...current]), [profile.avatarUrl, profile.fullName, profile.handle, profile.id, setPosts]);
-
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
@@ -94,7 +90,8 @@ export function HubScreen() {
       {activeTab === "feed" ? <>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <PressScale key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{item}</Text></PressScale>)}</ScrollView>
         <Animated.View entering={FadeInUp.delay(220).duration(500)} style={styles.card}><View style={styles.composer}><View style={styles.avatar}><Text style={styles.avatarText}>O</Text></View><TextInput placeholder="Share something with the community…" placeholderTextColor="#8D8796" style={styles.composerInput} onFocus={() => setComposerOpen(true)} /><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><ImagePlus color={colors.primary} size={20} /><Text style={styles.quickActionText}>Photo</Text></PressScale><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><Video color={colors.secondary} size={20} /><Text style={styles.quickActionText}>Video</Text></PressScale></View></Animated.View>
-        {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} onLike={() => toggleLike(post.id)} onDoubleTap={() => toggleLike(post.id)} onSave={() => toggleSave(post.id)} onAuthorPress={() => openAuthorProfile(post)} onComments={() => setCommentsPost(post)} onRepost={() => repost(post)} onShare={() => Share.share({ title: post.title, message: `${post.title}\n\n${post.body}` })} /></Animated.View>) : <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View>}
+        {error ? <View style={styles.card}><Text style={styles.sectionTitle}>Community unavailable</Text><Text style={styles.sectionSub}>{error}</Text></View> : null}
+        {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} onLike={() => void likePost(post.id)} onDoubleTap={() => void likePost(post.id)} onSave={() => void savePost(post.id)} onAuthorPress={() => openAuthorProfile(post)} onComments={() => setCommentsPost(post)} onRepost={() => void repostPost(post.id, profile.fullName || "You")} onShare={() => Share.share({ title: post.title, message: `${post.title}\n\n${post.body}` })} /></Animated.View>) : !error ? <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View> : null}
         <View style={styles.endFeed}><View style={styles.endLine} /><Text style={styles.endFeedText}>You’re all caught up</Text><Text style={styles.endFeedSub}>Pull down to refresh the community feed</Text></View>
       </> : null}
 
@@ -104,9 +101,9 @@ export function HubScreen() {
       {activeTab === "creators" ? <CreatorsPanel onOpen={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </ScrollView>
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="Hub" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
-    <PrivacyComposerSheet visible={composerOpen} defaultAudience={privacySettings.defaultPostAudience} onClose={() => setComposerOpen(false)} onPost={({ body, audience }: { body: string; audience: AudienceSelection }) => { const text = body.trim(); if (!text) return; setPosts((current) => [{ id: `post-${Date.now()}`, authorId: profile.id, authorHandle: profile.handle, author: profile.fullName || "You", avatar: profile.avatarUrl, time: "Just now", category: "General", title: "Community update", body: text, likes: 0, comments: 0, audience }, ...current]); setComposerOpen(false); }} />
-    <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) toggleSave(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
-    <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} />
+    <PrivacyComposerSheet visible={composerOpen} defaultAudience={privacySettings.defaultPostAudience} onClose={() => setComposerOpen(false)} onPost={async ({ body, audience }: { body: string; audience: AudienceSelection }) => { const text = body.trim(); if (!text) return; await createPost({ body: text, audience, authorName: profile.fullName || "You" }); setComposerOpen(false); }} />
+    <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) void savePost(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
+    <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} onAddComment={(text) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You") : Promise.resolve()} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
     <StoryComposerSheet visible={storyComposerOpen} defaultAudience={privacySettings.defaultStoryAudience} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
     <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} onProfile={(userId) => { setStoryViewer(null); if (userId === "sarah-fit") navigation.navigate("CreatorProfile", { creatorId: userId }); else navigation.navigate("UserProfile", { userId }); }} />
@@ -129,18 +126,19 @@ function CommentsSheet({ post, onClose }: { post: HubPost | null; onClose: () =>
   return <Sheet visible={Boolean(post)} onClose={onClose}><Text style={styles.sheetTitle}>Comments</Text><Text style={styles.sheetText}>{post?.comments ?? 0} people joined the conversation</Text><ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>{comments.map((comment) => <View key={comment.id} style={styles.commentRow}><View style={[styles.avatar, { width: 32, height: 32, borderRadius: 16 }]}><Text style={[styles.avatarText, { fontSize: 12 }]}>{comment.name[0]}</Text></View><View style={{ flex: 1 }}><Text style={styles.commentName}>{comment.name}</Text><Text style={styles.commentBody}>{comment.text}</Text><View style={{ flexDirection: "row", gap: 14, marginTop: 7 }}><Pressable onPress={() => setComments((current) => current.map((item) => item.id === comment.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))} style={styles.commentAction}><Heart color={comment.liked ? "#F87171" : colors.muted} fill={comment.liked ? "#F87171" : "transparent"} size={14} /><Text style={styles.commentActionText}>{comment.likes}</Text></Pressable><Pressable onPress={() => setDraft(`@${comment.name} `)}><Text style={styles.commentActionText}>Reply</Text></Pressable></View></View></View>)}</ScrollView><View style={styles.commentComposer}><TextInput value={draft} onChangeText={setDraft} placeholder="Add a comment…" placeholderTextColor="#948D9D" style={[styles.input, { flex: 1, marginTop: 0, minHeight: 44 }]} /><Pressable onPress={addComment} style={styles.commentSend}><Send color="#fff" size={17} /></Pressable></View></Sheet>;
 }
 type HubComment = { id: string; name: string; text: string; likes: number; liked: boolean; createdAt?: number; replies: Array<{ id: string; name: string; text: string; createdAt?: number }> };
-function CommentsSheetV2({ post, onClose }: { post: HubPost | null; onClose: () => void }) {
+function CommentsSheetV2({ post, onClose, onAddComment }: { post: HubPost | null; onClose: () => void; onAddComment?: (text: string) => Promise<void> }) {
   const [expanded, setExpanded] = useState(true);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
-  const [comments, setComments] = useState<HubComment[]>([
-    { id: "1", name: "Priya", text: "This looks so good!", likes: 9, liked: true, replies: [] },
-    { id: "2", name: "Noah", text: "Saving this for my next session.", likes: 4, liked: false, replies: [{ id: "2-r1", name: "You", text: "@Noah this sounds great" }] }
-  ]);
-  const submit = () => {
+  const [comments, setComments] = useState<HubComment[]>([]);
+  useEffect(() => {
+    setComments((post?.commentItems ?? []).map((comment) => ({ id: comment.id, name: comment.authorName, text: comment.text, likes: 0, liked: false, replies: [] })));
+    setDraft(""); setReplyTo(null); setEditingId(null);
+  }, [post?.id, post?.commentItems]);
+  const submit = async () => {
     const text = draft.trim();
     if (!text) return;
     if (editingId) {
@@ -149,6 +147,9 @@ function CommentsSheetV2({ post, onClose }: { post: HubPost | null; onClose: () 
     } else if (replyTo) {
       setComments((current) => current.map((comment) => comment.id === replyTo ? { ...comment, replies: [...comment.replies, { id: String(Date.now()), name: "You", text }] } : comment));
     } else {
+      if (onAddComment) {
+        try { await onAddComment(text); } catch { return; }
+      }
       setComments((current) => [...current, { id: String(Date.now()), name: "You", text, likes: 0, liked: false, createdAt: Date.now(), replies: [] }]);
     }
     setDraft(""); setReplyTo(null);

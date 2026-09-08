@@ -1,0 +1,40 @@
+import { supabase } from "../lib/supabase";
+
+export type FriendRequestStatus = "none" | "pending_sent" | "pending_received" | "accepted" | "declined";
+
+export async function getSocialState(userId: string, targetId: string) {
+  if (!supabase || !userId || !targetId || userId === targetId) return { following: false, friendStatus: "none" as FriendRequestStatus };
+  const [{ data: follow }, { data: requests }] = await Promise.all([
+    supabase.from("social_follows").select("status").eq("follower_id", userId).eq("following_id", targetId).maybeSingle<{ status: string }>(),
+    supabase.from("friend_requests").select("requester_id,recipient_id,status").or(`and(requester_id.eq.${userId},recipient_id.eq.${targetId}),and(requester_id.eq.${targetId},recipient_id.eq.${userId})`).order("created_at", { ascending: false }).limit(1)
+  ]);
+  const request = requests?.[0] as { requester_id: string; recipient_id: string; status: string } | undefined;
+  const friendStatus: FriendRequestStatus = request?.status === "accepted" ? "accepted" : request?.status === "pending" ? (request.requester_id === userId ? "pending_sent" : "pending_received") : request?.status === "declined" ? "declined" : "none";
+  return { following: follow?.status === "following", friendStatus };
+}
+
+export async function toggleFollow(userId: string, targetId: string) {
+  if (!supabase || userId === targetId) return false;
+  const { data: existing, error: lookupError } = await supabase.from("social_follows").select("follower_id").eq("follower_id", userId).eq("following_id", targetId).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (existing) {
+    const { error } = await supabase.from("social_follows").delete().eq("follower_id", userId).eq("following_id", targetId);
+    if (error) throw error;
+    return false;
+  }
+  const { error } = await supabase.from("social_follows").insert({ follower_id: userId, following_id: targetId, status: "following" });
+  if (error) throw error;
+  return true;
+}
+
+export async function sendFriendRequest(userId: string, targetId: string) {
+  if (!supabase || userId === targetId) return;
+  const { error } = await supabase.from("friend_requests").upsert({ requester_id: userId, recipient_id: targetId, status: "pending", updated_at: new Date().toISOString() }, { onConflict: "requester_id,recipient_id" });
+  if (error) throw error;
+}
+
+export async function respondFriendRequest(requestId: string, userId: string, status: "accepted" | "declined") {
+  if (!supabase) return;
+  const { error } = await supabase.from("friend_requests").update({ status, updated_at: new Date().toISOString() }).eq("id", requestId).eq("recipient_id", userId);
+  if (error) throw error;
+}

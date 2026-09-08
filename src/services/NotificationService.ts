@@ -588,6 +588,36 @@ function normalizePermissionStatus(status: string): NotificationPermissionResult
   return "unavailable";
 }
 
+export type RemoteNotification = {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  actorId?: string;
+  entityId?: string;
+  readAt?: string;
+  createdAt: string;
+};
+
+export async function getRemoteNotifications(userId?: string, limit = 50): Promise<RemoteNotification[]> {
+  if (!supabase || !userId) return [];
+  const { data, error } = await supabase.from("notifications").select("id,type,title,message,actor_id,entity_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit);
+  if (error || !data) throw error ?? new Error("Notifications could not be loaded.");
+  return data.map((row) => ({ id: row.id as string, type: row.type as string, title: row.title as string, message: row.message as string, actorId: row.actor_id as string | undefined, entityId: row.entity_id as string | undefined, readAt: row.read_at as string | undefined, createdAt: row.created_at as string }));
+}
+
+export async function markRemoteNotificationRead(userId: string | undefined, notificationId: string) {
+  if (!supabase || !userId) return;
+  const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", notificationId).eq("user_id", userId);
+  if (error) throw error;
+}
+
+export async function clearRemoteNotifications(userId?: string) {
+  if (!supabase || !userId) return;
+  const { error } = await supabase.from("notifications").delete().eq("user_id", userId);
+  if (error) throw error;
+}
+
 export const notificationService = {
   requestPermissions,
   getPermissionStatus,

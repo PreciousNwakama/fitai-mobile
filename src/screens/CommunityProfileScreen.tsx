@@ -17,6 +17,7 @@ import { loadCommunityProfile, type CommunityProfile, type CommunityProfilePost 
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { supabase } from "../lib/supabase";
+import { getSocialState, sendFriendRequest, toggleFollow } from "../services/SocialService";
 
 const colors = {
   background: "#F5F0EB",
@@ -75,6 +76,25 @@ export function CommunityProfileScreen() {
   const [selectedPost, setSelectedPost] = useState<CommunityProfilePost | null>(null);
   const [commentsPost, setCommentsPost] = useState<CommunityProfilePost | null>(null);
   const [qrVisible, setQrVisible] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id || !profileId.includes("-")) return;
+    let mounted = true;
+    void getSocialState(user.id, profileId).then((state) => {
+      if (mounted) { setFollowing(state.following); setFriendAdded(state.friendStatus === "accepted" || state.friendStatus === "pending_sent"); }
+    }).catch(() => undefined);
+    return () => { mounted = false; };
+  }, [profileId, user?.id]);
+
+  const handleFollow = useCallback(async () => {
+    if (!user?.id || !profileId.includes("-")) { setFollowing((value) => !value); return; }
+    try { setFollowing(await toggleFollow(user.id, profileId)); } catch { Alert.alert("Could not update follow", "Please try again when you are online."); }
+  }, [profileId, user?.id]);
+
+  const handleFriendRequest = useCallback(async () => {
+    if (!user?.id || !profileId.includes("-")) { setFriendAdded(true); return; }
+    try { await sendFriendRequest(user.id, profileId); setFriendAdded(true); Alert.alert("Friend request sent", "They will be notified of your request."); } catch { Alert.alert("Could not send request", "Please try again when you are online."); }
+  }, [profileId, user?.id]);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -154,7 +174,7 @@ export function CommunityProfileScreen() {
         <View style={styles.identityRow}><View style={styles.avatarWrap}>{profile.avatar ? <Image source={{ uri: profile.avatar }} style={styles.avatar} /> : <Text style={styles.avatarFallback}>{profile.name.slice(0, 1)}</Text>}</View><View style={styles.identityCopy}><View style={styles.nameRow}><Text numberOfLines={1} style={styles.name}>{profile.name}</Text>{profile.isVerified ? <BadgeCheck color={colors.secondary} size={20} /> : null}</View><View style={styles.handleRow}><Text style={styles.handle}>{profile.handle}</Text>{creator ? <View style={styles.creatorBadge}><Text style={styles.creatorBadgeText}>Creator</Text></View> : null}</View></View></View>
         <Text style={styles.bio}>{profile.bio}</Text>
         <View style={styles.statsRow}>{(creator && profile.creatorStats ? Object.entries(profile.creatorStats).map(([label, value]) => ({ label, value })) : [{ label: "followers", value: profile.stats.followers }, { label: "following", value: profile.stats.following }, { label: "posts", value: profile.stats.posts }]).map((item) => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{item.value}</Text><Text style={styles.statLabel}>{item.label.toUpperCase()}</Text></View>)}</View>
-        {isSelf ? <><View style={styles.actionRow}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title="Edit profile" primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>Show profile QR code</Text></Pressable></> : <View style={styles.actionRow}><ActionButton icon={<UsersRound color={colors.white} size={17} />} title={following ? "Following" : "Follow"} primary onPress={() => setFollowing((value) => !value)} /><ActionButton icon={<UserPlus color={friendAdded ? colors.success : colors.primary} size={17} />} title={friendAdded ? "Added" : "Add friend"} onPress={() => { setFriendAdded(true); Alert.alert("Friend request ready", "This request is saved locally for now."); }} /></View>}
+        {isSelf ? <><View style={styles.actionRow}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title="Edit profile" primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>Show profile QR code</Text></Pressable></> : <View style={styles.actionRow}><ActionButton icon={<UsersRound color={colors.white} size={17} />} title={following ? "Following" : "Follow"} primary onPress={() => void handleFollow()} /><ActionButton icon={<UserPlus color={friendAdded ? colors.success : colors.primary} size={17} />} title={friendAdded ? "Added" : "Add friend"} onPress={() => void handleFriendRequest()} /></View>}
         {!isSelf ? <View style={styles.utilityRow}><ActionButton icon={<MessageCircle color={colors.primary} size={17} />} title="Message" onPress={() => navigation.navigate("ChatDetail", { threadId: profile.id, recipientName: profile.name })} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} />{creator ? <ActionButton icon={<Star color={colors.primary} size={17} />} title={subscribed ? "Subscribed" : "Subscribe"} onPress={() => setSubscribed((value) => !value)} /> : null}</View> : null}
         {creator && !isSelf ? <View style={styles.alertRow}><View><Text style={styles.alertTitle}>Creator alerts</Text><Text style={styles.alertText}>{alertsEnabled ? "Posts, live sessions, and offers are on." : "Alerts are muted."}</Text></View><Switch value={alertsEnabled} onValueChange={(value) => void toggleAlerts(value)} trackColor={{ false: "#DDD7E2", true: colors.secondary }} thumbColor={colors.white} /></View> : null}
       </Animated.View>

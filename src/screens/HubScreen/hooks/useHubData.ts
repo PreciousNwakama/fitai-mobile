@@ -1,32 +1,13 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { AudienceSelection } from "../../../data/privacy";
+import { addCommunityComment, createCommunityPost, createCommunityStory, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, toggleCommunityLike, toggleCommunitySave, type CommunityPost, type CommunityStory } from "../../../data/community";
+import { useAuth } from "../../../data/auth";
+import { supabase } from "../../../lib/supabase";
 
-export type HubPost = { id: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection };
+export type HubComment = { id: string; authorName: string; text: string; createdAt: string };
+export type HubPost = { id: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection; commentItems?: HubComment[] };
 export type HubThread = { id: string; name: string; role: string; message: string; unread: number; group?: boolean };
-export type HubStory = {
-  id: string;
-  userId: string;
-  userName: string;
-  avatar?: string;
-  createdAt: number;
-  mediaType: "image" | "video";
-  uri: string;
-  caption?: string;
-  viewed?: boolean;
-  audience?: AudienceSelection;
-};
-
-const initialPosts: HubPost[] = [
-  { id: "1", authorId: "amaka-okafor", authorHandle: "@amaka_okafor", author: "Amaka Okafor", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=320&q=85", time: "18 min ago", category: "Recipes", title: "My 15-minute protein bowl", body: "Greek yoghurt, berries, oats and a spoon of peanut butter. Simple, filling and ready before my morning walk. I batch the ingredients on Sunday so weekday breakfasts stay easy, colourful, and satisfying.", likes: 48, comments: 12, media: { type: "image", uri: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=80" } },
-  { id: "2", authorId: "daniel-mensah", authorHandle: "@daniel_moves", author: "Daniel Mensah", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=85", time: "1 hr ago", category: "Workouts", title: "Small win, big energy", body: "Finished the beginner strength plan today. Showing up consistently is starting to feel easier.", likes: 76, comments: 18, media: { type: "video", uri: "workout-preview" } },
-  { id: "3", authorId: "sarah-fit", authorHandle: "@sarah_fit", author: "Sarah Miller", avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=360&q=85", time: "Yesterday", category: "Motivation", title: "Progress is not always loud", body: "A gentle reminder for the community: one healthy choice is still progress worth celebrating.", likes: 113, comments: 27 }
-];
-
-const threads: HubThread[] = [
-  { id: "sarah-fit", name: "Sarah Miller", role: "Creator · HIIT Coach", message: "Your lower-impact option is ready for you.", unread: 2 },
-  { id: "fitai-general", name: "FitAI Daily Crew", role: "Group · 127 online", message: "Sunday workout check-ins are open.", unread: 8, group: true },
-  { id: "noah-steps", name: "Noah James", role: "Member · Step streak", message: "Join the 7pm walk challenge?", unread: 1 }
-];
+export type HubStory = { id: string; userId: string; userName: string; avatar?: string; createdAt: number; mediaType: "image" | "video"; uri: string; caption?: string; viewed?: boolean; audience?: AudienceSelection };
 
 const day = 24 * 60 * 60 * 1000;
 const initialStories: HubStory[] = [
@@ -36,37 +17,47 @@ const initialStories: HubStory[] = [
   { id: "story-elena-1", userId: "elena-flow", userName: "Elena", avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=240&q=80", createdAt: Date.now() - 7 * 60 * 60 * 1000, mediaType: "image", uri: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=85", caption: "Reset and breathe ✨", viewed: true },
   { id: "story-fitai-1", userId: "fitai-community", userName: "FitAI Daily", avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=240&q=80", createdAt: Date.now() - 10 * 60 * 60 * 1000, mediaType: "image", uri: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85", caption: "Share one healthy win today" }
 ];
-
-function activeStories(stories: HubStory[]) {
-  const now = Date.now();
-  return stories.filter((story) => now - story.createdAt < day);
-}
+const threads: HubThread[] = [
+  { id: "sarah-fit", name: "Sarah Miller", role: "Creator · HIIT Coach", message: "Your lower-impact option is ready for you.", unread: 2 },
+  { id: "fitai-general", name: "FitAI Daily Crew", role: "Group · 127 online", message: "Sunday workout check-ins are open.", unread: 8, group: true },
+  { id: "noah-steps", name: "Noah James", role: "Member · Step streak", message: "Join the 7pm walk challenge?", unread: 1 }
+];
+function activeStories(stories: HubStory[]) { return stories.filter((story) => Date.now() - story.createdAt < day); }
+function formatTime(value: string) { const minutes = Math.max(1, Math.round((Date.now() - Date.parse(value)) / 60000)); return minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : `${Math.round(minutes / 1440)}d ago`; }
+function mapPost(post: CommunityPost): HubPost { const authorId = post.userId ?? `local-author-${post.authorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`; return { id: post.id, author: post.authorName, authorId, authorHandle: `@${authorId.replace(/^local-author-/, "")}`, time: formatTime(post.createdAt), category: post.category, title: post.title, body: post.body, likes: post.likes, comments: post.comments.length, liked: post.liked, saved: post.saved, avatar: post.avatarUrl, media: post.imageUrl ? { type: "image", uri: post.imageUrl } : undefined, audience: post.audience, commentItems: post.comments }; }
+function mapStory(story: CommunityStory, viewedIds: Set<string>): HubStory { return { id: story.id, userId: story.userId, userName: story.userName, avatar: story.avatarUrl, createdAt: Date.parse(story.createdAt), mediaType: story.mediaType, uri: story.mediaUrl, caption: story.caption, viewed: viewedIds.has(story.id), audience: story.audience }; }
 
 export function useHubData() {
-  const [posts, setPosts] = useState(initialPosts);
-  const [stories, setStories] = useState(() => activeStories(initialStories));
+  const { user } = useAuth();
+  const [posts, setPosts] = useState<HubPost[]>([]);
+  const [stories, setStories] = useState<HubStory[]>(activeStories(initialStories));
   const [refreshing, setRefreshing] = useState(false);
-  const addStory = useCallback((story: Omit<HubStory, "id" | "createdAt" | "viewed">) => {
-    setStories((current) => [...activeStories(current), { ...story, id: `story-${Date.now()}`, createdAt: Date.now(), viewed: false }]);
-  }, []);
-  const markStoryViewed = useCallback((storyId: string) => {
-    setStories((current) => current.map((story) => story.id === storyId ? { ...story, viewed: true } : story));
-  }, []);
-  const pruneStories = useCallback(() => {
-    setStories((current) => activeStories(current));
-  }, []);
+  const [error, setError] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const stamp = Date.now();
-    setPosts([
-      { id: `refresh-${stamp}-1`, authorId: "elena-rodriguez", author: "Elena Rodriguez", avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=320&q=85", time: "Just now", category: "Nutrition", title: "My colourful lunch prep", body: "A little planning made this balanced bowl easy to enjoy between meetings.", likes: 21, comments: 4, media: { type: "image", uri: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80" } },
-      { id: `refresh-${stamp}-2`, authorId: "marcus-vane", author: "Marcus Vane", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=320&q=85", time: "4 min ago", category: "Workouts", title: "Move for ten minutes", body: "Sharing a quick mobility flow for anyone who needs a reset today.", likes: 34, comments: 7, media: { type: "video", uri: "workout-refresh" } },
-      { id: `refresh-${stamp}-3`, authorId: "amaka-okafor", author: "Amaka Okafor", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=320&q=85", time: "12 min ago", category: "Recipes", title: "Protein snacks that travel well", body: "Three simple options to keep your afternoon energy steady.", likes: 52, comments: 9 },
-      { id: `refresh-${stamp}-4`, authorId: "noah-steps", author: "Noah James", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=320&q=85", time: "26 min ago", category: "Motivation", title: "Today counts too", body: "You do not need a perfect week to make a meaningful choice today.", likes: 68, comments: 11 }
-    ]);
-    setStories((current) => activeStories(current));
-    setRefreshing(false);
-  }, []);
-  return { posts, setPosts, stories, addStory, markStoryViewed, pruneStories, threads, refreshing, refresh, unreadChats: threads.reduce((total, thread) => total + thread.unread, 0), unreadChannels: 4, liveNow: true, members: "12.4k", active: "1.8k", postsToday: "246" };
+    try {
+      const [communityPosts, remoteStories, viewed] = await Promise.all([loadCommunityPosts(), loadCommunityStories(), getViewedCommunityStoryIds(user?.id)]);
+      setPosts(communityPosts.map(mapPost));
+      if (remoteStories) setStories(remoteStories.map((story) => mapStory(story, new Set(viewed))));
+      else setStories(activeStories(initialStories).map((story) => ({ ...story, viewed: viewed.includes(story.id) || story.viewed })));
+      setError(null);
+    } catch { setError("Community content could not be loaded. Pull to retry."); }
+    finally { setRefreshing(false); }
+  }, [user?.id]);
+  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    if (!supabase || !user) return;
+    const client = supabase;
+    const channel = client.channel(`hub-community:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => { void refresh(); }).on("postgres_changes", { event: "*", schema: "public", table: "community_stories" }, () => { void refresh(); }).on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => { void refresh(); }).on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => { void refresh(); }).subscribe();
+    return () => { void client.removeChannel(channel); };
+  }, [refresh, user]);
+  const likePost = useCallback(async (id: string) => setPosts((await toggleCommunityLike(id)).map(mapPost)), []);
+  const savePost = useCallback(async (id: string) => setPosts((await toggleCommunitySave(id)).map(mapPost)), []);
+  const repostPost = useCallback(async (id: string, authorName: string) => setPosts((await repostCommunityPost(id, authorName)).map(mapPost)), []);
+  const addComment = useCallback(async (id: string, text: string, authorName: string) => setPosts((await addCommunityComment(id, authorName, text)).map(mapPost)), []);
+  const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string }) => { const [title, ...rest] = input.body.trim().split(/\n+/); setPosts((await createCommunityPost({ authorName: input.authorName, title: title || "Community update", body: rest.join("\n") || title || "", category: "General", audience: input.audience })).map(mapPost)); }, []);
+  const createStory = useCallback(async (input: { mediaType: "image" | "video"; uri: string; caption?: string; audience?: AudienceSelection }) => { const result = await createCommunityStory(input); if (result) { const viewed = new Set(await getViewedCommunityStoryIds(user?.id)); setStories(result.map((story) => mapStory(story, viewed))); } }, [user?.id]);
+  const markStoryViewed = useCallback((storyId: string) => { setStories((current) => current.map((story) => story.id === storyId ? { ...story, viewed: true } : story)); void markCommunityStoryViewed(storyId, user?.id); }, [user?.id]);
+  const pruneStories = useCallback(() => setStories((current) => activeStories(current)), []);
+  return { posts, setPosts, stories, addStory: createStory, createPost, createStory, likePost, savePost, addComment, repostPost, markStoryViewed, pruneStories, threads, refreshing, refresh, error, unreadChats: threads.reduce((total, thread) => total + thread.unread, 0), unreadChannels: 4, liveNow: true, members: "12.4k", active: "1.8k", postsToday: "246" };
 }
