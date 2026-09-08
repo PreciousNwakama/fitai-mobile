@@ -210,6 +210,9 @@ export function EditProfileScreen() {
       }).eq("id", user.id);
 
       if (error) {
+        if (error.code === "23505" && error.message.toLowerCase().includes("handle")) {
+          throw new Error(t("profile.usernameTaken", { defaultValue: "That username is already in use. Please choose another one." }));
+        }
         throw error;
       }
 

@@ -13,6 +13,7 @@ type PreviewExtra = {
 // when an intentionally unauthenticated UI review build is needed.
 const FORCE_UI_PREVIEW_AUTH_BYPASS = false;
 const FORCE_SKIP_PREVIEW_ONBOARDING = false;
+const isProductionBuild = process.env.EXPO_PUBLIC_APP_ENV === "production";
 
 const legacyManifest = Constants.manifest as { extra?: PreviewExtra } | null;
 const expoExtra = (Constants.expoConfig?.extra ?? legacyManifest?.extra ?? {}) as PreviewExtra;
@@ -25,13 +26,13 @@ function firstPresentFlag(...values: unknown[]) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
 }
 
-export const isAuthBypassEnabled = FORCE_UI_PREVIEW_AUTH_BYPASS || readBooleanFlag(
+export const isAuthBypassEnabled = !isProductionBuild && (FORCE_UI_PREVIEW_AUTH_BYPASS || readBooleanFlag(
   firstPresentFlag(
     process.env.EXPO_PUBLIC_BYPASS_AUTH,
     expoExtra.bypassAuth
   )
-);
-export const isPreviewOnboardingEnabled = !FORCE_SKIP_PREVIEW_ONBOARDING && readBooleanFlag(
+));
+export const isPreviewOnboardingEnabled = !isProductionBuild && !FORCE_SKIP_PREVIEW_ONBOARDING && readBooleanFlag(
   firstPresentFlag(process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING, expoExtra.previewOnboarding)
 );
 

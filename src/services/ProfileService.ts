@@ -130,7 +130,7 @@ export async function savePersonalInfoDraft(user: User, data: PersonalInfoDraftI
   };
 
   if (!supabase) {
-    return mapInputToProfile(draft, user.email ?? undefined, false);
+    throw new Error("Supabase is not configured. Profile drafts cannot be saved yet.");
   }
 
   const targets = calculateTargets(draft);
@@ -172,7 +172,7 @@ export async function saveGoalDraft(user: User, data: GoalDraftInput) {
   };
 
   if (!supabase) {
-    return mapInputToProfile(draft, user.email ?? undefined, false);
+    throw new Error("Supabase is not configured. Profile drafts cannot be saved yet.");
   }
 
   const targets = calculateTargets(draft);
@@ -225,6 +225,67 @@ export async function getProfile(userId: string) {
   return data ? mapRowToProfile(data) : null;
 }
 
+/**
+ * Ensures a real authenticated account has a profile row even when the
+ * database trigger has not been applied yet. The row remains incomplete until
+ * onboarding is saved, so it cannot be mistaken for verified health data.
+ */
+export async function ensureProfile(user: User) {
+  const existingProfile = await getProfile(user.id);
+  if (existingProfile) {
+    return existingProfile;
+  }
+
+  if (!supabase) {
+    throw new Error("Supabase is not configured. Profile provisioning cannot continue.");
+  }
+
+  const draft: OnboardingProfileInput = {
+    fullName: getUserDisplayName(user),
+    age: 0,
+    gender: "other",
+    heightCm: 0,
+    weightKg: 0,
+    fitnessGoal: "maintain",
+    activityLevel: "sedentary"
+  };
+  const targets = calculateTargets(draft);
+  const { error } = await upsertProfileRow({
+    id: user.id,
+    email: user.email ?? null,
+    full_name: draft.fullName,
+    age: draft.age,
+    gender: draft.gender,
+    height_cm: draft.heightCm,
+    weight_kg: draft.weightKg,
+    goal: getGoalLabel(draft.fitnessGoal),
+    fitness_goal: draft.fitnessGoal,
+    activity_level: draft.activityLevel,
+    daily_calorie_goal: targets.dailyCalorieGoal,
+    daily_protein_goal: targets.dailyProteinGoal,
+    daily_carbs_goal: targets.dailyCarbsGoal,
+    daily_fat_goal: targets.dailyFatGoal,
+    daily_step_goal: targets.dailyStepGoal,
+    daily_water_goal: targets.dailyWaterGoal,
+    units: "metric",
+    onboarding_step: 1,
+    onboarding_completed: false,
+    onboarding_skipped: false,
+    updated_at: new Date().toISOString()
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  const provisionedProfile = await getProfile(user.id);
+  if (!provisionedProfile) {
+    throw new Error("Your account was created, but its profile could not be initialized.");
+  }
+
+  return provisionedProfile;
+}
+
 export function calculateTargets(data: OnboardingProfileInput): ProfileTargets {
   const bmr = calculateBmr(data);
   const tdee = bmr * activityMultipliers[data.activityLevel];
@@ -257,7 +318,7 @@ export function getActivityLabel(activityLevel: ActivityLevelId): ActivityLevelL
 
 async function upsertProfile(user: User, data: OnboardingProfileInput, onboardingCompleted: boolean) {
   if (!supabase) {
-    return mapInputToProfile(data, user.email ?? undefined, onboardingCompleted);
+    throw new Error("Supabase is not configured. Profile changes cannot be saved yet.");
   }
 
   const targets = calculateTargets(data);
@@ -329,6 +390,22 @@ function mapRowToProfile(row: ProfileRow): ProfileRecord {
     onboardingSkipped: row.onboarding_skipped,
     personalization: input.personalization
   };
+}
+
+function getUserDisplayName(user: User) {
+  const metadataName =
+    typeof user.user_metadata?.full_name === "string"
+      ? user.user_metadata.full_name
+      : typeof user.user_metadata?.name === "string"
+        ? user.user_metadata.name
+        : undefined;
+  const trimmedName = metadataName?.trim();
+  if (trimmedName) {
+    return trimmedName;
+  }
+
+  const localPart = user.email?.split("@")[0]?.trim();
+  return localPart ? localPart.replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) : "FitAI member";
 }
 
 export function mapInputToProfile(data: OnboardingProfileInput, email: string | undefined, onboardingCompleted: boolean): ProfileRecord {

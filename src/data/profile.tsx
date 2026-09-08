@@ -5,9 +5,9 @@ import { useAuth } from "./auth";
 import { isAuthBypassEnabled, isPreviewOnboardingEnabled, previewUser } from "../config/preview";
 import {
   createProfile,
+  ensureProfile,
   getActivityLabel,
   getGoalLabel,
-  getProfile,
   mapInputToProfile,
   updateProfile,
   type ActivityLevelId,
@@ -127,7 +127,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const remoteProfile = await getProfile(user.id);
+      const remoteProfile = await ensureProfile(user);
       const nextProfile = mergeProfiles(remoteProfile, cachedProfile, createDraftProfile(user));
       setProfile(nextProfile);
       if (remoteProfile || cachedProfile) {
@@ -135,9 +135,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }
     } catch (remoteError) {
       const fallbackProfile = cachedProfile ?? (hasUsableProfile(profileRef.current) ? profileRef.current : createDraftProfile(user));
-      if (!hasUsableProfile(fallbackProfile)) {
-        setError(getErrorMessage(remoteError));
-      }
+      setError(getErrorMessage(remoteError));
       setProfile(fallbackProfile);
     } finally {
       setLoading(false);
@@ -192,8 +190,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
           setProfile(completedProfile);
           await writeCachedProfile(user.id, completedProfile);
         } catch (remoteError) {
-          void remoteError;
-          setError(undefined);
+          const message = getErrorMessage(remoteError);
+          setError(message);
+          throw remoteError instanceof Error ? remoteError : new Error(message);
         } finally {
           setSaving(false);
         }

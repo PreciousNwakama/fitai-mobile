@@ -94,9 +94,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const result = await applyAuthUrl(url);
-      if (result === "recovery") {
-        setRecoveringPassword(true);
+      try {
+        const result = await applyAuthUrl(url);
+        if (result === "recovery") {
+          setRecoveringPassword(true);
+        }
+      } catch (error) {
+        captureApiError(error, {
+          service: "AuthProvider",
+          operation: "handleAuthRedirect"
+        });
+        setAuthNotice(getAuthErrorMessage(error));
       }
     }
 
@@ -178,7 +186,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
 
           if (result.type === "success") {
-            await applyAuthUrl(result.url);
+            const authResult = await applyAuthUrl(result.url);
+            if (authResult === "recovery") {
+              setRecoveringPassword(true);
+            }
             setAuthNotice(undefined);
           }
         }
@@ -444,6 +455,14 @@ function getAuthParams(url: string) {
   }
 
   return params;
+}
+
+function getAuthErrorMessage(error: unknown) {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+
+  return "We could not complete that sign-in link. Please request a new link and try again.";
 }
 
 function getParam(params: URLSearchParams, key: string) {
