@@ -1,6 +1,4 @@
 import { loadTodayFoodLogs, type FoodLog } from "../data/foodLogsRepository";
-import { loadTodayHealthSummary } from "../data/healthSync";
-import { todaySummary } from "../data/mockHealth";
 import type { UserProfile } from "../data/profile";
 import { loadTodayWorkouts, type WorkoutLog } from "../data/workoutsRepository";
 import i18n from "../i18n";
@@ -53,14 +51,13 @@ type LoadTodayDataInput = {
 export async function loadTodayData({ userId, email, fullName, profile, now = new Date() }: LoadTodayDataInput): Promise<TodayData> {
   const fallbackStepRecord = {
     userId,
-    stepCount: todaySummary.steps,
+    stepCount: 0,
     source: "manual" as const,
     date: toDateKey(now)
   };
-  const [healthSummary, stepRecord, foodLogs, workouts] = await Promise.all([
-    loadTodayHealthSummary().catch(() => todaySummary),
+  const [stepRecord, foodLogs, workouts] = await Promise.all([
     userId
-      ? syncStepsToSupabase(userId)
+      ? syncStepsToSupabase(userId, now)
           .catch(() => getTodaySteps(userId, now))
           .catch(() => fallbackStepRecord)
       : getTodaySteps(undefined, now).catch(() => fallbackStepRecord),
@@ -72,12 +69,12 @@ export async function loadTodayData({ userId, email, fullName, profile, now = ne
     : null;
   const loggedCalories = sum(foodLogs, "calories");
   const loggedWorkoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
-  const steps = firstPositive(summary?.totalSteps, stepRecord.stepCount, healthSummary.steps, todaySummary.steps);
-  const caloriesConsumed = firstPositive(summary?.totalCalories, loggedCalories, healthSummary.caloriesConsumed, todaySummary.caloriesConsumed);
-  const workoutMinutes = firstPositive(summary?.workoutMinutes, loggedWorkoutMinutes, healthSummary.activeMinutes, 0);
+  const steps = firstPositive(summary?.totalSteps, stepRecord.stepCount);
+  const caloriesConsumed = firstPositive(summary?.totalCalories, loggedCalories);
+  const workoutMinutes = firstPositive(summary?.workoutMinutes, loggedWorkoutMinutes);
   const caloriesBurned = firstPositive(summary?.caloriesBurned, estimateCaloriesBurned(steps, workoutMinutes, profile.weightKg));
-  const stepGoal = profile.dailyStepGoal ?? healthSummary.stepGoal ?? todaySummary.stepGoal;
-  const activeMinutes = firstPositive(workoutMinutes, healthSummary.activeMinutes, todaySummary.activeMinutes);
+  const stepGoal = profile.dailyStepGoal ?? 10000;
+  const activeMinutes = firstPositive(workoutMinutes);
   const distanceKm = estimateDistanceKm(steps, profile.heightCm);
   const macros = {
     protein: {

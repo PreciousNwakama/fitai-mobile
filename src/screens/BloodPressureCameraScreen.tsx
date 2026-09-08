@@ -13,12 +13,14 @@ import { useTranslation } from "react-i18next";
 import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 
 import { PrimaryButton, SecondaryButton } from "../components";
+import { useAuth } from "../data/auth";
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import {
   createCameraPressureEstimate,
   createManualPressureReading,
+  getVitalPressureReadings,
   getPressureCategory,
   saveVitalPressureReading,
   type VitalPressureReading
@@ -30,6 +32,7 @@ export function BloodPressureCameraScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const { profile } = useProfile();
+  const { user } = useAuth();
   const [fontsLoaded] = useFonts({
     Manrope: Manrope_400Regular,
     ManropeBold: Manrope_700Bold,
@@ -53,6 +56,22 @@ export function BloodPressureCameraScreen() {
   const progress = Math.min(elapsedMs / measurementMs, 1);
   const remainingSeconds = Math.max(0, Math.ceil((measurementMs - elapsedMs) / 1000));
   const category = useMemo(() => reading ? getPressureCategory(reading) : null, [reading]);
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+
+    void getVitalPressureReadings(user.id)
+      .then((readings) => {
+        if (readings[0]) {
+          setReading(readings[0]);
+        }
+      })
+      .catch(() => {
+        // Cached readings remain available when the network is offline.
+      });
+  }, [user]);
 
   useEffect(() => {
     guidePulse.value = withRepeat(
@@ -122,7 +141,11 @@ export function BloodPressureCameraScreen() {
     setTorchEnabled(false);
     const nextReading = createCameraPressureEstimate(profile);
     setReading(nextReading);
-    await saveVitalPressureReading(nextReading);
+    try {
+      await saveVitalPressureReading(nextReading, user?.id);
+    } catch {
+      Alert.alert(t("common.error", { defaultValue: "Error" }), "The reading is visible, but could not sync to your profile. Please try again.");
+    }
     HapticService.success();
     setManualEditing(false);
   }
@@ -145,7 +168,11 @@ export function BloodPressureCameraScreen() {
 
     const nextReading = createManualPressureReading(sys, dia, Number.isFinite(bpm) ? bpm : undefined);
     setReading(nextReading);
-    await saveVitalPressureReading(nextReading);
+    try {
+      await saveVitalPressureReading(nextReading, user?.id);
+    } catch {
+      Alert.alert(t("common.error", { defaultValue: "Error" }), "The reading could not sync to your profile. Please try again.");
+    }
     HapticService.success();
   }
 

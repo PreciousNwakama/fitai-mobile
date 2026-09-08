@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import type { UserProfile } from "../data/profile";
+import { supabase } from "../lib/supabase";
 
 export type VitalPressureReading = {
   id: string;
@@ -14,6 +15,18 @@ export type VitalPressureReading = {
 };
 
 const storageKey = "fitai:vitals:pressure-readings";
+
+type BloodPressureRow = {
+  id: string;
+  user_id: string;
+  systolic: number;
+  diastolic: number;
+  pulse: number;
+  confidence: VitalPressureReading["confidence"];
+  source: VitalPressureReading["source"];
+  measured_at: string;
+  note: string | null;
+};
 
 export function createCameraPressureEstimate(profile: UserProfile): VitalPressureReading {
   const age = profile.age ?? 32;
@@ -70,14 +83,59 @@ export function getPressureCategory(reading: Pick<VitalPressureReading, "systoli
   return { label: "Typical Range", color: "#10B981", description: "Looks typical for wellness tracking if confirmed with a cuff." };
 }
 
-export async function saveVitalPressureReading(reading: VitalPressureReading) {
+export async function saveVitalPressureReading(reading: VitalPressureReading, userId?: string) {
+  if (supabase && userId) {
+    const { data, error } = await supabase
+      .from("blood_pressure_readings")
+      .insert({
+        user_id: userId,
+        systolic: reading.systolic,
+        diastolic: reading.diastolic,
+        pulse: reading.pulse,
+        confidence: reading.confidence,
+        source: reading.source,
+        measured_at: reading.measuredAt,
+        note: reading.note
+      })
+      .select("*")
+      .single<BloodPressureRow>();
+
+    if (error) {
+      throw error;
+    }
+
+    const saved = mapBloodPressureRow(data);
+    await saveLocalReadings([saved, ...(await getLocalReadings())]);
+    return getVitalPressureReadings(userId);
+  }
+
   const readings = await getVitalPressureReadings();
   const nextReadings = [reading, ...readings].slice(0, 20);
-  await AsyncStorage.setItem(storageKey, JSON.stringify(nextReadings));
+  await saveLocalReadings(nextReadings);
   return nextReadings;
 }
 
-export async function getVitalPressureReadings(): Promise<VitalPressureReading[]> {
+export async function getVitalPressureReadings(userId?: string): Promise<VitalPressureReading[]> {
+  if (supabase && userId) {
+    const { data, error } = await supabase
+      .from("blood_pressure_readings")
+      .select("*")
+      .eq("user_id", userId)
+      .order("measured_at", { ascending: false })
+      .limit(20)
+      .returns<BloodPressureRow[]>();
+
+    if (!error) {
+      const readings = data.map(mapBloodPressureRow);
+      await saveLocalReadings(readings);
+      return readings;
+    }
+  }
+
+  return getLocalReadings();
+}
+
+async function getLocalReadings(): Promise<VitalPressureReading[]> {
   const stored = await AsyncStorage.getItem(storageKey);
   if (!stored) {
     return [];
@@ -88,6 +146,23 @@ export async function getVitalPressureReadings(): Promise<VitalPressureReading[]
   } catch {
     return [];
   }
+}
+
+async function saveLocalReadings(readings: VitalPressureReading[]) {
+  await AsyncStorage.setItem(storageKey, JSON.stringify(readings.slice(0, 20)));
+}
+
+function mapBloodPressureRow(row: BloodPressureRow): VitalPressureReading {
+  return {
+    id: row.id,
+    systolic: Number(row.systolic),
+    diastolic: Number(row.diastolic),
+    pulse: Number(row.pulse),
+    confidence: row.confidence,
+    source: row.source,
+    measuredAt: row.measured_at,
+    note: row.note ?? ""
+  };
 }
 
 function getActivityAdjustment(activityLevel?: string) {

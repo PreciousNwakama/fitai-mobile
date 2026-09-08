@@ -122,6 +122,23 @@ export async function updateProfile(user: User, data: OnboardingProfileInput) {
   return upsertProfile(user, data, true);
 }
 
+/** Updates a single profile metric without requiring the full onboarding form. */
+export async function updateProfileWeight(userId: string, weightKg: number) {
+  if (!supabase) {
+    throw new Error("Supabase is not configured. Profile changes cannot be saved yet.");
+  }
+
+  const safeWeight = Math.round(Math.max(0, weightKg) * 10) / 10;
+  const { error } = await supabase
+    .from("profiles")
+    .update({ weight_kg: safeWeight, updated_at: new Date().toISOString() })
+    .eq("id", userId);
+
+  if (error) {
+    throw error;
+  }
+}
+
 export async function savePersonalInfoDraft(user: User, data: PersonalInfoDraftInput) {
   const draft: OnboardingProfileInput = {
     ...data,

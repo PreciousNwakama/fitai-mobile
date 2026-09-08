@@ -7,7 +7,7 @@ import { colors, styles } from "../styles";
 
 export type WeightData = { current: number; goal: number; weeksLeft: number; streak: number; habitDays: boolean[] };
 
-export function WeightCard({ weight }: { weight: WeightData }) {
+export function WeightCard({ weight, onSave }: { weight: WeightData; onSave?: (weightKg: number) => Promise<void> | void }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(weight.current));
   const [displayWeight, setDisplayWeight] = useState(weight.current);
@@ -18,12 +18,18 @@ export function WeightCard({ weight }: { weight: WeightData }) {
     setEditing(false);
   }, [weight.current]);
 
-  const saveWeight = () => {
+  const saveWeight = async () => {
     const next = Number(value.replace(/[^0-9.]/g, ""));
     if (!Number.isFinite(next) || next <= 0) return;
-    setDisplayWeight(Number(next.toFixed(1)));
-    setValue(String(Number(next.toFixed(1))));
-    setEditing(false);
+    const rounded = Number(next.toFixed(1));
+    try {
+      await onSave?.(rounded);
+      setDisplayWeight(rounded);
+      setValue(String(rounded));
+      setEditing(false);
+    } catch {
+      // Keep the editor open so the user can retry after a network failure.
+    }
   };
 
   return (

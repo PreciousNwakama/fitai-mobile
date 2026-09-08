@@ -17,6 +17,7 @@ const userOwnedTables = [
   "calendar_events",
   "body_reports_history",
   "body_reports",
+  "blood_pressure_readings",
   "daily_summaries",
   "water_logs",
   "daily_steps",

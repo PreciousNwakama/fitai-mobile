@@ -193,8 +193,8 @@ export async function getStepsForDateRange(startDate: Date, endDate: Date, userI
   });
 }
 
-export async function syncStepsToSupabase(userId: string) {
-  const today = await getTodaySteps(userId);
+export async function syncStepsToSupabase(userId: string, now = new Date()) {
+  const today = await getTodaySteps(userId, now);
   return saveStepRecordToSupabase(userId, today.stepCount, today.source, today.date);
 }
 

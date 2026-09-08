@@ -18,6 +18,9 @@ import { StepRing } from "./components/StepRing";
 import { WeightCard } from "./components/WeightCard";
 import { useTodayData } from "./hooks/useTodayData";
 import { colors, styles } from "./styles";
+import { useAuth } from "../../data/auth";
+import { useProfile } from "../../data/profile";
+import { updateProfileWeight } from "../../services/ProfileService";
 
 const tabs = [
   { label: "Today", icon: "today" },
@@ -35,11 +38,13 @@ export function TodayScreen() {
     BeVietnamPro: BeVietnamPro_400Regular,
     BeVietnamProBold: BeVietnamPro_700Bold
   });
-  const { data, loading, refresh, getDataForDate } = useTodayData();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+  const { updateCachedProfile } = useProfile();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const { data, loading, refresh, error } = useTodayData(selectedDate);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -51,7 +56,7 @@ export function TodayScreen() {
   // phases render more than once, so conditional hooks here would change the
   // hook order and crash with "Rendered more hooks than during the previous
   // render" on the preview APK.
-  const dayData = useMemo(() => (data ? getDataForDate(selectedDate) : null), [data, getDataForDate, selectedDate]);
+  const dayData = data;
   const insightSlides = useMemo(() => [
     { icon: "directions-walk" as const, title: "Step target", message: `${Math.max((dayData?.steps.goal ?? 0) - (dayData?.steps.current ?? 0), 0).toLocaleString()} steps to go. A short walk after lunch will keep you on track.`, accent: colors.primary },
     { icon: "restaurant" as const, title: "Food reminder", message: "Your next food window is coming up soon. A balanced meal will help you keep your energy steady.", accent: colors.orange },
@@ -63,7 +68,7 @@ export function TodayScreen() {
     return <View style={styles.loading}><ActivityIndicator color={colors.primary} size="small" /><Text style={styles.loadingText}>Loading your dashboard...</Text></View>;
   }
 
-  if (!data || !dayData) return null;
+  if (!data || !dayData) return <View style={styles.loading}><Text style={styles.loadingText}>{error ?? "Could not load your dashboard."}</Text></View>;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.safeArea}>
@@ -71,7 +76,16 @@ export function TodayScreen() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
           <Header name={data.user.name} avatar={data.user.avatar} onNotifications={() => navigation.navigate("Notifications")} />
           <DateStrip selectedDate={selectedDate} onSelect={setSelectedDate} onToday={() => setSelectedDate(new Date())} />
-          <WeightCard weight={dayData.weight} />
+          <WeightCard
+            weight={dayData.weight}
+            onSave={async (weightKg) => {
+              if (!user) {
+                return;
+              }
+              await updateProfileWeight(user.id, weightKg);
+              updateCachedProfile({ weightKg });
+            }}
+          />
           <StepRing current={dayData.steps.current} goal={dayData.steps.goal} percentage={dayData.steps.percentage} />
           <QuickMetrics metrics={dayData.metrics} />
           <NetEnergyCard netEnergy={dayData.netEnergy} />

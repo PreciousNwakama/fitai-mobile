@@ -1,3 +1,7 @@
+import { useAuth } from "../../../data/auth";
+import { useProfile } from "../../../data/profile";
+import { createFoodLog, getFoodLogsInRange, type FoodLog, type FoodLogInput, type MealType } from "../../../services/FoodService";
+import { getTodayWater, getWaterGoal, logWater } from "../../../services/WaterService";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export type Macro = { current: number; goal: number };
@@ -8,47 +12,88 @@ export type FuelData = {
   date: string;
   water: { current: number; goal: number };
   meals: Record<MealName, string[]>;
+  logs: FoodLog[];
   aiMessage: string;
 };
 
-const BASE_DATE = new Date(2026, 7, 23);
-const MOCK_DATA: FuelData = {
-  calories: { consumed: 320, goal: 2200, left: 1880, percentage: 85 },
-  macros: { protein: { current: 22, goal: 150 }, carbs: { current: 34, goal: 220 }, fat: { current: 12, goal: 70 } },
-  date: "Today, Aug 23",
-  water: { current: 0.3, goal: 2.5 },
-  meals: { Breakfast: [], Lunch: [], Dinner: [], Snacks: [] },
-  aiMessage: "Small choices add up. You're doing great on your protein intake today!"
-};
+const EMPTY_MACROS = { protein: 0, carbs: 0, fat: 0 };
 
 function formatDate(date: Date) {
-  const isToday = date.getTime() === BASE_DATE.getTime();
-  return `${isToday ? "Today" : date.toLocaleDateString("en-US", { weekday: "short" })}, ${date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+  const isToday = date.toDateString() === new Date().toDateString();
+  return `${isToday ? "Today" : date.toLocaleDateString(undefined, { weekday: "short" })}, ${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+}
+
+function dayBounds(date: Date) {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return { start, end };
+}
+
+function mealName(type: MealType): MealName {
+  return type === "Snack" ? "Snacks" : type;
+}
+
+function buildData(date: Date, logs: FoodLog[], waterMl: number, waterGoalMl: number, calorieGoal: number, proteinGoal: number, carbsGoal: number, fatGoal: number): FuelData {
+  const consumed = logs.reduce((sum, log) => sum + log.calories, 0);
+  const macros = logs.reduce((totals, log) => ({ protein: totals.protein + log.proteinG, carbs: totals.carbs + log.carbsG, fat: totals.fat + log.fatG }), EMPTY_MACROS);
+  const meals = { Breakfast: [], Lunch: [], Dinner: [], Snacks: [] } as Record<MealName, string[]>;
+  logs.forEach((log) => meals[mealName(log.mealType)].push(log.foodName));
+  return {
+    calories: { consumed, goal: calorieGoal, left: Math.max(calorieGoal - consumed, 0), percentage: calorieGoal > 0 ? Math.min(Math.round((consumed / calorieGoal) * 100), 100) : 0 },
+    macros: { protein: { current: macros.protein, goal: proteinGoal }, carbs: { current: macros.carbs, goal: carbsGoal }, fat: { current: macros.fat, goal: fatGoal } },
+    date: formatDate(date),
+    water: { current: waterMl / 1000, goal: waterGoalMl / 1000 },
+    meals,
+    logs,
+    aiMessage: consumed > 0 ? "Small choices add up. Keep your next meal balanced and visible." : "Log your first meal to make today’s fuel plan visible."
+  };
 }
 
 export function useFuelData() {
-  const [selectedDate, setSelectedDate] = useState(BASE_DATE);
+  const { user } = useAuth();
+  const { profile } = useProfile();
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [data, setData] = useState<FuelData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
 
   const load = useCallback(async (date: Date) => {
     setLoading(true);
-    await new Promise<void>((resolve) => setTimeout(resolve, 350));
-    setData({ ...MOCK_DATA, date: formatDate(date), water: { ...MOCK_DATA.water }, meals: { ...MOCK_DATA.meals } });
-    setLoading(false);
-  }, []);
+    setError(undefined);
+    const calorieGoal = Number(profile.dailyCalorieGoal ?? 2000);
+    const waterGoalFallback = Number(profile.weightKg ?? 70) * 33;
+    if (!user?.id) {
+      setData(buildData(date, [], 0, waterGoalFallback, calorieGoal, Number(profile.dailyProteinGoal ?? 0), Number(profile.dailyCarbsGoal ?? 0), Number(profile.dailyFatGoal ?? 0)));
+      setLoading(false);
+      return;
+    }
+    try {
+      const { start, end } = dayBounds(date);
+      const [logs, waterMl, waterGoalMl] = await Promise.all([getFoodLogsInRange(user.id, start, end), getTodayWater(user.id, date), getWaterGoal(user.id, Number(profile.weightKg ?? 70))]);
+      setData(buildData(date, logs, waterMl, waterGoalMl, calorieGoal, Number(profile.dailyProteinGoal ?? 0), Number(profile.dailyCarbsGoal ?? 0), Number(profile.dailyFatGoal ?? 0)));
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Could not load your fuel data.");
+      setData(buildData(date, [], 0, waterGoalFallback, calorieGoal, Number(profile.dailyProteinGoal ?? 0), Number(profile.dailyCarbsGoal ?? 0), Number(profile.dailyFatGoal ?? 0)));
+    } finally {
+      setLoading(false);
+    }
+  }, [profile.dailyCalorieGoal, profile.dailyCarbsGoal, profile.dailyFatGoal, profile.dailyProteinGoal, profile.weightKg, user?.id]);
 
   useEffect(() => { void load(selectedDate); }, [load, selectedDate]);
-
-  const setDate = useCallback((date: Date) => {
-    const normalized = new Date(date);
-    normalized.setHours(BASE_DATE.getHours(), BASE_DATE.getMinutes(), 0, 0);
-    setSelectedDate(normalized);
-  }, []);
-
-  const refresh = useCallback(async () => { await load(selectedDate); }, [load, selectedDate]);
+  const setDate = useCallback((date: Date) => setSelectedDate(new Date(date)), []);
+  const refresh = useCallback(async () => load(selectedDate), [load, selectedDate]);
+  const addFoodLog = useCallback(async (input: Omit<FoodLogInput, "userId">) => {
+    if (!user?.id) throw new Error("Please sign in before logging food.");
+    await createFoodLog({ ...input, userId: user.id });
+    await load(selectedDate);
+  }, [load, selectedDate, user?.id]);
+  const addWater = useCallback(async (amountMl: number) => {
+    if (!user?.id) throw new Error("Please sign in before logging water.");
+    await logWater(user.id, amountMl, selectedDate);
+    await load(selectedDate);
+  }, [load, selectedDate, user?.id]);
   const dateLabel = useMemo(() => data?.date ?? formatDate(selectedDate), [data?.date, selectedDate]);
-
-  return { data, loading, selectedDate, dateLabel, setDate, refresh };
+  return { data, loading, error, selectedDate, dateLabel, setDate, refresh, addFoodLog, addWater };
 }
-

@@ -3,11 +3,11 @@ import { Image, Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { colors, styles } from "../styles";
 
-export function Header({ name, avatar, onNotifications }: { name: string; avatar: string; onNotifications: () => void }) {
+export function Header({ name, avatar, onNotifications }: { name: string; avatar?: string; onNotifications: () => void }) {
   return (
     <Animated.View entering={FadeInDown.duration(450)} style={styles.header}>
       <View style={styles.greetingRow}>
-        <Image source={{ uri: avatar }} style={styles.avatar} />
+        {avatar ? <Image source={{ uri: avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarText}>{name.slice(0, 1).toUpperCase()}</Text></View>}
         <View style={styles.greetingCopy}>
           <Text style={styles.greeting}>Good Morning,</Text>
           <Text style={styles.greetingName}>{name}!</Text>

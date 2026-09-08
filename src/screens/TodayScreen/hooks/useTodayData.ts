@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { useAuth } from "../../../data/auth";
+import { useProfile, type UserProfile } from "../../../data/profile";
+import { loadTodayData, type TodayData as ServiceTodayData } from "../../../services/TodayService";
+
 export type TodayActivity = {
   id: string;
   type: "meal" | "workout";
@@ -11,7 +15,7 @@ export type TodayActivity = {
 };
 
 export type TodayData = {
-  user: { name: string; avatar: string };
+  user: { name: string; avatar?: string };
   steps: { current: number; goal: number; percentage: number };
   weight: { current: number; goal: number; weeksLeft: number; streak: number; habitDays: boolean[] };
   metrics: { calories: number; distance: number; activeMinutes: number };
@@ -20,67 +24,100 @@ export type TodayData = {
   aiInsight: string;
 };
 
-const DAY_VARIANTS: Array<Pick<TodayData, "steps" | "metrics" | "netEnergy" | "activities">> = [
-  {
-    steps: { current: 7124, goal: 10000, percentage: 71.24 },
-    metrics: { calories: 286, distance: 4.8, activeMinutes: 48 },
-    netEnergy: { consumed: 1540, burned: 462, netEnergy: 298, status: "surplus" },
-    activities: [{ id: "variant-meal-1", type: "meal", title: "Greek Yogurt Bowl", time: "8:10 AM", calories: 320 }, { id: "variant-workout-1", type: "workout", title: "Strength Circuit", time: "6:30 PM", duration: "28 min" }, { id: "variant-meal-1b", type: "meal", title: "Berry Smoothie", time: "3:15 PM", calories: 280 }]
-  },
-  {
-    steps: { current: 9638, goal: 10000, percentage: 96.38 },
-    metrics: { calories: 421, distance: 7.4, activeMinutes: 78 },
-    netEnergy: { consumed: 1920, burned: 530, netEnergy: 390, status: "surplus" },
-    activities: [{ id: "variant-meal-2", type: "meal", title: "Salmon & Rice", time: "1:05 PM", calories: 610 }, { id: "variant-workout-2", type: "workout", title: "Cardio Blast", time: "7:15 AM", duration: "28 min" }, { id: "variant-workout-2b", type: "workout", title: "Evening Walk", time: "8:20 PM", duration: "22 min" }]
-  },
-  {
-    steps: { current: 5480, goal: 10000, percentage: 54.8 },
-    metrics: { calories: 219, distance: 3.7, activeMinutes: 35 },
-    netEnergy: { consumed: 1450, burned: 370, netEnergy: 210, status: "surplus" },
-    activities: [{ id: "variant-meal-3", type: "meal", title: "Avocado Toast", time: "9:20 AM", calories: 380 }, { id: "variant-workout-3", type: "workout", title: "Mobility Flow", time: "5:40 PM", duration: "18 min" }]
-  }
-];
-
-const MOCK_TODAY: TodayData = {
-  user: { name: "Obinna", avatar: "https://i.pravatar.cc/160?img=12" },
-  steps: { current: 8432, goal: 10000, percentage: 84.32 },
-  weight: { current: 111, goal: 90, weeksLeft: 21, streak: 3, habitDays: [false, false, true, true, true, false, false] },
-  metrics: { calories: 337, distance: 6.2, activeMinutes: 65 },
-  netEnergy: { consumed: 1680, burned: 394, netEnergy: 437, status: "surplus" },
-  activities: [
-    { id: "1", type: "meal", title: "Chicken Salad", time: "12:30 PM", calories: 450, image: "https://images.unsplash.com/photo-1546793665-c74683f339c1?w=320&q=80" },
-    { id: "2", type: "workout", title: "Morning Run", time: "7:00 AM", duration: "32 min" },
-    { id: "3", type: "meal", title: "Berry Smoothie", time: "9:45 AM", calories: 280, image: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=320&q=80" },
-    { id: "4", type: "workout", title: "Evening Walk", time: "5:30 PM", duration: "24 min" }
-  ],
-  aiInsight: "Great start, Obinna! You're on track to hit your step goal. Keep your momentum going with a short walk this afternoon."
-};
-
-export function useTodayData() {
+/** Loads the dashboard from the same Supabase-backed services used by Fuel and Move. */
+export function useTodayData(selectedDate: Date = new Date()) {
+  const { user } = useAuth();
+  const { profile } = useProfile();
   const [data, setData] = useState<TodayData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | undefined>();
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    await new Promise<void>((resolve) => setTimeout(resolve, 450));
-    setData({ ...MOCK_TODAY, activities: [...MOCK_TODAY.activities] });
-    setLoading(false);
-  }, []);
+    setError(undefined);
 
-  const getDataForDate = useCallback((date: Date): TodayData => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const selected = new Date(date);
-    selected.setHours(0, 0, 0, 0);
-    const offset = Math.round((selected.getTime() - today.getTime()) / 86400000);
-    if (offset === 0) return { ...MOCK_TODAY, activities: [...MOCK_TODAY.activities] };
-    const variant = DAY_VARIANTS[Math.abs(offset) % DAY_VARIANTS.length];
-    return { ...MOCK_TODAY, ...variant, activities: [...variant.activities] };
-  }, []);
+    try {
+      const next = await loadTodayData({
+        userId: user?.id,
+        email: user?.email ?? profile.email,
+        fullName: profile.fullName,
+        profile,
+        now: selectedDate
+      });
+      setData(mapServiceData(next, profile));
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Could not load your dashboard.");
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [profile, selectedDate, user?.email, user?.id]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  return { data, loading, refresh, getDataForDate };
+  return {
+    data,
+    loading,
+    error,
+    refresh,
+    // Kept for compatibility with existing callers; the hook now loads the
+    // selected date instead of generating local mock-day variants.
+    getDataForDate: useCallback(() => data, [data])
+  };
+}
+
+function mapServiceData(source: ServiceTodayData, profile: UserProfile): TodayData {
+  const percentage = source.stepGoal > 0 ? Math.min(100, Math.round((source.steps / source.stepGoal) * 10000) / 100) : 0;
+  const activities: TodayActivity[] = [
+    ...source.foodLogs.map((food) => ({
+      id: `food-${food.id}`,
+      type: "meal" as const,
+      title: food.foodName,
+      time: formatTime(food.loggedAt),
+      calories: food.calories,
+      image: food.imageUrl
+    })),
+    ...source.workouts.map((workout) => ({
+      id: `workout-${workout.id}`,
+      type: "workout" as const,
+      title: workout.routineTitle,
+      time: formatTime(workout.completedAt),
+      duration: workout.durationMinutes ? `${workout.durationMinutes} min` : undefined
+    }))
+  ].sort((first, second) => first.time.localeCompare(second.time));
+
+  const currentWeight = Number(profile.weightKg ?? 0);
+  const goalWeight = Number(profile.personalization?.targetWeightKg ?? currentWeight);
+  const weeksLeft = currentWeight > goalWeight && goalWeight > 0 ? Math.max(1, Math.ceil((currentWeight - goalWeight) / 0.5)) : 0;
+
+  return {
+    user: { name: source.profileName, avatar: profile.avatarUrl },
+    steps: { current: source.steps, goal: source.stepGoal, percentage },
+    weight: {
+      current: currentWeight,
+      goal: goalWeight,
+      weeksLeft,
+      streak: 0,
+      habitDays: [false, false, false, false, false, false, false]
+    },
+    metrics: {
+      calories: source.caloriesBurned,
+      distance: source.distanceKm,
+      activeMinutes: source.activeMinutes
+    },
+    netEnergy: {
+      consumed: source.caloriesConsumed,
+      burned: source.caloriesBurned,
+      netEnergy: source.netEnergy,
+      status: source.netEnergyStatus
+    },
+    activities,
+    aiInsight: source.insight
+  };
+}
+
+function formatTime(value: string) {
+  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(value));
 }

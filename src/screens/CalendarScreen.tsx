@@ -120,9 +120,9 @@ export function CalendarScreen() {
     const workoutMinutes = workouts.reduce((total, workout) => total + (workout.durationMinutes ?? 0), 0);
 
     return {
-      workouts: workouts.length ? formatLocalizedNumber(workouts.length, i18n.language) : "3",
-      steps: workoutMinutes ? formatDurationMinutes(Math.round(workoutMinutes / Math.max(workouts.length, 1)), t, i18n.language) : "7.8k",
-      calories: calories ? formatLocalizedCompactNumber(calories, i18n.language) : "1.8k"
+      workouts: formatLocalizedNumber(workouts.length, i18n.language),
+      steps: workoutMinutes ? formatDurationMinutes(Math.round(workoutMinutes / Math.max(workouts.length, 1)), t, i18n.language) : "0",
+      calories: calories ? formatLocalizedCompactNumber(calories, i18n.language) : "0"
     };
   }, [foodLogs, i18n.language, t, workouts]);
   const eventDateOptions = useMemo(() => {
