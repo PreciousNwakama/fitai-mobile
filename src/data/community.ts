@@ -31,6 +31,7 @@ export type CommunityPost = {
   accentColor: string;
   avatarUrl?: string;
   imageUrl?: string;
+  imageStoragePath?: string;
   imageTall?: boolean;
   repostedFrom?: string;
   audience?: AudienceSelection;
@@ -272,7 +273,8 @@ export async function createCommunityPost(input: {
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
-    const mediaUrls = await uploadCommunityImages(input.imageUris ?? [], user.id);
+    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id);
+    const mediaUrls = mediaUploads.map((upload) => upload.reference);
     const { data: insertedPost, error } = await supabase.from("community_posts").insert({
       user_id: user.id,
       content: `${input.title.trim()}\n\n${input.body.trim()}`,
@@ -292,6 +294,22 @@ export async function createCommunityPost(input: {
       const relationType = input.audience?.scope === "friends_except" ? "exclude" : "allow";
       if (insertedPost?.id && selectedIds.length) {
         await supabase.from("content_audience_members").insert(selectedIds.map((viewerId) => ({ content_type: "post", content_id: insertedPost.id, viewer_id: viewerId, relation_type: relationType })));
+      }
+      const assets = mediaUploads
+        .filter((upload): upload is { reference: string; objectPath: string } => Boolean(upload.objectPath))
+        .map((upload) => ({
+          object_path: upload.objectPath,
+          bucket_id: communityMediaBucket,
+          owner_id: user.id,
+          content_type: "post",
+          content_id: insertedPost.id
+        }));
+      if (assets.length) {
+        const { error: assetError } = await supabase.from("community_media_assets").insert(assets);
+        if (assetError) {
+          await supabase.from("community_posts").delete().eq("id", insertedPost.id);
+          throw assetError;
+        }
       }
       return loadCommunityPosts();
     }
@@ -335,7 +353,9 @@ export async function repostCommunityPost(postId: string, authorName: string) {
     const { error } = await supabase.from("community_posts").insert({
       user_id: user.id,
       content: `Repost from ${originalPost.authorName}\n\n${originalPost.title.trim()}\n\n${originalPost.body.trim()}`,
-      media_urls: originalPost.imageUrl ? [originalPost.imageUrl] : null,
+      media_urls: originalPost.imageStoragePath
+        ? [`storage://${communityMediaBucket}/${originalPost.imageStoragePath}`]
+        : originalPost.imageUrl ? [originalPost.imageUrl] : null,
       category: toDbCategory(originalPost.category),
       post_type: toDbPostType(originalPost.category),
       likes_count: 0,
@@ -556,7 +576,7 @@ async function loadRemoteCommunityPosts() {
   const likedPostIds = new Set((likedRows ?? []).map((like) => like.post_id as string));
   const savedPostIds = new Set((savedRows ?? []).map((save) => save.content_id as string));
 
-  const remotePosts = postRows.map((post) => {
+  const remotePosts = await Promise.all(postRows.map(async (post) => {
     const authorProfile = profiles.get(post.user_id as string);
     const authorName = authorProfile?.full_name ?? "FitAI Member";
     const category = fromDbCategory(post.category as string | null);
@@ -574,6 +594,9 @@ async function loadRemoteCommunityPosts() {
         };
       });
 
+    const mediaReference = getFirstMediaReference(post.media_urls);
+    const resolvedMedia = await resolveMediaReference(mediaReference);
+
     return {
       id: post.id as string,
       userId: post.user_id as string,
@@ -590,10 +613,11 @@ async function loadRemoteCommunityPosts() {
       liked: likedPostIds.has(post.id as string),
       accentColor: getCategoryAccent(category),
       avatarUrl: authorProfile?.avatar_url ?? undefined,
-      imageUrl: getImageFromMediaUrls(post.media_urls),
+      imageUrl: resolvedMedia.imageUrl,
+      imageStoragePath: resolvedMedia.imageStoragePath,
       audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined }
     } satisfies CommunityPost;
-  });
+  }));
 
   return addStarterPostsWhenFeedIsQuiet(remotePosts);
 }
@@ -603,9 +627,7 @@ async function loadPublicProfiles(ids: string[]) {
   const client = supabase;
   const results = await Promise.all(ids.map((profileId) => client.rpc("get_public_profile", { profile_id: profileId })));
   const projectionRows = results.flatMap((result) => Array.isArray(result.data) ? result.data as Array<{ id: string; full_name: string | null; avatar_url: string | null; handle?: string | null; bio?: string | null }> : []);
-  if (projectionRows.length || !results.some((result) => result.error)) return projectionRows;
-  const fallback = await client.from("profiles").select("id,full_name,avatar_url").in("id", ids);
-  return (fallback.data ?? []) as Array<{ id: string; full_name: string | null; avatar_url: string | null }>;
+  return projectionRows;
 }
 
 async function getCurrentSupabaseUser() {
@@ -687,12 +709,31 @@ function toDbPostType(category: Exclude<CommunityCategory, "All">) {
   }
 }
 
-function getImageFromMediaUrls(value: unknown) {
+function getFirstMediaReference(value: unknown) {
   if (Array.isArray(value) && typeof value[0] === "string") {
     return value[0];
   }
 
   return undefined;
+}
+
+async function resolveMediaReference(reference: string | undefined) {
+  if (!reference?.startsWith("storage://")) {
+    return { imageUrl: reference };
+  }
+
+  const separatorIndex = reference.indexOf("/", "storage://".length);
+  const bucket = separatorIndex === -1 ? "" : reference.slice("storage://".length, separatorIndex);
+  const objectPath = separatorIndex === -1 ? "" : reference.slice(separatorIndex + 1);
+  if (!supabase || bucket !== communityMediaBucket || !objectPath) {
+    return { imageStoragePath: objectPath || undefined };
+  }
+
+  const { data } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 60 * 60);
+  return {
+    imageUrl: data?.signedUrl,
+    imageStoragePath: objectPath
+  };
 }
 
 function isLocalOnlyPostId(postId: string) {
@@ -710,16 +751,16 @@ function addStarterPostsWhenFeedIsQuiet(posts: CommunityPost[]) {
   return [...posts, ...starterPosts].slice(0, Math.max(8, posts.length));
 }
 
-async function uploadCommunityImages(imageUris: string[], userId: string) {
+async function uploadCommunityImages(imageUris: string[], userId: string): Promise<Array<{ reference: string; objectPath?: string }>> {
   if (!supabase || !imageUris.length) {
-    return imageUris;
+    return imageUris.map((reference) => ({ reference }));
   }
 
-  const uploadedUrls: string[] = [];
+  const uploads: Array<{ reference: string; objectPath?: string }> = [];
 
   for (const [index, uri] of imageUris.slice(0, 5).entries()) {
     if (!uri || uri.startsWith("http://") || uri.startsWith("https://")) {
-      uploadedUrls.push(uri);
+      uploads.push({ reference: uri });
       continue;
     }
 
@@ -734,18 +775,20 @@ async function uploadCommunityImages(imageUris: string[], userId: string) {
       });
 
       if (error) {
-        uploadedUrls.push(uri);
+        uploads.push({ reference: uri });
         continue;
       }
 
-      const { data } = supabase.storage.from(communityMediaBucket).getPublicUrl(filePath);
-      uploadedUrls.push(data.publicUrl || uri);
+      uploads.push({
+        reference: `storage://${communityMediaBucket}/${filePath}`,
+        objectPath: filePath
+      });
     } catch {
-      uploadedUrls.push(uri);
+      uploads.push({ reference: uri });
     }
   }
 
-  return uploadedUrls;
+  return uploads;
 }
 
 function getFileExtension(uri: string) {

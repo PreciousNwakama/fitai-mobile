@@ -119,8 +119,12 @@ drop policy if exists "Audience can read community stories" on public.community_
 create policy "Audience can read community stories" on public.community_stories for select
   using (public.can_view_content(user_id, audience_scope, 'story', id, auth.uid()));
 drop policy if exists "Users manage own community stories" on public.community_stories;
-create policy "Users manage own community stories" on public.community_stories for all
+create policy "Users create own community stories" on public.community_stories for insert
+  with check (auth.uid() = user_id);
+create policy "Users update own community stories" on public.community_stories for update
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users delete own community stories" on public.community_stories for delete
+  using (auth.uid() = user_id);
 
 drop policy if exists "Authenticated users can read community comments" on public.community_comments;
 create policy "Audience can read community comments" on public.community_comments for select

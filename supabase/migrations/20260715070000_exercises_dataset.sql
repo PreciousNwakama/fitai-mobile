@@ -36,4 +36,4 @@ create index if not exists exercises_category_idx on public.exercises (category)
 create index if not exists exercises_body_part_idx on public.exercises (body_part);
 create index if not exists exercises_equipment_idx on public.exercises (equipment);
 create index if not exists exercises_target_idx on public.exercises (target);
-create index if not exists exercises_name_trgm_idx on public.exercises using gin (name gin_trgm_ops);
+create index if not exists exercises_name_trgm_idx on public.exercises using gin (name extensions.gin_trgm_ops);
