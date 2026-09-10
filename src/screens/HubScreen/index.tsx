@@ -11,6 +11,8 @@ import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withR
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useProfile } from "../../data/profile";
+import { useAuth } from "../../data/auth";
+import { createLiveSession, isUuid as isLiveUuid } from "../../services/LiveSessionService";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
@@ -48,6 +50,7 @@ export function HubScreen() {
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const { posts, stories, markStoryViewed, pruneStories, threads, refreshing, refresh, unreadChats, unreadChannels, liveNow, likePost, savePost, repostPost, addComment, createPost, createStory, error } = useHubData();
   const { profile } = useProfile();
+  const { user } = useAuth();
   const { settings: privacySettings } = usePrivacySettings(profile.id);
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<HubTab>("feed");
@@ -73,12 +76,25 @@ export function HubScreen() {
     const groupIndex = groups.findIndex((item) => item.userId === group.userId);
     setStoryViewer({ groups, groupIndex: Math.max(0, groupIndex) });
   }, []);
-  const handleCreate = useCallback((type: HubCreateType) => {
+  const handleCreate = useCallback(async (type: HubCreateType) => {
     setCreateMenuOpen(false);
     if (type === "story") setStoryComposerOpen(true);
     else if (type === "post") setComposerOpen(true);
-    else if (type === "live") navigation.navigate("LiveWorkout", { streamId: "profile-live-preview" });
-  }, [navigation]);
+    else if (type === "live") {
+      if (user?.id && isLiveUuid(user.id)) {
+        try {
+          const session = await createLiveSession({ hostId: user.id, title: "FitAI live workout", description: "Join me for a live wellness session." });
+          if (session) {
+            navigation.navigate("LiveWorkout", { streamId: session.id });
+            return;
+          }
+        } catch {
+          // Keep the preview fallback available when the account is offline.
+        }
+      }
+      navigation.navigate("LiveWorkout", { streamId: "profile-live-preview" });
+    }
+  }, [navigation, user?.id]);
 
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>

@@ -9,6 +9,7 @@ import { getSupabaseConfigMessage, isSupabaseConfigured, supabase } from "../lib
 import { isAuthBypassEnabled, previewSession } from "../config/preview";
 import { captureApiError, setCrashReportingUser } from "../services/CrashReportingService";
 import { trackAppEvent } from "../services/EventTrackingService";
+import { setupNotifications } from "../services/NotificationService";
 
 type AuthContextValue = {
   session: Session | null;
@@ -79,6 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!session?.user.id) return;
+    void setupNotifications(session.user.id);
+  }, [session?.user.id]);
 
   useEffect(() => {
     if (isAuthBypassEnabled) {

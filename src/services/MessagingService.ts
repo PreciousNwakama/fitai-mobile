@@ -1,0 +1,97 @@
+import { supabase } from "../lib/supabase";
+
+export type DirectThread = {
+  id: string;
+  otherUserId: string;
+  lastMessage?: string;
+  lastMessageAt: string;
+  unread: number;
+};
+
+export type DirectMessage = {
+  id: string;
+  threadId: string;
+  senderId: string;
+  receiverId?: string;
+  content: string;
+  mediaUrl?: string;
+  mediaType?: "image" | "video" | "file" | "voice";
+  createdAt: string;
+  readAt?: string;
+};
+
+export function isUuid(value: string) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
+
+function orderUsers(a: string, b: string) { return a < b ? [a, b] : [b, a]; }
+
+export async function getOrCreateDirectThread(userId: string, otherUserId: string) {
+  if (!supabase || !userId || !otherUserId || userId === otherUserId) return null;
+  const [user1, user2] = orderUsers(userId, otherUserId);
+  const { data: existing, error: findError } = await supabase.from("message_threads").select("id,user1_id,user2_id").eq("user1_id", user1).eq("user2_id", user2).maybeSingle<{ id: string; user1_id: string; user2_id: string }>();
+  if (findError) throw findError;
+  if (existing) return existing.id;
+  const { data: created, error } = await supabase.from("message_threads").insert({ user1_id: user1, user2_id: user2, thread_type: "private", created_by: userId, last_message_at: new Date().toISOString() }).select("id").single<{ id: string }>();
+  if (!error && created) return created.id;
+  if (error?.code === "23505") {
+    const { data: raceWinner, error: raceError } = await supabase.from("message_threads").select("id").eq("user1_id", user1).eq("user2_id", user2).single<{ id: string }>();
+    if (raceError) throw raceError;
+    return raceWinner.id;
+  }
+  throw error ?? new Error("Could not create conversation.");
+}
+
+export async function loadDirectThreads(userId: string): Promise<DirectThread[]> {
+  if (!supabase || !userId) return [];
+  const { data: rows, error } = await supabase.from("message_threads").select("id,user1_id,user2_id,last_message_at").or(`user1_id.eq.${userId},user2_id.eq.${userId}`).eq("thread_type", "private").order("last_message_at", { ascending: false });
+  if (error) throw error;
+  const threads = await Promise.all((rows ?? []).map(async (row) => {
+    const otherUserId = row.user1_id === userId ? row.user2_id : row.user1_id;
+    const [{ data: latest }, { count: unread }] = await Promise.all([
+      supabase!.from("messages").select("content,created_at").eq("thread_id", row.id).order("created_at", { ascending: false }).limit(1).maybeSingle<{ content: string | null; created_at: string }>(),
+      supabase!.from("messages").select("id", { count: "exact", head: true }).eq("thread_id", row.id).eq("receiver_id", userId).is("read_at", null)
+    ]);
+    return { id: row.id as string, otherUserId: otherUserId as string, lastMessage: latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: unread ?? 0 };
+  }));
+  return threads;
+}
+
+export async function loadDirectMessages(threadId: string): Promise<DirectMessage[]> {
+  if (!supabase || !threadId) return [];
+  const { data, error } = await supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,created_at,read_at").eq("thread_id", threadId).order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(mapMessage);
+}
+
+export async function sendDirectMessage(input: { threadId: string; senderId: string; receiverId: string; content?: string; mediaUrl?: string; mediaType?: DirectMessage["mediaType"] }) {
+  if (!supabase) return null;
+  const content = input.content?.trim() || null;
+  if (!content && !input.mediaUrl) throw new Error("Message cannot be empty.");
+  const { data, error } = await supabase.from("messages").insert({ thread_id: input.threadId, sender_id: input.senderId, receiver_id: input.receiverId, content, media_url: input.mediaUrl ?? null, media_type: input.mediaType ?? null }).select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,created_at,read_at").single();
+  if (error) throw error;
+  await supabase.from("message_threads").update({ last_message_at: new Date().toISOString() }).eq("id", input.threadId);
+  return mapMessage(data);
+}
+
+export async function markDirectMessagesRead(threadId: string, userId: string) {
+  if (!supabase) return;
+  const { error } = await supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("thread_id", threadId).eq("receiver_id", userId).is("read_at", null);
+  if (error) throw error;
+}
+
+export function subscribeToThreadMessages(threadId: string, onMessage: (message: DirectMessage) => void) {
+  if (!supabase || !threadId) return () => undefined;
+  const client = supabase;
+  const channel = client.channel(`messages:${threadId}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `thread_id=eq.${threadId}` }, (payload) => onMessage(mapMessage(payload.new))).subscribe();
+  return () => { void client.removeChannel(channel); };
+}
+
+export function subscribeToUserThreads(userId: string, onChange: () => void) {
+  if (!supabase || !userId) return () => undefined;
+  const client = supabase;
+  const channel = client.channel(`thread-list:${userId}`).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user1_id=eq.${userId}` }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user2_id=eq.${userId}` }, onChange).subscribe();
+  return () => { void client.removeChannel(channel); };
+}
+
+function mapMessage(row: Record<string, unknown>): DirectMessage {
+  return { id: row.id as string, threadId: row.thread_id as string, senderId: row.sender_id as string, receiverId: row.receiver_id as string | undefined, content: (row.content as string | null) ?? "", mediaUrl: row.media_url as string | undefined, mediaType: row.media_type as DirectMessage["mediaType"], createdAt: row.created_at as string, readAt: row.read_at as string | undefined };
+}

@@ -25,7 +25,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
-import { applyReminderPreferences, clearRemoteNotifications, getNotificationPreferences, getRemoteNotifications, markRemoteNotificationRead, saveNotificationPreferences, type RemoteNotification } from "../services/NotificationService";
+import { applyReminderPreferences, clearRemoteNotifications, deliverPendingPushNotifications, getNotificationPreferences, getRemoteNotifications, markRemoteNotificationRead, saveNotificationPreferences, type RemoteNotification } from "../services/NotificationService";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 
@@ -201,6 +201,7 @@ export function NotificationsScreen() {
     let mounted = true;
     const load = async () => {
       try {
+        await deliverPendingPushNotifications();
         const remote = await getRemoteNotifications(user?.id);
         if (mounted) setNotifications(remote.map(mapRemoteNotification));
       } catch {

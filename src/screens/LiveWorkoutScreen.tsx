@@ -1,4 +1,4 @@
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
@@ -40,6 +40,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { useAuth } from "../data/auth";
+import { isUuid, joinLiveSession, leaveLiveSession, loadLiveSession, loadLiveSessionMessages, sendLiveSessionMessage, subscribeToLiveSession, type LiveSession, type LiveSessionMessage } from "../services/LiveSessionService";
 
 type ChatMessage = {
   id: string;
@@ -98,9 +100,16 @@ function formatViewerCount(value: number) {
   return String(value);
 }
 
+function mapLiveMessage(message: LiveSessionMessage, currentUserId?: string): ChatMessage {
+  return { id: message.id, user: currentUserId && message.senderId === currentUserId ? "You" : "FitAI member", message: message.content, avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&q=85" };
+}
+
 export function LiveWorkoutScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const route = useRoute<RouteProp<RootStackParamList, "LiveWorkout">>();
+  const { user } = useAuth();
   const { t } = useTranslation();
+  const streamId = route.params?.streamId ?? "";
   const chatScrollRef = useRef<ScrollView>(null);
   const pulse = useRef(new Animated.Value(0)).current;
   const entrance = useRef(new Animated.Value(0)).current;
@@ -113,6 +122,22 @@ export function LiveWorkoutScreen() {
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(liveData.chatMessages);
   const [hearts, setHearts] = useState<FloatingHeart[]>([]);
+  const [liveSession, setLiveSession] = useState<LiveSession | null>(null);
+  const liveSessionId = isUuid(streamId) ? streamId : null;
+
+  useEffect(() => {
+    if (!liveSessionId) return;
+    let mounted = true;
+    let unsubscribe: () => void = () => undefined;
+    void Promise.all([loadLiveSession(liveSessionId), loadLiveSessionMessages(liveSessionId)]).then(async ([session, messages]) => {
+      if (!mounted) return;
+      setLiveSession(session);
+      setChatMessages(messages.map((message) => mapLiveMessage(message, user?.id)));
+      try { await joinLiveSession(liveSessionId); } catch { /* session may be scheduled/ended */ }
+      unsubscribe = subscribeToLiveSession(liveSessionId, (next) => { if (mounted) setLiveSession(next); }, (message) => { if (mounted) setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, mapLiveMessage(message, user?.id)]); });
+    }).catch(() => undefined);
+    return () => { mounted = false; unsubscribe(); void leaveLiveSession(liveSessionId); };
+  }, [liveSessionId, user?.id]);
 
   const pulseStyle = useMemo(() => ({
     opacity: pulse.interpolate({
@@ -253,13 +278,18 @@ export function LiveWorkoutScreen() {
     });
   }
 
-  function sendChatMessage() {
+  async function sendChatMessage() {
     const trimmed = chatInput.trim();
     if (!trimmed) {
       return;
     }
 
     HapticService.selection();
+    if (liveSessionId && user?.id) {
+      try { await sendLiveSessionMessage(liveSessionId, user.id, trimmed); } catch { return; }
+      setChatInput("");
+      return;
+    }
     setChatMessages((current) => [
       ...current,
         {
@@ -274,7 +304,7 @@ export function LiveWorkoutScreen() {
 
   return (
     <View style={styles.container}>
-      <Image source={{ uri: liveData.poster }} style={styles.posterFallback} />
+      <Image source={{ uri: liveSession?.posterUrl ?? liveData.poster }} style={styles.posterFallback} />
       <LinearGradient colors={["rgba(10,30,61,0.08)", "rgba(10,30,61,0.18)"]} style={styles.video} />
       <LinearGradient colors={["rgba(10,30,61,0.48)", "rgba(10,30,61,0.18)", "rgba(10,30,61,0.72)"]} style={styles.videoTint} />
 
@@ -297,7 +327,7 @@ export function LiveWorkoutScreen() {
                 </BlurView>
                 <BlurView intensity={18} tint="dark" style={styles.viewerBadge}>
                   <UsersRound color="#FFFFFF" size={14} strokeWidth={2.5} />
-                  <Text style={styles.viewerText}>{formatViewerCount(liveData.viewers)}</Text>
+                  <Text style={styles.viewerText}>{formatViewerCount(liveSession?.viewerCount ?? liveData.viewers)}</Text>
                 </BlurView>
               </View>
 
@@ -307,8 +337,8 @@ export function LiveWorkoutScreen() {
             </View>
 
             <View style={styles.titleBlock}>
-              <Text style={styles.streamTitle}>{t("newFeatures.liveWorkout.title")}</Text>
-              <Text style={styles.streamSubtitle}>{t("newFeatures.liveWorkout.subtitle")}</Text>
+              <Text style={styles.streamTitle}>{liveSession?.title ?? t("newFeatures.liveWorkout.title")}</Text>
+              <Text style={styles.streamSubtitle}>{liveSession?.description ?? t("newFeatures.liveWorkout.subtitle")}</Text>
             </View>
 
             <BlurView intensity={22} tint="dark" style={styles.instructorBadge}>
@@ -393,7 +423,7 @@ export function LiveWorkoutScreen() {
             <View style={styles.sheetHandle} />
             <View style={styles.sheetHeader}>
               <View style={styles.sheetTitleGroup}>
-                <Text style={styles.classTitle}>{t("newFeatures.liveWorkout.title")}</Text>
+                <Text style={styles.classTitle}>{liveSession?.title ?? t("newFeatures.liveWorkout.title")}</Text>
                 {detailsExpanded ? <Text style={styles.classDescription}>{t("newFeatures.liveWorkout.description")}</Text> : null}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={detailsExpanded ? "Collapse workout details" : "Expand workout details"} onPress={() => setDetailsExpanded((current) => !current)} style={({ pressed }) => [styles.sheetToggle, pressed && styles.pressed]}>

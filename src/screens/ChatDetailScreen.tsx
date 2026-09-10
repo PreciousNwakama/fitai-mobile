@@ -3,13 +3,15 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { Camera, ChevronLeft, MoreHorizontal, Paperclip, Phone, Send, Video, X } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { useAuth } from "../data/auth";
+import { getOrCreateDirectThread, isUuid, loadDirectMessages, markDirectMessagesRead, sendDirectMessage, subscribeToThreadMessages, type DirectMessage } from "../services/MessagingService";
 
 type ChatMessage = {
   id: string;
@@ -69,7 +71,9 @@ export function ChatDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ChatDetail">>();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const threadId = route.params?.threadId ?? "sarah-fit";
+  const recipientUserId = route.params?.recipientUserId;
   const profile = profileLookup[threadId];
   const recipient = profile ? { ...profile, role: getRecipientRole(t, threadId, profile.role) } : {
     name: route.params?.recipientName ?? t("newFeatures.chatDetail.defaultName"),
@@ -82,16 +86,47 @@ export function ChatDetailScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [callActive, setCallActive] = useState(false);
+  const [resolvedThreadId, setResolvedThreadId] = useState<string | null>(null);
+
+  const remoteEnabled = Boolean(user?.id && recipientUserId && isUuid(recipientUserId));
+  useEffect(() => {
+    if (!remoteEnabled || !user?.id || !recipientUserId) return;
+    let mounted = true;
+    let unsubscribe: () => void = () => undefined;
+    void getOrCreateDirectThread(user.id, recipientUserId).then(async (id) => {
+      if (!mounted || !id) return;
+      setResolvedThreadId(id);
+      const loaded = await loadDirectMessages(id);
+      if (mounted) setMessages(loaded.map((message) => mapRemoteMessage(message, user.id)));
+      await markDirectMessagesRead(id, user.id);
+      unsubscribe = subscribeToThreadMessages(id, (message) => {
+        if (!mounted) return;
+        setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, mapRemoteMessage(message, user.id)]);
+      });
+    }).catch(() => undefined);
+    return () => { mounted = false; unsubscribe(); };
+  }, [recipientUserId, remoteEnabled, user?.id]);
 
   const groupedDate = useMemo(() => new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }), []);
 
-  function sendMessage() {
+  async function sendMessage() {
     const text = draft.trim();
     if (!text && !pendingAttachments.length) {
       return;
     }
 
     HapticService.selection();
+    if (remoteEnabled && resolvedThreadId && user?.id && recipientUserId && !pendingAttachments.length) {
+      try {
+        const sent = await sendDirectMessage({ threadId: resolvedThreadId, senderId: user.id, receiverId: recipientUserId, content: text });
+        if (sent) setMessages((current) => current.some((item) => item.id === sent.id) ? current : [...current, mapRemoteMessage(sent, user.id)]);
+        setDraft("");
+        return;
+      } catch {
+        Alert.alert(t("newFeatures.chatDetail.sendFailed", { defaultValue: "Message not sent" }), t("newFeatures.chatDetail.sendFailedText", { defaultValue: "Please try again when you are online." }));
+        return;
+      }
+    }
     const nextMessage: ChatMessage = {
       id: `${Date.now()}`,
       sender: "me",
@@ -327,6 +362,10 @@ export function ChatDetailScreen() {
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
+  return { id: message.id, sender: message.senderId === userId ? "me" : "them", text: message.content, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) };
 }
 
 const styles = StyleSheet.create({

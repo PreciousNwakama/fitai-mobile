@@ -11,13 +11,15 @@ import {
   UsersRound,
   Video
 } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { useAuth } from "../data/auth";
+import { loadDirectThreads, subscribeToUserThreads } from "../services/MessagingService";
 
 type InboxTab = "private" | "groups" | "archived";
 
@@ -27,6 +29,7 @@ type DirectMessageThread = {
   roleKey: string;
   avatar: string;
   lastMessageKey: string;
+  lastMessage?: string;
   timestamp: string;
   unread: number;
   type: InboxTab;
@@ -34,6 +37,7 @@ type DirectMessageThread = {
   creator?: boolean;
   verified?: boolean;
   members?: number;
+  otherUserId?: string;
 };
 
 type SocialAccount = {
@@ -161,16 +165,33 @@ const following: SocialAccount[] = [
 export function DirectMessagesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<InboxTab>("private");
   const [socialList, setSocialList] = useState<"followers" | "following" | null>(null);
+  const [remoteThreads, setRemoteThreads] = useState<DirectMessageThread[] | null>(null);
+
+  useEffect(() => {
+    if (!user?.id) { setRemoteThreads(null); return; }
+    let mounted = true;
+    const load = async () => {
+      try {
+        const loaded = await loadDirectThreads(user.id);
+        if (mounted) setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId, name: "FitAI member", roleKey: "newFeatures.directMessages.roles.communityMember", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80", lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: "private" as const, online: false })));
+      } catch { if (mounted) setRemoteThreads([]); }
+    };
+    void load();
+    const unsubscribe = subscribeToUserThreads(user.id, () => { void load(); });
+    return () => { mounted = false; unsubscribe(); };
+  }, [user?.id]);
 
   const filteredThreads = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return threads
+    const source = remoteThreads ?? threads;
+    return source
       .filter((thread) => thread.type === activeTab)
-      .filter((thread) => !normalizedQuery || `${thread.name} ${t(thread.roleKey)} ${t(thread.lastMessageKey)}`.toLowerCase().includes(normalizedQuery));
-  }, [activeTab, query, t]);
+      .filter((thread) => !normalizedQuery || `${thread.name} ${t(thread.roleKey)} ${thread.lastMessage ?? t(thread.lastMessageKey)}`.toLowerCase().includes(normalizedQuery));
+  }, [activeTab, query, remoteThreads, t]);
 
   function openNewMessageActions() {
     HapticService.selection();
@@ -188,7 +209,7 @@ export function DirectMessagesScreen() {
       return;
     }
 
-    navigation.navigate("ChatDetail", { threadId: thread.id, recipientName: thread.name });
+    navigation.navigate("ChatDetail", { threadId: thread.id, recipientUserId: thread.otherUserId, recipientName: thread.name });
   }
 
   return (
@@ -254,7 +275,7 @@ export function DirectMessagesScreen() {
                   <Text style={styles.threadTime}>{thread.timestamp}</Text>
                 </View>
                 <Text style={styles.threadRole}>{thread.members ? t("newFeatures.directMessages.members", { count: thread.members }) : t(thread.roleKey)}</Text>
-                <Text style={styles.threadMessage} numberOfLines={1}>{t(thread.lastMessageKey)}</Text>
+                <Text style={styles.threadMessage} numberOfLines={1}>{thread.lastMessage ?? t(thread.lastMessageKey, { defaultValue: "No messages yet" })}</Text>
               </View>
               {thread.unread ? (
                 <View style={styles.unreadPill}>
@@ -290,6 +311,11 @@ export function DirectMessagesScreen() {
       />
     </SafeAreaView>
   );
+}
+
+function formatThreadTime(value: string) {
+  const minutes = Math.max(1, Math.round((Date.now() - new Date(value).getTime()) / 60000));
+  return minutes < 60 ? `${minutes}m` : minutes < 1440 ? `${Math.round(minutes / 60)}h` : `${Math.round(minutes / 1440)}d`;
 }
 
 function getGroupChannelId(threadId: string) {

@@ -618,6 +618,15 @@ export async function clearRemoteNotifications(userId?: string) {
   if (error) throw error;
 }
 
+export async function deliverPendingPushNotifications() {
+  if (!supabase) return;
+  try {
+    await supabase.functions.invoke("send-push-notifications", { body: {} });
+  } catch {
+    // Delivery is retried on the next authenticated app open.
+  }
+}
+
 export const notificationService = {
   requestPermissions,
   getPermissionStatus,
