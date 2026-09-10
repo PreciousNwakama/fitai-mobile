@@ -135,7 +135,7 @@ export function CommunityProfileScreen() {
 
   const goBack = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack();
-    else navigation.navigate("Main", { screen: "Community" });
+    else navigation.navigate("Community");
   }, [navigation]);
 
   const shareProfile = useCallback(async () => {

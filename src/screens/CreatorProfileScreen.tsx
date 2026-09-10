@@ -218,7 +218,7 @@ export function CreatorProfileScreen() {
       return;
     }
 
-    navigation.navigate("Main", { screen: "Community" });
+    navigation.navigate("Community");
   }
 
   function selectTab(tab: CreatorTab) {

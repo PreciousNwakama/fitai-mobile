@@ -1,3 +1,4 @@
+import { MainTabBar } from "../../components/MainTabBar";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
@@ -22,13 +23,6 @@ import { useAuth } from "../../data/auth";
 import { useProfile } from "../../data/profile";
 import { updateProfileWeight } from "../../services/ProfileService";
 
-const tabs = [
-  { label: "Today", icon: "today" },
-  { label: "Fuel", icon: "restaurant" },
-  { label: "Move", icon: "directions-run" },
-  { label: "Hub", icon: "groups" },
-  { label: "Me", icon: "person-outline" }
-] as const;
 
 export function TodayScreen() {
   const [fontsLoaded] = useFonts({
@@ -101,16 +95,7 @@ export function TodayScreen() {
 }
 
 function BottomNav({ bottomOffset }: { bottomOffset: number }) {
-  const navigation = useNavigation<any>();
-  return (
-    <View style={[styles.nav, { bottom: bottomOffset }]}>
-      {tabs.map((tab) => {
-        const isActive = tab.label === "Today";
-        const target = tab.label === "Hub" ? "Community" : tab.label === "Me" ? "Profile" : tab.label;
-        return <Pressable key={tab.label} accessibilityRole="tab" accessibilityState={{ selected: isActive }} onPress={() => target !== "Today" && navigation.navigate(target)} style={({ pressed }) => [styles.navItem, isActive && styles.navActive, pressed && { transform: [{ scale: 0.95 }] }]}><MaterialIcons name={tab.icon as never} size={22} color={isActive ? colors.primary : colors.muted} /><Text style={[styles.navLabel, isActive && styles.navLabelActive]}>{tab.label}</Text></Pressable>;
-      })}
-    </View>
-  );
+  return <MainTabBar active="Today" />;
 }
 
 export default TodayScreen;

@@ -4,7 +4,7 @@ import { classifyExerciseDifficulty } from "../utils/difficultyClassifier";
 
 const DATASET_MEDIA_BASE_URL = "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/";
 const EXERCISEDB_CDN_MEDIA_BASE_URL = "https://static.exercisedb.dev/media/";
-export const EXERCISE_CATALOG_FALLBACK_COUNT = 1324;
+export const EXERCISE_CATALOG_FALLBACK_COUNT = localExercises.length;
 
 export type DatasetWorkoutType = "home" | "gym" | "studio";
 export type DatasetDifficulty = "beginner" | "intermediate" | "advanced";
@@ -65,8 +65,7 @@ export type ExerciseMarkState = {
 export class ExerciseService {
   /**
    * Returns the number of exercises available in the catalog without loading
-   * the full dataset. The fallback mirrors the bundled Supabase seed so the
-   * Move screen can still show an accurate library size while offline.
+   * the full dataset. Offline counts describe the available local library.
    */
   async getExerciseCount() {
     if (!supabase) {
@@ -89,18 +88,7 @@ export class ExerciseService {
       return getLocalFallbackExercises(limit);
     }
 
-    const { data, error } = await supabase
-      .from("exercises")
-      .select("*")
-      .order("name", { ascending: true })
-      .limit(limit)
-      .returns<ExerciseRow[]>();
-
-    if (error || !data?.length) {
-      return getLocalFallbackExercises(limit);
-    }
-
-    return data.map(mapExerciseRow);
+    return this.getExercisesWithFilters({ limit });
   }
 
   async getExercisesByCategory(category: string): Promise<DatasetExercise[]>;
@@ -140,50 +128,32 @@ export class ExerciseService {
       return filterLocalFallbackExercises(filters, limit);
     }
 
-    let query = supabase
-      .from("exercises")
-      .select("*");
-
-    if (filters.workoutType && filters.workoutType !== "all") {
-      query = query.eq("workout_type", filters.workoutType);
-    }
-
-    if (filters.category) {
-      query = query.eq("category", filters.category);
-    }
-
-    if (filters.bodyPart) {
-      query = query.eq("body_part", filters.bodyPart);
-    }
-
-    if (filters.equipment) {
-      query = query.eq("equipment", filters.equipment);
-    }
-
-    const search = filters.search?.trim();
-    if (search) {
-      const escapedSearch = escapeSupabaseSearch(search);
-      query = query.or(`name.ilike.%${escapedSearch}%,target.ilike.%${escapedSearch}%,equipment.ilike.%${escapedSearch}%`);
-    }
-
-    const { data, error } = await query
-      .order("name", { ascending: true })
-      .limit(limit)
-      .returns<ExerciseRow[]>();
-
-    if (error || !data?.length) {
+    // Page below Supabase's row cap so the full catalog remains searchable.
+    const rows: ExerciseRow[] = [];
+    try {
+      for (let offset = 0; offset < limit; offset += 500) {
+        let query = supabase.from("exercises").select("*");
+        if (filters.workoutType && filters.workoutType !== "all") query = query.eq("workout_type", filters.workoutType);
+        if (filters.category) query = query.eq("category", filters.category);
+        if (filters.bodyPart) query = query.eq("body_part", filters.bodyPart);
+        if (filters.equipment) query = query.eq("equipment", filters.equipment);
+        if (filters.difficulty && filters.difficulty !== "all") query = query.eq("difficulty", filters.difficulty);
+        const search = filters.search?.trim();
+        if (search) {
+          const escaped = escapeSupabaseSearch(search);
+          query = query.or(`name.ilike.%${escaped}%,target.ilike.%${escaped}%,equipment.ilike.%${escaped}%`);
+        }
+        const pageSize = Math.min(500, limit - offset);
+        const { data, error } = await query.order("name").order("id").range(offset, offset + pageSize - 1).returns<ExerciseRow[]>();
+        if (error) return filterLocalFallbackExercises(filters, limit);
+        rows.push(...(data ?? []));
+        if (!data || data.length < pageSize) break;
+      }
+      // A successful empty search must not turn into unrelated fallback results.
+      return rows.map(mapExerciseRow);
+    } catch {
       return filterLocalFallbackExercises(filters, limit);
     }
-
-    const mapped = data.map(mapExerciseRow).filter((exercise) => {
-      if (!filters.difficulty || filters.difficulty === "all") {
-        return true;
-      }
-
-      return exercise.difficulty === filters.difficulty;
-    });
-
-    return mapped.length ? mapped : filterLocalFallbackExercises(filters, limit);
   }
 
   async getExerciseById(id: string) {
@@ -243,9 +213,8 @@ export class ExerciseService {
       .eq("exercise_id", exerciseId)
       .maybeSingle<{ is_favorite: boolean | null; is_starred: boolean | null }>();
 
-    if (error || !data) {
-      return { favorited: false, starred: false };
-    }
+    if (error) throw error;
+    if (!data) return { favorited: false, starred: false };
 
     return {
       favorited: Boolean(data.is_favorite),
@@ -281,7 +250,7 @@ export class ExerciseService {
 
   private async toggleExerciseMark(userId: string, exerciseId: string, field: "is_favorite" | "is_starred"): Promise<ExerciseMarkState> {
     if (!supabase) {
-      return { favorited: field === "is_favorite", starred: field === "is_starred" };
+      throw new Error("Exercise saving is unavailable offline.");
     }
 
     const current = await this.getExerciseMarks(userId, exerciseId);
@@ -348,7 +317,7 @@ function mapExerciseRow(row: ExerciseRow): DatasetExercise {
     imageUrl: normalizeMediaUrl(row.image),
     mediaId: row.media_id,
     attribution: row.attribution,
-    difficulty: getDifficultyForWorkoutType(row.workout_type) ?? row.difficulty ?? classifyExerciseDifficulty({
+    difficulty: row.difficulty ?? classifyExerciseDifficulty({
       name: row.name,
       equipment: row.equipment,
       category: row.category,

@@ -40,7 +40,7 @@ export function UserProfileScreen() {
       return;
     }
 
-    navigation.navigate("Main", { screen: "Community" });
+    navigation.navigate("Community");
   }
 
   function toggleFollow() {

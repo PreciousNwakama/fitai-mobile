@@ -2,7 +2,7 @@ import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { CalendarDays, CircleUserRound, Dumbbell, UsersRound, Utensils } from "lucide-react-native";
+import { CalendarDays, CircleUserRound, Dumbbell, TrendingUp, Utensils } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -60,7 +60,7 @@ import { addNavigationBreadcrumb, registerNavigationContainer } from "../service
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const MainTabs = createBottomTabNavigator<MainTabParamList>();
-const navigationStateKey = "fitai:navigation:state:v1";
+const navigationStateKey = "fitai:navigation:state:v2";
 
 const modalOptions: NativeStackNavigationOptions = {
   presentation: "modal",
@@ -185,12 +185,12 @@ function MainTabNavigator() {
         }}
       />
       <MainTabs.Screen
-        name="Community"
-        component={HubScreen}
+        name="Progress"
+        component={ProgressScreen}
         options={{
           tabBarStyle: { display: "none" },
-          tabBarLabel: t("community.hubTitle", { defaultValue: "Hub" }),
-          tabBarIcon: ({ color }) => <UsersRound color={color} size={20} />
+          tabBarLabel: t("progress.title"),
+          tabBarIcon: ({ color }) => <TrendingUp color={color} size={20} />
         }}
       />
       <MainTabs.Screen
@@ -198,7 +198,7 @@ function MainTabNavigator() {
         component={ProfileTabScreen}
         options={{
           tabBarStyle: { display: "none" },
-          tabBarLabel: t("profile.meTitle", { defaultValue: "Me" }),
+          tabBarLabel: t("tabs.profile"),
           tabBarIcon: ({ color }) => <CircleUserRound color={color} size={20} />
         }}
       />
@@ -404,7 +404,7 @@ const linking: LinkingOptions<RootStackParamList> = {
           Today: "today",
           Fuel: "fuel",
           Move: "move",
-          Community: "community",
+          Progress: "progress",
           Profile: "profile"
         }
       },

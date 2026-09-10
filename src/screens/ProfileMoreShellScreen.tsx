@@ -1,3 +1,4 @@
+import { MainTabBar } from "../components/MainTabBar";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { decode } from "base64-arraybuffer";
@@ -171,7 +172,7 @@ export function ProfileMoreShellScreen() {
     }
 
     if (type === "post") {
-      navigation.navigate("Main", { screen: "Community" });
+      navigation.navigate("Community");
       return;
     }
 
@@ -350,7 +351,7 @@ export function ProfileMoreShellScreen() {
             <MenuItem tone="orange" icon={<HeartPulse color={profileColors.danger} size={19} />} title={t("newFeatures.bloodPressure.title", { defaultValue: "Blood Pressure Check" })} subtitle={t("newFeatures.bloodPressure.profileSubtitle", { defaultValue: "Use camera light for an experimental wellness estimate" })} onPress={() => navigation.navigate("BloodPressureCamera")} />
             <MenuItem tone="green" icon={<CalendarDays color={profileColors.success} size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("Calendar")} />
             <MenuItem tone="orange" icon={<MapPin color={profileColors.warning} size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
-            <MenuItem tone="teal" icon={<MessageCircle color={profileColors.teal} size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Feed, chat, live workouts, and creators" })} onPress={() => navigation.navigate("Main", { screen: "Community" })} />
+            <MenuItem tone="teal" icon={<MessageCircle color={profileColors.teal} size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Feed, chat, live workouts, and creators" })} onPress={() => navigation.navigate("Community")} />
             <MenuItem tone="purple" icon={<Gift color={profileColors.purple} size={19} />} title={t("profile.rewards", { defaultValue: "Rewards" })} subtitle={t("profile.rewardsSubtitle", { defaultValue: "Invite friends and unlock premium perks" })} onPress={() => navigation.navigate("Referral")} />
             <MenuItem tone="blue" icon={<BadgeCheck color={profileColors.accent} size={19} />} title={t("profile.verification", { defaultValue: "Verification" })} subtitle={t("profile.verificationSubtitle", { defaultValue: "Request a creator or verified account badge" })} onPress={() => navigation.navigate("Verification")} />
           </View>
@@ -415,35 +416,9 @@ export function ProfileMoreShellScreen() {
   );
 }
 
-const profileTabs = [
-  { label: "Today", icon: "today", target: "Today" },
-  { label: "Fuel", icon: "restaurant", target: "Fuel" },
-  { label: "Move", icon: "directions-run", target: "Move" },
-  { label: "Hub", icon: "groups", target: "Community" },
-  { label: "Me", icon: "person-outline", target: "Profile" }
-] as const;
 
 function ProfileBottomNav({ bottomOffset }: { bottomOffset: number }) {
-  const navigation = useNavigation<any>();
-  return (
-    <View style={[styles.bottomNav, { bottom: bottomOffset }]}>
-      {profileTabs.map((tab) => {
-        const active = tab.label === "Me";
-        return (
-          <Pressable
-            key={tab.label}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            onPress={() => !active && navigation.navigate(tab.target)}
-            style={({ pressed }) => [styles.bottomNavItem, active && styles.bottomNavItemActive, pressed && styles.pressed]}
-          >
-            <MaterialIcons name={tab.icon as never} size={22} color={active ? profileColors.accent : profileColors.textMuted} />
-            <Text style={[styles.bottomNavLabel, active && styles.bottomNavLabelActive]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  return <MainTabBar active="Profile" />;
 }
 
 function ProfileCreateSheet({

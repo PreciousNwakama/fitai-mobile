@@ -1,17 +1,19 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useRef, useState } from "react";
-import { Dimensions, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { useWindowDimensions, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { GlassCard } from "./GlassCard";
 import { colors, styles } from "../styles";
 
 export type DailyInsightSlide = { icon: keyof typeof MaterialIcons.glyphMap; title: string; message: string; accent: string };
 
-const CARD_WIDTH = Dimensions.get("window").width - 76;
 
 export function AIInsightCard({ message, slides }: { message?: string; slides?: DailyInsightSlide[] }) {
+  const { width } = useWindowDimensions();
+  const CARD_WIDTH = Math.max(200, width - 76);
   const [activeSlide, setActiveSlide] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => { scrollRef.current?.scrollTo({ x: activeSlide * CARD_WIDTH, animated: false }); }, [CARD_WIDTH, activeSlide]);
   const items = slides?.length ? slides : [{ icon: "lightbulb-outline", title: "Daily Insight", message: message ?? "Keep showing up for yourself today.", accent: colors.primary }];
   return (
     <GlassCard style={styles.aiCard} index={10}>

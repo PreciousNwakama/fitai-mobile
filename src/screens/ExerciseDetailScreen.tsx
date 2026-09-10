@@ -2,10 +2,11 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RouteProp } from "@react-navigation/native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Check, ChevronLeft, ClipboardList, Dumbbell, Heart, Pause, Play, SkipForward, Sparkles, Square, Star, Target } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
@@ -29,7 +30,7 @@ import {
 } from "../utils/workoutLocalization";
 
 const fallbackImageUrl = "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80";
-const detailGradient = ["#3B82F6", "#8B5CF6"] as const;
+const detailGradient = ["#6B38D4", "#8B5CF6"] as const;
 const completeGradient = ["#10B981", "#059669"] as const;
 
 export function ExerciseDetailScreen() {
@@ -55,6 +56,8 @@ export function ExerciseDetailScreen() {
   const [datasetLoading, setDatasetLoading] = useState(shouldLoadDatasetExercise);
   const [datasetError, setDatasetError] = useState<string | undefined>();
   const sparkle = useSharedValue(0);
+  const markSaving = useRef(false);
+  const onBack = () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Move" });
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const entry = workout?.exercises[exerciseIndex];
@@ -78,7 +81,7 @@ export function ExerciseDetailScreen() {
     setPaused(false);
     setIsComplete(false);
     setImageFailed(false);
-  }, [initialIndex]);
+  }, [initialIndex, workout?.id]);
 
   useEffect(() => {
     if (!restRemaining || paused) {
@@ -117,7 +120,7 @@ export function ExerciseDetailScreen() {
       }
     }
 
-    void loadRoutineMarks();
+    void loadRoutineMarks().catch(() => {});
 
     return () => {
       active = false;
@@ -134,6 +137,7 @@ export function ExerciseDetailScreen() {
         return;
       }
 
+      setDatasetExercise(undefined);
       setDatasetLoading(true);
       setDatasetError(undefined);
       try {
@@ -163,9 +167,9 @@ export function ExerciseDetailScreen() {
     if (datasetLoading) {
       return (
         <AppScreen contentStyle={styles.screen}>
-          <Header title={t("exerciseDetail.title")} onBack={() => navigation.navigate("Main", { screen: "Move" })} />
+          <Header title={t("exerciseDetail.title")} onBack={onBack} />
           <BlurView intensity={22} tint="light" style={styles.statusCard}>
-            <ActivityIndicator color="#3B82F6" />
+            <ActivityIndicator color="#6B38D4" />
             <Text style={styles.statusTitle}>{t("move.loadingExercises", { defaultValue: "Loading exercises..." })}</Text>
           </BlurView>
         </AppScreen>
@@ -175,8 +179,9 @@ export function ExerciseDetailScreen() {
     if (datasetExercise) {
       return (
         <DatasetExerciseDetail
+          key={datasetExercise.id}
           exercise={datasetExercise}
-          onBack={() => navigation.navigate("Main", { screen: "Move" })}
+          onBack={onBack}
           onOpenExercise={(exerciseId) => navigation.replace("ExerciseDetail", { exerciseId })}
         />
       );
@@ -184,7 +189,7 @@ export function ExerciseDetailScreen() {
 
     return (
       <AppScreen contentStyle={styles.screen}>
-        <Header title={t("exerciseDetail.title")} onBack={() => navigation.navigate("Main", { screen: "Move" })} />
+        <Header title={t("exerciseDetail.title")} onBack={onBack} />
         <BlurView intensity={22} tint="light" style={styles.statusCard}>
           <Text style={styles.statusTitle}>{t("exerciseDetail.notFound", { defaultValue: "Exercise not found" })}</Text>
           <Text style={styles.bodyText}>{datasetError ?? t("exerciseDetail.returnToMove", { defaultValue: "Return to Move and choose another workout." })}</Text>
@@ -194,7 +199,7 @@ export function ExerciseDetailScreen() {
   }
 
   function completeSet() {
-    if (!entry || restRemaining > 0 || isComplete) {
+    if (!entry || paused || restRemaining > 0 || isComplete) {
       return;
     }
 
@@ -213,6 +218,7 @@ export function ExerciseDetailScreen() {
   }
 
   function skipRestOrExercise() {
+    if (paused) return;
     HapticService.warning();
     SoundService.play("tap");
     if (restRemaining > 0) {
@@ -241,37 +247,39 @@ export function ExerciseDetailScreen() {
   }
 
   async function toggleRoutineFavorite() {
-    HapticService.selection();
     const exerciseId = entry?.exercise.id;
     if (!user || !exerciseId) {
-      setRoutineFavorited((current) => !current);
+      Alert.alert(t("common.error"), t("exerciseDetail.signInToSave", { defaultValue: "Sign in to save your exercises." }));
       return;
     }
-
+    if (markSaving.current) return;
+    markSaving.current = true;
     try {
       const marks = await exerciseService.toggleFavorite(user.id, exerciseId);
       setRoutineFavorited(marks.favorited);
       setRoutineStarred(marks.starred);
+      HapticService.selection();
     } catch {
-      setRoutineFavorited((current) => !current);
-    }
+      Alert.alert(t("common.error"), t("exerciseDetail.saveFailed", { defaultValue: "Could not save your exercise. Please try again." }));
+    } finally { markSaving.current = false; }
   }
 
   async function toggleRoutineStar() {
-    HapticService.selection();
     const exerciseId = entry?.exercise.id;
     if (!user || !exerciseId) {
-      setRoutineStarred((current) => !current);
+      Alert.alert(t("common.error"), t("exerciseDetail.signInToSave", { defaultValue: "Sign in to save your exercises." }));
       return;
     }
-
+    if (markSaving.current) return;
+    markSaving.current = true;
     try {
       const marks = await exerciseService.toggleStar(user.id, exerciseId);
       setRoutineFavorited(marks.favorited);
       setRoutineStarred(marks.starred);
+      HapticService.selection();
     } catch {
-      setRoutineStarred((current) => !current);
-    }
+      Alert.alert(t("common.error"), t("exerciseDetail.saveFailed", { defaultValue: "Could not save your exercise. Please try again." }));
+    } finally { markSaving.current = false; }
   }
 
   function openEntry(index: number) {
@@ -307,8 +315,8 @@ export function ExerciseDetailScreen() {
 
         <BlurView intensity={22} tint="light" style={styles.exerciseCard}>
           <View style={styles.exerciseImageContainer}>
-            {imageFailed ? (
-              <LinearGradient colors={["rgba(59,130,246,0.18)", "rgba(139,92,246,0.12)"]} style={StyleSheet.absoluteFill} />
+            {imageFailed || !entry.exercise.gif_url ? (
+              <View style={styles.mediaFallback}><Dumbbell color="#6B38D4" size={40} /><Text style={styles.bodyText}>{t("exerciseDetail.mediaUnavailable", { defaultValue: "Demonstration unavailable" })}</Text></View>
             ) : (
               <Image source={{ uri: entry.exercise.gif_url || fallbackImageUrl }} onError={() => setImageFailed(true)} style={styles.exerciseImage} />
             )}
@@ -350,7 +358,7 @@ export function ExerciseDetailScreen() {
 
         <BlurView intensity={20} tint="light" style={styles.alsoWorksCard}>
           <View style={styles.sectionHeader}>
-            <Target color="#3B82F6" size={17} />
+            <Target color="#6B38D4" size={17} />
             <Text style={styles.sectionTitle}>{t("exerciseDetail.alsoWorks")}</Text>
             <EducationInfoButton term="targetMuscles" label={t("exerciseDetail.alsoWorks")} compact />
           </View>
@@ -382,33 +390,32 @@ export function ExerciseDetailScreen() {
           <Pressable accessibilityRole="button" onPress={() => openEntry(exerciseIndex + 1)} style={({ pressed }) => [pressed && styles.pressed]}>
             <BlurView intensity={20} tint="light" style={styles.nextExerciseCard}>
               <View style={styles.nextExerciseImage}>
-                <LinearGradient colors={["rgba(59,130,246,0.86)", "rgba(139,92,246,0.74)"]} style={StyleSheet.absoluteFill} />
+                <LinearGradient colors={["rgba(107,56,212,0.86)", "rgba(139,92,246,0.74)"]} style={StyleSheet.absoluteFill} />
                 <Dumbbell color="#ffffff" size={24} />
               </View>
               <View style={styles.nextExerciseInfo}>
                 <Text style={styles.nextExerciseLabel}>{t("exerciseDetail.nextExercise")}: {localizeExerciseName(i18n.language, nextEntry.exercise.id, nextEntry.exercise.name)}</Text>
                 <Text style={styles.nextExerciseDetail}>{nextEntry.sets} {t("exerciseDetail.sets").toLowerCase()} - {nextEntry.reps} {t("exerciseDetail.reps").toLowerCase()}</Text>
               </View>
-              <SkipForward color="#64748B" size={20} />
+              <SkipForward color="#494454" size={20} />
             </BlurView>
           </Pressable>
         ) : null}
-      </ScrollView>
-
       <View style={styles.footer}>
-        <Pressable accessibilityRole="button" disabled={restRemaining > 0 || isComplete} onPress={completeSet} style={({ pressed }) => [styles.completeButton, (restRemaining > 0 || isComplete) && styles.disabledButton, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" disabled={paused || restRemaining > 0} onPress={isComplete ? () => nextEntry ? openEntry(exerciseIndex + 1) : finish() : completeSet} style={({ pressed }) => [styles.completeButton, (paused || restRemaining > 0) && styles.disabledButton, pressed && styles.pressed]}>
           <LinearGradient colors={detailGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.completeGradient}>
-            <Text style={styles.completeText}>{isComplete ? t("exerciseDetail.complete") : restRemaining > 0 ? t("exerciseDetail.resting", { defaultValue: "Resting..." }) : t("exerciseDetail.completeSet")}</Text>
+            <Text style={styles.completeText}>{isComplete ? (nextEntry ? t("exerciseDetail.nextExercise") : t("exerciseDetail.finish")) : paused ? t("exerciseDetail.paused", { defaultValue: "Paused" }) : restRemaining > 0 ? t("exerciseDetail.resting", { defaultValue: "Resting..." }) : t("exerciseDetail.completeSet")}</Text>
             <Check color="#ffffff" size={20} strokeWidth={3} />
           </LinearGradient>
         </Pressable>
 
         <View style={styles.footerActions}>
-          <FooterAction icon={paused ? Play : Pause} label={paused ? t("exerciseDetail.resume", { defaultValue: "Resume" }) : t("exerciseDetail.pause")} onPress={togglePause} />
-          <FooterAction icon={SkipForward} label={restRemaining > 0 ? t("exerciseDetail.skipRest", { defaultValue: "Skip Rest" }) : t("exerciseDetail.skip")} onPress={skipRestOrExercise} disabled={!restRemaining && !nextEntry} />
+          <FooterAction icon={paused ? Play : Pause} label={paused ? t("exerciseDetail.resume", { defaultValue: "Resume" }) : t("exerciseDetail.pause")} onPress={togglePause} disabled={isComplete} />
+          <FooterAction icon={SkipForward} label={restRemaining > 0 ? t("exerciseDetail.skipRest", { defaultValue: "Skip Rest" }) : t("exerciseDetail.skip")} onPress={skipRestOrExercise} disabled={paused || (!restRemaining && !nextEntry)} />
           <FooterAction icon={Square} label={t("exerciseDetail.finish")} onPress={finish} />
         </View>
       </View>
+      </ScrollView>
     </AppScreen>
   );
 }
@@ -423,8 +430,9 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
   const [completedSets, setCompletedSets] = useState(0);
   const [restRemaining, setRestRemaining] = useState(0);
   const [paused, setPaused] = useState(false);
+  const markSaving = useRef(false);
   const [nextExercise, setNextExercise] = useState<DatasetExercise | undefined>();
-  const mediaUrl = exercise.gifUrl || exercise.imageUrl || fallbackImageUrl;
+  const mediaUrl = exercise.gifUrl || exercise.imageUrl;
   const instructions = buildDatasetInstructions(exercise, i18n.language);
   const targetMuscles = buildTargetMuscles(exercise);
   const sets = exercise.difficulty === "advanced" ? 4 : 3;
@@ -447,7 +455,7 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
       }
     }
 
-    void loadMarks();
+    void loadMarks().catch(() => {});
 
     return () => {
       active = false;
@@ -488,7 +496,7 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
       }
     }
 
-    void loadNextExercise();
+    void loadNextExercise().catch(() => setNextExercise(undefined));
 
     return () => {
       active = false;
@@ -496,27 +504,39 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
   }, [exercise.difficulty, exercise.id, exercise.workoutType]);
 
   async function toggleFavorite() {
-    HapticService.selection();
-    if (!user) {
-      setFavorited((current) => !current);
+    const exerciseId = exercise.id;
+    if (!user || !exerciseId) {
+      Alert.alert(t("common.error"), t("exerciseDetail.signInToSave", { defaultValue: "Sign in to save your exercises." }));
       return;
     }
-
-    const marks = await exerciseService.toggleFavorite(user.id, exercise.id);
-    setFavorited(marks.favorited);
-    setStarred(marks.starred);
+    if (markSaving.current) return;
+    markSaving.current = true;
+    try {
+      const marks = await exerciseService.toggleFavorite(user.id, exerciseId);
+      setFavorited(marks.favorited);
+      setStarred(marks.starred);
+      HapticService.selection();
+    } catch {
+      Alert.alert(t("common.error"), t("exerciseDetail.saveFailed", { defaultValue: "Could not save your exercise. Please try again." }));
+    } finally { markSaving.current = false; }
   }
 
   async function toggleStar() {
-    HapticService.selection();
-    if (!user) {
-      setStarred((current) => !current);
+    const exerciseId = exercise.id;
+    if (!user || !exerciseId) {
+      Alert.alert(t("common.error"), t("exerciseDetail.signInToSave", { defaultValue: "Sign in to save your exercises." }));
       return;
     }
-
-    const marks = await exerciseService.toggleStar(user.id, exercise.id);
-    setFavorited(marks.favorited);
-    setStarred(marks.starred);
+    if (markSaving.current) return;
+    markSaving.current = true;
+    try {
+      const marks = await exerciseService.toggleStar(user.id, exerciseId);
+      setFavorited(marks.favorited);
+      setStarred(marks.starred);
+      HapticService.selection();
+    } catch {
+      Alert.alert(t("common.error"), t("exerciseDetail.saveFailed", { defaultValue: "Could not save your exercise. Please try again." }));
+    } finally { markSaving.current = false; }
   }
 
   function startWorkout() {
@@ -529,7 +549,7 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
   }
 
   function completeSet() {
-    if (!workoutActive || restRemaining > 0 || workoutComplete) {
+    if (!workoutActive || paused || restRemaining > 0 || workoutComplete) {
       return;
     }
 
@@ -551,6 +571,7 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
   }
 
   function skip() {
+    if (paused || workoutComplete) return;
     HapticService.warning();
     SoundService.play("tap");
     if (restRemaining > 0) {
@@ -558,7 +579,7 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
       return;
     }
 
-    setCompletedSets((current) => Math.min(current + 1, sets));
+    openNextWorkout();
   }
 
   function togglePause() {
@@ -594,7 +615,7 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
     <AppScreen scroll={false} contentStyle={styles.fullScreen}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.datasetScrollContent}>
         <Header
-          title={exercise.name}
+          title={t("exerciseDetail.title")}
           onBack={finishWorkout}
           favoriteActive={favorited}
           starredActive={starred}
@@ -604,16 +625,17 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
 
         <BlurView intensity={24} tint="light" style={styles.datasetHeroCard}>
           <View style={styles.datasetHeroImageContainer}>
-            {imageFailed ? (
-              <LinearGradient colors={["rgba(59,130,246,0.18)", "rgba(139,92,246,0.12)"]} style={StyleSheet.absoluteFill} />
+            {imageFailed || !mediaUrl ? (
+              <View style={styles.mediaFallback}><Dumbbell color="#6B38D4" size={40} /><Text style={styles.bodyText}>{t("exerciseDetail.mediaUnavailable", { defaultValue: "Demonstration unavailable" })}</Text></View>
             ) : (
-              <Image source={{ uri: mediaUrl }} onError={() => setImageFailed(true)} style={styles.datasetHeroImage} />
+              <Image source={{ uri: mediaUrl }} contentFit="contain" onError={() => setImageFailed(true)} style={styles.datasetHeroImage} />
             )}
           </View>
         </BlurView>
         <BlurView intensity={18} tint="light" style={styles.datasetTitleCard}>
-          <Text numberOfLines={2} style={styles.datasetHeroTitle}>{exercise.name}</Text>
-          <Text style={styles.datasetHeroSubtitle}>{t("exerciseDetail.properForm", { defaultValue: "Proper form demonstration" })}</Text>
+          <Text style={styles.datasetHeroTitle}>{exercise.name}</Text>
+          <Text style={styles.datasetHeroSubtitle}>{formatDatasetLabel(exercise.equipment)} ? {formatDatasetLabel(exercise.difficulty)}</Text>
+          <View style={styles.tagRow}><Badge label={formatDatasetLabel(exercise.bodyPart ?? exercise.category)} tone="primary" /><Badge label={formatDatasetLabel(exercise.workoutType)} tone="neutral" /></View>
         </BlurView>
 
         {workoutActive ? (
@@ -649,24 +671,44 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
               </View>
             </BlurView>
 
-            <Pressable accessibilityRole="button" disabled={restRemaining > 0} onPress={workoutComplete ? openNextWorkout : completeSet} style={({ pressed }) => [styles.datasetStartButton, restRemaining > 0 && styles.disabledButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" disabled={paused || restRemaining > 0} onPress={workoutComplete ? openNextWorkout : completeSet} style={({ pressed }) => [styles.datasetStartButton, (paused || restRemaining > 0) && styles.disabledButton, pressed && styles.pressed]}>
               <LinearGradient colors={workoutComplete ? completeGradient : detailGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.datasetStartGradient}>
                 {workoutComplete ? <SkipForward color="#ffffff" size={19} strokeWidth={3} /> : <Check color="#ffffff" size={19} strokeWidth={3} />}
-                <Text style={styles.datasetStartText}>{workoutComplete ? t("exerciseDetail.nextWorkout", { defaultValue: "Next Workout" }) : restRemaining > 0 ? t("exerciseDetail.resting", { defaultValue: "Resting..." }) : t("exerciseDetail.completeSet")}</Text>
+                <Text style={styles.datasetStartText}>{workoutComplete ? (nextExercise ? t("exerciseDetail.nextExercise") : t("exerciseDetail.finish")) : paused ? t("exerciseDetail.paused", { defaultValue: "Paused" }) : restRemaining > 0 ? t("exerciseDetail.resting", { defaultValue: "Resting..." }) : t("exerciseDetail.completeSet")}</Text>
               </LinearGradient>
             </Pressable>
 
             <View style={styles.footerActionsInline}>
               <FooterAction icon={paused ? Play : Pause} label={paused ? t("exerciseDetail.resume", { defaultValue: "Resume" }) : t("exerciseDetail.pause")} onPress={togglePause} />
-              <FooterAction icon={SkipForward} label={restRemaining > 0 ? t("exerciseDetail.skipRest", { defaultValue: "Skip Rest" }) : t("exerciseDetail.skip")} onPress={skip} disabled={workoutComplete} />
+              <FooterAction icon={SkipForward} label={restRemaining > 0 ? t("exerciseDetail.skipRest", { defaultValue: "Skip Rest" }) : t("exerciseDetail.skip")} onPress={skip} disabled={paused || workoutComplete} />
               <FooterAction icon={Square} label={t("exerciseDetail.finish")} onPress={finishWorkout} />
             </View>
           </>
         ) : null}
 
+        {!workoutActive ? <Text style={[styles.sectionTitle, { marginBottom: 12 }]}>{t("exerciseDetail.suggestedSession", { defaultValue: "Suggested session" })}</Text> : null}
+        {!workoutActive ? (
+          <BlurView intensity={20} tint="light" style={styles.statsCard}>
+            <View style={styles.statsRow}>
+              <Stat label={t("exerciseDetail.sets")} value={`${sets}`} educationTerm="sets" />
+              <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered educationTerm="reps" />
+              <Stat label={t("exerciseDetail.rest")} value={`${rest}s`} bordered educationTerm="rest" />
+              <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} educationTerm="level" />
+            </View>
+          </BlurView>
+        ) : null}
+
+        {!workoutActive ? (
+          <Pressable accessibilityRole="button" onPress={startWorkout} style={({ pressed }) => [styles.datasetStartButton, pressed && styles.pressed]}>
+            <LinearGradient colors={detailGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.datasetStartGradient}>
+              <Play color="#ffffff" size={19} fill="#ffffff" />
+              <Text style={styles.datasetStartText}>{t("exerciseDetail.startWorkout", { defaultValue: "Start Workout" })}</Text>
+            </LinearGradient>
+          </Pressable>
+        ) : null}
         <BlurView intensity={20} tint="light" style={styles.alsoWorksCard}>
           <View style={styles.sectionHeader}>
-            <Target color="#3B82F6" size={17} />
+            <Target color="#6B38D4" size={17} />
             <Text style={styles.sectionTitle}>{t("exerciseDetail.targetMuscles", { defaultValue: "Target Muscles" })}</Text>
             <EducationInfoButton term="targetMuscles" label={t("exerciseDetail.targetMuscles", { defaultValue: "Target Muscles" })} compact />
           </View>
@@ -694,25 +736,6 @@ function DatasetExerciseDetail({ exercise, onBack, onOpenExercise }: { exercise:
           ))}
         </BlurView>
 
-        {!workoutActive ? (
-          <BlurView intensity={20} tint="light" style={styles.statsCard}>
-            <View style={styles.statsRow}>
-              <Stat label={t("exerciseDetail.sets")} value={`${sets}`} educationTerm="sets" />
-              <Stat label={t("exerciseDetail.reps")} value={`${reps}`} bordered educationTerm="reps" />
-              <Stat label={t("exerciseDetail.rest")} value={`${rest}s`} bordered educationTerm="rest" />
-              <Stat label={t("exerciseDetail.level")} value={formatDatasetLabel(exercise.difficulty)} educationTerm="level" />
-            </View>
-          </BlurView>
-        ) : null}
-
-        {!workoutActive ? (
-          <Pressable accessibilityRole="button" onPress={startWorkout} style={({ pressed }) => [styles.datasetStartButton, pressed && styles.pressed]}>
-            <LinearGradient colors={detailGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.datasetStartGradient}>
-              <Play color="#ffffff" size={19} fill="#ffffff" />
-              <Text style={styles.datasetStartText}>{t("exerciseDetail.startWorkout", { defaultValue: "Start Workout" })}</Text>
-            </LinearGradient>
-          </Pressable>
-        ) : null}
       </ScrollView>
     </AppScreen>
   );
@@ -733,19 +756,20 @@ function Header({
   onToggleFavorite?: () => void;
   onToggleStar?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-        <ChevronLeft color="#64748B" size={24} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common.back", { defaultValue: "Back" })} onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
+        <ChevronLeft color="#494454" size={24} />
       </Pressable>
       <Text numberOfLines={1} style={styles.headerTitle}>{title}</Text>
       <View style={styles.headerRight}>
-        <Pressable accessibilityRole="button" onPress={onToggleFavorite ?? (() => HapticService.selection())} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-          <Heart color={favoriteActive ? "#EF4444" : "#64748B"} fill={favoriteActive ? "#EF4444" : "transparent"} size={20} />
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={onToggleStar ?? (() => HapticService.selection())} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-          <Star color={starredActive ? "#F59E0B" : "#64748B"} fill={starredActive ? "#F59E0B" : "transparent"} size={20} />
-        </Pressable>
+        {onToggleFavorite ? <Pressable accessibilityRole="button" accessibilityLabel={t("exerciseDetail.favorite", { defaultValue: "Favorite exercise" })} accessibilityState={{ selected: favoriteActive }} onPress={onToggleFavorite} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+          <Heart color={favoriteActive ? "#EF4444" : "#494454"} fill={favoriteActive ? "#EF4444" : "transparent"} size={20} />
+        </Pressable> : null}
+        {onToggleStar ? <Pressable accessibilityRole="button" accessibilityLabel={t("exerciseDetail.star", { defaultValue: "Star exercise" })} accessibilityState={{ selected: starredActive }} onPress={onToggleStar} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+          <Star color={starredActive ? "#F59E0B" : "#494454"} fill={starredActive ? "#F59E0B" : "transparent"} size={20} />
+        </Pressable> : null}
       </View>
     </View>
   );
@@ -773,8 +797,8 @@ function Stat({ label, value, bordered, educationTerm }: { label: string; value:
 
 function FooterAction({ icon: Icon, label, onPress, disabled }: { icon: typeof Pause; label: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.footerAction, disabled && styles.footerActionDisabled, pressed && styles.pressed]}>
-      <Icon color="#64748B" size={16} />
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.footerAction, disabled && styles.footerActionDisabled, pressed && styles.pressed]}>
+      <Icon color="#494454" size={16} />
       <Text style={styles.footerActionText}>{label}</Text>
     </Pressable>
   );
@@ -801,14 +825,7 @@ function resolveWorkout(routineId?: string, exerciseId?: string) {
     }
   }
 
-  if (exerciseId) {
-    const routine = workoutRoutines.find((candidate) => candidate.exercises.some((entry) => entry.exercise_id === exerciseId));
-    if (routine) {
-      return getWorkoutDetails(routine.id);
-    }
-
-    return undefined;
-  }
+  if (exerciseId) return undefined;
 
   return getWorkoutDetails(workoutRoutines[0].id);
 }
@@ -885,24 +902,25 @@ function formatDatasetLabel(value?: string | null) {
 }
 
 const styles = StyleSheet.create({
+  mediaFallback: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   fullScreen: {
     paddingHorizontal: 0,
-    backgroundColor: "#F0F4F8"
+    backgroundColor: "#F5F0EB"
   },
   screen: {
     gap: 16,
-    backgroundColor: "#F0F4F8"
+    backgroundColor: "#F5F0EB"
   },
   scrollContent: {
     width: "100%",
-    maxWidth: 428,
+    maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingBottom: 190
+    paddingBottom: 32
   },
   datasetScrollContent: {
     width: "100%",
-    maxWidth: 428,
+    maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 20,
     paddingBottom: 34
@@ -917,15 +935,15 @@ const styles = StyleSheet.create({
     paddingBottom: 14
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.88)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 18,
@@ -933,7 +951,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 17,
     fontWeight: "800",
     lineHeight: 23,
@@ -944,15 +962,15 @@ const styles = StyleSheet.create({
     gap: 6
   },
   headerButton: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.88)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.07,
     shadowRadius: 16,
@@ -962,10 +980,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.78)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 24,
@@ -978,7 +996,7 @@ const styles = StyleSheet.create({
     marginBottom: 8
   },
   progressLabel: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -986,7 +1004,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   progressValue: {
-    color: "#3B82F6",
+    color: "#6B38D4",
     fontSize: 12,
     fontWeight: "800",
     lineHeight: 16
@@ -1000,12 +1018,12 @@ const styles = StyleSheet.create({
   progressBarFill: {
     height: "100%",
     borderRadius: 999,
-    backgroundColor: "#3B82F6"
+    backgroundColor: "#6B38D4"
   },
   progressBarFillStatic: {
     height: "100%",
     borderRadius: 999,
-    backgroundColor: "#3B82F6"
+    backgroundColor: "#6B38D4"
   },
   exerciseCard: {
     overflow: "hidden",
@@ -1015,7 +1033,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.74)",
     borderRadius: 26,
     backgroundColor: "rgba(255,255,255,0.66)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.07,
     shadowRadius: 26,
@@ -1029,66 +1047,69 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.74)",
     borderRadius: 26,
     backgroundColor: "rgba(255,255,255,0.66)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.07,
     shadowRadius: 26,
     elevation: 4
   },
   datasetHeroImageContainer: {
-    height: 286,
+    aspectRatio: 1.35,
+    maxHeight: 360,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.04)",
+    borderColor: "rgba(26,26,46,0.04)",
     borderRadius: 22,
     backgroundColor: "#FFFFFF"
   },
   datasetHeroImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "cover"
+    resizeMode: "contain"
   },
   datasetTitleCard: {
-    gap: 3,
+    gap: 12,
     overflow: "hidden",
     marginBottom: 18,
     paddingHorizontal: 16,
     paddingVertical: 13,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)",
+    borderColor: "rgba(26,26,46,0.05)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.82)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.05,
     shadowRadius: 18,
     elevation: 3
   },
   datasetHeroTitle: {
-    color: "#0A1E3D",
-    fontSize: 16,
+    fontFamily: "ManropeBold",
+    color: "#1A1A2E",
+    fontSize: 26,
     fontWeight: "800",
-    lineHeight: 21
+    lineHeight: 34
   },
   datasetHeroSubtitle: {
-    color: "#64748B",
-    fontSize: 11,
+    color: "#494454",
+    fontSize: 14,
     fontWeight: "700",
-    lineHeight: 15
+    lineHeight: 21
   },
   exerciseImageContainer: {
     position: "relative",
-    minHeight: 286,
+    aspectRatio: 1.35,
+    maxHeight: 360,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.04)",
+    borderColor: "rgba(26,26,46,0.04)",
     borderRadius: 22,
     backgroundColor: "#FFFFFF"
   },
   exerciseImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "cover"
+    resizeMode: "contain"
   },
   sparkle: {
     position: "absolute",
@@ -1108,7 +1129,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.22)",
+    borderColor: "rgba(107,56,212,0.22)",
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.86)"
   },
@@ -1119,7 +1140,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(100,116,139,0.18)"
   },
   exerciseBadgeText: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 10,
     fontWeight: "900",
     letterSpacing: 0.5,
@@ -1133,23 +1154,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 13,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)",
+    borderColor: "rgba(26,26,46,0.05)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.82)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.05,
     shadowRadius: 18,
     elevation: 3
   },
   exerciseName: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 16,
     fontWeight: "800",
     lineHeight: 21
   },
   exerciseDescription: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 12,
     fontWeight: "700",
     lineHeight: 17
@@ -1159,10 +1180,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.86)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.07,
     shadowRadius: 24,
@@ -1170,16 +1191,20 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 16,
     justifyContent: "space-around"
   },
   statItem: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: "40%",
+    minWidth: 100,
     alignItems: "center",
     gap: 4
   },
   statBorder: {
-    borderLeftWidth: 1,
-    borderLeftColor: "rgba(10,30,61,0.06)"
+    borderLeftWidth: 0,
+    borderLeftColor: "rgba(26,26,46,0.06)"
   },
   statLabelRow: {
     maxWidth: "100%",
@@ -1190,7 +1215,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     flexShrink: 1,
-    color: "#64748B",
+    color: "#494454",
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -1198,7 +1223,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   statValue: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 18,
     fontWeight: "800",
     lineHeight: 24,
@@ -1206,27 +1231,29 @@ const styles = StyleSheet.create({
   },
   timerGrid: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
     marginBottom: 16
   },
   timerCard: {
     flex: 1,
+    minWidth: 150,
     alignItems: "center",
     gap: 8,
     overflow: "hidden",
     padding: 14,
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.12)",
+    borderColor: "rgba(107,56,212,0.12)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.86)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 22,
     elevation: 3
   },
   timerLabel: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -1235,23 +1262,25 @@ const styles = StyleSheet.create({
   },
   setTrackerCard: {
     flex: 1,
+
+    minWidth: 150,
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
     overflow: "hidden",
     padding: 14,
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.12)",
+    borderColor: "rgba(107,56,212,0.12)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.86)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 22,
     elevation: 3
   },
   setTrackerLabel: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 13,
     fontWeight: "800",
     lineHeight: 18,
@@ -1263,10 +1292,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.86)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 24,
@@ -1278,10 +1307,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.86)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 24,
@@ -1293,7 +1322,9 @@ const styles = StyleSheet.create({
     gap: 8
   },
   sectionTitle: {
-    color: "#0A1E3D",
+    flexShrink: 1,
+    fontFamily: "ManropeBold",
+    color: "#1A1A2E",
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.5,
@@ -1309,9 +1340,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: "rgba(59,130,246,0.12)",
+    borderColor: "rgba(107,56,212,0.12)",
     borderRadius: 999,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: "rgba(107,56,212,0.08)"
   },
   tagText: {
     color: "#1A365D",
@@ -1330,7 +1361,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
-    backgroundColor: "#3B82F6"
+    backgroundColor: "#6B38D4"
   },
   instructionNumberText: {
     color: "#ffffff",
@@ -1339,8 +1370,9 @@ const styles = StyleSheet.create({
     lineHeight: 16
   },
   instructionText: {
+    fontFamily: "BeVietnamPro",
     flex: 1,
-    color: "#64748B",
+    color: "#494454",
     fontSize: 14,
     lineHeight: 22
   },
@@ -1353,10 +1385,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.86)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 24,
@@ -1375,7 +1407,7 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   nextExerciseLabel: {
-    color: "#3B82F6",
+    color: "#6B38D4",
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.5,
@@ -1383,66 +1415,66 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   nextExerciseDetail: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 14,
     fontWeight: "800",
     lineHeight: 20
   },
   footer: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    left: 0,
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 24,
     borderTopWidth: 1,
-    borderTopColor: "rgba(10,30,61,0.06)",
-    backgroundColor: "rgba(240,244,248,0.96)",
-    shadowColor: "#0A1E3D",
+    borderTopColor: "rgba(26,26,46,0.06)",
+    backgroundColor: "rgba(245,240,235,0.96)",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: -8 },
     shadowOpacity: 0.08,
     shadowRadius: 24,
     elevation: 10
   },
   completeButton: {
-    height: 64,
+    minHeight: 64,
     overflow: "hidden",
     marginBottom: 12,
     borderRadius: 16,
-    shadowColor: "#3B82F6",
+    shadowColor: "#6B38D4",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 20,
     elevation: 8
   },
   completeGradient: {
-    flex: 1,
+    minHeight: 64,
+    padding: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8
   },
   completeText: {
+    flexShrink: 1,
+    textAlign: "center",
     color: "#ffffff",
     fontSize: 20,
     fontWeight: "800",
     lineHeight: 26
   },
   datasetStartButton: {
-    height: 56,
+    minHeight: 56,
     overflow: "hidden",
     marginTop: 2,
     marginBottom: 18,
     borderRadius: 16,
-    shadowColor: "#3B82F6",
+    shadowColor: "#6B38D4",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.34,
     shadowRadius: 20,
     elevation: 8
   },
   datasetStartGradient: {
-    flex: 1,
+    minHeight: 56,
+    padding: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1463,18 +1495,22 @@ const styles = StyleSheet.create({
   },
   footerActionsInline: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
     marginBottom: 16
   },
   footerAction: {
     flex: 1,
+    minWidth: 82,
+    paddingHorizontal: 8,
+    paddingVertical: 12,
     minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 12,
     backgroundColor: "rgba(255,255,255,0.86)"
   },
@@ -1482,7 +1518,9 @@ const styles = StyleSheet.create({
     opacity: 0.45
   },
   footerActionText: {
-    color: "#64748B",
+    flexShrink: 1,
+    textAlign: "center",
+    color: "#494454",
     fontSize: 11,
     fontWeight: "900",
     letterSpacing: 0.4,
@@ -1494,23 +1532,23 @@ const styles = StyleSheet.create({
     padding: 18,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)",
+    borderColor: "rgba(26,26,46,0.06)",
     borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.86)",
-    shadowColor: "#0A1E3D",
+    shadowColor: "#1A1A2E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 24,
     elevation: 3
   },
   statusTitle: {
-    color: "#0A1E3D",
+    color: "#1A1A2E",
     fontSize: 20,
     fontWeight: "900",
     lineHeight: 26
   },
   bodyText: {
-    color: "#64748B",
+    color: "#494454",
     fontSize: 14,
     lineHeight: 20
   },

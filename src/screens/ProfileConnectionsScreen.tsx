@@ -120,15 +120,15 @@ const connectionData: Record<ConnectionTab, ConnectionAccount[]> = {
 };
 
 const colors = {
-  background: "#F0F4F8",
+  background: "#F5F0EB",
   card: "#FFFFFF",
-  primary: "#0A1E3D",
-  accent: "#3B82F6",
+  primary: "#1A1A2E",
+  accent: "#6B38D4",
   purple: "#8B5CF6",
   teal: "#14B8A6",
-  textSecondary: "#64748B",
+  textSecondary: "#494454",
   textMuted: "#94A3B8",
-  border: "rgba(10,30,61,0.08)"
+  border: "rgba(26,26,46,0.08)"
 };
 
 export function ProfileConnectionsScreen() {
@@ -137,6 +137,7 @@ export function ProfileConnectionsScreen() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<ConnectionTab>(route.params?.initialTab ?? "followers");
   const [query, setQuery] = useState("");
+  const [hiddenAccounts, setHiddenAccounts] = useState<string[]>([]);
 
   useEffect(() => {
     if (route.params?.initialTab) {
@@ -146,8 +147,8 @@ export function ProfileConnectionsScreen() {
 
   const activeAccounts = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    return connectionData[activeTab].filter((account) => !normalized || `${account.name} ${account.subtitle}`.toLowerCase().includes(normalized));
-  }, [activeTab, query]);
+    return connectionData[activeTab].filter((account) => !hiddenAccounts.includes(account.id) && (!normalized || `${account.name} ${account.subtitle}`.toLowerCase().includes(normalized)));
+  }, [activeTab, query, hiddenAccounts]);
 
   function selectTab(tab: ConnectionTab) {
     HapticService.selection();
@@ -239,7 +240,7 @@ export function ProfileConnectionsScreen() {
                       : t("newFeatures.directMessages.message", { defaultValue: "Message" })}
                 </Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={t("common.remove", { defaultValue: "Remove" })} onPress={() => HapticService.selection()} hitSlop={8} style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("common.hide", { defaultValue: "Hide from this list" })} onPress={(event) => { event.stopPropagation(); setHiddenAccounts((current) => [...current, account.id]); }} hitSlop={8} style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
                 <X color={colors.textSecondary} size={18} strokeWidth={2.4} />
               </Pressable>
             </Pressable>
@@ -290,7 +291,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.06)"
+    borderBottomColor: "rgba(26,26,46,0.06)"
   },
   iconButton: {
     width: 36,
@@ -315,7 +316,7 @@ const styles = StyleSheet.create({
   tabShell: {
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.06)"
+    borderBottomColor: "rgba(26,26,46,0.06)"
   },
   content: {
     paddingHorizontal: 14,

@@ -54,10 +54,16 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    width: "100%",
+    maxWidth: 1000,
+    alignSelf: "center",
     paddingHorizontal: theme.spacing.containerPadding
   },
   scrollContent: {
     flexGrow: 1,
+    width: "100%",
+    maxWidth: 1000,
+    alignSelf: "center",
     paddingHorizontal: theme.spacing.containerPadding,
     paddingBottom: theme.spacing.xl
   }
