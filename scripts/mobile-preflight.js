@@ -90,7 +90,13 @@ function checkFiles() {
     "supabase/migrations/20260725000000_social_verification_preferences.sql",
     "supabase/migrations/20260723000000_direct_messaging.sql",
     "supabase/migrations/20260715070000_exercises_dataset.sql",
-    "supabase/migrations/20260728000000_social_production_readiness.sql"
+    "supabase/migrations/20260728000000_social_production_readiness.sql",
+    "supabase/migrations/20260903000000_privacy_audience_controls.sql",
+    "supabase/migrations/20260910010000_realtime_live_sessions.sql",
+    "supabase/migrations/20260910020000_push_notification_delivery_queue.sql",
+    "supabase/migrations/20260910030000_realtime_notification_triggers.sql",
+    "supabase/migrations/20260910040000_live_notification_insert.sql",
+    "supabase/functions/send-push-notifications/index.ts"
   ];
 
   for (const file of requiredFiles) {
@@ -178,7 +184,31 @@ function checkEas() {
   const eas = readJson("eas.json");
   for (const profile of ["development", "preview", "production"]) {
     eas.build?.[profile] ? pass(`EAS ${profile} build profile exists.`) : fail(`EAS ${profile} build profile is missing.`);
+    const profileEnv = eas.build?.[profile]?.env ?? {};
+    if (profileEnv.EXPO_PUBLIC_BYPASS_AUTH === "false") {
+      pass(`EAS ${profile} build explicitly disables auth bypass.`);
+    } else {
+      fail(`EAS ${profile} build must explicitly set EXPO_PUBLIC_BYPASS_AUTH=false.`);
+    }
+    if (profileEnv.EXPO_PUBLIC_PREVIEW_ONBOARDING === "false") {
+      pass(`EAS ${profile} build uses the real onboarding flow.`);
+    } else {
+      fail(`EAS ${profile} build must explicitly set EXPO_PUBLIC_PREVIEW_ONBOARDING=false.`);
+    }
   }
+}
+
+function checkAuthSafety() {
+  const config = read("app.config.js");
+  const preview = read("src/config/preview.ts");
+  if (/\(appEnv === ["']production["'] \? ["']false["'] : ["']true["']\)/.test(config)) {
+    fail("app.config.js still enables auth bypass by default outside production.");
+  } else {
+    pass("app.config.js defaults to real authentication.");
+  }
+  preview.includes("const FORCE_UI_PREVIEW_AUTH_BYPASS = false")
+    ? pass("Preview auth bypass is opt-in only.")
+    : fail("Preview auth bypass must remain opt-in only.");
 }
 
 checkEnv();
@@ -187,6 +217,7 @@ checkAppConfig();
 checkNavigation();
 checkStoreMetadata();
 checkEas();
+checkAuthSafety();
 
 console.log("\nFitAI mobile preflight\n");
 for (const message of passes) console.log(`PASS  ${message}`);

@@ -21,7 +21,8 @@
     "audit:translations": "node scripts/audit-translations.js",
     "check": "npm run typecheck && npm run audit:translations && node node_modules/expo/bin/cli install --check",
     "check:fast": "npm run typecheck && npm run audit:translations",
-    "preflight:mobile": "node scripts/mobile-preflight.js"
+    "preflight:mobile": "node scripts/mobile-preflight.js",
+    "release:check": "npm run check:fast && npm run preflight:mobile"
   },
   "dependencies": {
     "@expo-google-fonts/be-vietnam-pro": "^0.4.1",

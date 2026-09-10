@@ -40,7 +40,7 @@ const appEnv = process.env.EXPO_PUBLIC_APP_ENV || dotEnv.EXPO_PUBLIC_APP_ENV || 
 const bypassAuth =
   process.env.EXPO_PUBLIC_BYPASS_AUTH ||
   dotEnv.EXPO_PUBLIC_BYPASS_AUTH ||
-  (appEnv === "production" ? "false" : "true");
+  "false";
 const previewOnboarding = process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING || dotEnv.EXPO_PUBLIC_PREVIEW_ONBOARDING || "false";
 
 module.exports = () => ({
