@@ -10,3 +10,13 @@ stitch_fitai_premium_design_system.zip
 *.log
 .env
 .env.*
+
+# Generate native projects from the current Expo configuration on EAS.
+/android
+/ios
+# Local previews, editor metadata, and temporary files are not build inputs.
+.codex-*
+.expo-*
+tmp
+temp
+*.code-workspace
