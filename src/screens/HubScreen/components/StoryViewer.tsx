@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { ChevronLeft, ChevronRight, Maximize2, Play, X } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Play, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Image, Modal, PanResponder, Pressable, Text, View } from "react-native";
 import type { StoryGroup } from "./StoriesRail";
@@ -86,7 +86,7 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
         <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} style={({ pressed }) => [styles.storyViewerClose, pressed && styles.pressed]}><X color="#fff" size={22} /></Pressable>
       </View>
       <View {...panResponder.panHandlers} style={styles.storyViewerMedia}>
-        {story.mediaType === "image" ? <Image source={{ uri: story.uri }} style={styles.storyViewerImage} resizeMode="cover" /> : <LinearGradient colors={["#211742", "#7A4CE0", "#EF8752"]} style={styles.storyViewerImage}><View style={styles.storyVideoPlaceholder}><View style={styles.storyVideoPlay}><Play color={colors.primary} size={24} fill={colors.primary} /></View><Text style={styles.storyVideoTitle}>Video story</Text><Text style={styles.storyVideoSubtitle}>Playback will be connected when media services are enabled.</Text><Maximize2 color="rgba(255,255,255,0.8)" size={18} /></View></LinearGradient>}
+        {story.mediaType === "image" ? <Image source={{ uri: story.uri }} style={styles.storyViewerImage} resizeMode="cover" /> : <LinearGradient colors={["#211742", "#7A4CE0", "#EF8752"]} style={styles.storyViewerImage}><View style={styles.storyVideoPlaceholder}><View style={styles.storyVideoPlay}><Play color={colors.primary} size={24} fill={colors.primary} /></View><Text style={styles.storyVideoTitle}>Video story</Text><Text style={styles.storyVideoSubtitle}>Playback will be connected when media services are enabled.</Text></View></LinearGradient>}
         <Pressable accessibilityRole="button" accessibilityLabel="Previous story" onPress={goBack} style={styles.storyTapLeft}><ChevronLeft color="transparent" size={24} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Next story" onPress={goForward} style={styles.storyTapRight}><ChevronRight color="transparent" size={24} /></Pressable>
       </View>

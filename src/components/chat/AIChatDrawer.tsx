@@ -1,3 +1,4 @@
+import { DrawerResizeButton, DrawerCloseButton } from "../DrawerControls";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -14,7 +15,7 @@ import {
   TextInput,
   View
 } from "react-native";
-import { ChevronRight, History, Maximize2, MessageCircle, Mic, Minimize2, MoreHorizontal, Send, Sparkles, Trash2, UserRound, Volume2, VolumeX, X } from "lucide-react-native";
+import { ChevronRight, History, MessageCircle, Mic, MoreHorizontal, Send, Sparkles, Trash2, UserRound, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Animated, {
   interpolate,
@@ -248,14 +249,7 @@ export function AIChatDrawer({
                 >
                   <Volume2 color={voiceEnabled ? "#64748B" : "rgba(100,116,139,0.38)"} size={19} />
                 </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={isExpanded ? t("chat.collapseCoach", { defaultValue: "Collapse FitAI Coach" }) : t("chat.expandCoach", { defaultValue: "Expand FitAI Coach" })}
-                  onPress={handleToggleExpanded}
-                  style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
-                >
-                  {isExpanded ? <Minimize2 color="#64748B" size={20} /> : <Maximize2 color="#64748B" size={20} />}
-                </Pressable>
+                <DrawerResizeButton expanded={isExpanded} accessibilityLabel={isExpanded ? t("chat.collapseCoach", { defaultValue: "Collapse FitAI Coach" }) : t("chat.expandCoach", { defaultValue: "Expand FitAI Coach" })} onPress={handleToggleExpanded} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t("chat.coachOptions", { defaultValue: "Coach options" })}
@@ -273,9 +267,7 @@ export function AIChatDrawer({
                 >
                   <MoreHorizontal color="#64748B" size={22} />
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}>
-                  <X color="#64748B" size={19} />
-                </Pressable>
+                <DrawerCloseButton accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]} />
               </View>
             </View>
             {menuOpen ? (
@@ -428,9 +420,7 @@ function ChatHistoryPanel({
             <Text style={styles.historyTitle}>{t("chat.historyTitle", { defaultValue: "Chat History" })}</Text>
             <Text style={styles.historySubtitle}>{t("chat.historySubtitle", { defaultValue: "Load a saved conversation by date." })}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.historyCloseButton, pressed && styles.pressed]}>
-            <X color="#64748B" size={18} />
-          </Pressable>
+          <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.historyCloseButton, pressed && styles.pressed]} />
         </View>
 
         {loading ? (

@@ -84,7 +84,7 @@ function checkNavigation() {
         const destination = node.arguments[0];
         if (destination && ts.isStringLiteral(destination) && !registered.has(destination.text)) failures.push(`${file}: unregistered destination ${destination.text}`);
       }
-      if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && /^(Pressable|TouchableOpacity|PressScale|Button|IconButton|GradientButton)$/.test(node.tagName.getText(ast))) {
+      if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && /^(Pressable|TouchableOpacity|PressScale|Button|IconButton|GradientButton|DrawerCloseButton|DrawerResizeButton)$/.test(node.tagName.getText(ast))) {
         const attributes = node.attributes.properties;
         const handler = attributes.find((attribute) => attribute.name?.getText(ast) === "onPress");
         const disabled = attributes.some((attribute) => attribute.name?.getText(ast) === "disabled");

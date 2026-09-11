@@ -1,5 +1,6 @@
+import { DrawerResizeButton, DrawerCloseButton } from "../../../components/DrawerControls";
 import * as ImagePicker from "expo-image-picker";
-import { ChevronDown, ChevronUp, ImagePlus, Play, Video, X } from "lucide-react-native";
+import { ImagePlus, Play, Video } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -35,7 +36,7 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
       <Pressable style={{ flex: 1 }} onPress={close} />
       <View style={[styles.sheet, styles.storySheet, expanded && styles.storySheetExpanded]}>
         <View style={styles.grabber} />
-        <View style={styles.row}><View style={{ flex: 1 }} /><Pressable accessibilityRole="button" accessibilityLabel={expanded ? "Collapse story composer" : "Expand story composer"} onPress={() => setExpanded((value) => !value)} style={styles.sheetExpand}>{expanded ? <ChevronDown color={colors.primary} size={21} strokeWidth={2.6} /> : <ChevronUp color={colors.primary} size={21} strokeWidth={2.6} />}</Pressable><Pressable accessibilityRole="button" accessibilityLabel="Close story composer" onPress={close} style={styles.iconButton}><X color={colors.text} size={20} /></Pressable></View>
+        <View style={styles.row}><View style={{ flex: 1 }} /><DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse story composer" : "Expand story composer"} onPress={() => setExpanded((value) => !value)} style={styles.sheetExpand} /><DrawerCloseButton accessibilityLabel="Close story composer" onPress={close} style={styles.iconButton} /></View>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.storySheetContent}>
           <Text style={styles.sheetTitle}>Add to your story</Text>
           <Text style={styles.sheetText}>Share a moment with the FitAI community. Stories disappear after 24 hours.</Text>

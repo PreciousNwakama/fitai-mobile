@@ -1,3 +1,4 @@
+import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
@@ -6,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { CalendarDays, CheckCircle2, ChevronLeft, Download, Flame, HeartPulse, History, Maximize2, Minimize2, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
+import { CalendarDays, CheckCircle2, ChevronLeft, Download, Flame, HeartPulse, History, Ruler, Scale, Share2, Sparkles, Target, UserRound, X, Zap } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type DimensionValue, type StyleProp, type TextStyle } from "react-native";
@@ -770,9 +771,7 @@ export function BodyReportScreen() {
             </View>
             <View style={styles.historyHeaderActions}>
               {hasHistoryFilter ? (
-                <Pressable accessibilityRole="button" onPress={resetHistoryFilter} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
-              <X color={bodyReportLight.accent} size={16} />
-                </Pressable>
+                <DrawerCloseButton onPress={resetHistoryFilter} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]} />
               ) : null}
               <Pressable accessibilityRole="button" onPress={openFilterModal} style={({ pressed }) => [styles.historyFilterButton, pressed && styles.pressed]}>
                 <CalendarDays color={bodyReportLight.accent} size={16} />
@@ -817,12 +816,8 @@ export function BodyReportScreen() {
             <View style={styles.filterModalHeader}>
               <Text style={styles.filterModalTitle}>{t("bodyReport.filterReports", { defaultValue: "Filter Reports" })}</Text>
               <View style={styles.modalHeaderRight}>
-                <Pressable accessibilityRole="button" accessibilityLabel={filterExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => setFilterExpanded((expanded) => !expanded)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
-                  {filterExpanded ? <Minimize2 color={bodyReportLight.textSecondary} size={18} /> : <Maximize2 color={bodyReportLight.textSecondary} size={18} />}
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => setFilterVisible(false)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
-                  <X color={bodyReportLight.textSecondary} size={18} />
-                </Pressable>
+                <DrawerResizeButton expanded={filterExpanded} accessibilityLabel={filterExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => setFilterExpanded((expanded) => !expanded)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]} />
+                <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => setFilterVisible(false)} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]} />
               </View>
             </View>
 
@@ -900,9 +895,7 @@ export function BodyReportScreen() {
                 <Text style={styles.pickerTitle}>
                   {showFromPicker ? t("bodyReport.fromDate", { defaultValue: "From Date" }) : t("bodyReport.toDate", { defaultValue: "To Date" })}
                 </Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeDatePicker} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]}>
-                  <X color={bodyReportLight.textSecondary} size={18} />
-                </Pressable>
+                <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeDatePicker} style={({ pressed }) => [styles.historyIconButton, pressed && styles.pressed]} />
               </View>
 
               <View style={styles.pickerPreview}>
@@ -968,17 +961,7 @@ function DatePickerButton({
         {value ? formatDateDisplay(value, language) : placeholder}
       </Text>
       {value ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("common.clear", { defaultValue: "Clear" })}
-          onPress={(event) => {
-            event.stopPropagation();
-            onClear();
-          }}
-          style={({ pressed }) => [styles.dateClearButton, pressed && styles.pressed]}
-        >
-          <X color={bodyReportLight.textSecondary} size={14} />
-        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.clear", { defaultValue: "Clear" })} onPress={(event) => { event.stopPropagation(); onClear(); }} style={({ pressed }) => [styles.dateClearButton, pressed && styles.pressed]}><X color={bodyReportLight.textSecondary} size={14} /></Pressable>
       ) : null}
     </Pressable>
   );

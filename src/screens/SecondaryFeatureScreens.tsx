@@ -1,3 +1,4 @@
+import { DrawerResizeButton, DrawerCloseButton } from "../components/DrawerControls";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
@@ -5,53 +6,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import {
-  Bell,
-  Bot,
-  CalendarDays,
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  CircleUserRound,
-  Dumbbell,
-  FileText,
-  Flame,
-  Globe2,
-  HelpCircle,
-  HeartPulse,
-  Clock3,
-  Maximize2,
-  Bookmark,
-  Heart,
-  LockKeyhole,
-  LogOut,
-  Mail,
-  Minimize2,
-  Moon,
-  MoreHorizontal,
-  PieChart,
-  Languages,
-  MapPin,
-  MessageCircle,
-  Navigation,
-  Plus,
-  Salad,
-  ScanBarcode,
-  Scale,
-  Search,
-  Send,
-  Settings,
-  Share2,
-  ShieldAlert,
-  Sparkles,
-  Star,
-  Sun,
-  Trash2,
-  UsersRound,
-  Volume2,
-  X,
-  type LucideIcon
-} from "lucide-react-native";
+import { Bell, Bot, CalendarDays, Camera, ChevronLeft, ChevronRight, CircleUserRound, Dumbbell, FileText, Flame, Globe2, HelpCircle, HeartPulse, Clock3, Bookmark, Heart, LockKeyhole, LogOut, Mail, Moon, MoreHorizontal, PieChart, Languages, MapPin, MessageCircle, Navigation, Plus, Salad, ScanBarcode, Scale, Search, Send, Settings, Share2, ShieldAlert, Sparkles, Star, Sun, Trash2, UsersRound, Volume2, type LucideIcon } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Image as RNImage, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -1366,12 +1321,8 @@ export function CommunityFeedScreen() {
             <View style={styles.communityModalHeader}>
               <Text style={styles.communityModalTitle}>{t("community.createPost")}</Text>
               <View style={styles.communityModalHeaderActions}>
-                <Pressable accessibilityRole="button" onPress={() => setComposerExpanded((expanded) => !expanded)} style={styles.communityModalIconButton}>
-                  {composerExpanded ? <Minimize2 color="#cebdff" size={18} /> : <Maximize2 color="#cebdff" size={18} />}
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={closeComposer} style={styles.communityModalIconButton}>
-                  <X color="#cebdff" size={18} />
-                </Pressable>
+                <DrawerResizeButton expanded={composerExpanded} onPress={() => setComposerExpanded((expanded) => !expanded)} style={styles.communityModalIconButton} />
+                <DrawerCloseButton onPress={closeComposer} style={styles.communityModalIconButton} />
               </View>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityComposerCategories}>
@@ -1436,9 +1387,7 @@ export function CommunityFeedScreen() {
             <View style={styles.communityModalHandle} />
             <View style={styles.communityModalHeader}>
               <Text style={styles.communityModalTitle}>{selectedCommunityItem?.type === "quote" ? t("community.savedQuote", { defaultValue: "Saved Quote" }) : t("community.savedPost", { defaultValue: "Saved Post" })}</Text>
-              <Pressable accessibilityRole="button" onPress={() => setSelectedCommunityItem(null)} style={styles.communityModalIconButton}>
-                <X color="#cebdff" size={18} />
-              </Pressable>
+              <DrawerCloseButton onPress={() => setSelectedCommunityItem(null)} style={styles.communityModalIconButton} />
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.communityDetailModalScroll}>
               {selectedCommunityItem?.type === "post" ? (
@@ -2378,9 +2327,7 @@ function SettingsTimePickerItem({
                 <Text style={styles.settingsTimeModalTitle}>{label}</Text>
                 <Text style={styles.settingsTimeModalSubtitle}>{formatReminderTimeLabel(toReminderTimeValue(draftHour, draftMinute, draftPeriod))}</Text>
               </View>
-              <Pressable accessibilityRole="button" onPress={() => setVisible(false)} style={({ pressed }) => [styles.settingsTimeCloseButton, pressed && styles.settingsPressed]}>
-                <X color={settingsLightColors.textSecondary} size={18} />
-              </Pressable>
+              <DrawerCloseButton onPress={() => setVisible(false)} style={({ pressed }) => [styles.settingsTimeCloseButton, pressed && styles.settingsPressed]} />
             </View>
 
             <View style={styles.settingsTimePickerGrid}>

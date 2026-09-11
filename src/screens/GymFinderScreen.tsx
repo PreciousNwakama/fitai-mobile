@@ -1,3 +1,4 @@
+import { DrawerResizeButton, DrawerCloseButton } from "../components/DrawerControls";
 import { MainTabBar } from "../components/MainTabBar";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
@@ -6,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Bell, ChevronLeft, LocateFixed, Maximize2, Minimize2, Navigation, Search, Settings, SlidersHorizontal, Star, X } from "lucide-react-native";
+import { Bell, ChevronLeft, LocateFixed, Navigation, Search, Settings, SlidersHorizontal, Star } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -321,22 +322,8 @@ export function GymFinderScreen() {
                 </Text>
               </View>
               <View style={styles.sheetActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={sheetExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })}
-                  onPress={() => toggleSheet()}
-                  style={({ pressed }) => [styles.sheetActionButton, pressed && styles.pressed]}
-                >
-                  {sheetExpanded ? <Minimize2 color="#6B38D4" size={18} strokeWidth={2.5} /> : <Maximize2 color="#6B38D4" size={18} strokeWidth={2.5} />}
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("common.close", { defaultValue: "Close" })}
-                  onPress={hideSheet}
-                  style={({ pressed }) => [styles.sheetActionButton, styles.sheetCloseButton, pressed && styles.pressed]}
-                >
-                  <X color="#494454" size={18} strokeWidth={2.7} />
-                </Pressable>
+                <DrawerResizeButton expanded={sheetExpanded} accessibilityLabel={sheetExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => toggleSheet()} style={({ pressed }) => [styles.sheetActionButton, pressed && styles.pressed]} />
+                <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={hideSheet} style={({ pressed }) => [styles.sheetActionButton, styles.sheetCloseButton, pressed && styles.pressed]} />
               </View>
             </View>
           </View>

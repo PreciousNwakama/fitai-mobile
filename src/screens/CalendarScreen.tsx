@@ -1,3 +1,4 @@
+import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
@@ -6,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Maximize2, Minimize2, Pencil, Plus, Trash2, Utensils, X } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Plus, Trash2, Utensils } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated as RNAnimated, Easing, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
@@ -630,22 +631,8 @@ export function CalendarScreen() {
               <View style={styles.modalTitleRow}>
                 <Text style={styles.modalTitle}>{editingEventId ? t("calendar.editEvent", { defaultValue: "Edit Event" }) : t("calendar.addEvent")}</Text>
                 <View style={styles.modalHeaderActions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={eventDrawerExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })}
-                    onPress={() => setEventDrawerExpanded((expanded) => !expanded)}
-                    style={({ pressed }) => [styles.modalIconButton, pressed && styles.pressed]}
-                  >
-                    {eventDrawerExpanded ? <Minimize2 color="#6B38D4" size={20} strokeWidth={2.6} /> : <Maximize2 color="#6B38D4" size={20} strokeWidth={2.6} />}
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("common.close", { defaultValue: "Close" })}
-                    onPress={closeEventModal}
-                    style={({ pressed }) => [styles.modalCloseButton, pressed && styles.pressed]}
-                  >
-                    <X color={calendarLight.primary} size={19} strokeWidth={2.7} />
-                  </Pressable>
+                  <DrawerResizeButton expanded={eventDrawerExpanded} accessibilityLabel={eventDrawerExpanded ? t("common.collapse", { defaultValue: "Collapse" }) : t("common.expand", { defaultValue: "Expand" })} onPress={() => setEventDrawerExpanded((expanded) => !expanded)} style={({ pressed }) => [styles.modalIconButton, pressed && styles.pressed]} />
+                  <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={closeEventModal} style={({ pressed }) => [styles.modalCloseButton, pressed && styles.pressed]} />
                 </View>
               </View>
 

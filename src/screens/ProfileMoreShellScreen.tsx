@@ -1,3 +1,4 @@
+import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
 import { MainTabBar } from "../components/MainTabBar";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -9,30 +10,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import {
-  Bell,
-  BadgeCheck,
-  Camera,
-  CalendarDays,
-  ChartNoAxesCombined,
-  ChevronRight,
-  Film,
-  Gift,
-  Grid3X3,
-  HeartPulse,
-  ImagePlus,
-  MapPin,
-  Maximize2,
-  MessageCircle,
-  Minimize2,
-  Pencil,
-  Radio,
-  Scale,
-  Settings,
-  Sparkles,
-  TrendingUp,
-  X
-} from "lucide-react-native";
+import { Bell, BadgeCheck, Camera, CalendarDays, ChartNoAxesCombined, ChevronRight, Film, Gift, Grid3X3, HeartPulse, ImagePlus, MapPin, MessageCircle, Pencil, Radio, Scale, Settings, Sparkles, TrendingUp } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -449,9 +427,7 @@ function ProfileCreateSheet({
               <Text style={styles.createTitle}>{t("profile.create", { defaultValue: "Create" })}</Text>
               <Text style={styles.createSubtitle}>Share a moment with your FitAI community</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]}>
-              <X color={profileColors.textSecondary} size={20} strokeWidth={2.6} />
-            </Pressable>
+            <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]} />
           </View>
           <View style={styles.createList}>
             {options.map((option) => (
@@ -501,12 +477,8 @@ function ProfileMediaComposer({
               <Text style={styles.createSubtitle}>{subtitle}</Text>
             </View>
             <View style={styles.mediaHeaderActions}>
-              <Pressable accessibilityRole="button" accessibilityLabel={expanded ? "Collapse media composer" : "Expand media composer"} onPress={onToggle} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]}>
-                {expanded ? <Minimize2 color={profileColors.textSecondary} size={19} strokeWidth={2.5} /> : <Maximize2 color={profileColors.textSecondary} size={19} strokeWidth={2.5} />}
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close media composer" onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]}>
-                <X color={profileColors.textSecondary} size={20} strokeWidth={2.6} />
-              </Pressable>
+              <DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse media composer" : "Expand media composer"} onPress={onToggle} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]} />
+              <DrawerCloseButton accessibilityLabel="Close media composer" onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]} />
             </View>
           </View>
 

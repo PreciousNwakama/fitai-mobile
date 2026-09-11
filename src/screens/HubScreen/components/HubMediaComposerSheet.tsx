@@ -1,5 +1,6 @@
+import { DrawerResizeButton, DrawerCloseButton } from "../../../components/DrawerControls";
 import * as ImagePicker from "expo-image-picker";
-import { ChevronDown, ChevronUp, ImagePlus, Play, Video, X } from "lucide-react-native";
+import { ImagePlus, Play, Video } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -28,7 +29,7 @@ export function HubMediaComposerSheet({ type, onClose }: { type: ComposerType | 
       <Pressable style={{ flex: 1 }} onPress={close} />
       <View style={[styles.sheet, styles.storySheet, expanded && styles.storySheetExpanded]}>
         <View style={styles.grabber} />
-        <View style={styles.row}><View style={{ flex: 1 }} /><Pressable accessibilityRole="button" accessibilityLabel={expanded ? "Collapse media composer" : "Expand media composer"} onPress={() => setExpanded((value) => !value)} style={styles.sheetExpand}>{expanded ? <ChevronDown color={colors.primary} size={21} strokeWidth={2.6} /> : <ChevronUp color={colors.primary} size={21} strokeWidth={2.6} />}</Pressable><Pressable accessibilityRole="button" accessibilityLabel="Close media composer" onPress={close} style={styles.iconButton}><X color={colors.text} size={20} /></Pressable></View>
+        <View style={styles.row}><View style={{ flex: 1 }} /><DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse media composer" : "Expand media composer"} onPress={() => setExpanded((value) => !value)} style={styles.sheetExpand} /><DrawerCloseButton accessibilityLabel="Close media composer" onPress={close} style={styles.iconButton} /></View>
         {expanded ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.storySheetContent}>
           <Text style={styles.sheetTitle}>{title}</Text>
           <Text style={styles.sheetText}>Choose media and share it with your FitAI community.</Text>

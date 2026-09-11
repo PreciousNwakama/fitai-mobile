@@ -235,7 +235,7 @@ export async function searchUSDA(query: string) {
   return enrichFoodImages(results.length ? results : searchLocalFoods(cleanedQuery));
 }
 
-export async function searchOpenFoodFacts(barcode: string) {
+export async function searchOpenFoodFacts(barcode: string, options?: { signal?: AbortSignal }) {
   const cleanedBarcode = barcode.trim();
   if (!cleanedBarcode) {
     return null;
@@ -256,7 +256,10 @@ export async function searchOpenFoodFacts(barcode: string) {
       headers: {
         "User-Agent": "FitAI/0.1 mobile-app"
       },
-      params: { fields }
+      params: { fields },
+      timeout: 15000,
+      validateStatus: (status) => (status >= 200 && status < 300) || status === 404,
+      signal: options?.signal
     }
   );
 
@@ -975,11 +978,7 @@ function readUsdaNutrient(nutrients: NonNullable<UsdaFoodSearchResponse["foods"]
 }
 
 function readNutrient(nutriments: Record<string, number | string | undefined>, key: string) {
-  const servingValue = toNumber(nutriments[`${key}_serving`]);
-  if (servingValue > 0) {
-    return roundMacro(servingValue);
-  }
-
+  // Every field returned by searchOpenFoodFacts is explicitly per 100 g.
   return roundMacro(toNumber(nutriments[`${key}_100g`]));
 }
 
