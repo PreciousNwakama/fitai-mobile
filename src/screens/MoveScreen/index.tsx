@@ -7,7 +7,6 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { MainTabBar } from "../../components/MainTabBar";
 import type { RootStackParamList } from "../../navigation";
 import { useAuth } from "../../data/auth";
 import { exerciseService } from "../../services/ExerciseService";
@@ -17,6 +16,8 @@ import { SearchFilter } from "./components/SearchFilter";
 import { WorkoutHero } from "./components/WorkoutHero";
 import { useMoveData, type MoveExercise } from "./hooks/useMoveData";
 import { colors, styles } from "./styles";
+
+const tabs = [{ label: "Today", icon: "today" }, { label: "Fuel", icon: "restaurant" }, { label: "Move", icon: "directions-run" }, { label: "Hub", icon: "groups" }, { label: "Me", icon: "person-outline" }] as const;
 
 export function MoveScreen() {
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
@@ -69,15 +70,15 @@ export function MoveScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           renderItem={({ item }) => <View style={{ width: columns === 1 ? "100%" : columns === 2 ? "48%" : "31.8%", marginBottom: 12 }}><ExerciseCard exercise={item} onPress={() => openExercise(item)} favorite={favorites.includes(item.id)} saving={savingFavorites.includes(item.id)} onFavorite={() => void toggleFavorite(item)} /></View>}
           ListHeaderComponent={<>
-            <View style={styles.header}><Text style={styles.headerTitle}>Move</Text><Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => navigation.navigate("Notifications")} style={styles.headerButton}><MaterialIcons name="notifications-none" color={colors.primary} size={24} /></Pressable></View>
+            <View style={{ height: 10 }} />
             {error ? <View style={styles.empty}><Text style={styles.emptyText}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void refresh()} style={styles.heroButton}><Text style={styles.heroButtonText}>Retry</Text></Pressable></View> : null}
             {data ? <><DailyStats stats={data.stats} exerciseCatalogCount={data.exerciseCatalogCount} />{data.workout ? <WorkoutHero workout={data.workout} onStart={() => openExercise(data.workout!)} /> : null}</> : null}
             <SearchFilter search={search} onSearch={setSearch} categories={data?.categories ?? ["All", "Home", "Gym", "Studio"]} selected={category} onSelect={setCategory} onReset={resetFilters} />
-            <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Exercise library</Text><Text style={styles.sectionCount}>{filtered.length.toLocaleString()} exercises</Text></View>
+            <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Recommended</Text><Text style={styles.sectionCount}>{filtered.length.toLocaleString()} exercises</Text></View>
           </>}
           ListEmptyComponent={loading || !fontsLoaded ? <ActivityIndicator color={colors.primary} accessibilityLabel="Loading exercises" /> : <View style={styles.empty}><Text style={styles.emptyTitle}>No exercises found</Text><Text style={styles.emptyText}>Try another search or filter.</Text><Pressable accessibilityRole="button" onPress={resetFilters} style={styles.heroButton}><Text style={styles.heroButtonText}>Reset filters</Text></Pressable></View>}
         />
-        <MainTabBar active="Move" />
+        <View style={[styles.nav, { bottom: Math.max(insets.bottom + 16, 40) }]}>{tabs.map((tab) => { const active = tab.label === "Move"; const target = tab.label === "Hub" ? "Community" : tab.label === "Me" ? "Profile" : tab.label; return <Pressable key={tab.label} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => target !== "Move" && navigation.navigate("Main", { screen: target })} style={({ pressed }) => [styles.navItem, active && styles.navActive, pressed && styles.pressed]}><MaterialIcons name={tab.icon as never} size={22} color={active ? colors.primary : colors.muted} /><Text style={[styles.navLabel, active && styles.navLabelActive]}>{tab.label}</Text></Pressable>; })}</View>
       </View>
     </SafeAreaView>
   );

@@ -120,7 +120,7 @@ export function PricingScreen() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-            <X color="#494454" size={22} strokeWidth={2.6} />
+            <X color="#64748B" size={22} strokeWidth={2.6} />
           </Pressable>
           <Text style={styles.headerTitle}>{t("pricing.title", { defaultValue: "Upgrade to Premium" })}</Text>
         </View>
@@ -130,7 +130,7 @@ export function PricingScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Image source={{ uri: heroImage }} style={styles.heroImage} />
-          <LinearGradient colors={["rgba(26,26,46,0.72)", "rgba(107,56,212,0.5)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroOverlay} />
+          <LinearGradient colors={["rgba(10,30,61,0.72)", "rgba(59,130,246,0.5)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroOverlay} />
           <View style={styles.heroContent}>
             <Text style={styles.heroBadge}>{t("pricing.premiumBadge", { defaultValue: "Premium" })}</Text>
             <Text style={styles.heroTitle}>{t("pricing.heroTitle", { defaultValue: "Unlock Your Full Potential" })}</Text>
@@ -157,7 +157,7 @@ export function PricingScreen() {
         </View>
 
         <Pressable accessibilityRole="button" onPress={handleSubscribe} style={({ pressed }) => [styles.subscribeButton, pressed && styles.subscribeButtonPressed]}>
-          <LinearGradient colors={["#6B38D4", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.subscribeGradient}>
+          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.subscribeGradient}>
             <Text style={styles.subscribeText}>{t("pricing.subscribeNow", { defaultValue: "Subscribe Now" })}</Text>
             <ArrowRight color="#ffffff" size={19} strokeWidth={2.6} />
           </LinearGradient>
@@ -192,7 +192,7 @@ function PlanCard({ plan, selected, onPress }: { plan: Plan; selected: boolean; 
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.planCard, plan.featured && styles.planCardFeatured, selected && styles.planCardSelected, pressed && styles.pressed]}>
       {plan.featured ? (
-        <LinearGradient colors={["#6B38D4", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bestBadge}>
+        <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bestBadge}>
           <Text style={styles.bestBadgeText}>{t("pricing.bestValue", { defaultValue: "Best Value" })}</Text>
         </LinearGradient>
       ) : null}
@@ -205,11 +205,11 @@ function PlanCard({ plan, selected, onPress }: { plan: Plan; selected: boolean; 
           {plan.saving ? <Text style={styles.planSaving}>{t(`pricing.plans.${plan.id}.saving`, { defaultValue: plan.saving })}</Text> : null}
         </View>
         <View style={styles.planIcon}>
-          <Icon color={plan.featured ? "#8B5CF6" : "#6B38D4"} size={28} strokeWidth={2.4} />
+          <Icon color={plan.featured ? "#8B5CF6" : "#3B82F6"} size={28} strokeWidth={2.4} />
         </View>
       </View>
       {selected ? (
-        <LinearGradient colors={["#6B38D4", "#8B5CF6"]} style={styles.checkmark}>
+        <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.checkmark}>
           <Check color="#ffffff" size={15} strokeWidth={3} />
         </LinearGradient>
       ) : null}
@@ -224,7 +224,7 @@ function FeatureRow({ feature, last }: { feature: PremiumFeature; last: boolean 
   return (
     <View style={[styles.featureRow, last && styles.featureRowLast]}>
       <View style={styles.featureIconWrap}>
-        <Icon color="#6B38D4" size={22} strokeWidth={2.35} />
+        <Icon color="#3B82F6" size={22} strokeWidth={2.35} />
       </View>
       <View style={styles.featureCopy}>
         <Text style={styles.featureTitle}>{t(`pricing.features.${feature.key}.title`, { defaultValue: feature.title })}</Text>
@@ -237,7 +237,7 @@ function FeatureRow({ feature, last }: { feature: PremiumFeature; last: boolean 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F5F0EB"
+    backgroundColor: "#F0F4F8"
   },
   header: {
     minHeight: 64,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(26,26,46,0.04)",
+    borderBottomColor: "rgba(10,30,61,0.04)",
     backgroundColor: "rgba(255,255,255,0.92)"
   },
   headerLeft: {
@@ -264,11 +264,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    backgroundColor: "rgba(107,56,212,0.08)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   headerTitle: {
     flex: 1,
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 20,
     fontWeight: "900",
     lineHeight: 25
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginBottom: 20,
     borderRadius: 20,
-    backgroundColor: "#1A1A2E"
+    backgroundColor: "#0A1E3D"
   },
   heroImage: {
     position: "absolute",
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
     borderRadius: 16,
     backgroundColor: "#FFFFFF",
-    shadowColor: "#1A1A2E",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 30,
@@ -363,8 +363,8 @@ const styles = StyleSheet.create({
     paddingTop: 24
   },
   planCardSelected: {
-    borderColor: "#6B38D4",
-    shadowColor: "#6B38D4",
+    borderColor: "#3B82F6",
+    shadowColor: "#3B82F6",
     shadowOpacity: 0.18,
     shadowRadius: 30
   },
@@ -395,20 +395,20 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   planName: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 15,
     fontWeight: "900",
     lineHeight: 20
   },
   planPrice: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     marginTop: 2,
     fontSize: 32,
     fontWeight: "900",
     lineHeight: 38
   },
   planPeriod: {
-    color: "#494454",
+    color: "#64748B",
     fontSize: 14,
     fontWeight: "600"
   },
@@ -437,17 +437,17 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.04)",
+    borderColor: "rgba(10,30,61,0.04)",
     borderRadius: 16,
     backgroundColor: "#FFFFFF",
-    shadowColor: "#1A1A2E",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 30,
     elevation: 4
   },
   featuresTitle: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     marginBottom: 14,
     fontSize: 17,
     fontWeight: "900",
@@ -458,7 +458,7 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(26,26,46,0.04)"
+    borderBottomColor: "rgba(10,30,61,0.04)"
   },
   featureRowLast: {
     borderBottomWidth: 0
@@ -469,20 +469,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
-    backgroundColor: "rgba(107,56,212,0.06)"
+    backgroundColor: "rgba(59,130,246,0.06)"
   },
   featureCopy: {
     flex: 1,
     minWidth: 0
   },
   featureTitle: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 14,
     fontWeight: "800",
     lineHeight: 19
   },
   featureDescription: {
-    color: "#494454",
+    color: "#64748B",
     marginTop: 2,
     fontSize: 13,
     fontWeight: "500",
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
     height: 56,
     overflow: "hidden",
     borderRadius: 14,
-    shadowColor: "#6B38D4",
+    shadowColor: "#3B82F6",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 24,
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     gap: 16
   },
   footerLink: {
-    color: "#6B38D4",
+    color: "#3B82F6",
     fontSize: 11,
     fontWeight: "900",
     lineHeight: 15
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 3,
     borderRadius: 999,
-    backgroundColor: "rgba(26,26,46,0.06)"
+    backgroundColor: "rgba(10,30,61,0.06)"
   },
   pressed: {
     opacity: 0.78,

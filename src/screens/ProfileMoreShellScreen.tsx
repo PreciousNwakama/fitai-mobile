@@ -1,5 +1,4 @@
 import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
-import { MainTabBar } from "../components/MainTabBar";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { decode } from "base64-arraybuffer";
@@ -395,8 +394,35 @@ export function ProfileMoreShellScreen() {
 }
 
 
+const profileTabs = [
+  { label: "Today", icon: "today", target: "Today" },
+  { label: "Fuel", icon: "restaurant", target: "Fuel" },
+  { label: "Move", icon: "directions-run", target: "Move" },
+  { label: "Hub", icon: "groups", target: "Community" },
+  { label: "Me", icon: "person-outline", target: "Profile" }
+] as const;
+
 function ProfileBottomNav({ bottomOffset }: { bottomOffset: number }) {
-  return <MainTabBar active="Profile" />;
+  const navigation = useNavigation<any>();
+  return (
+    <View style={[styles.bottomNav, { bottom: bottomOffset }]}>
+      {profileTabs.map((tab) => {
+        const active = tab.label === "Me";
+        return (
+          <Pressable
+            key={tab.label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            onPress={() => !active && navigation.navigate("Main", { screen: tab.target })}
+            style={({ pressed }) => [styles.bottomNavItem, active && styles.bottomNavItemActive, pressed && styles.pressed]}
+          >
+            <MaterialIcons name={tab.icon as never} size={22} color={active ? profileColors.accent : profileColors.textMuted} />
+            <Text style={[styles.bottomNavLabel, active && styles.bottomNavLabelActive]}>{tab.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 function ProfileCreateSheet({

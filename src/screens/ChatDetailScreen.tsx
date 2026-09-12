@@ -225,7 +225,7 @@ export function ChatDetailScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.keyboardView}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-            <ChevronLeft color="#494454" size={24} strokeWidth={2.6} />
+            <ChevronLeft color="#64748B" size={24} strokeWidth={2.6} />
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("CreatorProfile", { creatorId: threadId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
             <Image source={{ uri: recipient.avatar }} style={styles.avatar} />
@@ -236,10 +236,10 @@ export function ChatDetailScreen() {
           </Pressable>
           <View style={styles.headerActions}>
             <Pressable accessibilityRole="button" onPress={startVoiceCall} style={({ pressed }) => [styles.smallIconButton, callActive && styles.smallIconButtonActive, pressed && styles.pressed]}>
-              <Phone color="#494454" size={18} strokeWidth={2.5} />
+              <Phone color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
             <Pressable accessibilityRole="button" onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
-              <MoreHorizontal color="#494454" size={20} strokeWidth={2.6} />
+              <MoreHorizontal color="#64748B" size={20} strokeWidth={2.6} />
             </Pressable>
           </View>
         </View>
@@ -298,7 +298,7 @@ export function ChatDetailScreen() {
                             <Image source={{ uri: attachment.uri }} style={styles.messageAttachmentImage} />
                           ) : (
                             <View style={styles.messageAttachmentFile}>
-                              {attachment.type === "video" ? <Video color={mine ? "#FFFFFF" : "#494454"} size={18} strokeWidth={2.6} /> : <Paperclip color={mine ? "#FFFFFF" : "#494454"} size={18} strokeWidth={2.6} />}
+                              {attachment.type === "video" ? <Video color={mine ? "#FFFFFF" : "#64748B"} size={18} strokeWidth={2.6} /> : <Paperclip color={mine ? "#FFFFFF" : "#64748B"} size={18} strokeWidth={2.6} />}
                               <Text style={[styles.messageAttachmentText, mine && styles.messageAttachmentTextMine]}>{attachment.label}</Text>
                             </View>
                           )}
@@ -322,13 +322,13 @@ export function ChatDetailScreen() {
         <View style={styles.composerWrap}>
           <View style={styles.composerActions}>
             <Pressable accessibilityRole="button" onPress={capturePhoto} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
-              <Camera color="#494454" size={18} strokeWidth={2.5} />
+              <Camera color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
             <Pressable accessibilityRole="button" onPress={pickAttachment} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
-              <Paperclip color="#494454" size={18} strokeWidth={2.5} />
+              <Paperclip color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
             <Pressable accessibilityRole="button" onPress={pickVideo} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
-              <Video color="#494454" size={18} strokeWidth={2.5} />
+              <Video color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
           </View>
           {pendingAttachments.length ? (
@@ -339,7 +339,7 @@ export function ChatDetailScreen() {
                     <Image source={{ uri: attachment.uri }} style={styles.pendingAttachmentImage} />
                   ) : (
                     <View style={styles.pendingAttachmentFile}>
-                      {attachment.type === "video" ? <Video color="#494454" size={18} strokeWidth={2.5} /> : <Paperclip color="#494454" size={18} strokeWidth={2.5} />}
+                      {attachment.type === "video" ? <Video color="#64748B" size={18} strokeWidth={2.5} /> : <Paperclip color="#64748B" size={18} strokeWidth={2.5} />}
                     </View>
                   )}
                   <Text numberOfLines={1} style={styles.pendingAttachmentText}>{attachment.label}</Text>
@@ -353,7 +353,7 @@ export function ChatDetailScreen() {
           <View style={styles.composer}>
             <TextInput value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor="#94A3B8" style={styles.input} multiline />
             <Pressable accessibilityRole="button" onPress={sendMessage} disabled={!draft.trim() && !pendingAttachments.length} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
-              <LinearGradient colors={["#6B38D4", "#8B5CF6"]} style={styles.sendGradient}>
+              <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.sendGradient}>
                 <Send color="#FFFFFF" size={17} strokeWidth={2.7} />
               </LinearGradient>
             </Pressable>
@@ -371,7 +371,7 @@ function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F5F0EB"
+    backgroundColor: "#F0F4F8"
   },
   keyboardView: {
     flex: 1
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: "rgba(255,255,255,0.94)",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(26,26,46,0.04)"
+    borderBottomColor: "rgba(10,30,61,0.04)"
   },
   iconButton: {
     width: 40,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    backgroundColor: "rgba(107,56,212,0.08)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   recipientButton: {
     flex: 1,
@@ -412,13 +412,13 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   recipientName: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 15,
     fontWeight: "900",
     lineHeight: 19
   },
   recipientRole: {
-    color: "#494454",
+    color: "#64748B",
     marginTop: 2,
     fontSize: 11,
     fontWeight: "800",
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 18,
-    backgroundColor: "rgba(107,56,212,0.08)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   smallIconButtonActive: {
     backgroundColor: "rgba(16,185,129,0.14)"
@@ -449,8 +449,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.08)",
-    shadowColor: "#1A1A2E",
+    borderColor: "rgba(10,30,61,0.08)",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 16 },
     shadowOpacity: 0.12,
     shadowRadius: 28,
@@ -461,10 +461,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(26,26,46,0.05)"
+    borderBottomColor: "rgba(10,30,61,0.05)"
   },
   threadMenuText: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 13,
     fontWeight: "800"
   },
@@ -484,8 +484,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 22,
-    backgroundColor: "#1A1A2E",
-    shadowColor: "#1A1A2E",
+    backgroundColor: "#0A1E3D",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.16,
     shadowRadius: 24,
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
-    color: "#494454",
+    color: "#64748B",
     fontSize: 11,
     fontWeight: "900",
     marginBottom: 14
@@ -558,12 +558,12 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 7,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   messageBubbleMine: {
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 7,
-    backgroundColor: "#1A1A2E"
+    backgroundColor: "#0A1E3D"
   },
   messageAttachmentGrid: {
     gap: 8,
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(100,116,139,0.12)"
   },
   messageAttachmentText: {
-    color: "#494454",
+    color: "#64748B",
     fontSize: 12,
     fontWeight: "900"
   },
@@ -598,7 +598,7 @@ const styles = StyleSheet.create({
     color: "#FFFFFF"
   },
   messageText: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20
@@ -625,12 +625,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF"
   },
   emptyChatTitle: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 18,
     fontWeight: "900"
   },
   emptyChatText: {
-    color: "#494454",
+    color: "#64748B",
     marginTop: 6,
     textAlign: "center",
     fontSize: 13,
@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === "ios" ? 22 : 14,
     backgroundColor: "rgba(255,255,255,0.94)",
     borderTopWidth: 1,
-    borderTopColor: "rgba(26,26,46,0.04)"
+    borderTopColor: "rgba(10,30,61,0.04)"
   },
   composerActions: {
     width: "100%",
@@ -665,9 +665,9 @@ const styles = StyleSheet.create({
     minHeight: 88,
     overflow: "hidden",
     borderRadius: 16,
-    backgroundColor: "#F5F0EB",
+    backgroundColor: "#F0F4F8",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.06)"
+    borderColor: "rgba(10,30,61,0.06)"
   },
   pendingAttachmentImage: {
     width: "100%",
@@ -683,7 +683,7 @@ const styles = StyleSheet.create({
   pendingAttachmentText: {
     paddingHorizontal: 8,
     paddingVertical: 5,
-    color: "#494454",
+    color: "#64748B",
     fontSize: 10,
     fontWeight: "900"
   },
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
-    backgroundColor: "rgba(26,26,46,0.72)"
+    backgroundColor: "rgba(10,30,61,0.72)"
   },
   composerIcon: {
     width: 38,
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#F5F0EB"
+    backgroundColor: "#F0F4F8"
   },
   composer: {
     width: "100%",
@@ -721,8 +721,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 12,
     borderRadius: 18,
-    color: "#1A1A2E",
-    backgroundColor: "#F5F0EB",
+    color: "#0A1E3D",
+    backgroundColor: "#F0F4F8",
     fontSize: 14,
     fontWeight: "700"
   },

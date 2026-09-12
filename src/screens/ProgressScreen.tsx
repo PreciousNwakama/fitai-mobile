@@ -1,4 +1,3 @@
-import { MainTabBar } from "../components/MainTabBar";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
@@ -341,7 +340,6 @@ export function ProgressScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <MainTabBar active="Profile" />
     </AppScreen>
   );
 }

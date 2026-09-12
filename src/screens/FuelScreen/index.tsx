@@ -1,5 +1,4 @@
 import { BarcodeScanner } from "./components/BarcodeScanner";
-import { MainTabBar } from "../../components/MainTabBar";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
@@ -114,8 +113,8 @@ function FuelSheets(p: SheetProps) {
 }
 
 function NutritionInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <View style={styles.nutritionInputWrap}><Text style={styles.sheetFieldLabel}>{label}</Text><TextInput value={value} onChangeText={(text) => onChange(text.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} style={styles.nutritionInput} /></View>; }
-function BottomNav({ bottom, navigation }: { bottom: number; navigation: any }) {
-  return <MainTabBar active="Fuel" />;
-}
+const tabs = [{ label: "Today", icon: "today" }, { label: "Fuel", icon: "restaurant" }, { label: "Move", icon: "directions-run" }, { label: "Hub", icon: "groups" }, { label: "Me", icon: "person-outline" }] as const;
+
+function BottomNav({ bottom, navigation }: { bottom: number; navigation: any }) { return <View style={[styles.nav, { bottom }]}>{tabs.map((tab) => { const active = tab.label === "Fuel"; const target = tab.label === "Hub" ? "Community" : tab.label === "Me" ? "Profile" : tab.label; return <Pressable key={tab.label} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => target !== "Fuel" && navigation.navigate("Main", { screen: target })} style={({ pressed }) => [styles.navItem, active && styles.navActive, pressed && styles.pressed]}><MaterialIcons name={tab.icon as never} size={22} color={active ? colors.primary : colors.muted} /><Text style={[styles.navLabel, active && styles.navLabelActive]}>{tab.label}</Text></Pressable>; })}</View>; }
 
 export default FuelScreen;

@@ -305,8 +305,8 @@ export function LiveWorkoutScreen() {
   return (
     <View style={styles.container}>
       <Image source={{ uri: liveSession?.posterUrl ?? liveData.poster }} style={styles.posterFallback} />
-      <LinearGradient colors={["rgba(26,26,46,0.08)", "rgba(26,26,46,0.18)"]} style={styles.video} />
-      <LinearGradient colors={["rgba(26,26,46,0.48)", "rgba(26,26,46,0.18)", "rgba(26,26,46,0.72)"]} style={styles.videoTint} />
+      <LinearGradient colors={["rgba(10,30,61,0.08)", "rgba(10,30,61,0.18)"]} style={styles.video} />
+      <LinearGradient colors={["rgba(10,30,61,0.48)", "rgba(10,30,61,0.18)", "rgba(10,30,61,0.72)"]} style={styles.videoTint} />
 
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
@@ -364,7 +364,7 @@ export function LiveWorkoutScreen() {
                       </BlurView>
                     ))}
                   </ScrollView>
-                  <LinearGradient pointerEvents="none" colors={["rgba(26,26,46,0)", "rgba(26,26,46,0.24)"]} style={styles.chatMask} />
+                  <LinearGradient pointerEvents="none" colors={["rgba(10,30,61,0)", "rgba(10,30,61,0.24)"]} style={styles.chatMask} />
                 </View>
               ) : (
                 <View style={styles.chatHiddenSpace} />
@@ -478,7 +478,7 @@ export function LiveWorkoutScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#1A1A2E"
+    backgroundColor: "#0A1E3D"
   },
   video: {
     position: "absolute",
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(26,26,46,0.42)",
+    backgroundColor: "rgba(10,30,61,0.42)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.22)"
   },
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
-    backgroundColor: "rgba(26,26,46,0.38)"
+    backgroundColor: "rgba(10,30,61,0.38)"
   },
   liveDot: {
     width: 8,
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
-    backgroundColor: "rgba(26,26,46,0.34)"
+    backgroundColor: "rgba(10,30,61,0.34)"
   },
   viewerText: {
     color: "#FFFFFF",
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.22)",
-    backgroundColor: "rgba(26,26,46,0.34)"
+    backgroundColor: "rgba(10,30,61,0.34)"
   },
   instructorAvatar: {
     width: 38,
@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.18)",
-    backgroundColor: "rgba(26,26,46,0.38)",
+    backgroundColor: "rgba(10,30,61,0.38)",
     maxWidth: 286
   },
   chatAvatar: {
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(26,26,46,0.44)",
+    backgroundColor: "rgba(10,30,61,0.44)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.22)"
   },
@@ -728,7 +728,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     backgroundColor: "#F6FAFE",
-    shadowColor: "#1A1A2E",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: -10 },
     shadowOpacity: 0.2,
     shadowRadius: 24,
@@ -817,8 +817,8 @@ const styles = StyleSheet.create({
     borderColor: "#D9DEE7"
   },
   utilityButtonActive: {
-    backgroundColor: "#1A1A2E",
-    borderColor: "#1A1A2E"
+    backgroundColor: "#0A1E3D",
+    borderColor: "#0A1E3D"
   },
   inputWrap: {
     flex: 1,

@@ -1,5 +1,4 @@
 import { DrawerResizeButton, DrawerCloseButton } from "../../components/DrawerControls";
-import { MainTabBar } from "../../components/MainTabBar";
 import { BlurView } from "expo-blur";
 import { ArrowRight, BookOpen, CalendarDays, ChevronRight, CircleUserRound, Dumbbell, Heart, HeartPulse, ImagePlus, MessageCircle, Play, Plus, Radio, Send, Share2, Sparkles, UsersRound, Utensils, Video } from "lucide-react-native";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -118,7 +117,7 @@ export function HubScreen() {
       {activeTab === "live" ? <LivePanel onWatch={() => navigation.navigate("LiveWorkout", { streamId: "live-hiit-burn" })} onCreator={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} /> : null}
       {activeTab === "creators" ? <CreatorsPanel onOpen={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </ScrollView>
-    <MainTabBar active="Community" />
+    <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="Hub" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
     <PrivacyComposerSheet visible={composerOpen} defaultAudience={privacySettings.defaultPostAudience} onClose={() => setComposerOpen(false)} onPost={async ({ body, audience }: { body: string; audience: AudienceSelection }) => { const text = body.trim(); if (!text) return; await createPost({ body: text, audience, authorName: profile.fullName || "You" }); setComposerOpen(false); }} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) void savePost(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} onAddComment={(text) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You") : Promise.resolve()} />

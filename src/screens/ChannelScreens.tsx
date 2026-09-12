@@ -61,10 +61,10 @@ import { HapticService } from "../services/HapticService";
 type ChannelTab = "joined" | "discover" | "trending";
 type ChannelFormState = Omit<ChannelInput, "ownerId">;
 
-const socialBackground = "#F5F0EB";
-const navy = "#1A1A2E";
-const muted = "#494454";
-const blue = "#6B38D4";
+const socialBackground = "#F0F4F8";
+const navy = "#0A1E3D";
+const muted = "#64748B";
+const blue = "#3B82F6";
 const purple = "#8B5CF6";
 
 const channelTabs: Array<{ id: ChannelTab; label: string }> = [
@@ -120,7 +120,7 @@ export function ChannelsScreen() {
       <ChannelHeader
         title="Channels"
         subtitle="Owner-led health communities"
-        onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Community")}
+        onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Community" })}
         right={<IconCircle onPress={() => navigation.navigate("Notifications")} icon={<Bell color={muted} size={18} strokeWidth={2.5} />} />}
       />
       <ScrollView
@@ -146,7 +146,7 @@ export function ChannelsScreen() {
         </View>
 
         <Pressable accessibilityRole="button" onPress={() => setCreateSheetOpen(true)} style={({ pressed }) => [styles.createEntry, pressed && styles.pressed]}>
-          <LinearGradient colors={["#6B38D4", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.createIcon}>
+          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.createIcon}>
             <Plus color="#FFFFFF" size={18} strokeWidth={3} />
           </LinearGradient>
           <View style={styles.rowCopy}>
@@ -272,7 +272,7 @@ export function ChannelDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.contentFlush}>
         <View style={styles.coverCard}>
           <Image source={{ uri: channel.coverImage }} style={styles.coverImage} />
-          <LinearGradient colors={["rgba(26,26,46,0.08)", "rgba(26,26,46,0.72)"]} style={styles.coverOverlay} />
+          <LinearGradient colors={["rgba(10,30,61,0.08)", "rgba(10,30,61,0.72)"]} style={styles.coverOverlay} />
           <View style={styles.coverTop}>
             <IconCircle onPress={() => navigation.goBack()} icon={<ChevronLeft color="#FFFFFF" size={22} strokeWidth={2.7} />} dark />
             <IconCircle onPress={() => Share.share({ title: channel.title, message: `Join ${channel.title} on FitAI: ${channel.handle}` })} icon={<MoreHorizontal color="#FFFFFF" size={20} strokeWidth={2.7} />} dark />
@@ -630,7 +630,7 @@ export function ChannelOwnerDashboardScreen() {
     <SafeAreaView style={styles.safeArea}>
       <ChannelHeader title="Owner Tools" subtitle={channel.title} onBack={() => navigation.goBack()} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <LinearGradient colors={["#1A1A2E", "#6B38D4"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ownerHero}>
+        <LinearGradient colors={["#0A1E3D", "#3B82F6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ownerHero}>
           <Text style={styles.ownerLevel}>{level.name}</Text>
           <Text style={styles.ownerTitle}>{formatChannelCount(channel.memberCount)} members</Text>
           <Text style={styles.ownerSubtitle}>{level.remaining ? `${level.remaining} members until ${level.next}` : "Educator badge unlocked. Advanced tools are ready for the next backend pass."}</Text>
@@ -864,7 +864,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(26,26,46,0.05)",
+    borderBottomColor: "rgba(10,30,61,0.05)",
     backgroundColor: "rgba(255,255,255,0.96)"
   },
   headerCopy: {
@@ -892,10 +892,10 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: "rgba(255,255,255,0.84)",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   iconCircleDark: {
-    backgroundColor: "rgba(26,26,46,0.28)",
+    backgroundColor: "rgba(10,30,61,0.28)",
     borderColor: "rgba(255,255,255,0.24)"
   },
   iconSpacer: {
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.82)",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   segment: {
     flex: 1,
@@ -954,7 +954,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)",
+    borderColor: "rgba(10,30,61,0.05)",
     shadowColor: navy,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.06,
@@ -998,7 +998,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.9)",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   channelAvatar: {
     width: 48,
@@ -1044,7 +1044,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     lineHeight: 12
   },
-  badgeBlue: { backgroundColor: "rgba(107,56,212,0.12)" },
+  badgeBlue: { backgroundColor: "rgba(59,130,246,0.12)" },
   badgeTextBlue: { color: blue },
   badgeGreen: { backgroundColor: "rgba(16,185,129,0.12)" },
   badgeTextGreen: { color: "#059669" },
@@ -1057,7 +1057,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 10,
     borderRadius: 999,
-    backgroundColor: "rgba(107,56,212,0.1)"
+    backgroundColor: "rgba(59,130,246,0.1)"
   },
   requestChipText: {
     color: blue,
@@ -1174,7 +1174,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.06)"
+    borderColor: "rgba(10,30,61,0.06)"
   },
   actionPillSecondaryText: {
     color: navy,
@@ -1187,7 +1187,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   postTop: {
     flexDirection: "row",
@@ -1202,7 +1202,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "#F5F0EB"
+    backgroundColor: "#F0F4F8"
   },
   typeBadgeText: {
     color: muted,
@@ -1348,7 +1348,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.07)"
+    borderColor: "rgba(10,30,61,0.07)"
   },
   selectPillActive: {
     backgroundColor: navy,
@@ -1372,7 +1372,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   requestCard: {
     flexDirection: "row",
@@ -1383,7 +1383,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   requestAvatar: {
     width: 44,
@@ -1461,7 +1461,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   metricValue: {
     color: navy,
@@ -1486,7 +1486,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)"
+    borderColor: "rgba(10,30,61,0.05)"
   },
   toolIcon: {
     width: 38,
@@ -1494,7 +1494,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#F5F0EB"
+    backgroundColor: "#F0F4F8"
   },
   emptyState: {
     alignItems: "center",
@@ -1520,7 +1520,7 @@ const styles = StyleSheet.create({
   sheetOverlay: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(26,26,46,0.35)"
+    backgroundColor: "rgba(10,30,61,0.35)"
   },
   sheetCard: {
     width: "100%",
@@ -1538,7 +1538,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: 14,
     borderRadius: 999,
-    backgroundColor: "rgba(26,26,46,0.18)"
+    backgroundColor: "rgba(10,30,61,0.18)"
   },
   sheetHeader: {
     flexDirection: "row",
@@ -1564,7 +1564,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#F5F0EB"
+    backgroundColor: "#F0F4F8"
   },
   fab: {
     position: "absolute",

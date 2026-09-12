@@ -1,4 +1,3 @@
-import { MainTabBar } from "../components/MainTabBar";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
@@ -331,7 +330,29 @@ export function ReferralScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <MainTabBar />
+      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 16, 40) }]}>
+        {[
+          { label: "Today", icon: "today" as const, target: "Today" as const },
+          { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
+          { label: "Move", icon: "directions-run" as const, target: "Move" as const },
+          { label: "Hub", icon: "groups" as const, target: "Community" as const },
+          { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
+        ].map((tab) => (
+          <Pressable
+            key={tab.label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab.label === "Me" }}
+            onPress={() => {
+              HapticService.selection();
+              navigation.navigate("Main", { screen: tab.target });
+            }}
+            style={({ pressed }) => [styles.bottomNavItem, tab.label === "Me" && styles.bottomNavItemActive, pressed && styles.buttonPressed]}
+          >
+            <MaterialIcons name={tab.icon} size={22} color={tab.label === "Me" ? rewardColors.primary : rewardColors.textMuted} />
+            <Text style={[styles.bottomNavLabel, tab.label === "Me" && styles.bottomNavLabelActive]}>{tab.label}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       <Modal transparent visible={qrOpen} animationType="fade" onRequestClose={() => setQrOpen(false)}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={() => setQrOpen(false)} style={styles.qrModalOverlay}>

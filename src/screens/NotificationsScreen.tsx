@@ -1,4 +1,3 @@
-import { MainTabBar } from "../components/MainTabBar";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
@@ -329,7 +328,15 @@ export function NotificationsScreen() {
       </ScrollView>
       </Animated.View>
 
-      <MainTabBar />
+      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 16, 40) }]}>
+        {[
+          { label: "Today", icon: "today" as const, target: "Today" as const },
+          { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
+          { label: "Move", icon: "directions-run" as const, target: "Move" as const },
+          { label: "Hub", icon: "groups" as const, target: "Community" as const },
+          { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
+        ].map((tab) => <Pressable key={tab.label} accessibilityRole="tab" onPress={() => navigation.navigate("Main", { screen: tab.target })} style={({ pressed }) => [styles.bottomNavItem, pressed && styles.pressed]}><MaterialIcons name={tab.icon} size={22} color="#817B88" /><Text style={styles.bottomNavLabel}>{tab.label}</Text></Pressable>)}
+      </View>
 
     </SafeAreaView>
   );

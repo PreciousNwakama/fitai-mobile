@@ -216,20 +216,20 @@ export function DirectMessagesScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <ChevronLeft color="#494454" size={22} strokeWidth={2.6} />
+          <ChevronLeft color="#64748B" size={22} strokeWidth={2.6} />
         </Pressable>
         <View style={styles.headerCopy}>
           <Text style={styles.headerTitle}>{t("newFeatures.directMessages.title")}</Text>
           <Text style={styles.headerSubtitle}>{t("newFeatures.directMessages.subtitle")}</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <Bell color="#494454" size={19} strokeWidth={2.5} />
+          <Bell color="#64748B" size={19} strokeWidth={2.5} />
         </Pressable>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.searchBar}>
-          <Search color="#494454" size={17} strokeWidth={2.5} />
+          <Search color="#64748B" size={17} strokeWidth={2.5} />
           <TextInput value={query} onChangeText={setQuery} placeholder={t("newFeatures.directMessages.searchPlaceholder")} placeholderTextColor="#94A3B8" style={styles.searchInput} />
           <Pressable accessibilityRole="button" onPress={openNewMessageActions} style={({ pressed }) => [styles.newIconButton, pressed && styles.buttonPressed]}>
             <Plus color="#FFFFFF" size={18} strokeWidth={3} />
@@ -251,7 +251,7 @@ export function DirectMessagesScreen() {
                 }}
                 style={({ pressed }) => [styles.segment, selected && styles.segmentActive, pressed && styles.pressed]}
               >
-                <Icon color={selected ? "#FFFFFF" : "#494454"} size={15} strokeWidth={2.5} />
+                <Icon color={selected ? "#FFFFFF" : "#64748B"} size={15} strokeWidth={2.5} />
                 <Text style={[styles.segmentText, selected && styles.segmentTextActive]}>{t(tab.labelKey)}</Text>
               </Pressable>
             );
@@ -408,7 +408,7 @@ function CreatorBadge() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F5F0EB"
+    backgroundColor: "#F0F4F8"
   },
   header: {
     minHeight: 62,
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(26,26,46,0.04)",
+    borderBottomColor: "rgba(10,30,61,0.04)",
     backgroundColor: "rgba(255,255,255,0.96)"
   },
   iconButton: {
@@ -427,20 +427,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 19,
-    backgroundColor: "rgba(107,56,212,0.08)"
+    backgroundColor: "rgba(59,130,246,0.08)"
   },
   headerCopy: {
     flex: 1,
     minWidth: 0
   },
   headerTitle: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 19,
     fontWeight: "900",
     lineHeight: 24
   },
   headerSubtitle: {
-    color: "#494454",
+    color: "#64748B",
     fontSize: 11,
     fontWeight: "700",
     lineHeight: 15
@@ -462,9 +462,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)",
+    borderColor: "rgba(10,30,61,0.05)",
     marginBottom: 10,
-    shadowColor: "#1A1A2E",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 22,
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 12,
     fontWeight: "700"
   },
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#1A1A2E"
+    backgroundColor: "#0A1E3D"
   },
   segmented: {
     flexDirection: "row",
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.76)",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)",
+    borderColor: "rgba(10,30,61,0.05)",
     marginBottom: 12
   },
   segment: {
@@ -504,10 +504,10 @@ const styles = StyleSheet.create({
     borderRadius: 15
   },
   segmentActive: {
-    backgroundColor: "#1A1A2E"
+    backgroundColor: "#0A1E3D"
   },
   segmentText: {
-    color: "#494454",
+    color: "#64748B",
     fontSize: 11,
     fontWeight: "900",
     lineHeight: 15
@@ -520,8 +520,8 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)",
-    shadowColor: "#1A1A2E",
+    borderColor: "rgba(10,30,61,0.05)",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.06,
     shadowRadius: 24,
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(26,26,46,0.04)"
+    borderBottomColor: "rgba(10,30,61,0.04)"
   },
   avatarWrap: {
     position: "relative"
@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
     gap: 5
   },
   threadName: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     flexShrink: 1,
     fontSize: 13,
     fontWeight: "900",
@@ -585,14 +585,14 @@ const styles = StyleSheet.create({
     fontWeight: "800"
   },
   threadRole: {
-    color: "#6B38D4",
+    color: "#3B82F6",
     marginTop: 2,
     fontSize: 10,
     fontWeight: "900",
     lineHeight: 14
   },
   threadMessage: {
-    color: "#494454",
+    color: "#64748B",
     marginTop: 3,
     fontSize: 12,
     fontWeight: "600",
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 11,
-    backgroundColor: "#6B38D4"
+    backgroundColor: "#3B82F6"
   },
   unreadText: {
     color: "#FFFFFF",
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
-    backgroundColor: "#6B38D4"
+    backgroundColor: "#3B82F6"
   },
   verifiedBadgeSmall: {
     width: 14,
@@ -651,21 +651,21 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.05)",
-    shadowColor: "#1A1A2E",
+    borderColor: "rgba(10,30,61,0.05)",
+    shadowColor: "#0A1E3D",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.05,
     shadowRadius: 20,
     elevation: 3
   },
   socialStatNumber: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 19,
     fontWeight: "900",
     lineHeight: 23
   },
   socialStatLabel: {
-    color: "#494454",
+    color: "#64748B",
     marginTop: 2,
     fontSize: 10,
     fontWeight: "900",
@@ -676,7 +676,7 @@ const styles = StyleSheet.create({
   socialModalOverlay: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(26,26,46,0.22)"
+    backgroundColor: "rgba(10,30,61,0.22)"
   },
   socialModalSheet: {
     width: "100%",
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     backgroundColor: "#F8FAFC",
     borderWidth: 1,
-    borderColor: "rgba(26,26,46,0.06)"
+    borderColor: "rgba(10,30,61,0.06)"
   },
   modalHandle: {
     width: 46,
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
     marginBottom: 14
   },
   socialModalTitle: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     fontSize: 18,
     fontWeight: "900",
     lineHeight: 23,
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
     gap: 11,
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(26,26,46,0.05)"
+    borderBottomColor: "rgba(10,30,61,0.05)"
   },
   socialListAvatar: {
     width: 48,
@@ -736,21 +736,21 @@ const styles = StyleSheet.create({
     gap: 4
   },
   socialListName: {
-    color: "#1A1A2E",
+    color: "#0A1E3D",
     flexShrink: 1,
     fontSize: 13,
     fontWeight: "900",
     lineHeight: 17
   },
   socialListSubtitle: {
-    color: "#494454",
+    color: "#64748B",
     marginTop: 2,
     fontSize: 11,
     fontWeight: "700",
     lineHeight: 15
   },
   socialListAction: {
-    color: "#6B38D4",
+    color: "#3B82F6",
     fontSize: 11,
     fontWeight: "900"
   },
