@@ -148,13 +148,13 @@ function checkAppConfig() {
 function checkNavigation() {
   const types = read("src/navigation/types.ts");
   const appNavigator = read("src/navigation/AppNavigator.tsx");
-  const expectedTabs = ["Today", "Fuel", "Move", "Community", "Profile"];
+  const expectedTabs = ["Today", "Fuel", "Move", "Progress", "Profile"];
   const typeMatch = types.match(/export type MainTabParamList = \{([\s\S]*?)\};/);
   const typedTabs = typeMatch ? [...typeMatch[1].matchAll(/^\s+([A-Za-z]+):/gm)].map((match) => match[1]) : [];
   const screenTabs = [...appNavigator.matchAll(/<MainTabs\.Screen\s+name="([^"]+)"/g)].map((match) => match[1]);
 
   if (JSON.stringify(typedTabs) === JSON.stringify(expectedTabs)) {
-    pass("MainTabParamList has exactly Today, Fuel, Move, Community, Profile.");
+    pass("MainTabParamList has exactly Today, Fuel, Move, Progress, Profile.");
   } else {
     fail(`MainTabParamList mismatch: ${typedTabs.join(", ") || "none"}`);
   }
