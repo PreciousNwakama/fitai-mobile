@@ -1,3 +1,4 @@
+import { SessionTracker } from "./SessionTracker";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -100,8 +101,7 @@ export function SelectedExercise({ exercise, onBack }: { exercise: DatasetExerci
       <Text style={s.title}>{exercise.name}</Text><Text style={s.subtitle}>{label(exercise.equipment)} · {label(exercise.workoutType)}</Text>
       <View style={s.media}>{media && !mediaFailed ? <Image source={{ uri: media }} contentFit="contain" style={s.gif} onError={() => setMediaFailed(true)} /> : <Text style={s.body}>Demonstration unavailable</Text>}<View style={s.level}><Text style={s.levelText}>{label(exercise.difficulty)}</Text></View></View>
       <Text style={s.section}>Your session</Text><Text style={s.hint}>Suggested sets and reps. Move at your own pace.</Text>
-      <View style={s.metrics}>{[[String(sets), "Sets"], [String(reps), "Reps"], ["60s", "Rest"]].map(([value, title]) => <View key={title} style={s.metric}><Text style={s.metricValue}>{value}</Text><Text style={s.hint}>{title}</Text></View>)}</View>
-      {started ? <View style={s.card}><View style={s.between}><Text style={s.section}>{complete ? "Session complete" : paused ? "Paused" : rest > 0 ? "Rest and recover" : "Keep moving"}</Text><Text style={s.progressText}>{completed}/{sets} sets</Text></View><View style={s.track}><View style={[s.fill, { width: `${completed / sets * 100}%` }]} /></View><View style={s.between}><Text style={s.timer}>{rest > 0 ? `${Math.ceil(rest)}s` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</Text><Text style={s.hint}>{rest > 0 ? "Rest remaining" : "Active time"}</Text></View><Text style={s.hint}>Pauses and rest do not count toward active time.</Text></View> : null}
+      <SessionTracker started={started} completed={completed} sets={sets} rest={rest} paused={paused} seconds={seconds} reps={reps} level={label(exercise.difficulty)} />
       <Pressable accessibilityRole="button" disabled={saving || (started && !complete && (paused || rest > 0))} onPress={() => {
         if (!started) { if (!user) { Alert.alert("Sign in required", "Sign in to track and save your workout."); return; } setStarted(true); setPaused(false); }
         else if (complete) void finish();
@@ -119,7 +119,7 @@ function makeSessionId() { return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background }, content: { padding: 20, gap: 16, width: "100%", maxWidth: 700, alignSelf: "center" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, icon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  eyebrow: { fontFamily: "BeVietnamProBold", fontSize: 11, letterSpacing: 1.5, color: colors.primary }, title: { fontFamily: "ManropeExtraBold", fontSize: 30, lineHeight: 38, color: colors.textPrimary, textTransform: "capitalize" }, subtitle: { fontFamily: "BeVietnamPro", color: colors.muted, fontSize: 14, marginTop: -8 },
+  eyebrow: { fontFamily: "BeVietnamProBold", fontSize: 11, letterSpacing: 1.5, color: colors.primary }, title: { fontFamily: "ManropeBold", fontSize: 22, lineHeight: 29, color: colors.textPrimary, textTransform: "capitalize" }, subtitle: { fontFamily: "BeVietnamPro", color: colors.muted, fontSize: 14, marginTop: -8 },
   media: { width: "100%", aspectRatio: 1.2, borderRadius: 26, backgroundColor: "#FFFFFF", overflow: "hidden", alignItems: "center", justifyContent: "center" }, gif: { width: "100%", height: "100%", backgroundColor: "#FFFFFF" }, level: { position: "absolute", left: 14, top: 14, backgroundColor: "#EEE7FF", padding: 9, borderRadius: 12 }, levelText: { fontFamily: "BeVietnamProBold", color: colors.primary, fontSize: 11 },
   section: { fontFamily: "ManropeBold", fontSize: 18, color: colors.textPrimary, flexShrink: 1 }, hint: { fontFamily: "BeVietnamPro", fontSize: 12, color: colors.muted, lineHeight: 19 }, body: { fontFamily: "BeVietnamPro", color: colors.textSecondary, lineHeight: 22 },
   metrics: { flexDirection: "row", gap: 10 }, metric: { flex: 1, alignItems: "center", backgroundColor: "#FFFFFF", padding: 15, borderRadius: 20 }, metricValue: { fontFamily: "ManropeExtraBold", color: colors.primary, fontSize: 25 },

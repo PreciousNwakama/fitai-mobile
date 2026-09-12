@@ -8,7 +8,7 @@ export function ExerciseFilters({ visible, location, level, onLocation, onLevel,
 }) {
   return <BottomSheet visible={visible} title="Filter exercises" subtitle="Find the right movement for you" icon="filter-list" onClose={onClose}>
     <Choices title="Workout location" values={["All", "Home", "Gym", "Studio"]} value={location} onChange={onLocation} />
-    <Choices title="Level" values={["All", "Beginner", "Intermediate", "Advanced"]} value={level} onChange={onLevel} />
+    <Choices title="Level" values={["All", "Beginner", "Intermediate"]} value={level} onChange={onLevel} />
     <Pressable accessibilityRole="button" onPress={onClose} style={s.apply}><Text style={s.applyText}>Show {count.toLocaleString()} exercises</Text></Pressable>
     <Pressable accessibilityRole="button" onPress={onReset} style={s.reset}><Text style={s.resetText}>Reset filters</Text></Pressable>
   </BottomSheet>;

@@ -63,6 +63,11 @@ export type ExerciseMarkState = {
 };
 
 export class ExerciseService {
+  private readonly loadedExercises = new Map<string, DatasetExercise>();
+
+  getLoadedExercise(id: string) {
+    return this.loadedExercises.get(id);
+  }
   /**
    * Returns the number of exercises available in the catalog without loading
    * the full dataset. Offline counts describe the available local library.
@@ -84,11 +89,9 @@ export class ExerciseService {
   }
 
   async getAllExercises(limit = 1324) {
-    if (!supabase) {
-      return getLocalFallbackExercises(limit);
-    }
-
-    return this.getExercisesWithFilters({ limit });
+    const exercises = supabase ? await this.getExercisesWithFilters({ limit }) : getLocalFallbackExercises(limit);
+    for (const exercise of exercises) this.loadedExercises.set(exercise.id, exercise);
+    return exercises;
   }
 
   async getExercisesByCategory(category: string): Promise<DatasetExercise[]>;
@@ -157,6 +160,8 @@ export class ExerciseService {
   }
 
   async getExerciseById(id: string) {
+    const loaded = this.loadedExercises.get(id);
+    if (loaded) return loaded;
     if (!supabase) {
       return getLocalFallbackExercises().find((exercise) => exercise.id === id);
     }
@@ -171,7 +176,9 @@ export class ExerciseService {
       return getLocalFallbackExercises().find((exercise) => exercise.id === id);
     }
 
-    return mapExerciseRow(data);
+    const exercise = mapExerciseRow(data);
+    this.loadedExercises.set(id, exercise);
+    return exercise;
   }
 
   async getExerciseDetails(id: string) {

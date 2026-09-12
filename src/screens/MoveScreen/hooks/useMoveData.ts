@@ -8,6 +8,7 @@ import { AppState } from "react-native";
 import { supabase } from "../../../lib/supabase";
 import { useProfile } from "../../../data/profile";
 import { activityTotals } from "../activityTotals";
+import { nextRecommendation, recommendationCandidates } from "../recommendExercise";
 
 export type MoveExercise = {
   id: string; name: string; level: "Beginner" | "Intermediate" | "Advanced";
@@ -36,6 +37,7 @@ export function useMoveData() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const request = useRef(0);
+  const previousRecommendation = useRef<string | undefined>(undefined);
 
   const refresh = useCallback(async () => {
     const current = ++request.current;
@@ -54,14 +56,15 @@ export function useMoveData() {
       const workouts = workoutsResult.status === "fulfilled" ? workoutsResult.value : undefined;
       if (summaryResult.status === "rejected" || workoutsResult.status === "rejected") setError("Your exercise library is ready. Activity totals could not be fully refreshed; pull down to retry.");
       const exercises = catalog.map(mapExercise);
-      const day = Math.floor(Date.now() / 86400000);
+      const recommendation = nextRecommendation(recommendationCandidates(catalog, profile), previousRecommendation.current);
+      previousRecommendation.current = recommendation?.id;
       setData({
         stats: {
           calories: summaryResult.status === "rejected" || !workouts ? null : activityTotals(workouts, summary, profile.weightKg).calories,
           activeMinutes: workouts ? activityTotals(workouts, summary, profile.weightKg).activeMinutes : null,
           exercises: exercises.length
         },
-        workout: exercises.length ? exercises[day % exercises.length] : undefined,
+        workout: recommendation ? mapExercise(recommendation) : undefined,
         categories: ["All", "Home", "Gym", "Studio"], exercises,
         exerciseCatalogCount: exercises.length
       });
@@ -70,7 +73,7 @@ export function useMoveData() {
     } finally {
       if (current === request.current) setLoading(false);
     }
-  }, [user?.id, profile.weightKg]);
+  }, [user?.id, profile.weightKg, profile.fitnessGoal, profile.personalization?.primaryGoal, profile.personalization?.experienceLevel, profile.personalization?.preferredWorkoutType]);
 
   useFocusEffect(useCallback(() => {
     void refresh();

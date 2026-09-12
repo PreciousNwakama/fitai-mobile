@@ -53,8 +53,9 @@ export function ExerciseDetailScreen() {
   const [isComplete, setIsComplete] = useState(false);
   const [routineFavorited, setRoutineFavorited] = useState(false);
   const [routineStarred, setRoutineStarred] = useState(false);
-  const [datasetExercise, setDatasetExercise] = useState<DatasetExercise | undefined>();
-  const [datasetLoading, setDatasetLoading] = useState(shouldLoadDatasetExercise);
+  const [datasetExercise, setDatasetExercise] = useState<DatasetExercise | undefined>(() => exerciseService.getLoadedExercise(route.params.exerciseId ?? ""));
+  const [datasetLoading, setDatasetLoading] = useState(shouldLoadDatasetExercise && !exerciseService.getLoadedExercise(route.params.exerciseId ?? ""));
+  const [detailAttempt, setDetailAttempt] = useState(0);
   const [datasetError, setDatasetError] = useState<string | undefined>();
   const sparkle = useSharedValue(0);
   const markSaving = useRef(false);
@@ -138,6 +139,13 @@ export function ExerciseDetailScreen() {
         return;
       }
 
+      const loaded = exerciseService.getLoadedExercise(route.params.exerciseId);
+      if (loaded) {
+        setDatasetExercise(loaded);
+        setDatasetLoading(false);
+        setDatasetError(undefined);
+        return;
+      }
       setDatasetExercise(undefined);
       setDatasetLoading(true);
       setDatasetError(undefined);
@@ -151,6 +159,7 @@ export function ExerciseDetailScreen() {
           setDatasetError(error instanceof Error ? error.message : t("exerciseDetail.notFound", { defaultValue: "Exercise not found" }));
         }
       } finally {
+        clearTimeout(timeout);
         if (active) {
           setDatasetLoading(false);
         }
@@ -158,11 +167,19 @@ export function ExerciseDetailScreen() {
     }
 
     void loadDatasetExercise();
+    const timeout = setTimeout(() => {
+      if (active && shouldLoadDatasetExercise && !exerciseService.getLoadedExercise(route.params.exerciseId ?? "")) {
+        active = false;
+        setDatasetLoading(false);
+        setDatasetError("Loading took too long. Check your connection and try again.");
+      }
+    }, 12000);
 
     return () => {
       active = false;
+      clearTimeout(timeout);
     };
-  }, [route.params.exerciseId, shouldLoadDatasetExercise, t]);
+  }, [route.params.exerciseId, shouldLoadDatasetExercise, t, detailAttempt]);
 
   if (!workout || !entry) {
     if (datasetLoading) {
@@ -193,6 +210,7 @@ export function ExerciseDetailScreen() {
         <BlurView intensity={22} tint="light" style={styles.statusCard}>
           <Text style={styles.statusTitle}>{t("exerciseDetail.notFound", { defaultValue: "Exercise not found" })}</Text>
           <Text style={styles.bodyText}>{datasetError ?? t("exerciseDetail.returnToMove", { defaultValue: "Return to Move and choose another workout." })}</Text>
+          <Pressable accessibilityRole="button" onPress={() => setDetailAttempt((value) => value + 1)} style={styles.headerButton}><Text>Retry</Text></Pressable>
         </BlurView>
       </AppScreen>
     );

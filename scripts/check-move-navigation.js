@@ -51,7 +51,9 @@ async function checkCatalog() {
   assert.ok(filtered.every((row) => row.workoutType === "gym" && row.difficulty === "beginner"));
   const none = await service.getExercisesWithFilters({ workoutType: "studio" });
   assert.equal(none.length, 0, "Empty filters must not return fallback exercises");
+  db.from = () => { throw new Error("Network must not be used for an already-loaded exercise"); };
   const detail = await service.getExerciseDetails("1323");
+  assert.equal(detail, service.getLoadedExercise("1323"), "Hero and grid details must reuse the loaded catalog record");
   assert.equal(detail.id, "1323");
   assert.equal(detail.instructionSteps.en[1], "Second step");
   assert.match(detail.gifUrl, /example\.gif$/);

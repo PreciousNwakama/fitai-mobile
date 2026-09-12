@@ -39,6 +39,7 @@ async function checkSession() {
   };
   const native = new Proxy({ StyleSheet: { create: (s) => s }, Alert: { alert: (...args) => alerts.push(args) }, AppState: { currentState: "active", addEventListener: () => ({ remove() {} }) } }, { get: (o, k) => o[k] ?? k });
   const component = load("src/screens/MoveScreen/components/SelectedExercise.tsx", {
+    "./SessionTracker": { SessionTracker: "SessionTracker" },
     react, "react/jsx-runtime": { jsx, jsxs: jsx }, "react-native": native,
     "react-native-safe-area-context": { SafeAreaView: "SafeAreaView", useSafeAreaInsets: () => ({ bottom: 24 }) },
     "@react-navigation/native": { useNavigation: () => ({ dispatch() {} }), usePreventRemove() {} },
@@ -91,3 +92,39 @@ async function checkSaveRetry() {
   console.log("PASS persisted workout retry uses one session row when summary refresh fails after saving");
 }
 Promise.all([checkSession(), checkSaveRetry()]).catch((error) => { console.error(error); process.exitCode = 1; });
+
+const { recommendationCandidates, nextRecommendation } = load("src/screens/MoveScreen/recommendExercise.ts");
+const catalog = [
+  { id: "h1", name: "Push-up", equipment: "body weight", workoutType: "home", difficulty: "beginner" },
+  { id: "h2", name: "Squat", equipment: "body weight", workoutType: "home", difficulty: "beginner" },
+  { id: "stretch", name: "Quad stretch", equipment: "body weight", workoutType: "home", difficulty: "beginner" },
+  { id: "gym", name: "Bench press", equipment: "barbell", workoutType: "gym", difficulty: "intermediate" },
+  { id: "cardio", name: "Jumping jacks", equipment: "body weight", workoutType: "home", difficulty: "beginner" }
+];
+const profile = { personalization: { preferredWorkoutType: "home", experienceLevel: "beginner", primaryGoal: "build_muscle" } };
+const candidates = recommendationCandidates(catalog, profile);
+assert.equal(candidates.length, 2);
+assert.ok(candidates.every((item) => ["h1", "h2"].includes(item.id)));
+let previous;
+for (let i = 0; i < 10; i++) { const next = nextRecommendation(candidates, previous, () => 0); assert.notEqual(next.id, previous); previous = next.id; }
+assert.equal(recommendationCandidates(catalog, { personalization: { ...profile.personalization, preferredWorkoutType: "studio" } }).length, 0);
+assert.equal(recommendationCandidates(catalog, { personalization: { ...profile.personalization, primaryGoal: "improve_endurance" } })[0].id, "cardio");
+assert.equal(recommendationCandidates(catalog, { personalization: { ...profile.personalization, preferredWorkoutType: "gym", experienceLevel: "intermediate" } })[0].id, "gym");
+assert.equal(nextRecommendation([], "h1"), undefined);
+assert.equal(nextRecommendation([catalog[0]], "h1").id, "h1");
+const { SessionTracker } = load("src/screens/MoveScreen/components/SessionTracker.tsx", {
+  "react-native": { StyleSheet: { create: (styles) => styles }, Text: "Text", View: "View" },
+  "react-native-svg": { default: "Svg", Circle: "Circle" }, "lucide-react-native": { Check: "Check" },
+  "../styles": { colors: { primary: "#6B38D4" } }, "react/jsx-runtime": { jsx, jsxs: jsx }
+});
+const tracker = SessionTracker({ completed: 1, sets: 3, rest: 42, paused: false, seconds: 30, reps: 12, level: "Beginner", started: true });
+assert.equal(nodes(tracker).filter((node) => node.type === "Check").length, 1);
+assert.ok(nodes(tracker).some((node) => node.props?.accessibilityLabel === "Set 1 completed"));
+assert.ok(nodes(tracker).some((node) => node.props?.accessibilityLabel === "Set 2 in progress"));
+assert.ok(text(tracker).includes("42"));
+assert.match(text(tracker), /1\s*\/\s*3\s+sets completed/);
+const finished = SessionTracker({ completed: 3, sets: 3, rest: 0, paused: false, seconds: 90, reps: 12, level: "Beginner", started: true });
+assert.equal(nodes(finished).filter((node) => node.type === "Check").length, 3);
+assert.ok(text(finished).includes("All sets complete"));
+assert.ok(!fs.readFileSync("src/screens/MoveScreen/components/ExerciseFilters.tsx", "utf8").includes('"Advanced"'));
+console.log("PASS preference matching, recommendation rotation, no-match/singleton cases, circular set completion/rest display and available filter levels");
