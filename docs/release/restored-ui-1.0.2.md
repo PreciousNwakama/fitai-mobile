@@ -8,4 +8,6 @@ Kept the functional barcode camera, permission handling, lookup cancellation, wo
 
 Android release version is 1.0.2, versionCode 4, runtime 1.0.2. The distinct runtime prevents the 1.0.1 UI update from replacing this restored release. No native dependency changes.
 
+EAS build `2f7c4fb4-db6d-462c-a6ff-ab43246e2ccb` finished successfully on September 12, 2026, from commit `d939e15`. [Download APK](https://expo.dev/artifacts/eas/Jks979bOTjEG497LBmLnYojX27mfzw23ukQLjNuUSc8.apk).
+
 Validation: TypeScript, translation audit, mobile preflight, Move catalog/navigation checks, Fuel scanner/drawer interaction checks, and restored tab callback checks passed. Translation and store-readiness warnings remain as documented in earlier releases. No physical phone or configured emulator was available; camera hardware, authenticated end-to-end flows, and pixel-level on-device comparison require device validation.
