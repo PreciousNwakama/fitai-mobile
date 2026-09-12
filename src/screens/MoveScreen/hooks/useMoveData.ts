@@ -4,6 +4,10 @@ import { useAuth } from "../../../data/auth";
 import { exerciseService, type DatasetExercise, type DatasetWorkoutType } from "../../../services/ExerciseService";
 import { getDailySummary } from "../../../services/DailySummaryService";
 import { getTodayWorkouts } from "../../../services/WorkoutService";
+import { AppState } from "react-native";
+import { supabase } from "../../../lib/supabase";
+import { useProfile } from "../../../data/profile";
+import { activityTotals } from "../activityTotals";
 
 export type MoveExercise = {
   id: string; name: string; level: "Beginner" | "Intermediate" | "Advanced";
@@ -27,6 +31,7 @@ function mapExercise(exercise: DatasetExercise): MoveExercise {
 
 export function useMoveData() {
   const { user } = useAuth();
+  const { profile } = useProfile();
   const [data, setData] = useState<MoveData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -52,8 +57,8 @@ export function useMoveData() {
       const day = Math.floor(Date.now() / 86400000);
       setData({
         stats: {
-          calories: summaryResult.status === "rejected" ? null : Number(summary?.caloriesBurned ?? 0),
-          activeMinutes: summary?.workoutMinutes ?? (workouts ? workouts.reduce((sum, log) => sum + Number(log.durationMinutes ?? 0), 0) : null),
+          calories: summaryResult.status === "rejected" || !workouts ? null : activityTotals(workouts, summary, profile.weightKg).calories,
+          activeMinutes: workouts ? activityTotals(workouts, summary, profile.weightKg).activeMinutes : null,
           exercises: exercises.length
         },
         workout: exercises.length ? exercises[day % exercises.length] : undefined,
@@ -65,11 +70,31 @@ export function useMoveData() {
     } finally {
       if (current === request.current) setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, profile.weightKg]);
 
   useFocusEffect(useCallback(() => {
     void refresh();
-    return () => { request.current += 1; };
+    let active = true;
+    let refreshingStats = false;
+    const refreshStats = async () => {
+      if (!user?.id || refreshingStats || AppState.currentState !== "active") return;
+      refreshingStats = true;
+      try {
+        const [summary, workouts] = await Promise.all([getDailySummary(user.id), getTodayWorkouts(user.id)]);
+        if (active) setData((current) => current ? { ...current, stats: {
+          ...current.stats,
+          ...activityTotals(workouts, summary, profile.weightKg)
+        } } : current);
+      } catch { /* Preserve the last known values until the next refresh. */ }
+      finally { refreshingStats = false; }
+    };
+    const channel = user?.id && supabase ? supabase.channel(`move-activity-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "daily_summaries", filter: `user_id=eq.${user.id}` }, () => void refreshStats())
+      .on("postgres_changes", { event: "*", schema: "public", table: "workout_logs", filter: `user_id=eq.${user.id}` }, () => void refreshStats())
+      .subscribe() : undefined;
+    const timer = setInterval(() => void refreshStats(), 15000);
+    const appState = AppState.addEventListener("change", (state) => { if (state === "active") void refreshStats(); });
+    return () => { active = false; request.current += 1; clearInterval(timer); appState.remove(); if (channel) void supabase?.removeChannel(channel); };
   }, [refresh]));
   return { data, loading, error, refresh };
 }

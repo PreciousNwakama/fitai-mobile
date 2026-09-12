@@ -58,6 +58,7 @@ export type WorkoutLog = {
 };
 
 export type WorkoutLogInput = {
+  clientId?: string;
   userId: string;
   routineName: string;
   goal?: string;
@@ -128,7 +129,8 @@ export async function logWorkout(userId: string, data: Omit<WorkoutLogInput, "us
   const loggedAt = new Date().toISOString();
   const { data: workoutLog, error } = await supabase
     .from("workout_logs")
-    .insert({
+    .upsert({
+      ...(data.clientId ? { id: data.clientId } : {}),
       user_id: userId,
       routine_name: data.routineName,
       routine_title: data.routineName,

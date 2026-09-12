@@ -1,3 +1,4 @@
+import { SelectedExercise } from "./MoveScreen/components/SelectedExercise";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RouteProp } from "@react-navigation/native";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -178,11 +179,10 @@ export function ExerciseDetailScreen() {
 
     if (datasetExercise) {
       return (
-        <DatasetExerciseDetail
+        <SelectedExercise
           key={datasetExercise.id}
           exercise={datasetExercise}
           onBack={onBack}
-          onOpenExercise={(exerciseId) => navigation.replace("ExerciseDetail", { exerciseId })}
         />
       );
     }
@@ -766,9 +766,7 @@ function Header({
         {onToggleFavorite ? <Pressable accessibilityRole="button" accessibilityLabel={t("exerciseDetail.favorite", { defaultValue: "Favorite exercise" })} accessibilityState={{ selected: favoriteActive }} onPress={onToggleFavorite} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
           <Heart color={favoriteActive ? "#EF4444" : "#64748B"} fill={favoriteActive ? "#EF4444" : "transparent"} size={20} />
         </Pressable> : null}
-        {onToggleStar ? <Pressable accessibilityRole="button" accessibilityLabel={t("exerciseDetail.star", { defaultValue: "Star exercise" })} accessibilityState={{ selected: starredActive }} onPress={onToggleStar} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-          <Star color={starredActive ? "#F59E0B" : "#64748B"} fill={starredActive ? "#F59E0B" : "transparent"} size={20} />
-        </Pressable> : null}
+
       </View>
     </View>
   );
