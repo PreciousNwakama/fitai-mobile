@@ -1,6 +1,6 @@
 import { useAuth } from "../../../data/auth";
 import { useProfile } from "../../../data/profile";
-import { createFoodLog, getFoodLogsInRange, type FoodLog, type FoodLogInput, type MealType } from "../../../services/FoodService";
+import { createFoodLog, deleteFoodLog, getFoodLogsInRange, updateFoodLog, type FoodLog, type FoodLogInput, type MealType } from "../../../services/FoodService";
 import { getTodayWater, getWaterGoal, logWater } from "../../../services/WaterService";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -94,6 +94,16 @@ export function useFuelData() {
     await logWater(user.id, amountMl, selectedDate);
     await load(selectedDate);
   }, [load, selectedDate, user?.id]);
+  const updateFood = useCallback(async (logId: string, input: Omit<FoodLogInput, "userId">) => {
+    if (!user?.id) throw new Error("Please sign in before editing food.");
+    await updateFoodLog(logId, user.id, input);
+    await load(selectedDate);
+  }, [load, selectedDate, user?.id]);
+  const deleteFood = useCallback(async (logId: string) => {
+    if (!user?.id) throw new Error("Please sign in before deleting food.");
+    await deleteFoodLog(logId, user.id);
+    await load(selectedDate);
+  }, [load, selectedDate, user?.id]);
   const dateLabel = useMemo(() => data?.date ?? formatDate(selectedDate), [data?.date, selectedDate]);
-  return { data, loading, error, selectedDate, dateLabel, setDate, refresh, addFoodLog, addWater };
+  return { data, loading, error, selectedDate, dateLabel, setDate, refresh, addFoodLog, addWater, updateFood, deleteFood };
 }
