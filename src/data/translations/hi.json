@@ -47,6 +47,8 @@
     "collapse": "Sameten"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "मैं",
     "today": "आज",
     "fuel": "पोषण",
     "move": "गतिविधि",

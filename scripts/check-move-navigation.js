@@ -65,7 +65,7 @@ function checkNavigation() {
   const entry = path.resolve("src/navigation/AppNavigator.tsx");
   const navigator = fs.readFileSync(entry, "utf8");
   const tabs = [...navigator.matchAll(/<MainTabs\.Screen\s+name="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(tabs, ["Today", "Fuel", "Move", "Progress", "Profile"]);
+  assert.deepEqual(tabs, ["Today", "Fuel", "Move", "Community", "Profile"]);
   const registered = new Set([...navigator.matchAll(/<\w+\.Screen\s+name="([^"]+)"/g)].map((match) => match[1]));
   const seen = new Set();
   const failures = [];

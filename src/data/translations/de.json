@@ -47,6 +47,8 @@
     "collapse": "Einklappen"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "Ich",
     "today": "Heute",
     "fuel": "Ernährung",
     "move": "Bewegung",

@@ -10,8 +10,8 @@ export const mainTabs = [
   { label: "Today", icon: "today", target: "Today" },
   { label: "Fuel", icon: "restaurant", target: "Fuel" },
   { label: "Move", icon: "directions-run", target: "Move" },
-  { label: "Progress", icon: "insights", target: "Progress" },
-  { label: "Profile", icon: "person-outline", target: "Profile" }
+  { label: "HUB", icon: "groups", target: "Community" },
+  { label: "Me", icon: "person-outline", target: "Profile" }
 ] as const;
 
 export function MainTabBar({ active }: { active?: keyof MainTabParamList }) {
@@ -26,7 +26,7 @@ export function MainTabBar({ active }: { active?: keyof MainTabParamList }) {
             onPress={() => navigation.navigate("Main", { screen: tab.target })}
             style={({ pressed }) => [styles.item, active === tab.target && styles.selected, pressed && styles.pressed]}>
             <MaterialIcons name={tab.icon} size={22} color={active === tab.target ? "#6B38D4" : "#6F6977"} />
-            <Text style={[styles.label, active === tab.target && styles.selectedLabel]}>{t(`tabs.${tab.target.toLowerCase()}`, { defaultValue: tab.label })}</Text>
+            <Text style={[styles.label, active === tab.target && styles.selectedLabel]}>{t(`tabs.${tab.target === "Community" ? "hub" : tab.target === "Profile" ? "me" : tab.target.toLowerCase()}`, { defaultValue: tab.label })}</Text>
           </Pressable>
         ))}
       </View>

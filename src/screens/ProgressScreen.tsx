@@ -341,7 +341,7 @@ export function ProgressScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <MainTabBar active="Progress" />
+      <MainTabBar active="Profile" />
     </AppScreen>
   );
 }

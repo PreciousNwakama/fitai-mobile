@@ -1983,6 +1983,10 @@ export function SettingsScreen() {
           <SettingsToggleItem tone="orange" icon={Bell} label={t("settings.dailyStepRecap")} subtitle={t("settings.dailyStepRecapSubtitle")} value={preferences.dailyStepReminders} onValueChange={(value) => setPreference("dailyStepReminders", value)} />
         </SettingsSection>
 
+        <SettingsSection title={t("settings.progressAnalytics", { defaultValue: "Progress / Analytics" })}>
+          <SettingsMenuItem tone="purple" icon={PieChart} label={t("progress.title")} subtitle={t("progress.analytics", { defaultValue: "Analytics & Trends" })} onPress={() => navigation.navigate("Progress")} />
+        </SettingsSection>
+
         <SettingsSection title="Privacy & audience">
           <SettingsMenuItem tone="purple" icon={LockKeyhole} label="Profile visibility" subtitle="Choose who can view your public profile" rightText={profileVisibilityLabels[privacySettings.profileVisibility]} onPress={() => {
             const order: ProfileVisibility[] = ["friends", "public", "private"];

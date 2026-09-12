@@ -47,6 +47,8 @@
     "collapse": "Comprimi"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "Io",
     "today": "Oggi",
     "fuel": "Nutrizione",
     "move": "Movimento",

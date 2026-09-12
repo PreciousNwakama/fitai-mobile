@@ -6,8 +6,10 @@
 - Do not implement the app as a web/Tailwind app.
 - Use the Stitch export only as a visual and structural design reference.
 - Translate Stitch screens into native React Native components.
-- Keep the bottom navigation to exactly five tabs: Today, Fuel, Move, Progress, Profile.
-- Keep Settings, Body Report, Calendar, Gym Finder, Community, Language, Notifications, and related tools accessible from the Profile/More area.
+- Keep the bottom navigation to exactly five tabs: Today, Fuel, Move, HUB, Me (internal routes: Today, Fuel, Move, Community, Profile).
+- Keep Settings, Body Report, Calendar, Gym Finder, Language, Notifications, and related tools accessible from the Profile/More area.
+
+- Keep Progress accessible from Me in Analytics and from Settings under Progress / Analytics. HUB is a primary bottom tab.
 
 ## Build Workflow
 

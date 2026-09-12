@@ -47,6 +47,8 @@
     "collapse": "Daralt"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "Ben",
     "today": "Bugün",
     "fuel": "Beslenme",
     "move": "Hareket",

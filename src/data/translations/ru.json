@@ -47,6 +47,8 @@
     "collapse": "Svernut"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "Я",
     "today": "Сегодня",
     "fuel": "Питание",
     "move": "Движение",

@@ -47,6 +47,8 @@
     "collapse": "Zwin"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "Ja",
     "today": "Dziś",
     "fuel": "Odżywianie",
     "move": "Ruch",

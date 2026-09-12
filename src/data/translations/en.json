@@ -47,6 +47,8 @@
     "collapse": "Collapse"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "Me",
     "today": "Today",
     "fuel": "Fuel",
     "move": "Move",

@@ -47,6 +47,8 @@
     "collapse": "Shouqi"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "我",
     "today": "今日",
     "fuel": "饮食",
     "move": "运动",

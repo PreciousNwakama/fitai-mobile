@@ -118,7 +118,7 @@ export function HubScreen() {
       {activeTab === "live" ? <LivePanel onWatch={() => navigation.navigate("LiveWorkout", { streamId: "live-hiit-burn" })} onCreator={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} /> : null}
       {activeTab === "creators" ? <CreatorsPanel onOpen={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </ScrollView>
-    <MainTabBar />
+    <MainTabBar active="Community" />
     <PrivacyComposerSheet visible={composerOpen} defaultAudience={privacySettings.defaultPostAudience} onClose={() => setComposerOpen(false)} onPost={async ({ body, audience }: { body: string; audience: AudienceSelection }) => { const text = body.trim(); if (!text) return; await createPost({ body: text, audience, authorName: profile.fullName || "You" }); setComposerOpen(false); }} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) void savePost(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} onAddComment={(text) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You") : Promise.resolve()} />

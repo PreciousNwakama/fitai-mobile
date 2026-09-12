@@ -15,7 +15,7 @@ export type MainTabParamList = {
   Today: undefined;
   Fuel: undefined;
   Move: undefined;
-  Progress: undefined;
+  Community: undefined;
   Profile: undefined;
 };
 

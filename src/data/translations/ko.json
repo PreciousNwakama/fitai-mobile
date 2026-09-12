@@ -47,6 +47,8 @@
     "collapse": "Chukso"
   },
   "tabs": {
+    "hub": "HUB",
+    "me": "나",
     "today": "오늘",
     "fuel": "영양",
     "move": "운동",

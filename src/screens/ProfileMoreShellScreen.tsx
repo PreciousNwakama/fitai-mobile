@@ -336,7 +336,7 @@ export function ProfileMoreShellScreen() {
         </Animated.View>
 
         <Animated.View entering={FadeInUp.delay(430).duration(500)} style={styles.section}>
-          <Text style={styles.sectionTitle}>{t("progress.title", { defaultValue: "Progress" })}</Text>
+          <Text style={styles.sectionTitle}>{t("progress.analytics", { defaultValue: "Analytics & Trends" })}</Text>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Progress")} style={({ pressed }) => [styles.progressCard, pressed && styles.pressed]}>
             <View style={styles.progressCardHeader}>
               <View>

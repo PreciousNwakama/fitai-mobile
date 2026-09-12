@@ -2,7 +2,7 @@ import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { CalendarDays, CircleUserRound, Dumbbell, TrendingUp, Utensils } from "lucide-react-native";
+import { CalendarDays, CircleUserRound, Dumbbell, UsersRound, Utensils } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -185,12 +185,12 @@ function MainTabNavigator() {
         }}
       />
       <MainTabs.Screen
-        name="Progress"
-        component={ProgressScreen}
+        name="Community"
+        component={HubScreen}
         options={{
           tabBarStyle: { display: "none" },
-          tabBarLabel: t("progress.title"),
-          tabBarIcon: ({ color }) => <TrendingUp color={color} size={20} />
+          tabBarLabel: t("tabs.hub", { defaultValue: "HUB" }),
+          tabBarIcon: ({ color }) => <UsersRound color={color} size={20} />
         }}
       />
       <MainTabs.Screen
@@ -404,7 +404,7 @@ const linking: LinkingOptions<RootStackParamList> = {
           Today: "today",
           Fuel: "fuel",
           Move: "move",
-          Progress: "progress",
+          Community: "hub",
           Profile: "profile"
         }
       },
