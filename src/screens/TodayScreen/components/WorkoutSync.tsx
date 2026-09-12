@@ -118,7 +118,7 @@ function WorkoutRecommendationCard({ exercise, accent, onPress }: { exercise: Da
             <View style={styles.workoutFallbackLine} />
           </LinearGradient>
         )}
-        <View style={styles.workoutMediaShade} />
+        {!showMedia ? <View style={styles.workoutMediaShade} /> : null}
         <View style={[styles.workoutPlay, { backgroundColor: accent }]}>
           <MaterialIcons name="play-arrow" size={19} color={colors.white} />
         </View>
