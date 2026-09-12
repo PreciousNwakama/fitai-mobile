@@ -56,6 +56,7 @@ import { useProfile } from "../data/profile";
 import { isAuthBypassEnabled } from "../config/preview";
 import { AICoachAssistant } from "../components/AICoachAssistant";
 import { addNavigationBreadcrumb, registerNavigationContainer } from "../services/CrashReportingService";
+import { exerciseService } from "../services/ExerciseService";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -267,6 +268,12 @@ export function AppNavigator() {
       mounted = false;
     };
   }, [needsAuthFlow, session]);
+
+  useEffect(() => {
+    if (!isLoading && !needsAuthFlow) {
+      exerciseService.prefetchAllExercises();
+    }
+  }, [isLoading, needsAuthFlow]);
 
   if (isLoading) {
     return <BootLoadingScreen />;

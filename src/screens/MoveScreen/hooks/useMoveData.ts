@@ -37,15 +37,16 @@ export function useMoveData() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const request = useRef(0);
+  const hasLoadedData = useRef(false);
   const previousRecommendation = useRef<string | undefined>(undefined);
 
   const refresh = useCallback(async () => {
     const current = ++request.current;
-    setLoading(true);
+    setLoading(!hasLoadedData.current);
     setError(undefined);
     try {
       const [catalogResult, summaryResult, workoutsResult] = await Promise.allSettled([
-        exerciseService.getAllExercises(10000),
+        exerciseService.getAllExercises(),
         user?.id ? getDailySummary(user.id) : Promise.resolve(undefined),
         user?.id ? getTodayWorkouts(user.id) : Promise.resolve([])
       ]);
@@ -68,6 +69,7 @@ export function useMoveData() {
         categories: ["All", "Home", "Gym", "Studio"], exercises,
         exerciseCatalogCount: exercises.length
       });
+      hasLoadedData.current = true;
     } catch (loadError) {
       if (current === request.current) setError(loadError instanceof Error ? loadError.message : "Could not load your movement data.");
     } finally {

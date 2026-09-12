@@ -4,6 +4,8 @@ import { classifyExerciseDifficulty } from "../utils/difficultyClassifier";
 
 const DATASET_MEDIA_BASE_URL = "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/";
 const EXERCISEDB_CDN_MEDIA_BASE_URL = "https://static.exercisedb.dev/media/";
+const FULL_CATALOG_LIMIT = 1324;
+const CATALOG_TTL_MS = 10 * 60 * 1000;
 export const EXERCISE_CATALOG_FALLBACK_COUNT = localExercises.length;
 
 export type DatasetWorkoutType = "home" | "gym" | "studio";
@@ -64,9 +66,19 @@ export type ExerciseMarkState = {
 
 export class ExerciseService {
   private readonly loadedExercises = new Map<string, DatasetExercise>();
+  private catalogCache?: { limit: number; loadedAt: number; exercises: DatasetExercise[] };
+  private catalogRequest?: Promise<DatasetExercise[]>;
 
   getLoadedExercise(id: string) {
     return this.loadedExercises.get(id);
+  }
+
+  getCachedCatalog(limit = FULL_CATALOG_LIMIT) {
+    if (!this.catalogCache || this.catalogCache.limit < limit) {
+      return undefined;
+    }
+
+    return this.catalogCache.exercises.slice(0, limit);
   }
   /**
    * Returns the number of exercises available in the catalog without loading
@@ -88,10 +100,50 @@ export class ExerciseService {
     }
   }
 
-  async getAllExercises(limit = 1324) {
-    const exercises = supabase ? await this.getExercisesWithFilters({ limit }) : getLocalFallbackExercises(limit);
+  async getAllExercises(limit = FULL_CATALOG_LIMIT) {
+    const requestedLimit = Math.min(limit, FULL_CATALOG_LIMIT);
+    const cached = this.getFreshCachedCatalog(requestedLimit);
+    if (cached) {
+      return cached;
+    }
+
+    if (this.catalogRequest) {
+      const exercises = await this.catalogRequest;
+      return exercises.slice(0, requestedLimit);
+    }
+
+    this.catalogRequest = (supabase ? this.getExercisesWithFilters({ limit: FULL_CATALOG_LIMIT }) : Promise.resolve(getLocalFallbackExercises(FULL_CATALOG_LIMIT)))
+      .then((exercises) => {
+        this.cacheExercises(exercises, FULL_CATALOG_LIMIT);
+        return exercises;
+      })
+      .finally(() => {
+        this.catalogRequest = undefined;
+      });
+
+    const exercises = await this.catalogRequest;
+    return exercises.slice(0, requestedLimit);
+  }
+
+  prefetchAllExercises(limit = FULL_CATALOG_LIMIT) {
+    void this.getAllExercises(limit).catch(() => undefined);
+  }
+
+  private getFreshCachedCatalog(limit: number) {
+    if (!this.catalogCache || this.catalogCache.limit < limit) {
+      return undefined;
+    }
+
+    if (Date.now() - this.catalogCache.loadedAt > CATALOG_TTL_MS) {
+      return undefined;
+    }
+
+    return this.catalogCache.exercises.slice(0, limit);
+  }
+
+  private cacheExercises(exercises: DatasetExercise[], limit: number) {
     for (const exercise of exercises) this.loadedExercises.set(exercise.id, exercise);
-    return exercises;
+    this.catalogCache = { limit, loadedAt: Date.now(), exercises };
   }
 
   async getExercisesByCategory(category: string): Promise<DatasetExercise[]>;
@@ -126,6 +178,14 @@ export class ExerciseService {
 
   async getExercisesWithFilters(filters: ExerciseFilters = {}) {
     const limit = filters.limit ?? 80;
+    const canFilterCachedCatalog = !filters.search && !filters.category && !filters.bodyPart && !filters.equipment && (!filters.workoutType || filters.workoutType === "all" || filters.limit === FULL_CATALOG_LIMIT) && (!filters.difficulty || filters.difficulty === "all");
+    const cached = canFilterCachedCatalog ? this.getFreshCachedCatalog(FULL_CATALOG_LIMIT) : undefined;
+    if (cached) {
+      return cached
+        .filter((exercise) => !filters.workoutType || filters.workoutType === "all" || exercise.workoutType === filters.workoutType)
+        .filter((exercise) => !filters.difficulty || filters.difficulty === "all" || exercise.difficulty === filters.difficulty)
+        .slice(0, limit);
+    }
 
     if (!supabase) {
       return filterLocalFallbackExercises(filters, limit);

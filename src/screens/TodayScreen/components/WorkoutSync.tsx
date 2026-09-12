@@ -24,9 +24,9 @@ export function WorkoutSync() {
     let active = true;
 
     async function loadRecommendations() {
-      setLoading(true);
+      setLoading(!exerciseService.getCachedCatalog());
       try {
-        const catalog = await exerciseService.getAllExercises(10000);
+        const catalog = await exerciseService.getAllExercises();
         const candidates = recommendationCandidates(catalog, profile);
         const selected: DatasetExercise[] = [];
 
