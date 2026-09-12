@@ -18,7 +18,7 @@ export function BottomSheet({ visible, title, subtitle, icon = "auto-awesome", o
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
     <View style={styles.sheetBackdrop}>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss drawer" style={StyleSheet.absoluteFill} onPress={close} />
-      <KeyboardAvoidingView pointerEvents="box-none" style={styles.sheetKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <KeyboardAvoidingView pointerEvents="box-none" style={styles.sheetKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
         <View accessibilityViewIsModal style={[styles.sheet, {
           flexShrink: 1, width: "100%", maxWidth: 760, alignSelf: "center", paddingBottom: Math.max(insets.bottom, 12),
           height: collapsible ? availableHeight * (expanded ? 0.96 : 0.8) : undefined,
@@ -32,7 +32,7 @@ export function BottomSheet({ visible, title, subtitle, icon = "auto-awesome", o
             </View>
             <DrawerControls expanded={expanded} onToggle={collapsible ? () => setExpanded((value) => !value) : undefined} onClose={close} />
           </View>
-          <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} nestedScrollEnabled keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: 28 }}>{children}</ScrollView>
+          <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} nestedScrollEnabled keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: Platform.OS === "android" ? Math.max(insets.bottom + 260, 300) : Math.max(insets.bottom + 150, 190) }}>{children}</ScrollView>
         </View>
       </KeyboardAvoidingView>
     </View>

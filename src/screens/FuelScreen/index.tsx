@@ -20,18 +20,19 @@ import { QuickActions } from "./components/QuickActions";
 import { SearchToolbar } from "./components/SearchToolbar";
 import { useFuelData, type FuelData, type MealName } from "./hooks/useFuelData";
 import type { FoodLog, MealType } from "../../services/FoodService";
+import { foodRecognitionService } from "../../services/FoodRecognitionService";
 import { colors, styles } from "./styles";
 
 const meals: MealName[] = ["Breakfast", "Lunch", "Dinner", "Snacks"];
-const mealIcons: Record<MealName, keyof typeof MaterialIcons.glyphMap> = {
-  Breakfast: "wb-sunny",
-  Lunch: "local-dining",
-  Dinner: "dinner-dining",
-  Snacks: "apple"
+const mealIcons: Record<MealName, { icon: keyof typeof MaterialIcons.glyphMap; color: string; background: string }> = {
+  Breakfast: { icon: "wb-sunny", color: "#F97316", background: "#FFF3E6" },
+  Lunch: { icon: "eco", color: "#22A06B", background: "#E8F8F2" },
+  Dinner: { icon: "dinner-dining", color: "#6D3BE5", background: "#F0E9FF" },
+  Snacks: { icon: "apple", color: "#E24A6A", background: "#FFECEF" }
 };
 const waterUnits = ["ml", "L", "oz", "cup"] as const;
 
-type SheetName = "meal" | "water" | "barcode" | "camera" | "guidance" | null;
+type SheetName = "meal" | "water" | "barcode" | "camera" | "guidance" | "foodActions" | null;
 type WaterUnit = typeof waterUnits[number];
 
 export function FuelScreen() {
@@ -44,6 +45,7 @@ export function FuelScreen() {
   const [selectedMeal, setSelectedMeal] = useState<MealName>("Breakfast");
   const [draftMeal, setDraftMeal] = useState<MealName>("Breakfast");
   const [editingFood, setEditingFood] = useState<FoodLog | null>(null);
+  const [actionFood, setActionFood] = useState<FoodLog | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [foodName, setFoodName] = useState("");
   const [foodCalories, setFoodCalories] = useState("");
@@ -52,6 +54,7 @@ export function FuelScreen() {
   const [foodFat, setFoodFat] = useState("");
   const [nutritionBasis, setNutritionBasis] = useState("");
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [recognizingFood, setRecognizingFood] = useState(false);
   const [savingMeal, setSavingMeal] = useState(false);
   const [mealSaved, setMealSaved] = useState(false);
   const [savingWater, setSavingWater] = useState(false);
@@ -75,6 +78,7 @@ export function FuelScreen() {
     setNutritionBasis("");
     setCapturedImage(null);
     setMealSaved(false);
+    setRecognizingFood(false);
   }, []);
 
   const openMealSheet = useCallback(() => {
@@ -95,6 +99,7 @@ export function FuelScreen() {
     setCapturedImage(food.imageUrl ?? null);
     setNutritionBasis("");
     setMealSaved(false);
+    setActionFood(null);
     setSheet("meal");
   }, []);
 
@@ -136,23 +141,20 @@ export function FuelScreen() {
     }
   }, [addFoodLog, capturedImage, draftMeal, editingFood, foodCalories, foodCarbs, foodFat, foodName, foodProtein, resetMealForm, savingMeal, selectedDate, updateFood]);
 
-  const removeFood = useCallback((food: FoodLog) => {
-    Alert.alert("Delete logged meal?", `${food.foodName} will be removed from this day.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: async () => {
-        try { await deleteFood(food.id); }
-        catch (deleteError) { Alert.alert("Could not delete meal", deleteError instanceof Error ? deleteError.message : "Please try again."); }
-      } }
-    ]);
+  const removeFood = useCallback(async (food: FoodLog) => {
+    try {
+      setSheet(null);
+      setActionFood(null);
+      await deleteFood(food.id);
+    } catch (deleteError) {
+      Alert.alert("Could not delete meal", deleteError instanceof Error ? deleteError.message : "Please try again.");
+    }
   }, [deleteFood]);
 
   const showFoodActions = useCallback((food: FoodLog) => {
-    Alert.alert(food.foodName, "What would you like to do?", [
-      { text: "Edit meal", onPress: () => openEditMeal(food) },
-      { text: "Delete meal", style: "destructive", onPress: () => removeFood(food) },
-      { text: "Cancel", style: "cancel" }
-    ]);
-  }, [openEditMeal, removeFood]);
+    setActionFood(food);
+    setSheet("foodActions");
+  }, []);
 
   const addWaterAmount = useCallback(async (amountMl: number, closeAfterSave = false) => {
     if (savingWater) return;
@@ -179,11 +181,33 @@ export function FuelScreen() {
     setWaterAmount("");
   }, [addWaterAmount, waterAmount, waterUnit]);
 
-  const capturePhoto = useCallback(async (library = false) => {
+  const capturePhoto = useCallback(async (library = false, recognize = true) => {
     const result = library
       ? await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 })
       : await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 });
-    if (!result.canceled) setCapturedImage(result.assets[0]?.uri ?? null);
+    if (result.canceled) return;
+    const uri = result.assets[0]?.uri ?? null;
+    setCapturedImage(uri);
+    if (!uri || !recognize) return;
+    setRecognizingFood(true);
+    setMealSaved(false);
+    setNutritionBasis("FitAI is reading your food photo...");
+    setSheet("meal");
+    try {
+      const estimate = await foodRecognitionService.recognizeFoodFromImage(uri);
+      setFoodName(estimate.foodName || "Photo meal estimate");
+      setFoodCalories(String(Math.round(estimate.calories || 0)));
+      setFoodProtein(String(Math.round(estimate.protein || 0)));
+      setFoodCarbs(String(Math.round(estimate.carbs || 0)));
+      setFoodFat(String(Math.round(estimate.fat || 0)));
+      setNutritionBasis(`FitAI photo estimate${estimate.confidence ? ` (${estimate.confidence}% confidence)` : ""}. Review and adjust if needed.`);
+    } catch {
+      setFoodName((current) => current || "Photo meal estimate");
+      setFoodCalories((current) => current || "320");
+      setNutritionBasis("FitAI could not read this photo automatically. Add or adjust the details manually.");
+    } finally {
+      setRecognizingFood(false);
+    }
   }, []);
 
   if (!fontsLoaded || (loading && !data)) return <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Loading your fuel dashboard...</Text></View>;
@@ -202,11 +226,11 @@ export function FuelScreen() {
     <WaterCard water={data.water.current} goal={data.water.goal} onDecrease={() => Alert.alert("Water logs are synced", "To correct a water entry, remove it from your activity history.")} onIncrease={() => void addWaterAmount(250)} onOpen={() => setSheet("water")} />
     <AICoachMotivation message={data.aiMessage} onPress={() => setSheet("guidance")} />
     <Animated.View entering={FadeInUp.delay(800).duration(450)}><LinearGradient colors={[colors.primary, "#4F8DDF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.motivationCard}><Text style={styles.motivationTitle}>Fuel your next win</Text><Text style={styles.motivationText}>Small, nourishing choices create momentum.</Text></LinearGradient></Animated.View>
-  </ScrollView><BottomNav bottom={Math.max(insets.bottom + 16, 40)} navigation={navigation} /><FuelSheets sheet={sheet} setSheet={setSheet} data={data} draftMeal={draftMeal} chooseMeal={chooseMeal} foodName={foodName} setFoodName={setFoodName} foodCalories={foodCalories} setFoodCalories={setFoodCalories} foodProtein={foodProtein} setFoodProtein={setFoodProtein} foodCarbs={foodCarbs} setFoodCarbs={setFoodCarbs} foodFat={foodFat} setFoodFat={setFoodFat} nutritionBasis={nutritionBasis} setNutritionBasis={setNutritionBasis} capturedImage={capturedImage} setCapturedImage={setCapturedImage} capturePhoto={capturePhoto} saveFood={saveFood} savingMeal={savingMeal} mealSaved={mealSaved} editingFood={editingFood} water={data.water.current} waterAmount={waterAmount} setWaterAmount={setWaterAmount} waterUnit={waterUnit} setWaterUnit={setWaterUnit} savingWater={savingWater} waterSaved={waterSaved} onAddWater={addWaterAmount} onAddManualWater={addManualWater} /></View></SafeAreaView>;
+  </ScrollView><BottomNav bottom={Math.max(insets.bottom + 16, 40)} navigation={navigation} /><FuelSheets sheet={sheet} setSheet={setSheet} data={data} draftMeal={draftMeal} chooseMeal={chooseMeal} foodName={foodName} setFoodName={setFoodName} foodCalories={foodCalories} setFoodCalories={setFoodCalories} foodProtein={foodProtein} setFoodProtein={setFoodProtein} foodCarbs={foodCarbs} setFoodCarbs={setFoodCarbs} foodFat={foodFat} setFoodFat={setFoodFat} nutritionBasis={nutritionBasis} setNutritionBasis={setNutritionBasis} capturedImage={capturedImage} setCapturedImage={setCapturedImage} capturePhoto={capturePhoto} recognizingFood={recognizingFood} saveFood={saveFood} savingMeal={savingMeal} mealSaved={mealSaved} editingFood={editingFood} water={data.water.current} waterAmount={waterAmount} setWaterAmount={setWaterAmount} waterUnit={waterUnit} setWaterUnit={setWaterUnit} savingWater={savingWater} waterSaved={waterSaved} onAddWater={addWaterAmount} onAddManualWater={addManualWater} actionFood={actionFood} onEditFood={openEditMeal} onDeleteFood={removeFood} /></View></SafeAreaView>;
 }
 
 function MealSection({ selectedMeal, onSelectMeal, foods, onLog, dateLabel, onFoodActions }: { selectedMeal: MealName; onSelectMeal: (meal: MealName) => void; foods: FoodLog[]; onLog: () => void; dateLabel: string; onFoodActions: (food: FoodLog) => void }) {
-  return <Animated.View entering={FadeInUp.delay(430).duration(450)} style={styles.section}><View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Meals</Text><Text style={styles.sectionLink}>{dateLabel.startsWith("Today") ? "Today" : dateLabel}</Text></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mealRail}>{meals.map((meal) => <Pressable key={meal} onPress={() => onSelectMeal(meal)} style={({ pressed }) => [styles.mealChip, selectedMeal === meal && styles.mealChipActive, pressed && styles.pressed]}><MaterialIcons name={mealIcons[meal]} size={15} color={selectedMeal === meal ? colors.white : colors.muted} /><Text style={[styles.mealChipText, selectedMeal === meal && styles.mealChipTextActive]}>{meal}</Text></Pressable>)}</ScrollView><GlassCard style={styles.mealCard}>{foods.length ? foods.map((food) => <View key={food.id} style={styles.loggedFoodRow}>{food.imageUrl ? <Image source={{ uri: food.imageUrl }} style={styles.loggedFoodImage} /> : <View style={styles.mealEmptyIcon}><MaterialIcons name="restaurant" size={18} color={colors.secondary} /></View>}<View style={styles.loggedFoodCopy}><Text style={styles.mealEmptyTitle}>{food.foodName}</Text><Text style={styles.mealEmptyText}>{food.calories} kcal - {food.proteinG}g protein - {food.carbsG}g carbs - {food.fatG}g fat</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`Edit or delete ${food.foodName}`} onPress={() => onFoodActions(food)} hitSlop={8} style={({ pressed }) => [styles.foodActionButton, pressed && styles.pressed]}><MaterialIcons name="more-vert" size={21} color={colors.muted} /></Pressable></View>) : <><View style={styles.mealEmptyIcon}><MaterialIcons name="restaurant" size={22} color={colors.secondary} /></View><Text style={styles.mealEmptyTitle}>No {selectedMeal.toLowerCase()} foods logged yet</Text><Text style={styles.mealEmptyText}>Build your plate and keep your fuel visible.</Text></>}<Pressable onPress={onLog} style={({ pressed }) => [styles.addMealButton, pressed && styles.pressed]}><Text style={styles.addMealText}>+ Log food</Text></Pressable></GlassCard></Animated.View>;
+  return <Animated.View entering={FadeInUp.delay(430).duration(450)} style={styles.section}><View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Meals</Text><Text style={styles.sectionLink}>{dateLabel.startsWith("Today") ? "Today" : dateLabel}</Text></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mealRail}>{meals.map((meal) => <Pressable key={meal} onPress={() => onSelectMeal(meal)} style={({ pressed }) => [styles.mealChip, selectedMeal === meal && styles.mealChipActive, pressed && styles.pressed]}><View style={[styles.mealChipIcon, { backgroundColor: selectedMeal === meal ? "rgba(255,255,255,0.22)" : mealIcons[meal].background }]}><MaterialIcons name={mealIcons[meal].icon} size={15} color={selectedMeal === meal ? colors.white : mealIcons[meal].color} /></View><Text style={[styles.mealChipText, selectedMeal === meal && styles.mealChipTextActive]}>{meal}</Text></Pressable>)}</ScrollView><GlassCard style={styles.mealCard}>{foods.length ? foods.map((food) => <View key={food.id} style={styles.loggedFoodRow}>{food.imageUrl ? <Image source={{ uri: food.imageUrl }} style={styles.loggedFoodImage} /> : <View style={styles.mealEmptyIcon}><MaterialIcons name="restaurant" size={18} color={colors.secondary} /></View>}<View style={styles.loggedFoodCopy}><Text style={styles.mealEmptyTitle}>{food.foodName}</Text><Text style={styles.mealEmptyText}>{food.calories} kcal - {food.proteinG}g protein - {food.carbsG}g carbs - {food.fatG}g fat</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`Edit or delete ${food.foodName}`} onPress={() => onFoodActions(food)} hitSlop={8} style={({ pressed }) => [styles.foodActionButton, pressed && styles.pressed]}><MaterialIcons name="more-horiz" size={21} color={colors.muted} /></Pressable></View>) : <><View style={styles.mealEmptyIcon}><MaterialIcons name="restaurant" size={22} color={colors.secondary} /></View><Text style={styles.mealEmptyTitle}>No {selectedMeal.toLowerCase()} foods logged yet</Text><Text style={styles.mealEmptyText}>Build your plate and keep your fuel visible.</Text></>}<Pressable onPress={onLog} style={({ pressed }) => [styles.addMealButton, pressed && styles.pressed]}><Text style={styles.addMealText}>+ Log food</Text></Pressable></GlassCard></Animated.View>;
 }
 
 function WaterCard({ water, goal, onDecrease, onIncrease, onOpen }: { water: number; goal: number; onDecrease: () => void; onIncrease: () => void; onOpen: () => void }) {
@@ -233,7 +257,8 @@ type SheetProps = {
   setNutritionBasis: (value: string) => void;
   capturedImage: string | null;
   setCapturedImage: (value: string | null) => void;
-  capturePhoto: (library?: boolean) => Promise<void>;
+  capturePhoto: (library?: boolean, recognize?: boolean) => Promise<void>;
+  recognizingFood: boolean;
   saveFood: () => void;
   savingMeal: boolean;
   mealSaved: boolean;
@@ -247,6 +272,9 @@ type SheetProps = {
   waterSaved: boolean;
   onAddWater: (amountMl: number, closeAfterSave?: boolean) => Promise<void>;
   onAddManualWater: () => Promise<void>;
+  actionFood: FoodLog | null;
+  onEditFood: (food: FoodLog) => void;
+  onDeleteFood: (food: FoodLog) => Promise<void>;
 };
 
 function FuelSheets(p: SheetProps) {
@@ -256,20 +284,45 @@ function FuelSheets(p: SheetProps) {
     water: { title: "Add water", subtitle: "Keep your hydration moving", icon: "water-drop" },
     barcode: { title: "Scan food", subtitle: "Scan a product barcode or enter its number", icon: "qr-code-scanner" },
     camera: { title: "Photo log", subtitle: "Capture a meal and add an estimate", icon: "photo-camera" },
-    guidance: { title: "Fuel guidance", subtitle: "A small plan for the rest of today", icon: "auto-awesome" }
+    guidance: { title: "Fuel guidance", subtitle: "A small plan for the rest of today", icon: "auto-awesome" },
+    foodActions: { title: p.actionFood?.foodName ?? "Meal options", subtitle: "Choose what you want to change", icon: "more-horiz" }
   } as const;
   const header = headers[p.sheet];
   return <BottomSheet visible {...header} collapsible onClose={() => p.setSheet(null)}>
     {p.sheet === "meal" ? <MealSheet p={p} /> : null}
     {p.sheet === "water" ? <WaterSheet p={p} /> : null}
     {p.sheet === "barcode" ? <BarcodeScanner onManualEntry={() => { p.setNutritionBasis(""); p.setSheet("meal"); }} onFound={(food) => { p.setCapturedImage(food.imageUrl ?? null); p.setFoodName(food.name); p.setFoodCalories(String(food.caloriesPer100g)); p.setFoodProtein(String(food.proteinPer100g)); p.setFoodCarbs(String(food.carbsPer100g)); p.setFoodFat(String(food.fatPer100g)); p.setNutritionBasis("Nutrition from Open Food Facts, per 100 g. Adjust the values for the amount you ate before saving."); p.setSheet("meal"); }} /> : null}
-    {p.sheet === "camera" ? <><View style={styles.cameraPreview}>{p.capturedImage ? <Image source={{ uri: p.capturedImage }} style={styles.capturedImage} /> : <><MaterialIcons name="photo-camera" size={36} color={colors.primary} /><Text style={styles.scannerText}>Capture a meal photo here</Text></>}</View><View style={styles.sheetOptionRow}><Pressable onPress={() => void p.capturePhoto(false)} style={styles.sheetOption}><MaterialIcons name="camera-alt" size={18} color={colors.primary} /><Text style={styles.sheetOptionText}>Take photo</Text></Pressable><Pressable onPress={() => void p.capturePhoto(true)} style={styles.sheetOption}><MaterialIcons name="photo-library" size={18} color={colors.primary} /><Text style={styles.sheetOptionText}>Gallery</Text></Pressable></View><Pressable onPress={() => { p.setFoodName("Photo meal estimate"); p.setFoodCalories("320"); p.setSheet("meal"); }} style={({ pressed }) => [styles.sheetPrimary, pressed && styles.pressed]}><Text style={styles.sheetPrimaryText}>Continue with photo</Text></Pressable></> : null}
+    {p.sheet === "camera" ? <><View style={styles.cameraPreview}>{p.capturedImage ? <Image source={{ uri: p.capturedImage }} style={styles.capturedImage} /> : <><MaterialIcons name="photo-camera" size={36} color={colors.primary} /><Text style={styles.scannerText}>Capture a meal photo here</Text></>}</View><View style={styles.sheetOptionRow}><Pressable onPress={() => void p.capturePhoto(false, true)} style={styles.sheetOption}><MaterialIcons name="camera-alt" size={18} color={colors.primary} /><Text style={styles.sheetOptionText}>Take photo</Text></Pressable><Pressable onPress={() => void p.capturePhoto(true, true)} style={styles.sheetOption}><MaterialIcons name="photo-library" size={18} color={colors.primary} /><Text style={styles.sheetOptionText}>Gallery</Text></Pressable></View><Text style={styles.scannerText}>Taking or selecting a photo will open the meal form with a FitAI nutrition estimate.</Text></> : null}
+    {p.sheet === "foodActions" && p.actionFood ? <FoodActionsSheet p={p} food={p.actionFood} /> : null}
     {p.sheet === "guidance" ? <><View style={styles.guidanceRow}><MaterialIcons name="restaurant" size={22} color={colors.orange} /><Text style={styles.guidanceText}>Pair your next meal with a lean protein and colourful produce.</Text></View><View style={styles.guidanceRow}><MaterialIcons name="water-drop" size={22} color={colors.secondary} /><Text style={styles.guidanceText}>Add one glass of water before your next snack.</Text></View><View style={styles.guidanceRow}><MaterialIcons name="check-circle" size={22} color={colors.success} /><Text style={styles.guidanceText}>Your logged protein is a great start - keep the streak going.</Text></View><Pressable onPress={() => p.setSheet(null)} style={({ pressed }) => [styles.sheetPrimary, pressed && styles.pressed]}><Text style={styles.sheetPrimaryText}>Got it</Text></Pressable></> : null}
   </BottomSheet>;
 }
 
+function FoodActionsSheet({ p, food }: { p: SheetProps; food: FoodLog }) {
+  return <View style={styles.actionSheetCard}>
+    <View style={styles.actionSheetHeader}>
+      {food.imageUrl ? <Image source={{ uri: food.imageUrl }} style={styles.actionSheetImage} /> : <View style={styles.actionSheetIcon}><MaterialIcons name="restaurant" size={22} color={colors.primary} /></View>}
+      <View style={{ flex: 1 }}>
+        <Text style={styles.actionSheetTitle}>{food.foodName}</Text>
+        <Text style={styles.actionSheetSubtitle}>{food.calories} kcal · {food.proteinG}g protein · {food.carbsG}g carbs · {food.fatG}g fat</Text>
+      </View>
+    </View>
+    <Pressable onPress={() => p.onEditFood(food)} style={({ pressed }) => [styles.actionSheetOption, pressed && styles.pressed]}>
+      <View style={styles.actionSheetOptionIcon}><MaterialIcons name="edit" size={19} color={colors.primary} /></View>
+      <View style={{ flex: 1 }}><Text style={styles.actionSheetOptionTitle}>Edit meal</Text><Text style={styles.actionSheetOptionText}>Update photo, meal type, calories or macros.</Text></View>
+      <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
+    </Pressable>
+    <Pressable onPress={() => void p.onDeleteFood(food)} style={({ pressed }) => [styles.actionSheetOption, pressed && styles.pressed]}>
+      <View style={[styles.actionSheetOptionIcon, styles.actionSheetDeleteIcon]}><MaterialIcons name="delete-outline" size={19} color="#E24A6A" /></View>
+      <View style={{ flex: 1 }}><Text style={[styles.actionSheetOptionTitle, styles.actionSheetDeleteTitle]}>Delete meal</Text><Text style={styles.actionSheetOptionText}>Remove this logged meal from today.</Text></View>
+      <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
+    </Pressable>
+    <Pressable onPress={() => p.setSheet(null)} style={({ pressed }) => [styles.sheetSecondary, pressed && styles.pressed]}><Text style={styles.sheetSecondaryText}>Cancel</Text></Pressable>
+  </View>;
+}
+
 function MealSheet({ p }: { p: SheetProps }) {
-  return <>{p.mealSaved ? <View style={styles.successBanner}><MaterialIcons name="check-circle" size={22} color={colors.success} /><Text style={styles.successText}>{p.editingFood ? "Meal updated" : "Meal logged"} - nice work.</Text></View> : null}{p.nutritionBasis ? <Text style={[styles.sheetSubtitle, { marginBottom: 16 }]}>{p.nutritionBasis}</Text> : null}<Text style={styles.sheetFieldLabel}>Meal</Text><View style={styles.sheetOptionRow}>{meals.map((meal) => <Pressable key={meal} onPress={() => p.chooseMeal(meal)} style={[styles.sheetOption, p.draftMeal === meal && styles.sheetOptionActive]}><Text style={[styles.sheetOptionText, p.draftMeal === meal && styles.sheetOptionTextActive]}>{meal}</Text></Pressable>)}</View><Text style={styles.sheetFieldLabel}>Food photo</Text><View style={styles.mealPhotoRow}>{p.capturedImage ? <Image source={{ uri: p.capturedImage }} style={styles.mealPhotoPreview} /> : <View style={styles.mealPhotoPlaceholder}><MaterialIcons name="image" size={24} color={colors.primary} /></View>}<View style={styles.mealPhotoActions}><Pressable onPress={() => void p.capturePhoto(false)} style={styles.miniActionButton}><MaterialIcons name="camera-alt" size={16} color={colors.primary} /><Text style={styles.miniActionText}>Camera</Text></Pressable><Pressable onPress={() => void p.capturePhoto(true)} style={styles.miniActionButton}><MaterialIcons name="photo-library" size={16} color={colors.primary} /><Text style={styles.miniActionText}>Gallery</Text></Pressable></View></View><Text style={styles.sheetFieldLabel}>Food name</Text><TextInput value={p.foodName} onChangeText={p.setFoodName} placeholder="e.g. Chicken salad" placeholderTextColor={colors.muted} style={styles.sheetInput} /><Text style={styles.sheetFieldLabel}>Calories</Text><TextInput value={p.foodCalories} onChangeText={(value) => p.setFoodCalories(value.replace(/[^0-9]/g, ""))} keyboardType="number-pad" placeholder="e.g. 450" placeholderTextColor={colors.muted} style={styles.sheetInput} /><View style={styles.nutritionGrid}><NutritionInput label="Protein (g)" value={p.foodProtein} onChange={p.setFoodProtein} /><NutritionInput label="Carbs (g)" value={p.foodCarbs} onChange={p.setFoodCarbs} /><NutritionInput label="Fat (g)" value={p.foodFat} onChange={p.setFoodFat} /></View><Pressable disabled={p.savingMeal || p.mealSaved} onPress={p.saveFood} style={({ pressed }) => [styles.sheetPrimary, (p.savingMeal || p.mealSaved) && styles.sheetPrimaryDisabled, pressed && !p.savingMeal && !p.mealSaved && styles.pressed]}>{p.savingMeal ? <ActivityIndicator color={colors.white} /> : <Text style={styles.sheetPrimaryText}>{p.mealSaved ? "Done" : p.editingFood ? "Save changes" : "Save meal"}</Text>}</Pressable></>;
+  return <>{p.recognizingFood ? <View style={styles.successBanner}><ActivityIndicator color={colors.primary} /><Text style={styles.successText}>FitAI is estimating this meal from your photo...</Text></View> : null}{p.mealSaved ? <View style={styles.successBanner}><MaterialIcons name="check-circle" size={22} color={colors.success} /><Text style={styles.successText}>{p.editingFood ? "Meal updated" : "Meal logged"} - nice work.</Text></View> : null}{p.nutritionBasis ? <Text style={[styles.sheetSubtitle, { marginBottom: 16 }]}>{p.nutritionBasis}</Text> : null}<Text style={styles.sheetFieldLabel}>Meal</Text><View style={styles.sheetOptionRow}>{meals.map((meal) => <Pressable key={meal} onPress={() => p.chooseMeal(meal)} style={[styles.sheetOption, p.draftMeal === meal && styles.sheetOptionActive]}><Text style={[styles.sheetOptionText, p.draftMeal === meal && styles.sheetOptionTextActive]}>{meal}</Text></Pressable>)}</View><Text style={styles.sheetFieldLabel}>Food photo</Text><View style={styles.mealPhotoRow}>{p.capturedImage ? <Image source={{ uri: p.capturedImage }} style={styles.mealPhotoPreview} /> : <View style={styles.mealPhotoPlaceholder}><MaterialIcons name="image" size={24} color={colors.primary} /></View>}<View style={styles.mealPhotoActions}><Pressable disabled={p.recognizingFood} onPress={() => void p.capturePhoto(false, true)} style={[styles.miniActionButton, p.recognizingFood && styles.sheetOptionDisabled]}><MaterialIcons name="camera-alt" size={16} color={colors.primary} /><Text style={styles.miniActionText}>{p.recognizingFood ? "Reading..." : "Camera"}</Text></Pressable><Pressable disabled={p.recognizingFood} onPress={() => void p.capturePhoto(true, true)} style={[styles.miniActionButton, p.recognizingFood && styles.sheetOptionDisabled]}><MaterialIcons name="photo-library" size={16} color={colors.primary} /><Text style={styles.miniActionText}>Gallery</Text></Pressable></View></View><Text style={styles.sheetFieldLabel}>Food name</Text><TextInput value={p.foodName} onChangeText={p.setFoodName} placeholder="e.g. Chicken salad" placeholderTextColor={colors.muted} style={styles.sheetInput} /><Text style={styles.sheetFieldLabel}>Calories</Text><TextInput value={p.foodCalories} onChangeText={(value) => p.setFoodCalories(value.replace(/[^0-9]/g, ""))} keyboardType="number-pad" placeholder="e.g. 450" placeholderTextColor={colors.muted} style={styles.sheetInput} /><View style={styles.nutritionGrid}><NutritionInput label="Protein (g)" value={p.foodProtein} onChange={p.setFoodProtein} /><NutritionInput label="Carbs (g)" value={p.foodCarbs} onChange={p.setFoodCarbs} /><NutritionInput label="Fat (g)" value={p.foodFat} onChange={p.setFoodFat} /></View><Pressable disabled={p.savingMeal || p.mealSaved || p.recognizingFood} onPress={p.saveFood} style={({ pressed }) => [styles.sheetPrimary, (p.savingMeal || p.mealSaved || p.recognizingFood) && styles.sheetPrimaryDisabled, pressed && !p.savingMeal && !p.mealSaved && !p.recognizingFood && styles.pressed]}>{p.savingMeal ? <ActivityIndicator color={colors.white} /> : <Text style={styles.sheetPrimaryText}>{p.mealSaved ? "Done" : p.editingFood ? "Save changes" : "Save meal"}</Text>}</Pressable></>;
 }
 
 function WaterSheet({ p }: { p: SheetProps }) {
