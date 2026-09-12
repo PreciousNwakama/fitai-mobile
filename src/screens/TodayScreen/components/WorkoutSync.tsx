@@ -1,4 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useEffect, useState } from "react";
@@ -76,31 +77,11 @@ export function WorkoutSync() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.workoutRail}>
           {recommendations.map((exercise, index) => (
             <Animated.View key={exercise.id} entering={FadeInRight.delay(index * 100)}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${exercise.name}`}
+              <WorkoutRecommendationCard
+                exercise={exercise}
+                accent={index % 2 === 0 ? colors.orange : colors.primary}
                 onPress={() => navigation.navigate("ExerciseDetail", { exerciseId: exercise.id })}
-                style={({ pressed }) => [styles.workoutCard, pressed && { transform: [{ scale: 0.97 }] }]}
-              >
-                <View style={styles.workoutMedia}>
-                  {exercise.imageUrl || exercise.gifUrl ? (
-                    <Image source={{ uri: exercise.imageUrl || exercise.gifUrl || "" }} style={styles.workoutImage} resizeMode="contain" />
-                  ) : (
-                    <View style={styles.workoutImageFallback}>
-                      <MaterialIcons name="directions-run" size={34} color={colors.secondary} />
-                    </View>
-                  )}
-                  <View style={styles.workoutMediaShade} />
-                  <View style={[styles.workoutPlay, { backgroundColor: index % 2 === 0 ? colors.orange : colors.primary }]}>
-                    <MaterialIcons name="play-arrow" size={19} color={colors.white} />
-                  </View>
-                </View>
-                <View style={styles.workoutCopy}>
-                  <Text numberOfLines={2} style={styles.workoutTitle}>{exercise.name}</Text>
-                  <Text style={styles.workoutDetail}>{formatExerciseDetail(exercise)}</Text>
-                  <Text numberOfLines={2} style={styles.workoutMotivation}>{formatExerciseMotivation(exercise)}</Text>
-                </View>
-              </Pressable>
+              />
             </Animated.View>
           ))}
         </ScrollView>
@@ -110,6 +91,44 @@ export function WorkoutSync() {
         </View>
       )}
     </View>
+  );
+}
+
+function WorkoutRecommendationCard({ exercise, accent, onPress }: { exercise: DatasetExercise; accent: string; onPress: () => void }) {
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const mediaUrl = exercise.imageUrl || exercise.gifUrl || undefined;
+  const showMedia = Boolean(mediaUrl && !mediaFailed);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${exercise.name}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.workoutCard, pressed && { transform: [{ scale: 0.97 }] }]}
+    >
+      <View style={styles.workoutMedia}>
+        {showMedia ? (
+          <Image source={{ uri: mediaUrl }} style={styles.workoutImage} resizeMode="contain" onError={() => setMediaFailed(true)} />
+        ) : (
+          <LinearGradient colors={["#F4ECFF", "#E8F8F2"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.workoutImageFallback}>
+            <View style={[styles.workoutFallbackIcon, { backgroundColor: `${accent}18` }]}>
+              <MaterialIcons name={getExerciseIcon(exercise)} size={30} color={accent} />
+            </View>
+            <Text numberOfLines={1} style={styles.workoutFallbackLabel}>{exercise.bodyPart || exercise.target || "Recommended"}</Text>
+            <View style={styles.workoutFallbackLine} />
+          </LinearGradient>
+        )}
+        <View style={styles.workoutMediaShade} />
+        <View style={[styles.workoutPlay, { backgroundColor: accent }]}>
+          <MaterialIcons name="play-arrow" size={19} color={colors.white} />
+        </View>
+      </View>
+      <View style={styles.workoutCopy}>
+        <Text numberOfLines={2} style={styles.workoutTitle}>{exercise.name}</Text>
+        <Text style={styles.workoutDetail}>{formatExerciseDetail(exercise)}</Text>
+        <Text numberOfLines={2} style={styles.workoutMotivation}>{formatExerciseMotivation(exercise)}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -123,4 +142,12 @@ function formatExerciseMotivation(exercise: DatasetExercise) {
   const location = exercise.workoutType === "gym" ? "Gym" : exercise.workoutType === "studio" ? "Studio" : "Home";
   const equipment = exercise.equipment && !/^(none|null)$/i.test(exercise.equipment) ? exercise.equipment : "body weight";
   return `${location} exercise - ${equipment}`;
+}
+
+function getExerciseIcon(exercise: DatasetExercise) {
+  const text = [exercise.name, exercise.category, exercise.bodyPart, exercise.target].join(" ").toLowerCase();
+  if (/cardio|run|jump|burpee|mountain/.test(text)) return "directions-run";
+  if (/stretch|mobility|yoga/.test(text)) return "self-improvement";
+  if (/back|chest|shoulder|arm|biceps|triceps/.test(text)) return "fitness-center";
+  return "accessibility-new";
 }
