@@ -9,3 +9,7 @@ Catalog selections reuse loaded exercise records, including the featured Start N
 Validation: Move experience tests, Move navigation tests, restored navigation checks, TypeScript and translation audit passed. Translation audit reports existing English fallback warnings. Physical-device interaction was not tested in this environment.
 
 Delivery: Android preview wireless update for runtime 1.0.2; no new APK required.
+
+Published update group: `00b292c4-19b1-4fd6-bac0-fa99d09d3cd1`.
+Android update: `01a09588-1836-798e-8648-f6c7a16acadb`.
+Source commit: `ef56c8364e18128cf6b1c48c598adeeafdcde17a`.
