@@ -11,3 +11,5 @@ Move's activity cards subscribe to account-scoped daily_summaries/workout_logs c
 Validation: TypeScript and translation audit, restored navigation checks, Move catalog/navigation checks, Fuel drawer/scanner checks, and check-move-experience.js passed. New tests cover every location/level combination, search and favorite intersections, removal, activity estimates, red-heart state, no star, pause/rest exclusion, failed-save retention, idempotent retries, repeated taps, and timer cleanup. Device visual, camera, and authenticated end-to-end checks were not available locally.
 
 This update targets the installed Android preview runtime 1.0.2; no native dependency or APK change is required.
+
+Published successfully to Android preview runtime 1.0.2 as update group `35719b92-6dcb-4051-93e1-0044de48c711`, from source commit `6105cfb`. Android bundle export passed.
