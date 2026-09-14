@@ -5,6 +5,7 @@ import { trackAppEvent } from "./EventTrackingService";
 import { getAdvice, type CoachUserData } from "./RuleBasedCoach";
 import { getBodyReportHistory, type SavedBodyReport } from "./BodyReportService";
 import { loadTodayData, type TodayData } from "./TodayService";
+import { askAICoach } from "../data/aiCoach";
 
 export type CoachContextSnapshot = {
   profile: {
@@ -41,6 +42,10 @@ export type CoachContextSnapshot = {
     carbsGoal: number;
     fatCurrent: number;
     fatGoal: number;
+    waterCurrentL: number;
+    waterGoalL: number;
+    netEnergy: number;
+    netEnergyStatus: string;
   };
   bodyReport?: {
     bmi: number;
@@ -57,6 +62,7 @@ export type CoachContextSnapshot = {
     fatTargetG: number;
     createdAt: string;
   };
+  coachMode?: string;
 };
 
 export type ChatUserDataInput = {
@@ -87,13 +93,15 @@ export class ChatService {
     try {
       const context = await buildCoachUserData(userId, userData);
       const contextSnapshot = createContextSnapshot(context);
+      const recentMessages = await loadChatHistory(userId, 8).catch(() => []);
       const userMessage = await saveMessage(userId, "user", cleanedMessage, contextSnapshot);
-      const response = this.getIntelligentResponse(cleanedMessage, context);
-      const assistantMessage = await saveMessage(userId, "assistant", response, contextSnapshot);
+      const { response, mode } = await this.getProductionResponse(cleanedMessage, context, contextSnapshot, recentMessages);
+      const assistantMessage = await saveMessage(userId, "assistant", response, { ...contextSnapshot, coachMode: mode });
 
       void trackAppEvent(userId, "ai_chat", {
         messageLength: cleanedMessage.length,
         responseLength: response.length,
+        coachMode: mode,
         mealsLogged: context.today.foodLogs.length,
         workoutsLogged: context.today.workouts.length,
         hasBodyReport: Boolean(context.bodyReport)
@@ -112,6 +120,33 @@ export class ChatService {
         table: "chat_history"
       });
       throw error;
+    }
+  }
+
+  async getProductionResponse(message: string, userData: IntelligentCoachData, contextSnapshot: CoachContextSnapshot, recentMessages: ChatMessage[]) {
+    try {
+      const result = await askAICoach(message, {
+        profile: contextSnapshot.profile,
+        today: contextSnapshot.today,
+        bodyReport: contextSnapshot.bodyReport,
+        recentMessages: recentMessages.map(({ role, content }) => ({ role, content }))
+      });
+
+      return {
+        response: result.reply,
+        mode: result.mode ?? "ai"
+      };
+    } catch (error) {
+      captureApiError(error, {
+        service: "ChatService",
+        operation: "askAICoach",
+        table: "supabase.functions.ai-coach"
+      });
+
+      return {
+        response: this.getIntelligentResponse(message, userData),
+        mode: "local_fallback"
+      };
     }
   }
 
@@ -634,7 +669,11 @@ function createContextSnapshot({ profile, today, bodyReport }: IntelligentCoachD
       carbsCurrent: today.macros.carbs.current,
       carbsGoal: today.macros.carbs.goal,
       fatCurrent: today.macros.fat.current,
-      fatGoal: today.macros.fat.goal
+      fatGoal: today.macros.fat.goal,
+      waterCurrentL: 0,
+      waterGoalL: profile.dailyWaterGoal ?? 0,
+      netEnergy: today.netEnergy,
+      netEnergyStatus: today.netEnergyStatus
     },
     bodyReport: bodyReport
       ? {
@@ -673,3 +712,4 @@ function formatGoal(goal: string) {
 }
 
 export type { ChatMessage };
+

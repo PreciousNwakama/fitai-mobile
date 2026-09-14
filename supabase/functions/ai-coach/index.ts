@@ -8,14 +8,9 @@ type CoachMessage = {
 type CoachRequest = {
   prompt?: string;
   context?: {
-    profile?: {
-      age?: number;
-      gender?: string;
-      heightCm?: number;
-      weightKg?: number;
-      goal?: string;
-      activityLevel?: string;
-    };
+    profile?: Record<string, unknown>;
+    today?: Record<string, unknown>;
+    bodyReport?: Record<string, unknown>;
     recentMessages?: CoachMessage[];
   };
 };
@@ -48,13 +43,15 @@ Deno.serve(async (request) => {
   }
 
   const profile = body.context?.profile ?? {};
+  const today = body.context?.today ?? {};
+  const bodyReport = body.context?.bodyReport ?? {};
   const recentMessages = (body.context?.recentMessages ?? []).slice(-8);
   const openAIKey = Deno.env.get("OPENAI_API_KEY");
   const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-5.5";
 
   if (!openAIKey) {
     return jsonResponse({
-      reply: buildFallbackReply(prompt, profile),
+      reply: buildFallbackReply(prompt, profile, today),
       mode: "fallback"
     });
   }
@@ -72,21 +69,14 @@ Deno.serve(async (request) => {
         instructions: [
           "You are FitAI, a practical health and fitness coach inside a wellness app.",
           "Give concise, encouraging, action-oriented guidance.",
-          "Use the user's profile only as context. Do not diagnose medical conditions.",
+          "Use the provided FitAI profile, today metrics, body report, meals, workouts, water, steps, and progress context when relevant. Do not diagnose medical conditions.",
           "For medical, injury, eating disorder, medication, pregnancy, or emergency topics, advise consulting a qualified professional.",
           "Keep replies under 160 words unless the user asks for detail."
         ].join(" "),
         input: [
           {
             role: "user",
-            content: `User profile context: ${JSON.stringify({
-              age: profile.age,
-              gender: profile.gender,
-              heightCm: profile.heightCm,
-              weightKg: profile.weightKg,
-              goal: profile.goal,
-              activityLevel: profile.activityLevel
-            })}`
+            content: `FitAI user context: ${JSON.stringify({ profile, today, bodyReport })}`
           },
           ...recentMessages.map((message) => ({
             role: message.role,
@@ -102,7 +92,7 @@ Deno.serve(async (request) => {
     });
   } catch {
     return jsonResponse({
-      reply: buildFallbackReply(prompt, profile),
+      reply: buildFallbackReply(prompt, profile, today),
       mode: "fallback"
     });
   }
@@ -111,7 +101,7 @@ Deno.serve(async (request) => {
 
   if (!response.ok) {
     return jsonResponse({
-      reply: buildFallbackReply(prompt, profile),
+      reply: buildFallbackReply(prompt, profile, today),
       mode: "fallback",
       providerStatus: response.status,
       providerMessage: result?.error?.message ?? "OpenAI request failed."
@@ -121,12 +111,12 @@ Deno.serve(async (request) => {
   const reply = extractText(result);
   if (!reply) {
     return jsonResponse({
-      reply: buildFallbackReply(prompt, profile),
+      reply: buildFallbackReply(prompt, profile, today),
       mode: "fallback"
     });
   }
 
-  return jsonResponse({ reply });
+  return jsonResponse({ reply, mode: "ai" });
 });
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
@@ -162,24 +152,38 @@ function extractText(result: {
   );
 }
 
-function buildFallbackReply(prompt: string, profile: NonNullable<CoachRequest["context"]>["profile"] = {}) {
+function buildFallbackReply(prompt: string, profile: Record<string, unknown> = {}, today: Record<string, unknown> = {}) {
   const lowerPrompt = prompt.toLowerCase();
-  const goal = profile.goal ?? "Stay Healthy";
-  const activityLevel = profile.activityLevel ?? "your current activity level";
+  const goal = String(profile.goal ?? profile.fitnessGoal ?? "Stay Healthy");
+  const activityLevel = String(profile.activityLevel ?? "your current activity level");
+  const steps = Number(today.steps ?? 0);
+  const stepGoal = Number(today.stepGoal ?? 0);
+  const calories = Number(today.caloriesConsumed ?? 0);
+  const protein = Number(today.proteinCurrent ?? 0);
+  const proteinGoal = Number(today.proteinGoal ?? 0);
+  const water = Number(today.waterCurrentL ?? 0);
+  const waterGoal = Number(today.waterGoalL ?? 0);
 
   if (containsAny(lowerPrompt, ["protein", "meal", "food", "calorie", "nutrition", "diet", "eat"])) {
     return [
       `For your ${goal.toLowerCase()} goal, keep this simple today: build each meal around a lean protein, a high-fiber carb, and colorful produce.`,
-      "A practical next step is to log your next meal in Fuel, then check whether protein is still behind target.",
+      `Today you are around ${protein}g / ${proteinGoal || "your"}g protein and ${calories} kcal logged. Review your next meal before saving so your targets stay accurate.`,
       "This is general wellness guidance, not medical advice."
     ].join(" ");
   }
 
   if (containsAny(lowerPrompt, ["workout", "exercise", "training", "gym", "run", "cardio", "strength"])) {
     return [
-      `Based on ${activityLevel}, choose a workout you can finish cleanly rather than chasing intensity.`,
+      `Based on ${activityLevel}, choose a workout you can finish cleanly rather than chasing intensity. Your steps are around ${steps.toLocaleString()}${stepGoal ? ` / ${stepGoal.toLocaleString()}` : ""} today.`,
       "A good default is 5 minutes warmup, 20 to 35 minutes focused training, then 5 minutes cooldown.",
       "If you feel pain, dizziness, or unusual symptoms, stop and speak with a qualified professional."
+    ].join(" ");
+  }
+
+  if (containsAny(lowerPrompt, ["water", "hydrate", "hydration", "drink"])) {
+    return [
+      `You are around ${water.toFixed(1)}L${waterGoal ? ` / ${waterGoal.toFixed(1)}L` : ""} today.`,
+      "Add a small glass now, then spread the rest through the day instead of catching up all at once."
     ].join(" ");
   }
 
@@ -194,7 +198,7 @@ function buildFallbackReply(prompt: string, profile: NonNullable<CoachRequest["c
   return [
     `For your ${goal.toLowerCase()} goal, pick one small action for the next hour: log a meal, drink water, take a short walk, or complete a planned workout.`,
     "Small, consistent actions matter more than perfect days.",
-    "This free FitAI coach mode gives general guidance until premium AI is enabled later."
+    "FitAI is using your profile and today's logged context when available."
   ].join(" ");
 }
 
