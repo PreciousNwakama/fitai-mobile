@@ -1,0 +1,201 @@
+const fs = require("fs");
+const path = require("path");
+
+const root = process.cwd();
+const strict = process.argv.includes("--strict");
+const results = [];
+
+function loadDotEnv() {
+  const envPath = path.join(root, ".env");
+  const values = {};
+  if (!fs.existsSync(envPath)) return values;
+  for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
+    const index = trimmed.indexOf("=");
+    values[trimmed.slice(0, index)] = trimmed.slice(index + 1).replace(/^["']|["']$/g, "");
+  }
+  return values;
+}
+
+const dotEnv = loadDotEnv();
+function env(key) {
+  return process.env[key] || dotEnv[key];
+}
+
+function record(name, status, message, details) {
+  results.push({ name, status, message, details });
+}
+
+function requireClientConfig() {
+  const supabaseUrl = env("EXPO_PUBLIC_SUPABASE_URL") || env("SUPABASE_URL");
+  const anonKey = env("EXPO_PUBLIC_SUPABASE_ANON_KEY") || env("EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || env("SUPABASE_ANON_KEY") || env("SUPABASE_PUBLISHABLE_KEY");
+  if (!supabaseUrl || !anonKey) {
+    record("Supabase client config", "fail", "EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY are required for integration smoke tests.");
+    return null;
+  }
+  record("Supabase client config", "pass", "Supabase URL and anon key are available.");
+  return { supabaseUrl: supabaseUrl.replace(/\/$/, ""), anonKey };
+}
+
+async function invokeFunction(config, name, body) {
+  const response = await fetch(`${config.supabaseUrl}/functions/v1/${name}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: config.anonKey,
+      Authorization: `Bearer ${config.anonKey}`
+    },
+    body: JSON.stringify(body)
+  });
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    data = { raw: await response.text() };
+  }
+  return { ok: response.ok, status: response.status, data };
+}
+
+async function smokeAiCoach(config) {
+  try {
+    const result = await invokeFunction(config, "ai-coach", {
+      prompt: "Give me one short healthy action for today.",
+      context: {
+        profile: { goal: "Stay Healthy", activityLevel: "moderate" },
+        today: { steps: 1200, stepGoal: 8000, waterCurrentL: 0.8, waterGoalL: 3 }
+      }
+    });
+    const mode = result.data?.mode;
+    if (!result.ok || !result.data?.reply) {
+      record("AI Coach function", "fail", `ai-coach did not return a usable reply. HTTP ${result.status}.`, result.data);
+      return;
+    }
+    if (strict && mode !== "ai") {
+      record("AI Coach function", "fail", `ai-coach is reachable but not using OpenAI yet. mode=${mode ?? "unknown"}.`, result.data);
+      return;
+    }
+    record("AI Coach function", mode === "ai" ? "pass" : "warn", mode === "ai" ? "AI Coach is using OpenAI." : "AI Coach is reachable but using fallback mode until OPENAI_API_KEY is configured.", { mode });
+  } catch (error) {
+    record("AI Coach function", "fail", error.message);
+  }
+}
+
+async function smokeFoodPhoto(config) {
+  try {
+    const onePixelJpeg = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAqf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/ASP/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/ASP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAY/Amf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/IX//2gAMAwEAAgADAAAAEP/EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQMBAT8QH//EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQIBAT8QH//EABQQAQAAAAAAAAAAAAAAAAAAABD/2gAIAQEAAT8QH//Z";
+    const result = await invokeFunction(config, "food-photo-recognition", {
+      imageBase64: onePixelJpeg,
+      imageMimeType: "image/jpeg"
+    });
+    const source = result.data?.source;
+    if (!result.ok || !result.data?.foodName) {
+      record("Food photo recognition function", "fail", `food-photo-recognition did not return a usable estimate. HTTP ${result.status}.`, result.data);
+      return;
+    }
+    if (strict && source !== "logmeal") {
+      record("Food photo recognition function", "fail", `food photo recognition is reachable but not using LogMeal yet. source=${source ?? "unknown"}.`, result.data);
+      return;
+    }
+    record("Food photo recognition function", source === "logmeal" ? "pass" : "warn", source === "logmeal" ? "Food photo recognition is using LogMeal." : "Food photo recognition is reachable but using fallback estimates until LOGMEAL_API_KEY is configured.", { source });
+  } catch (error) {
+    record("Food photo recognition function", "fail", error.message);
+  }
+}
+
+async function smokeGymFinder(config) {
+  try {
+    const origin = { latitude: 37.7858, longitude: -122.4064 };
+    const search = await invokeFunction(config, "gym-finder-search", { query: "gym", category: "Gym", origin });
+    const mode = search.data?.mode;
+    if (!search.ok) {
+      record("Gym Finder search function", "fail", `gym-finder-search returned HTTP ${search.status}.`, search.data);
+    } else if (strict && mode !== "geoapify") {
+      record("Gym Finder search function", "fail", `gym-finder-search is reachable but not using Geoapify yet. mode=${mode ?? "unknown"}.`, search.data);
+    } else {
+      record("Gym Finder search function", mode === "geoapify" ? "pass" : "warn", mode === "geoapify" ? `Geoapify search returned ${(search.data?.gyms ?? []).length} places.` : "Gym search is reachable but using fallback/empty mode until GEOAPIFY_API_KEY is configured.", { mode, count: (search.data?.gyms ?? []).length });
+    }
+
+    const route = await invokeFunction(config, "gym-finder-route", {
+      origin,
+      destination: { latitude: 37.7893, longitude: -122.4018 },
+      travelMode: "WALK"
+    });
+    const routeMode = route.data?.mode;
+    if (!route.ok) {
+      record("Gym Finder route function", "fail", `gym-finder-route returned HTTP ${route.status}.`, route.data);
+    } else if (strict && routeMode !== "geoapify") {
+      record("Gym Finder route function", "fail", `gym-finder-route is reachable but not using Geoapify yet. mode=${routeMode ?? "unknown"}.`, route.data);
+    } else {
+      record("Gym Finder route function", routeMode === "geoapify" ? "pass" : "warn", routeMode === "geoapify" ? `Geoapify route returned ${(route.data?.coordinates ?? []).length} coordinates.` : "Gym route is reachable but using fallback/empty mode until GEOAPIFY_API_KEY is configured.", { mode: routeMode, count: (route.data?.coordinates ?? []).length });
+    }
+  } catch (error) {
+    record("Gym Finder functions", "fail", error.message);
+  }
+}
+
+async function smokeOpenFoodFacts() {
+  try {
+    const barcode = "3017620422003";
+    const fields = "product_name,brands,nutriments,serving_size,image_front_url";
+    const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=${fields}`);
+    const data = await response.json();
+    if (!response.ok || data.status !== 1) {
+      record("Open Food Facts barcode lookup", "fail", `Open Food Facts did not return the sample product. HTTP ${response.status}.`, data);
+      return;
+    }
+    record("Open Food Facts barcode lookup", "pass", `Sample global barcode lookup returned ${data.product?.product_name ?? "a product"}.`);
+  } catch (error) {
+    record("Open Food Facts barcode lookup", "fail", error.message);
+  }
+}
+
+function checkStaticProductionConfig() {
+  for (const [name, file] of [
+    ["AI Coach Edge Function", "supabase/functions/ai-coach/index.ts"],
+    ["Food photo Edge Function", "supabase/functions/food-photo-recognition/index.ts"],
+    ["Gym search Edge Function", "supabase/functions/gym-finder-search/index.ts"],
+    ["Gym route Edge Function", "supabase/functions/gym-finder-route/index.ts"],
+    ["Push notifications Edge Function", "supabase/functions/send-push-notifications/index.ts"],
+    ["Delete account Edge Function", "supabase/functions/delete-account/index.ts"]
+  ]) {
+    fs.existsSync(path.join(root, file)) ? record(name, "pass", `${file} exists.`) : record(name, "fail", `${file} is missing.`);
+  }
+
+  for (const [key, message] of [
+    ["EXPO_PUBLIC_SENTRY_DSN", "Crash reporting DSN is configured for mobile builds."],
+    ["EXPO_PUBLIC_UNSPLASH_ACCESS_KEY", "Unsplash access key is configured for fallback imagery."]
+  ]) {
+    if (env(key)) record(key, "pass", message);
+    else record(key, strict ? "fail" : "warn", `${key} is not set; related production feature will use fallback behavior.`);
+  }
+}
+
+async function main() {
+  console.log(`\nFitAI technical integration smoke test${strict ? " (strict)" : ""}\n`);
+  checkStaticProductionConfig();
+  const config = requireClientConfig();
+  await smokeOpenFoodFacts();
+  if (config) {
+    await smokeAiCoach(config);
+    await smokeFoodPhoto(config);
+    await smokeGymFinder(config);
+  }
+
+  const order = { pass: 0, warn: 1, fail: 2 };
+  results.sort((left, right) => order[left.status] - order[right.status] || left.name.localeCompare(right.name));
+  for (const result of results) {
+    console.log(`${result.status.toUpperCase().padEnd(5)} ${result.name}: ${result.message}`);
+    if (process.env.FITAI_SMOKE_VERBOSE === "true" && result.details) {
+      console.log(JSON.stringify(result.details, null, 2));
+    }
+  }
+  const counts = results.reduce((acc, result) => ({ ...acc, [result.status]: (acc[result.status] ?? 0) + 1 }), {});
+  console.log(`\nSummary: ${counts.pass ?? 0} passed, ${counts.warn ?? 0} warning(s), ${counts.fail ?? 0} failure(s).`);
+  if ((counts.fail ?? 0) > 0) process.exitCode = 1;
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

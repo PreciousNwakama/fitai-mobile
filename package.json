@@ -22,7 +22,10 @@
     "check": "npm run typecheck && npm run audit:translations && node node_modules/expo/bin/cli install --check",
     "check:fast": "npm run typecheck && npm run audit:translations",
     "preflight:mobile": "node scripts/mobile-preflight.js",
-    "release:check": "npm run check:fast && npm run preflight:mobile"
+    "release:check": "npm run check:fast && npm run preflight:mobile",
+    "integration:smoke": "node scripts/technical-integration-smoke.js",
+    "integration:smoke:strict": "node scripts/technical-integration-smoke.js --strict",
+    "prepublish:technical": "npm run release:check && npm run doctor && npm run integration:smoke:strict"
   },
   "dependencies": {
     "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
