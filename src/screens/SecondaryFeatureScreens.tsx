@@ -1984,7 +1984,13 @@ export function SettingsScreen() {
         </SettingsSection>
 
         <SettingsSection title={t("settings.progressAnalytics", { defaultValue: "Progress / Analytics" })}>
-          <SettingsMenuItem tone="purple" icon={PieChart} label={t("progress.title")} subtitle={t("progress.analytics", { defaultValue: "Analytics & Trends" })} onPress={() => navigation.navigate("Progress")} />
+          <SettingsMenuItem
+            tone="purple"
+            icon={PieChart}
+            label={t("settings.progressAnalytics", { defaultValue: "Progress / Analytics" })}
+            subtitle={t("settings.progressAnalyticsSubtitle", { defaultValue: "Open your calories, activity, nutrition, hydration, and workout trends." })}
+            onPress={() => navigation.navigate("Progress")}
+          />
         </SettingsSection>
 
         <SettingsSection title="Privacy & audience">
