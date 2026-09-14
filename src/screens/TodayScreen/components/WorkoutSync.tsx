@@ -96,7 +96,7 @@ export function WorkoutSync() {
 
 function WorkoutRecommendationCard({ exercise, accent, onPress }: { exercise: DatasetExercise; accent: string; onPress: () => void }) {
   const [mediaFailed, setMediaFailed] = useState(false);
-  const mediaUrl = exercise.imageUrl || exercise.gifUrl || undefined;
+  const mediaUrl = exercise.gifUrl || exercise.imageUrl || undefined;
   const showMedia = Boolean(mediaUrl && !mediaFailed);
 
   return (
@@ -118,7 +118,6 @@ function WorkoutRecommendationCard({ exercise, accent, onPress }: { exercise: Da
             <View style={styles.workoutFallbackLine} />
           </LinearGradient>
         )}
-        {!showMedia ? <View style={styles.workoutMediaShade} /> : null}
         <View style={[styles.workoutPlay, { backgroundColor: accent }]}>
           <MaterialIcons name="play-arrow" size={19} color={colors.white} />
         </View>

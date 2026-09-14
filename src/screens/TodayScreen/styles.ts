@@ -150,7 +150,7 @@ export const styles = StyleSheet.create({
   workoutCard: { width: 224, borderRadius: 22, overflow: "hidden", backgroundColor: colors.glass, borderWidth: 1, borderColor: "rgba(255,255,255,0.8)", shadowColor: "#302047", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 14, elevation: 2 },
   workoutMedia: { height: 112, backgroundColor: colors.white, position: "relative" },
   workoutImage: { width: "100%", height: "100%", backgroundColor: colors.white },
-  workoutImageFallback: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center", paddingTop: 8, backgroundColor: "#EEF8F5" },
+  workoutImageFallback: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center", paddingTop: 8, backgroundColor: colors.white },
   workoutFallbackIcon: { width: 58, height: 58, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.72)" },
   workoutFallbackLabel: { color: colors.textPrimary, fontFamily: "Manrope", fontSize: 12, fontWeight: "800", marginTop: 8, maxWidth: 142, textTransform: "capitalize" },
   workoutFallbackLine: { width: 116, height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.72)", marginTop: 8 },
