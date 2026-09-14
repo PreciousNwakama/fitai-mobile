@@ -8,7 +8,7 @@ import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-font
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Bell, ChevronLeft, LocateFixed, Navigation, Search, Settings, SlidersHorizontal, Star } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, Dimensions, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -16,7 +16,7 @@ import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import { AppScreen } from "../components";
 import { GymFinderMapView, type GymFinderMapHandle } from "../components/gym/GymFinderMapView";
-import { getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
+import { buildDirectionsUrl, getGymLocationsWithStatus, gymCategories, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import type { RootStackParamList } from "../navigation";
 import {
   defaultGymFinderLocation,
@@ -194,11 +194,23 @@ export function GymFinderScreen() {
     const route = await gymFinderMapService.getRoutePreview(currentLocation, gym.coordinates, travelMode);
     setRouteCoordinates(route.coordinates);
     fitMapToCoordinates([currentLocation, gym.coordinates]);
-    setMapsStatus(
-      route.source === "geoapify"
-        ? t("gymFinder.routeReady", { defaultValue: `Showing in-app route to ${getLocalizedGymName(t, gym)}.` })
-        : t("gymFinder.routeApproximate", { defaultValue: route.message ?? "Showing approximate in-app route preview." })
-    );
+
+    const routeStatus = route.source === "geoapify"
+      ? t("gymFinder.routeReady", { defaultValue: `Showing in-app route to ${getLocalizedGymName(t, gym)}.` })
+      : t("gymFinder.routeApproximate", { defaultValue: route.message ?? "Showing approximate in-app route preview." });
+
+    try {
+      const directionsUrl = buildDirectionsUrl(gym, Platform.OS, travelMode);
+      const canOpen = await Linking.canOpenURL(directionsUrl);
+      if (canOpen) {
+        await Linking.openURL(directionsUrl);
+        setMapsStatus(t("gymFinder.openingDirections", { defaultValue: `Opening directions to ${getLocalizedGymName(t, gym)}.` }));
+      } else {
+        setMapsStatus(`${routeStatus} ${t("gymFinder.mapsFailed", { defaultValue: "Could not open maps from this preview runtime." })}`);
+      }
+    } catch {
+      setMapsStatus(`${routeStatus} ${t("gymFinder.mapsFailed", { defaultValue: "Could not open maps from this preview runtime." })}`);
+    }
   }
 
   function focusMapOnGym(gym: GymWithStatus) {

@@ -167,15 +167,17 @@ export function filterGymLocations(
     .sort((left, right) => left.distanceMiles - right.distanceMiles);
 }
 
-export function buildDirectionsUrl(gym: GymLocation, platform: "android" | "ios" | "web" | "windows" | "macos") {
+export function buildDirectionsUrl(gym: GymLocation, platform: "android" | "ios" | "web" | "windows" | "macos", travelMode: "WALK" | "DRIVE" | "BICYCLE" = "WALK") {
   const label = encodeURIComponent(`${gym.name}, ${gym.address}`);
   const destination = `${gym.coordinates.latitude},${gym.coordinates.longitude}`;
+  const googleTravelMode = travelMode === "DRIVE" ? "driving" : travelMode === "BICYCLE" ? "bicycling" : "walking";
 
   if (platform === "ios") {
-    return `http://maps.apple.com/?daddr=${destination}&q=${label}`;
+    const appleMode = travelMode === "DRIVE" ? "d" : travelMode === "BICYCLE" ? "b" : "w";
+    return `http://maps.apple.com/?daddr=${destination}&q=${label}&dirflg=${appleMode}`;
   }
 
-  return `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=walking`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=${googleTravelMode}`;
 }
 
 function formatHour(hour: number) {
