@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { BarChart3, Bot, CircleCheck, Dumbbell, Footprints, MessageCircle, Sparkles, Users, Utensils } from "lucide-react-native";
+import { BarChart3, CircleCheck, Dumbbell, Footprints, MessageCircle, Sparkles, Users, Utensils } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Image, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,6 +11,8 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../data/auth";
 import type { AuthStackParamList } from "../navigation";
 import { theme } from "../theme";
+
+const fitaiBrandMark = require("../../assets/brand-mark.png");
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
@@ -456,9 +458,7 @@ export function WelcomeShellScreen({ navigation }: Props) {
 
           <View style={styles.copyBlock}>
             <View style={styles.brandRow}>
-              <LinearGradient colors={[colors.purpleLight, colors.purple]} style={styles.brandIcon}>
-                <Bot size={21} color="#FFFFFF" />
-              </LinearGradient>
+              <Image source={fitaiBrandMark} style={styles.brandIcon} resizeMode="contain" />
               <Text style={styles.brandText}>FitAI</Text>
             </View>
             <Animated.Text style={[styles.title, { opacity: slideFade, transform: [{ scale: slideScale }] }]}>{activeSlide.headline}</Animated.Text>
@@ -814,11 +814,8 @@ const styles = StyleSheet.create({
     gap: 9
   },
   brandIcon: {
-    width: 38,
-    height: 38,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 14
+    width: 42,
+    height: 42
   },
   brandText: {
     color: colors.text,
@@ -914,3 +911,6 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.97 }]
   }
 });
+
+
+

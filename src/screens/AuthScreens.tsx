@@ -1,13 +1,15 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Apple, ArrowLeft, ArrowRight, CheckCircle2, Dumbbell, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react-native";
+import { Apple, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { type SocialAuthProvider, useAuth } from "../data/auth";
 import type { AuthStackParamList } from "../navigation";
+
+const fitaiBrandMark = require("../../assets/brand-mark.png");
 
 type SignInProps = NativeStackScreenProps<AuthStackParamList, "SignIn">;
 type SignUpProps = NativeStackScreenProps<AuthStackParamList, "SignUp">;
@@ -54,9 +56,7 @@ export function SignInScreen({ navigation }: SignInProps) {
             </View>
 
             <View style={styles.signupBrand}>
-              <View style={styles.signupBrandIcon}>
-                <Dumbbell color="#3b7cff" size={24} />
-              </View>
+              <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
               <Text style={styles.signupBrandText}>FitAI</Text>
             </View>
 
@@ -195,9 +195,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
             </View>
 
             <View style={styles.signupBrand}>
-              <View style={styles.signupBrandIcon}>
-                <Dumbbell color="#3b7cff" size={24} />
-              </View>
+              <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
               <Text style={styles.signupBrandText}>FitAI</Text>
             </View>
 
@@ -310,9 +308,7 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordProps) {
             </View>
 
             <View style={styles.signupBrand}>
-              <View style={styles.signupBrandIcon}>
-                <Dumbbell color="#3b7cff" size={24} />
-              </View>
+              <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
               <Text style={styles.signupBrandText}>FitAI</Text>
             </View>
 
@@ -401,9 +397,7 @@ export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
             </View>
 
             <View style={styles.signupBrand}>
-              <View style={styles.signupBrandIcon}>
-                <Dumbbell color="#3b7cff" size={24} />
-              </View>
+              <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
               <Text style={styles.signupBrandText}>FitAI</Text>
             </View>
 
@@ -492,9 +486,7 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
             </View>
 
             <View style={styles.signupBrand}>
-              <View style={styles.signupBrandIcon}>
-                <Dumbbell color="#3b7cff" size={24} />
-              </View>
+              <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
               <Text style={styles.signupBrandText}>FitAI</Text>
             </View>
 
@@ -768,12 +760,8 @@ const styles = StyleSheet.create({
     marginBottom: 22
   },
   signupBrandIcon: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 18,
-    backgroundColor: "#eef4ff"
+    width: 48,
+    height: 48
   },
   signupBrandText: {
     color: "#0b1a33",
@@ -1068,3 +1056,6 @@ const styles = StyleSheet.create({
     lineHeight: 18
   }
 });
+
+
+
