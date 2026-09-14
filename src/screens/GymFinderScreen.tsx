@@ -408,7 +408,7 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
           { label: "Today", icon: "calendar-today" as const, target: "Today" as const },
           { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
           { label: "Move", icon: "directions-run" as const, target: "Move" as const },
-          { label: "Hub", icon: "groups" as const, target: "Community" as const },
+          { label: "HUB", icon: "groups" as const, target: "Community" as const },
           { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
         ].map((tab) => (
           <Pressable key={tab.label} accessibilityRole="tab" onPress={() => handleTabPress(tab.target)} style={({ pressed }) => [styles.bottomNavItem, tab.label === "Me" && styles.bottomNavItemActive, pressed && styles.pressed]}>

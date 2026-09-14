@@ -97,7 +97,7 @@ const tabs = [
   { label: "Today", icon: "today" },
   { label: "Fuel", icon: "restaurant" },
   { label: "Move", icon: "directions-run" },
-  { label: "Hub", icon: "groups" },
+  { label: "HUB", icon: "groups" },
   { label: "Me", icon: "person-outline" }
 ] as const;
 
@@ -107,7 +107,7 @@ function BottomNav({ bottomOffset }: { bottomOffset: number }) {
     <View style={[styles.nav, { bottom: bottomOffset }]}>
       {tabs.map((tab) => {
         const isActive = tab.label === "Today";
-        const target = tab.label === "Hub" ? "Community" : tab.label === "Me" ? "Profile" : tab.label;
+        const target = tab.label === "HUB" ? "Community" : tab.label === "Me" ? "Profile" : tab.label;
         return <Pressable key={tab.label} accessibilityRole="tab" accessibilityState={{ selected: isActive }} onPress={() => target !== "Today" && navigation.navigate("Main", { screen: target })} style={({ pressed }) => [styles.navItem, isActive && styles.navActive, pressed && { transform: [{ scale: 0.95 }] }]}><MaterialIcons name={tab.icon as never} size={22} color={isActive ? colors.primary : colors.muted} /><Text style={[styles.navLabel, isActive && styles.navLabelActive]}>{tab.label}</Text></Pressable>;
       })}
     </View>

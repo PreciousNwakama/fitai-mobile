@@ -398,7 +398,7 @@ const profileTabs = [
   { label: "Today", icon: "today", target: "Today" },
   { label: "Fuel", icon: "restaurant", target: "Fuel" },
   { label: "Move", icon: "directions-run", target: "Move" },
-  { label: "Hub", icon: "groups", target: "Community" },
+  { label: "HUB", icon: "groups", target: "Community" },
   { label: "Me", icon: "person-outline", target: "Profile" }
 ] as const;
 

@@ -19,7 +19,7 @@ import { colors, styles } from "./styles";
 import { ExerciseFilters } from "./components/ExerciseFilters";
 import { filterExercises } from "./filterExercises";
 
-const tabs = [{ label: "Today", icon: "today" }, { label: "Fuel", icon: "restaurant" }, { label: "Move", icon: "directions-run" }, { label: "Hub", icon: "groups" }, { label: "Me", icon: "person-outline" }] as const;
+const tabs = [{ label: "Today", icon: "today" }, { label: "Fuel", icon: "restaurant" }, { label: "Move", icon: "directions-run" }, { label: "HUB", icon: "groups" }, { label: "Me", icon: "person-outline" }] as const;
 
 export function MoveScreen() {
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
@@ -81,7 +81,7 @@ export function MoveScreen() {
           ListEmptyComponent={loading || !fontsLoaded ? <ActivityIndicator color={colors.primary} accessibilityLabel="Loading exercises" /> : <View style={styles.empty}><Text style={styles.emptyTitle}>No exercises found</Text><Text style={styles.emptyText}>{favoritesOnly ? "Tap a heart to save an exercise here. Your search and filters also apply to favorites." : "Try another search or filter."}</Text><Pressable accessibilityRole="button" onPress={resetFilters} style={styles.heroButton}><Text style={styles.heroButtonText}>Reset filters</Text></Pressable></View>}
         />
         <ExerciseFilters visible={filtersOpen} location={category} level={level} count={filtered.length} onLocation={setCategory} onLevel={setLevel} onClose={() => setFiltersOpen(false)} onReset={resetFilters} />
-        <View style={[styles.nav, { bottom: Math.max(insets.bottom + 16, 40) }]}>{tabs.map((tab) => { const active = tab.label === "Move"; const target = tab.label === "Hub" ? "Community" : tab.label === "Me" ? "Profile" : tab.label; return <Pressable key={tab.label} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => target !== "Move" && navigation.navigate("Main", { screen: target })} style={({ pressed }) => [styles.navItem, active && styles.navActive, pressed && styles.pressed]}><MaterialIcons name={tab.icon as never} size={22} color={active ? colors.primary : colors.muted} /><Text style={[styles.navLabel, active && styles.navLabelActive]}>{tab.label}</Text></Pressable>; })}</View>
+        <View style={[styles.nav, { bottom: Math.max(insets.bottom + 16, 40) }]}>{tabs.map((tab) => { const active = tab.label === "Move"; const target = tab.label === "HUB" ? "Community" : tab.label === "Me" ? "Profile" : tab.label; return <Pressable key={tab.label} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => target !== "Move" && navigation.navigate("Main", { screen: target })} style={({ pressed }) => [styles.navItem, active && styles.navActive, pressed && styles.pressed]}><MaterialIcons name={tab.icon as never} size={22} color={active ? colors.primary : colors.muted} /><Text style={[styles.navLabel, active && styles.navLabelActive]}>{tab.label}</Text></Pressable>; })}</View>
       </View>
     </SafeAreaView>
   );
