@@ -90,10 +90,11 @@ Deno.serve(async (request) => {
         max_output_tokens: 450
       })
     });
-  } catch {
+  } catch (providerError) {
     return jsonResponse({
       reply: buildFallbackReply(prompt, profile, today),
-      mode: "fallback"
+      mode: "fallback",
+      providerMessage: providerError instanceof Error ? providerError.message : "OpenAI request could not be reached."
     });
   }
 
