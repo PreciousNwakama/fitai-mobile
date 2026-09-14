@@ -13,7 +13,8 @@
         "EXPO_PUBLIC_BYPASS_AUTH": "false",
         "EXPO_PUBLIC_PREVIEW_ONBOARDING": "false",
         "EXPO_PUBLIC_SUPABASE_URL": "https://nmqodwrvmkplexkpxqrx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XWqd2EKI7gv9A1fBukXvFQ_KwM3wLrw"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XWqd2EKI7gv9A1fBukXvFQ_KwM3wLrw",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://bc3cf357bbd2a3f1ef7a97ba3f6d05af@o4512083851149312.ingest.us.sentry.io/4512083858292736"
       },
       "ios": {
         "simulator": false
@@ -30,7 +31,8 @@
         "EXPO_PUBLIC_BYPASS_AUTH": "false",
         "EXPO_PUBLIC_PREVIEW_ONBOARDING": "false",
         "EXPO_PUBLIC_SUPABASE_URL": "https://nmqodwrvmkplexkpxqrx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XWqd2EKI7gv9A1fBukXvFQ_KwM3wLrw"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XWqd2EKI7gv9A1fBukXvFQ_KwM3wLrw",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://bc3cf357bbd2a3f1ef7a97ba3f6d05af@o4512083851149312.ingest.us.sentry.io/4512083858292736"
       },
       "android": {
         "buildType": "apk"
@@ -44,7 +46,8 @@
         "EXPO_PUBLIC_BYPASS_AUTH": "false",
         "EXPO_PUBLIC_PREVIEW_ONBOARDING": "false",
         "EXPO_PUBLIC_SUPABASE_URL": "https://nmqodwrvmkplexkpxqrx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XWqd2EKI7gv9A1fBukXvFQ_KwM3wLrw"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XWqd2EKI7gv9A1fBukXvFQ_KwM3wLrw",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://bc3cf357bbd2a3f1ef7a97ba3f6d05af@o4512083851149312.ingest.us.sentry.io/4512083858292736"
       }
     }
   },
