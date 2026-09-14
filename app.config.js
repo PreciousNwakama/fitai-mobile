@@ -43,14 +43,17 @@ const bypassAuth =
   "false";
 const previewOnboarding = process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING || dotEnv.EXPO_PUBLIC_PREVIEW_ONBOARDING || "false";
 
-module.exports = () => ({
-  ...appJson.expo,
-  extra: {
-    ...appJson.expo.extra,
-    appEnv,
-    supabaseUrl,
-    supabaseAnonKey,
-    bypassAuth,
-    previewOnboarding
+module.exports = ({ config }) => (
+  {
+    ...config,
+    ...appJson.expo,
+    extra: {
+      ...appJson.expo.extra,
+      appEnv,
+      supabaseUrl,
+      supabaseAnonKey,
+      bypassAuth,
+      previewOnboarding
+    }
   }
-});
+);
