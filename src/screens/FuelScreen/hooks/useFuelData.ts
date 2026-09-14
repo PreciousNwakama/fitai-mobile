@@ -2,6 +2,7 @@ import { useAuth } from "../../../data/auth";
 import { useProfile } from "../../../data/profile";
 import { createFoodLog, deleteFoodLog, getFoodLogsInRange, updateFoodLog, type FoodLog, type FoodLogInput, type MealType } from "../../../services/FoodService";
 import { getTodayWater, getWaterGoal, logWater } from "../../../services/WaterService";
+import { emitFoodLogsChanged } from "../../../services/AppEvents";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export type Macro = { current: number; goal: number };
@@ -47,7 +48,7 @@ function buildData(date: Date, logs: FoodLog[], waterMl: number, waterGoalMl: nu
     water: { current: waterMl / 1000, goal: waterGoalMl / 1000 },
     meals,
     logs,
-    aiMessage: consumed > 0 ? "Small choices add up. Keep your next meal balanced and visible." : "Log your first meal to make today’s fuel plan visible."
+    aiMessage: consumed > 0 ? "Small choices add up. Keep your next meal balanced and visible." : "Log your first meal to make today's fuel plan visible."
   };
 }
 
@@ -88,6 +89,7 @@ export function useFuelData() {
     if (!user?.id) throw new Error("Please sign in before logging food.");
     await createFoodLog({ ...input, userId: user.id });
     await load(selectedDate);
+    emitFoodLogsChanged({ date: selectedDate.toISOString() });
   }, [load, selectedDate, user?.id]);
   const addWater = useCallback(async (amountMl: number) => {
     if (!user?.id) throw new Error("Please sign in before logging water.");
@@ -98,11 +100,13 @@ export function useFuelData() {
     if (!user?.id) throw new Error("Please sign in before editing food.");
     await updateFoodLog(logId, user.id, input);
     await load(selectedDate);
+    emitFoodLogsChanged({ date: selectedDate.toISOString() });
   }, [load, selectedDate, user?.id]);
   const deleteFood = useCallback(async (logId: string) => {
     if (!user?.id) throw new Error("Please sign in before deleting food.");
     await deleteFoodLog(logId, user.id);
     await load(selectedDate);
+    emitFoodLogsChanged({ date: selectedDate.toISOString() });
   }, [load, selectedDate, user?.id]);
   const dateLabel = useMemo(() => data?.date ?? formatDate(selectedDate), [data?.date, selectedDate]);
   return { data, loading, error, selectedDate, dateLabel, setDate, refresh, addFoodLog, addWater, updateFood, deleteFood };

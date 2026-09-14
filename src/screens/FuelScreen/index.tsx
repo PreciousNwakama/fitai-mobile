@@ -87,6 +87,12 @@ export function FuelScreen() {
     setSheet("meal");
   }, [resetMealForm, selectedMeal]);
 
+  const openPhotoLogSheet = useCallback(() => {
+    resetMealForm();
+    setDraftMeal(selectedMeal);
+    setSheet("camera");
+  }, [resetMealForm, selectedMeal]);
+
   const openEditMeal = useCallback((food: FoodLog) => {
     setEditingFood(food);
     setDraftMeal(toMealName(food.mealType));
@@ -220,8 +226,8 @@ export function FuelScreen() {
     <DateSelector date={dateLabel} onPrevious={() => shiftDate(-1)} onToday={() => setDate(new Date())} onNext={() => shiftDate(1)} />
     {error ? <Text style={styles.loadingText}>{error}</Text> : null}
     <CalorieSummary calories={data.calories} macros={data.macros} />
-    <QuickActions onLogMeal={openMealSheet} onScanFood={() => setSheet("barcode")} onAddWater={() => setSheet("water")} />
-    <SearchToolbar value={search} onChangeText={setSearch} onCamera={() => setSheet("camera")} onBarcode={() => setSheet("barcode")} />
+    <QuickActions onLogMeal={openPhotoLogSheet} onScanFood={() => setSheet("barcode")} onAddWater={() => setSheet("water")} />
+    <SearchToolbar value={search} onChangeText={setSearch} onCamera={openPhotoLogSheet} onBarcode={() => setSheet("barcode")} />
     <MealSection selectedMeal={selectedMeal} onSelectMeal={setSelectedMeal} foods={currentMealFoods} onLog={openMealSheet} dateLabel={dateLabel} onFoodActions={showFoodActions} />
     <WaterCard water={data.water.current} goal={data.water.goal} onDecrease={() => Alert.alert("Water logs are synced", "To correct a water entry, remove it from your activity history.")} onIncrease={() => void addWaterAmount(250)} onOpen={() => setSheet("water")} />
     <AICoachMotivation message={data.aiMessage} onPress={() => setSheet("guidance")} />
@@ -292,7 +298,7 @@ function FuelSheets(p: SheetProps) {
     {p.sheet === "meal" ? <MealSheet p={p} /> : null}
     {p.sheet === "water" ? <WaterSheet p={p} /> : null}
     {p.sheet === "barcode" ? <BarcodeScanner onManualEntry={() => { p.setNutritionBasis(""); p.setSheet("meal"); }} onFound={(food) => { p.setCapturedImage(food.imageUrl ?? null); p.setFoodName(food.name); p.setFoodCalories(String(food.caloriesPer100g)); p.setFoodProtein(String(food.proteinPer100g)); p.setFoodCarbs(String(food.carbsPer100g)); p.setFoodFat(String(food.fatPer100g)); p.setNutritionBasis("Nutrition from Open Food Facts, per 100 g. Adjust the values for the amount you ate before saving."); p.setSheet("meal"); }} /> : null}
-    {p.sheet === "camera" ? <><View style={styles.cameraPreview}>{p.capturedImage ? <Image source={{ uri: p.capturedImage }} style={styles.capturedImage} /> : <><MaterialIcons name="photo-camera" size={36} color={colors.primary} /><Text style={styles.scannerText}>Capture a meal photo here</Text></>}</View><View style={styles.sheetOptionRow}><Pressable onPress={() => void p.capturePhoto(false, true)} style={styles.sheetOption}><MaterialIcons name="camera-alt" size={18} color={colors.primary} /><Text style={styles.sheetOptionText}>Take photo</Text></Pressable><Pressable onPress={() => void p.capturePhoto(true, true)} style={styles.sheetOption}><MaterialIcons name="photo-library" size={18} color={colors.primary} /><Text style={styles.sheetOptionText}>Gallery</Text></Pressable></View><Text style={styles.scannerText}>Taking or selecting a photo will open the meal form with a FitAI nutrition estimate.</Text></> : null}
+    {p.sheet === "camera" ? <><View style={styles.cameraPreview}>{p.capturedImage ? <Image source={{ uri: p.capturedImage }} style={styles.capturedImage} /> : <><MaterialIcons name="photo-camera" size={36} color={colors.primary} /><Text style={styles.scannerText}>Capture a meal photo here</Text></>}</View><View style={styles.sheetOptionRow}><Pressable onPress={() => void p.capturePhoto(false, true)} style={styles.sheetOption}><MaterialIcons name="camera-alt" size={18} color={colors.primary} /><Text style={styles.sheetOptionText}>Take photo</Text></Pressable><Pressable onPress={() => void p.capturePhoto(true, true)} style={styles.sheetOption}><MaterialIcons name="photo-library" size={18} color={colors.primary} /><Text style={styles.sheetOptionText}>Gallery</Text></Pressable></View><Text style={styles.scannerText}>Taking or selecting a photo will open the meal form with a FitAI nutrition estimate.</Text><Pressable accessibilityRole="button" onPress={() => { p.setNutritionBasis("Manual entry is available as a backup. Add the details you know, then save once."); p.setSheet("meal"); }} style={({ pressed }) => [styles.sheetSecondary, pressed && styles.pressed]}><Text style={styles.sheetSecondaryText}>Enter manually instead</Text></Pressable></> : null}
     {p.sheet === "foodActions" && p.actionFood ? <FoodActionsSheet p={p} food={p.actionFood} /> : null}
     {p.sheet === "guidance" ? <><View style={styles.guidanceRow}><MaterialIcons name="restaurant" size={22} color={colors.orange} /><Text style={styles.guidanceText}>Pair your next meal with a lean protein and colourful produce.</Text></View><View style={styles.guidanceRow}><MaterialIcons name="water-drop" size={22} color={colors.secondary} /><Text style={styles.guidanceText}>Add one glass of water before your next snack.</Text></View><View style={styles.guidanceRow}><MaterialIcons name="check-circle" size={22} color={colors.success} /><Text style={styles.guidanceText}>Your logged protein is a great start - keep the streak going.</Text></View><Pressable onPress={() => p.setSheet(null)} style={({ pressed }) => [styles.sheetPrimary, pressed && styles.pressed]}><Text style={styles.sheetPrimaryText}>Got it</Text></Pressable></> : null}
   </BottomSheet>;

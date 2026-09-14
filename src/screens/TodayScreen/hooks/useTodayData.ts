@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "../../../data/auth";
 import { useProfile, type UserProfile } from "../../../data/profile";
+import { addFoodLogsChangedListener } from "../../../services/AppEvents";
 import { loadTodayData, type TodayData as ServiceTodayData } from "../../../services/TodayService";
 
 export type TodayActivity = {
@@ -56,6 +57,16 @@ export function useTodayData(selectedDate: Date = new Date()) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    const subscription = addFoodLogsChangedListener((payload) => {
+      if (!payload?.date || isSameCalendarDay(new Date(payload.date), selectedDate)) {
+        void refresh();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [refresh, selectedDate]);
 
   return {
     data,
@@ -120,4 +131,9 @@ function mapServiceData(source: ServiceTodayData, profile: UserProfile): TodayDa
 
 function formatTime(value: string) {
   return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(value));
+}
+
+function isSameCalendarDay(first: Date, second: Date) {
+  if (Number.isNaN(first.getTime())) return false;
+  return first.getFullYear() === second.getFullYear() && first.getMonth() === second.getMonth() && first.getDate() === second.getDate();
 }
