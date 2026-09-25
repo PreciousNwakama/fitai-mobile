@@ -79,7 +79,7 @@ const referralData = {
   goalCount: 10,
   level: 2,
   progressPercentage: 30,
-  inviteLink: "fitai.app/ref/fit_user_88",
+  inviteLink: "peefit.com/download",
   milestones: [
     { id: 1, nameKey: "newFeatures.referral.milestones.xp", descriptionKey: "newFeatures.referral.milestones.xpDesc", icon: Star, isReached: true },
     { id: 2, nameKey: "newFeatures.referral.milestones.badge", descriptionKey: "newFeatures.referral.milestones.badgeDesc", icon: ShieldCheck, isReached: true },
@@ -117,7 +117,7 @@ export function ReferralScreen() {
   const totalXp = useMemo(() => referralData.referralHistory.reduce((sum, item) => sum + item.xpEarned, 0), []);
   const profileCodeLink = useMemo(() => {
     const profileId = user?.id ?? "fit_user_88";
-    return `https://fitai.app/profile/${profileId}`;
+    return "https://peefit.com/download";
   }, [user?.id]);
 
   const cardStyle = {

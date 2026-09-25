@@ -50,5 +50,5 @@ Warnings are acceptable for optional services during internal testing. Failures 
 
 - Supabase CLI is not available in this workspace, so migrations/functions must be deployed from an authenticated local shell or CI runner.
 - `EXPO_PUBLIC_SENTRY_DSN` and `EXPO_PUBLIC_UNSPLASH_ACCESS_KEY` are not configured in the local `.env`; LogMeal, OpenAI, and Geoapify must be configured as Supabase secrets before production testing.
-- Store/support URLs currently use the `fitai.app` domain. Confirm the pages are live and owned before submitting.
+- Peefit support, privacy, terms, account-deletion, contact, blog, and download pages are live on `peefit.com` and are recorded in the store metadata.
 - Camera, health, notification, voice, and map behavior still need real-device QA on iOS and Android.

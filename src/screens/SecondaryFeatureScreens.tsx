@@ -2058,10 +2058,10 @@ export function SettingsScreen() {
         </SettingsSection>
 
         <SettingsSection title={t("settings.sections.support")}>
-          <SettingsMenuItem tone="gray" icon={HelpCircle} label={t("settings.helpCenter")} subtitle={t("settings.helpCenterSubtitle", { defaultValue: "FAQs and guides" })} onPress={() => setSettingsStatus(t("settings.helpCenterNotice"))} />
-          <SettingsMenuItem tone="blue" icon={Mail} label={t("settings.contactUs")} subtitle={t("settings.contactUsSubtitle", { defaultValue: "Get help from our team" })} onPress={() => Linking.openURL("mailto:support@fitai.app")} />
-          <SettingsMenuItem tone="purple" icon={ShieldAlert} label={t("settings.privacyPolicy")} subtitle={t("settings.privacyPolicySubtitle", { defaultValue: "How we handle your data" })} onPress={() => setSettingsStatus(t("settings.privacyPolicyNotice"))} />
-          <SettingsMenuItem tone="gray" icon={FileText} label={t("settings.termsOfService")} subtitle={t("settings.termsOfServiceSubtitle", { defaultValue: "Terms and conditions" })} onPress={() => setSettingsStatus(t("settings.termsNotice"))} />
+          <SettingsMenuItem tone="gray" icon={HelpCircle} label={t("settings.helpCenter")} subtitle={t("settings.helpCenterSubtitle", { defaultValue: "FAQs and guides" })} onPress={() => void Linking.openURL("https://peefit.com/support")} />
+          <SettingsMenuItem tone="blue" icon={Mail} label={t("settings.contactUs")} subtitle={t("settings.contactUsSubtitle", { defaultValue: "Get help from our team" })} onPress={() => Linking.openURL("mailto:Support@peefit.com")} />
+          <SettingsMenuItem tone="purple" icon={ShieldAlert} label={t("settings.privacyPolicy")} subtitle={t("settings.privacyPolicySubtitle", { defaultValue: "How we handle your data" })} onPress={() => void Linking.openURL("https://peefit.com/privacy-policy")} />
+          <SettingsMenuItem tone="gray" icon={FileText} label={t("settings.termsOfService")} subtitle={t("settings.termsOfServiceSubtitle", { defaultValue: "Terms and conditions" })} onPress={() => void Linking.openURL("https://peefit.com/terms")} />
         </SettingsSection>
 
         <Pressable accessibilityRole="button" onPress={() => setSignOutModalVisible(true)} style={({ pressed }) => [styles.settingsSignOutButton, pressed && styles.settingsPressed]}>

@@ -697,7 +697,7 @@ async function loadRemoteChannels(currentUserId: string) {
     id: String(row.id),
     ownerId: String(row.owner_id),
     title: String(row.title ?? "Peefit Channel"),
-    handle: String(row.handle ?? "@fitai"),
+    handle: String(row.handle ?? "@peefit"),
     description: String(row.description ?? ""),
     category: String(row.category ?? "Wellness"),
     visibility: toVisibility(row.visibility),

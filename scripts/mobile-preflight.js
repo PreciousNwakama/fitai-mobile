@@ -174,11 +174,11 @@ function checkNavigation() {
 function checkStoreMetadata() {
   const metadata = readJson("docs/release/store-metadata.json");
   const support = metadata.support ?? {};
-  for (const key of ["email", "website", "privacyPolicyUrl", "termsOfServiceUrl"]) {
+  for (const key of ["email", "website", "privacyPolicyUrl", "termsOfServiceUrl", "deleteAccountUrl", "contactUrl", "blogUrl", "downloadUrl"]) {
     if (!support[key]) {
       fail(`Store metadata support.${key} is missing.`);
-    } else if (String(support[key]).includes("fitai.app")) {
-      warn(`Store metadata support.${key} is still the Peefit placeholder domain. Confirm this URL is live before submission.`);
+    } else if (String(support[key]).includes("example.")) {
+      warn(`Store metadata support.${key} is still a placeholder. Confirm this value before submission.`);
     } else {
       pass(`Store metadata support.${key} is configured.`);
     }

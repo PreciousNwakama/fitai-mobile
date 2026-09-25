@@ -64,7 +64,7 @@ export function UserProfileScreen() {
       message: t("newFeatures.userProfile.shareMessage", {
         defaultValue: "Connect with {{name}} on Peefit: {{link}}",
         name: profile.name,
-        link: `https://fitai.app/profile/${userId}`
+        link: "https://peefit.com/download"
       })
     });
   }

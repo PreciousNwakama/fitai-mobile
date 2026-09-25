@@ -356,7 +356,7 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
     </section>
 
     <footer class="footer">
-      <div><b>Peefit</b> &middot; Your All-in-One Health Companion &middot; www.fitai.app &middot; @fitai</div>
+      <div><b>Peefit</b> &middot; Your All-in-One Health Companion &middot; peefit.com &middot; @peefit</div>
       <div class="disclaimer">This report is for informational purposes only. Consult a healthcare professional for medical advice.</div>
     </footer>
   </body>

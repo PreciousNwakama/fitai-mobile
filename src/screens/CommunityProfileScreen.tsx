@@ -118,7 +118,7 @@ export function CommunityProfileScreen() {
     if (!isSelf) return loadedProfile;
     const name = currentProfile.fullName || user?.user_metadata?.full_name || loadedProfile.name;
     const fallbackHandle = `@${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "fitai_member"}`;
-    return { ...loadedProfile, id: profileId, name, handle: currentProfile.handle ? (currentProfile.handle.startsWith("@") ? currentProfile.handle : `@${currentProfile.handle}`) : (loadedProfile.handle === "@fitai_member" ? fallbackHandle : loadedProfile.handle), bio: currentProfile.bio || loadedProfile.bio, avatar: currentProfile.avatarUrl || loadedProfile.avatar };
+    return { ...loadedProfile, id: profileId, name, handle: currentProfile.handle ? (currentProfile.handle.startsWith("@") ? currentProfile.handle : `@${currentProfile.handle}`) : (loadedProfile.handle === "@peefit_member" ? fallbackHandle : loadedProfile.handle), bio: currentProfile.bio || loadedProfile.bio, avatar: currentProfile.avatarUrl || loadedProfile.avatar };
   }, [currentProfile.avatarUrl, currentProfile.fullName, isSelf, loadedProfile, profileId, user?.user_metadata?.full_name]);
 
   const creator = Boolean(profile?.isCreator || isCreatorRoute);
@@ -142,7 +142,7 @@ export function CommunityProfileScreen() {
   const shareProfile = useCallback(async () => {
     if (!profile) return;
     const username = profile.handle.replace(/^@/, "") || profile.id;
-    await Share.share({ title: `${profile.name} on Peefit`, message: `Connect with ${profile.name} on Peefit: https://www.fitai.com/user-${username}` });
+    await Share.share({ title: `${profile.name} on Peefit`, message: `Connect with ${profile.name} on Peefit: https://peefit.com/download` });
   }, [profile]);
 
   const toggleAlerts = useCallback(async (value: boolean) => {
@@ -189,7 +189,7 @@ export function CommunityProfileScreen() {
     </ScrollView>
     <PostPreview post={selectedPost} creator={creator} subscribed={subscribed} liked={Boolean(selectedPost && liked.includes(selectedPost.id))} saved={Boolean(selectedPost && saved.includes(selectedPost.id))} onLike={() => selectedPost && setLiked((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onSave={() => selectedPost && setSaved((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onComments={() => { if (selectedPost) setCommentsPost(selectedPost); setSelectedPost(null); }} onRepost={() => Alert.alert("Reposted", "This post was added to your Hub activity.")} onShare={() => selectedPost && void Share.share({ title: selectedPost.title, message: selectedPost.body })} onSubscribe={() => setSubscribed(true)} onClose={() => setSelectedPost(null)} />
     <ProfileCommentsModal post={commentsPost} onClose={() => setCommentsPost(null)} />
-    <Modal transparent visible={qrVisible} animationType="fade" onRequestClose={() => setQrVisible(false)}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={StyleSheet.absoluteFill} /><View style={styles.qrCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Share profile</Text><DrawerCloseButton accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={styles.closeButton} /></View><QRCode value={`https://www.fitai.com/user-${profile.handle.replace(/^@/, "") || profile.id}`} size={190} color={colors.primary} backgroundColor="#FFFFFF" /><Text style={styles.qrHandle}>{profile.handle}</Text><Text style={styles.bodyText}>Scan to open this Peefit profile.</Text></View></View></Modal>
+    <Modal transparent visible={qrVisible} animationType="fade" onRequestClose={() => setQrVisible(false)}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={StyleSheet.absoluteFill} /><View style={styles.qrCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Share profile</Text><DrawerCloseButton accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={styles.closeButton} /></View><QRCode value="https://peefit.com/download" size={190} color={colors.primary} backgroundColor="#FFFFFF" /><Text style={styles.qrHandle}>{profile.handle}</Text><Text style={styles.bodyText}>Scan to download Peefit and connect.</Text></View></View></Modal>
   </SafeAreaView>;
 }
 

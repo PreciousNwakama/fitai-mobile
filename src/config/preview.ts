@@ -40,7 +40,7 @@ export const previewUser = {
   id: "fitai-ui-preview-user",
   aud: "authenticated",
   role: "authenticated",
-  email: "preview@fitai.local",
+  email: "preview@peefit.local",
   phone: "",
   app_metadata: {
     provider: "preview",

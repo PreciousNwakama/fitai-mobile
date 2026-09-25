@@ -614,7 +614,7 @@ export function BodyReportScreen() {
               ) : null}
 
               <View style={styles.professionalReportFooter}>
-                <Text style={styles.reportFooterBrand}>{t("bodyReport.footerText", { defaultValue: "Peefit - Your All-in-One Health Companion - www.fitai.app - @fitai" })}</Text>
+                <Text style={styles.reportFooterBrand}>{t("bodyReport.footerText", { defaultValue: "Peefit - Your All-in-One Health Companion - peefit.com - @peefit" })}</Text>
                 <Text style={styles.reportFooterDisclaimer}>{t("bodyReport.medicalDisclaimer", { defaultValue: "This report is for informational purposes only. Consult a healthcare professional for medical advice." })}</Text>
               </View>
             </View>

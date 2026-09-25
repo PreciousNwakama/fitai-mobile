@@ -7,10 +7,14 @@
     "android": "Health & Fitness"
   },
   "support": {
-    "email": "support@fitai.app",
-    "website": "https://fitai.app/support",
-    "privacyPolicyUrl": "https://fitai.app/privacy-policy",
-    "termsOfServiceUrl": "https://fitai.app/terms"
+    "email": "Support@peefit.com",
+    "website": "https://peefit.com/support",
+    "privacyPolicyUrl": "https://peefit.com/privacy-policy",
+    "termsOfServiceUrl": "https://peefit.com/terms",
+    "deleteAccountUrl": "https://peefit.com/delete-account",
+    "contactUrl": "https://peefit.com/contact",
+    "blogUrl": "https://peefit.com/blog",
+    "downloadUrl": "https://peefit.com/download"
   },
   "keywords": [
     "fitness",

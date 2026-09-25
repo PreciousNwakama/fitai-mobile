@@ -23,12 +23,16 @@ Store listing metadata lives in:
 docs/release/store-metadata.json
 ```
 
-Before submission, replace placeholder URLs and support email if needed:
+The live Peefit store-support details are:
 
-- `support@fitai.app`
-- `https://fitai.app/support`
-- `https://fitai.app/privacy-policy`
-- `https://fitai.app/terms`
+- `Support@peefit.com`
+- `https://peefit.com/support`
+- `https://peefit.com/privacy-policy`
+- `https://peefit.com/terms`
+- `https://peefit.com/delete-account`
+- `https://peefit.com/contact`
+- `https://peefit.com/blog`
+- `https://peefit.com/download`
 
 ## Legal Pages
 
