@@ -53,13 +53,13 @@ class GymFinderMapService {
         status: permission.status,
         message: permission.granted
           ? "Location permission granted."
-          : "Location permission denied. FitAI will use preview map results."
+          : "Location permission denied. Peefit will use preview map results."
       };
     } catch {
       return {
         granted: false,
         status: "unavailable",
-        message: "Location permissions are unavailable in this runtime. FitAI will use preview map results."
+        message: "Location permissions are unavailable in this runtime. Peefit will use preview map results."
       };
     }
   }

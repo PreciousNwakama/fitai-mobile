@@ -1,8 +1,8 @@
-# FitAI Internal Testing Plan
+# Peefit Internal Testing Plan
 
 ## TestFlight
 
-Group name: FitAI Internal QA.
+Group name: Peefit Internal QA.
 
 Recommended testers:
 - Founder/product owner
@@ -12,7 +12,7 @@ Recommended testers:
 - Accessibility/language tester
 
 Invite message:
-FitAI 1.0.0 is ready for internal testing. Please install the TestFlight build, complete onboarding, test food logging, water tracking, workouts, progress charts, AI Coach, body reports, notifications, language switching, account deletion, and report any crash or layout issue with screenshots.
+Peefit 1.0.0 is ready for internal testing. Please install the TestFlight build, complete onboarding, test food logging, water tracking, workouts, progress charts, AI Coach, body reports, notifications, language switching, account deletion, and report any crash or layout issue with screenshots.
 
 Core test path:
 1. Create a new account and verify email.
@@ -29,10 +29,10 @@ Core test path:
 
 Track name: Internal testing.
 
-Tester group name: FitAI Internal QA.
+Tester group name: Peefit Internal QA.
 
 Invite message:
-FitAI 1.0.0 Android internal build is ready. Please test the complete daily wellness flow, including food logging, workouts, progress, AI Coach, calendar, notifications, language switching, and account deletion.
+Peefit 1.0.0 Android internal build is ready. Please test the complete daily wellness flow, including food logging, workouts, progress, AI Coach, calendar, notifications, language switching, and account deletion.
 
 Core test path:
 1. Install from Google Play internal testing invite.

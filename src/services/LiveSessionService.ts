@@ -18,7 +18,7 @@ export async function createLiveSession(input: { hostId: string; title: string; 
   if (!supabase || !isUuid(input.hostId)) return null;
   const { data, error } = await supabase.from("live_sessions").insert({
     host_id: input.hostId,
-    title: input.title.trim() || "FitAI live session",
+    title: input.title.trim() || "Peefit live session",
     description: input.description?.trim() || null,
     poster_url: input.posterUrl ?? null,
     status: "live",

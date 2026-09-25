@@ -1,4 +1,4 @@
-# FitAI Privacy And Safety Notes
+# Peefit Privacy And Safety Notes
 
 These notes are implementation guidance, not a final legal policy.
 

@@ -834,10 +834,10 @@ async function exportBodyReportForWeb(report: BodyReportResult, profile: UserPro
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(22);
-  pdf.text("FitAI Body Report", margin, y);
+  pdf.text("Peefit Body Report", margin, y);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(11);
-  pdf.text(`${profile?.fullName ?? "FitAI member"} health assessment summary`, margin, y + 22);
+  pdf.text(`${profile?.fullName ?? "Peefit member"} health assessment summary`, margin, y + 22);
   y = 126;
 
   drawPdfMetric(pdf, margin, y, "BMI", `${report.bmi}`, report.bmiCategory);
@@ -951,8 +951,8 @@ function buildBodyReportHtml(report: BodyReportResult, profile?: UserProfile) {
         </style>
       </head>
       <body>
-        <h1>FitAI Body Report</h1>
-        <p>${profile?.fullName ?? "FitAI member"} health assessment summary.</p>
+        <h1>Peefit Body Report</h1>
+        <p>${profile?.fullName ?? "Peefit member"} health assessment summary.</p>
         <div class="grid">
           <div class="card"><div class="label">BMI</div><div class="value">${report.bmi}</div><p>${report.bmiCategory}</p></div>
           <div class="card"><div class="label">BMR</div><div class="value">${report.bmr}</div><p>kcal/day</p></div>

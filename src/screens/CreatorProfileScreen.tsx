@@ -277,7 +277,7 @@ export function CreatorProfileScreen() {
   async function shareCreatorPost(post: CreatorPost) {
     HapticService.selection();
     await Share.share({
-      title: `${creator.name} on FitAI`,
+      title: `${creator.name} on Peefit`,
       message: t("newFeatures.creatorProfile.sharePostMessage", {
         name: creator.name,
         content: t(post.contentKey),
@@ -293,7 +293,7 @@ export function CreatorProfileScreen() {
         text: t("newFeatures.creatorProfile.shareProfile"),
         onPress: () => {
           void Share.share({
-            title: `${creator.name} on FitAI`,
+            title: `${creator.name} on Peefit`,
             message: t("newFeatures.creatorProfile.shareProfileMessage", { name: creator.name })
           });
         }

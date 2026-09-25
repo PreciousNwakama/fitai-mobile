@@ -6,7 +6,7 @@ import { audienceLabel, audienceLabels, mockFriends, type AudienceScope, type Au
 
 const palette = { bg: "#FCFAFD", text: "#1A1A2E", muted: "#494454", primary: "#6B38D4", soft: "#EEE7FF", line: "#E7E1E8" };
 const scopes: Array<{ id: AudienceScope; icon: typeof Users; description: string }> = [
-  { id: "everyone", icon: Globe2, description: "Anyone signed in to FitAI" },
+  { id: "everyone", icon: Globe2, description: "Anyone signed in to Peefit" },
   { id: "friends", icon: Users, description: "Mutually accepted friends" },
   { id: "friends_except", icon: Users, description: "Friends you choose to exclude" },
   { id: "specific_friends", icon: Users, description: "Only selected friends" },

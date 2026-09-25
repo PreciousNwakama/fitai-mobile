@@ -411,7 +411,7 @@ function getLocalFallbackExercises(limit = 80): DatasetExercise[] {
     gifUrl: normalizeMediaUrl(exercise.gif_url),
     imageUrl: normalizeMediaUrl(exercise.gif_url),
     mediaId: `local-${index}`,
-    attribution: "FitAI local workout library",
+    attribution: "Peefit local workout library",
     difficulty: getDifficultyForWorkoutType(getLocalWorkoutType(exercise.equipment)) ?? classifyExerciseDifficulty({
       name: exercise.name,
       equipment: exercise.equipment,

@@ -194,7 +194,7 @@ export function ReferralScreen() {
     await Share.share({
       title: t("newFeatures.referral.qrCode", { defaultValue: "QR Code" }),
       message: t("newFeatures.referral.shareProfileQrMessage", {
-        defaultValue: "Scan or open my FitAI profile to follow me and connect: {{link}}",
+        defaultValue: "Scan or open my Peefit profile to follow me and connect: {{link}}",
         link: profileCodeLink
       })
     });
@@ -364,8 +364,8 @@ export function ReferralScreen() {
               <View style={styles.qrModalCode}>
                 <QRCode value={profileCodeLink} size={210} color={rewardColors.primary} backgroundColor="#FFFFFF" />
               </View>
-              <Text style={styles.qrModalTitle}>{t("newFeatures.referral.profileQrTitle", { defaultValue: "Your FitAI Profile Code" })}</Text>
-              <Text style={styles.qrModalText}>{t("newFeatures.referral.profileQrSubtitle", { defaultValue: "Friends can scan this to open your profile, follow you, and connect inside FitAI." })}</Text>
+              <Text style={styles.qrModalTitle}>{t("newFeatures.referral.profileQrTitle", { defaultValue: "Your Peefit Profile Code" })}</Text>
+              <Text style={styles.qrModalText}>{t("newFeatures.referral.profileQrSubtitle", { defaultValue: "Friends can scan this to open your profile, follow you, and connect inside Peefit." })}</Text>
               <Pressable accessibilityRole="button" onPress={() => void shareProfileCode()} style={({ pressed }) => [styles.qrModalShareButton, pressed && styles.buttonPressed]}>
                 <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qrModalShareGradient}>
                   <Share2 color="#FFFFFF" size={18} strokeWidth={2.6} />

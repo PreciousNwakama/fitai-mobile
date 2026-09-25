@@ -15,7 +15,7 @@ function New-GradientBrush {
   New-Object System.Drawing.Drawing2D.LinearGradientBrush($Bounds, $Top, $Bottom, 45)
 }
 
-function Draw-FitAIBrand {
+function Draw-PeefitBrand {
   param(
     [System.Drawing.Graphics] $Graphics,
     [int] $Size,
@@ -86,7 +86,7 @@ function Save-Icon {
   $graphics.FillEllipse($glow, $Size * 0.46, $Size * 0.52, $Size * 0.7, $Size * 0.7)
 
   Draw-Mark $graphics $Size ([int]($Size * 0.52))
-  Draw-FitAIBrand $graphics $Size ([int]($Size * 0.55)) 1.0
+  Draw-PeefitBrand $graphics $Size ([int]($Size * 0.55)) 1.0
   $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
   $graphics.Dispose()
   $bitmap.Dispose()
@@ -101,7 +101,7 @@ function Save-AdaptiveForeground {
   $graphics.Clear([System.Drawing.Color]::Transparent)
   $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
   Draw-Mark $graphics $size ([int]($size * 0.50))
-  Draw-FitAIBrand $graphics $size ([int]($size * 0.54)) 0.92
+  Draw-PeefitBrand $graphics $size ([int]($size * 0.54)) 0.92
   $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
   $graphics.Dispose()
   $bitmap.Dispose()
@@ -124,7 +124,7 @@ function Save-Splash {
   $graphics.FillEllipse($glow, 720, 1680, 680, 680)
 
   Draw-Mark $graphics $width ([int]($height * 0.48))
-  Draw-FitAIBrand $graphics $width ([int]($height * 0.50)) 1.05
+  Draw-PeefitBrand $graphics $width ([int]($height * 0.50)) 1.05
   $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
   $graphics.Dispose()
   $bitmap.Dispose()

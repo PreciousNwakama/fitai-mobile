@@ -471,7 +471,7 @@ export function OnboardingShellScreen({ navigation }: Props) {
       {currentStep === "preview" ? (
         <View style={styles.activityActionContainer}>
           <PersonalContinueButton disabled={!parsedInput || saving} onPress={finish}>
-            {saving ? t("common.saving", { defaultValue: "Saving..." }) : t("onboarding.preview.start", { defaultValue: "Start my FitAI plan" })}
+            {saving ? t("common.saving", { defaultValue: "Saving..." }) : t("onboarding.preview.start", { defaultValue: "Start my Peefit plan" })}
           </PersonalContinueButton>
         </View>
         ) : currentStep === "goal" ? (
@@ -582,7 +582,7 @@ function PersonalInfoStep({
           </View>
           <View style={styles.secureProfileCopy}>
             <Text style={styles.secureProfileTitle}>{t("onboarding.personalInfo.secureTitle", { defaultValue: "Secure profile" })}</Text>
-            <Text style={styles.secureProfileText}>{t("onboarding.personalInfo.secureText", { defaultValue: "Your details stay private and only shape your FitAI recommendations." })}</Text>
+            <Text style={styles.secureProfileText}>{t("onboarding.personalInfo.secureText", { defaultValue: "Your details stay private and only shape your Peefit recommendations." })}</Text>
           </View>
         </Animated.View>
       </View>
@@ -669,7 +669,7 @@ function ActivityLevelStep({
           <Sparkles color="#ffffff" size={18} />
         </View>
         <View style={styles.activityInsightCopy}>
-          <Text style={styles.activityInsightTitle}>{t("onboarding.activity.aiInsight", { defaultValue: "FitAI Insight" })}</Text>
+          <Text style={styles.activityInsightTitle}>{t("onboarding.activity.aiInsight", { defaultValue: "Peefit Insight" })}</Text>
           <Text style={styles.activityInsightText}>{selectedInsight}</Text>
         </View>
       </Animated.View>
@@ -689,7 +689,7 @@ function ExperienceStep({
       <AdaptiveHero
         Icon={Brain}
         title="You are not behind."
-        body="FitAI will explain things at your pace and only show the details that help you move forward."
+        body="Peefit will explain things at your pace and only show the details that help you move forward."
       />
       {experienceOptions.map((option, index) => (
         <Animated.View key={option.id} entering={FadeInUp.delay(index * 60).springify()}>
@@ -835,7 +835,7 @@ function CoachingPreferenceStep({
     <View style={styles.adaptiveStack}>
       <AdaptiveHero
         Icon={MessageCircle}
-        title="Choose how FitAI should speak to you."
+        title="Choose how Peefit should speak to you."
         body="Some people want a gentle coach. Others want direct accountability. You can change this later."
       />
       <SegmentedChoice
@@ -892,7 +892,7 @@ function PlanPreviewStep({ input }: { input: PersonalInfoDraftInput & { fitnessG
           <Brain color="#ffffff" size={18} />
         </View>
         <View style={styles.previewCoachCopy}>
-          <Text style={styles.previewCoachTitle}>FitAI will adapt as you log.</Text>
+          <Text style={styles.previewCoachTitle}>Peefit will adapt as you log.</Text>
           <Text style={styles.previewCoachText}>
             Your food, steps, workouts, reports, and reminders will update this plan instead of showing every user the same dashboard.
           </Text>
@@ -1269,8 +1269,8 @@ function getBranchHeroBody(goal: FitnessGoalId) {
   const bodyByGoal: Record<FitnessGoalId, string> = {
     lose_fat: "Cravings, evenings, and busy days matter. Your plan should know where things usually get hard.",
     build_muscle: "Training days, equipment, and protein confidence will shape your strength plan.",
-    maintain: "FitAI will focus on steady routines, flexible tracking, and balance.",
-    improve_endurance: "Your cardio baseline helps FitAI suggest the right pace, not just harder workouts."
+    maintain: "Peefit will focus on steady routines, flexible tracking, and balance.",
+    improve_endurance: "Your cardio baseline helps Peefit suggest the right pace, not just harder workouts."
   };
 
   return bodyByGoal[goal];
@@ -1411,7 +1411,7 @@ function getStepTitle(t: ReturnType<typeof useTranslation>["t"], step: Step) {
     case "experience":
       return t("onboarding.adaptive.experienceTitle", { defaultValue: "How much support do you want?" });
     case "branch":
-      return t("onboarding.adaptive.branchTitle", { defaultValue: "What should FitAI pay attention to?" });
+      return t("onboarding.adaptive.branchTitle", { defaultValue: "What should Peefit pay attention to?" });
     case "coaching":
       return t("onboarding.adaptive.coachingTitle", { defaultValue: "How should your coach guide you?" });
     case "preview":
@@ -1432,7 +1432,7 @@ function getStepSubtitle(t: ReturnType<typeof useTranslation>["t"], step: Step) 
     case "branch":
       return t("onboarding.adaptive.branchSubtitle", { defaultValue: "A few smart answers help us shape meals, workouts, and daily insights." });
     case "coaching":
-      return t("onboarding.adaptive.coachingSubtitle", { defaultValue: "FitAI should feel like a coach that understands your personality." });
+      return t("onboarding.adaptive.coachingSubtitle", { defaultValue: "Peefit should feel like a coach that understands your personality." });
     case "preview":
       return t("onboarding.adaptive.previewSubtitle", { defaultValue: "This is the first version of your personalized dashboard." });
   }
@@ -1460,10 +1460,10 @@ function getGoalDescriptionKey(goal: FitnessGoalId) {
 
 function getGoalRecommendation(t: ReturnType<typeof useTranslation>["t"], goal: FitnessGoalId) {
   const recommendations: Record<FitnessGoalId, string> = {
-    lose_fat: t("onboarding.goal.recommendations.loseFat", { defaultValue: "FitAI will emphasize steady calorie targets, protein, daily steps, and sustainable fat-loss habits." }),
-    build_muscle: t("onboarding.goal.recommendations.buildMuscle", { defaultValue: "FitAI recommends progressive strength training, higher protein, and recovery-focused nutrition for lean muscle." }),
-    maintain: t("onboarding.goal.recommendations.maintain", { defaultValue: "FitAI will help you keep energy balanced with flexible meals, movement, and stable weekly routines." }),
-    improve_endurance: t("onboarding.goal.recommendations.improveEndurance", { defaultValue: "FitAI will balance cardio progression, hydration, and recovery so endurance improves without burnout." })
+    lose_fat: t("onboarding.goal.recommendations.loseFat", { defaultValue: "Peefit will emphasize steady calorie targets, protein, daily steps, and sustainable fat-loss habits." }),
+    build_muscle: t("onboarding.goal.recommendations.buildMuscle", { defaultValue: "Peefit recommends progressive strength training, higher protein, and recovery-focused nutrition for lean muscle." }),
+    maintain: t("onboarding.goal.recommendations.maintain", { defaultValue: "Peefit will help you keep energy balanced with flexible meals, movement, and stable weekly routines." }),
+    improve_endurance: t("onboarding.goal.recommendations.improveEndurance", { defaultValue: "Peefit will balance cardio progression, hydration, and recovery so endurance improves without burnout." })
   };
 
   return recommendations[goal];
@@ -1493,10 +1493,10 @@ function getActivityDescriptionKey(activity: ActivityLevelId) {
 
 function getActivityInsight(t: ReturnType<typeof useTranslation>["t"], activity: ActivityLevelId) {
   const insights: Record<ActivityLevelId, string> = {
-    sedentary: t("onboarding.activity.insights.sedentary", { defaultValue: "FitAI will start gently with achievable movement goals and recovery-friendly calorie targets." }),
-    lightly_active: t("onboarding.activity.insights.lightlyActive", { defaultValue: "A light activity baseline helps FitAI balance easy movement days with steady nutrition guidance." }),
-    moderately_active: t("onboarding.activity.insights.moderatelyActive", { defaultValue: "This is a strong baseline. FitAI will plan around consistent training, steps, and balanced fueling." }),
-    very_active: t("onboarding.activity.insights.veryActive", { defaultValue: "FitAI will account for higher training volume so your calories and recovery stay aligned." }),
+    sedentary: t("onboarding.activity.insights.sedentary", { defaultValue: "Peefit will start gently with achievable movement goals and recovery-friendly calorie targets." }),
+    lightly_active: t("onboarding.activity.insights.lightlyActive", { defaultValue: "A light activity baseline helps Peefit balance easy movement days with steady nutrition guidance." }),
+    moderately_active: t("onboarding.activity.insights.moderatelyActive", { defaultValue: "This is a strong baseline. Peefit will plan around consistent training, steps, and balanced fueling." }),
+    very_active: t("onboarding.activity.insights.veryActive", { defaultValue: "Peefit will account for higher training volume so your calories and recovery stay aligned." }),
     extra_active: t("onboarding.activity.insights.extraActive", { defaultValue: "Your plan will prioritize fuel, hydration, and recovery to support demanding activity days." })
   };
 

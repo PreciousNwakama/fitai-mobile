@@ -352,7 +352,7 @@ export function AICoachChatScreen() {
         {sending ? (
           <View style={styles.assistantThinking}>
             <ActivityIndicator color={theme.colors.secondary} />
-            <Text style={styles.chatMetaText}>{t("chat.thinking", { defaultValue: "FitAI is thinking..." })}</Text>
+            <Text style={styles.chatMetaText}>{t("chat.thinking", { defaultValue: "Peefit is thinking..." })}</Text>
           </View>
         ) : null}
       </View>
@@ -360,7 +360,7 @@ export function AICoachChatScreen() {
       <Card style={styles.chatComposer}>
         <TextInput
           multiline
-          placeholder={t("chat.askPlaceholder", { defaultValue: "Ask FitAI..." })}
+          placeholder={t("chat.askPlaceholder", { defaultValue: "Ask Peefit..." })}
           placeholderTextColor={theme.colors.onSurfaceVariant}
           value={draft}
           onChangeText={setDraft}
@@ -387,7 +387,7 @@ function ChatBubble({ message }: { message: ChatMessage }) {
     <View style={[styles.chatBubbleRow, isUser && styles.chatBubbleRowUser]}>
       <View style={[styles.chatBubble, isUser ? styles.userBubble : styles.assistantBubble]}>
         <Text style={[styles.chatBubbleLabel, isUser && styles.userBubbleLabel]}>
-          {isUser ? t("chat.you", { defaultValue: "You" }) : "FitAI"}
+          {isUser ? t("chat.you", { defaultValue: "You" }) : "Peefit"}
         </Text>
         <Text style={[styles.chatBubbleText, isUser && styles.userBubbleText]}>{message.content}</Text>
       </View>
@@ -500,7 +500,7 @@ export function BodyReportScreen() {
       <Card style={styles.statusCard}>
         <Sparkles color={theme.colors.primary} size={22} />
         <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>{t("bodyReport.fitaiInterpretation", { defaultValue: "FitAI Interpretation" })}</Text>
+          <Text style={styles.statusTitle}>{t("bodyReport.fitaiInterpretation", { defaultValue: "Peefit Interpretation" })}</Text>
           <Text style={styles.statusText}>{report.insight}</Text>
         </View>
       </Card>
@@ -926,7 +926,7 @@ export function CommunityFeedScreen() {
   const [savedQuoteIds, setSavedQuoteIds] = useState<number[]>([]);
   const [selectedCommunityItem, setSelectedCommunityItem] = useState<SavedCommunityItem | null>(null);
 
-  const authorName = user?.email?.split("@")[0] || "FitAI Member";
+  const authorName = user?.email?.split("@")[0] || "Peefit Member";
   const filteredPosts = useMemo(() => filterCommunityPosts(posts, selectedCategory), [posts, selectedCategory]);
   const quoteOfDay = useMemo(() => getQuoteOfTheDay(), []);
   const postsWithQuotes = useMemo(() => buildPostsWithInlineQuotes(filteredPosts, QUOTES), [filteredPosts]);
@@ -1076,7 +1076,7 @@ export function CommunityFeedScreen() {
   async function handleSharePost(post: CommunityPost) {
     await Share.share({
       title: post.title,
-      message: `${post.title}\n\n${post.body}\n\nShared from FitAI`
+      message: `${post.title}\n\n${post.body}\n\nShared from Peefit`
     });
   }
 
@@ -1084,8 +1084,8 @@ export function CommunityFeedScreen() {
     await trackQuoteShare(quote.id);
     const quoteText = t(`quotes.${quote.id}`, { defaultValue: quote.text });
     await Share.share({
-      title: t("community.motivationShareTitle", { defaultValue: "FitAI Motivation" }),
-      message: `"${quoteText}" - ${quote.author}\n\n${t("community.sharedFromFitAI", { defaultValue: "Shared from FitAI" })}`
+      title: t("community.motivationShareTitle", { defaultValue: "Peefit Motivation" }),
+      message: `"${quoteText}" - ${quote.author}\n\n${t("community.sharedFromPeefit", { defaultValue: "Shared from Peefit" })}`
     });
   }
 
@@ -2796,7 +2796,7 @@ export function NutritionAnalysisScreen() {
       <Card style={styles.statusCard}>
         <Sparkles color={theme.colors.secondary} size={22} />
         <View style={styles.statusCopy}>
-          <Text style={styles.statusTitle}>{t("nutritionAnalysis.fitaiInsight", { defaultValue: "FitAI Insight" })}</Text>
+          <Text style={styles.statusTitle}>{t("nutritionAnalysis.fitaiInsight", { defaultValue: "Peefit Insight" })}</Text>
           <Text style={styles.statusText}>{analysis.insight}</Text>
         </View>
       </Card>

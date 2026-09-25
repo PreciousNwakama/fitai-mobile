@@ -67,16 +67,16 @@ Deno.serve(async (request) => {
       body: JSON.stringify({
         model,
         instructions: [
-          "You are FitAI, a practical health and fitness coach inside a wellness app.",
+          "You are Peefit, a practical health and fitness coach inside a wellness app.",
           "Give concise, encouraging, action-oriented guidance.",
-          "Use the provided FitAI profile, today metrics, body report, meals, workouts, water, steps, and progress context when relevant. Do not diagnose medical conditions.",
+          "Use the provided Peefit profile, today metrics, body report, meals, workouts, water, steps, and progress context when relevant. Do not diagnose medical conditions.",
           "For medical, injury, eating disorder, medication, pregnancy, or emergency topics, advise consulting a qualified professional.",
           "Keep replies under 160 words unless the user asks for detail."
         ].join(" "),
         input: [
           {
             role: "user",
-            content: `FitAI user context: ${JSON.stringify({ profile, today, bodyReport })}`
+            content: `Peefit user context: ${JSON.stringify({ profile, today, bodyReport })}`
           },
           ...recentMessages.map((message) => ({
             role: message.role,
@@ -199,7 +199,7 @@ function buildFallbackReply(prompt: string, profile: Record<string, unknown> = {
   return [
     `For your ${goal.toLowerCase()} goal, pick one small action for the next hour: log a meal, drink water, take a short walk, or complete a planned workout.`,
     "Small, consistent actions matter more than perfect days.",
-    "FitAI is using your profile and today's logged context when available."
+    "Peefit is using your profile and today's logged context when available."
   ].join(" ");
 }
 

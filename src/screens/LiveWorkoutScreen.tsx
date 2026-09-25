@@ -101,7 +101,7 @@ function formatViewerCount(value: number) {
 }
 
 function mapLiveMessage(message: LiveSessionMessage, currentUserId?: string): ChatMessage {
-  return { id: message.id, user: currentUserId && message.senderId === currentUserId ? "You" : "FitAI member", message: message.content, avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&q=85" };
+  return { id: message.id, user: currentUserId && message.senderId === currentUserId ? "You" : "Peefit member", message: message.content, avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&q=85" };
 }
 
 export function LiveWorkoutScreen() {

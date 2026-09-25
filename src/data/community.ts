@@ -109,7 +109,7 @@ const mockCommunityPosts: CommunityPost[] = [
     comments: [
       {
         id: "local-weekly-checkin-1",
-        authorName: "FitAI",
+        authorName: "Peefit",
         text: "That is exactly the kind of streak worth protecting.",
         createdAt: new Date(Date.now() - 1000 * 60 * 180).toISOString()
       }
@@ -162,7 +162,7 @@ const mockCommunityPosts: CommunityPost[] = [
       },
       {
         id: "local-meal-prep-2",
-        authorName: "FitAI Coach",
+        authorName: "Peefit Coach",
         text: "Great balance of protein, fiber, and slow carbs.",
         createdAt: new Date(Date.now() - 1000 * 60 * 340).toISOString()
       }
@@ -237,7 +237,7 @@ const mockCommunityPosts: CommunityPost[] = [
   },
   {
     id: "local-hydration-check",
-    authorName: "FitAI Coach",
+    authorName: "Peefit Coach",
     authorInitials: "FA",
     category: "Nutrition",
     title: "Hydration check before cravings",
@@ -550,7 +550,7 @@ export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
     return {
       id: story.id as string,
       userId: story.user_id as string,
-      userName: profile?.full_name ?? "FitAI Member",
+      userName: profile?.full_name ?? "Peefit Member",
       avatarUrl: profile?.avatar_url ?? undefined,
       mediaType: (story.media_type as "image" | "video") ?? "image",
       mediaUrl: resolved.imageUrl ?? (story.media_url as string),
@@ -678,7 +678,7 @@ async function loadRemoteCommunityPosts() {
 
   const remotePosts = await Promise.all(postRows.map(async (post) => {
     const authorProfile = profiles.get(post.user_id as string);
-    const authorName = authorProfile?.full_name ?? "FitAI Member";
+    const authorName = authorProfile?.full_name ?? "Peefit Member";
     const category = fromDbCategory(post.category as string | null);
     const { title, body } = splitPostContent((post.content as string | null) ?? "");
     const postComments = (commentRows ?? [])
@@ -688,7 +688,7 @@ async function loadRemoteCommunityPosts() {
 
         return {
           id: comment.id as string,
-          authorName: commentAuthor?.full_name ?? "FitAI Member",
+          authorName: commentAuthor?.full_name ?? "Peefit Member",
           text: (comment.content as string | null) ?? "",
           createdAt: (comment.created_at as string | null) ?? new Date().toISOString()
         };

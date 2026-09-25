@@ -118,7 +118,7 @@ export async function requestPermissions(): Promise<NotificationPermissionResult
       status,
       message: status === "granted"
         ? "Notification permission granted."
-        : "Notification permission is needed before FitAI can schedule reminders."
+        : "Notification permission is needed before Peefit can schedule reminders."
     };
   } catch {
     return {
@@ -195,7 +195,7 @@ export async function scheduleDailyStepReminder(options: {
     const body = buildDailyStepRecap(stepRecord.stepCount, options.goal ?? 10000);
     const identifier = await Notifications.scheduleNotificationAsync({
       content: {
-        title: "FitAI step recap",
+        title: "Peefit step recap",
         body,
         data: {
           fitaiReminder: "dailyStepRecap"
@@ -218,7 +218,7 @@ export async function scheduleDailyStepReminder(options: {
   } catch {
     return {
       scheduled: false,
-      message: "FitAI could not schedule the daily step reminder in this runtime."
+      message: "Peefit could not schedule the daily step reminder in this runtime."
     };
   }
 }
@@ -245,7 +245,7 @@ export async function scheduleQuoteOfTheDay(time: ReminderTime = "09:00"): Promi
   const quote = getQuoteOfTheDay();
   return scheduleSimpleReminder({
     time,
-    title: "FitAI Quote of the Day",
+    title: "Peefit Quote of the Day",
     body: `"${quote.text}" - ${quote.author}`,
     reminderKey: `quoteOfTheDay:${quote.id}`
   });
@@ -254,8 +254,8 @@ export async function scheduleQuoteOfTheDay(time: ReminderTime = "09:00"): Promi
 export async function scheduleJourneyCheckIn(time: ReminderTime = "15:30"): Promise<ScheduledNotificationResult> {
   return scheduleSimpleReminder({
     time,
-    title: "FitAI journey check-in",
-    body: "Small progress still counts. Open FitAI to review your food, steps, and next best action for today.",
+    title: "Peefit journey check-in",
+    body: "Small progress still counts. Open Peefit to review your food, steps, and next best action for today.",
     reminderKey: "journeyCheckIn"
   });
 }
@@ -273,7 +273,7 @@ export async function cancelAllNotifications() {
   await saveNotificationIds([]);
   return {
     canceled: true,
-    message: "All FitAI scheduled notifications have been canceled."
+    message: "All Peefit scheduled notifications have been canceled."
   };
 }
 
@@ -322,7 +322,7 @@ async function scheduleSimpleReminder({
   } catch {
     return {
       scheduled: false,
-      message: `FitAI could not schedule ${title.toLowerCase()} in this runtime.`
+      message: `Peefit could not schedule ${title.toLowerCase()} in this runtime.`
     };
   }
 }
@@ -434,7 +434,7 @@ export async function applyReminderPreferences(userId?: string, stepGoal = 10000
   return {
     scheduled,
     message: scheduled.some((item) => item.scheduled)
-      ? "FitAI reminders have been scheduled."
+      ? "Peefit reminders have been scheduled."
       : scheduled[0]?.message ?? "No reminders were scheduled."
   };
 }
@@ -445,7 +445,7 @@ async function ensureAndroidNotificationChannel() {
   }
 
   await Notifications.setNotificationChannelAsync(notificationChannelId, {
-    name: "FitAI reminders",
+    name: "Peefit reminders",
     importance: Notifications.AndroidImportance.DEFAULT,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: "#6c3ce1"

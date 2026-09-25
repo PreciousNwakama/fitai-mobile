@@ -303,7 +303,7 @@ export function EditProfileScreen() {
           </View>
           <View style={styles.field}>
             <View style={styles.labelRow}><Text style={styles.fieldLabel}>Profile description</Text><Text style={styles.characterCount}>{form.bio.length}/150</Text></View>
-            <TextInput value={form.bio} onChangeText={(bio) => setForm((current) => ({ ...current, bio }))} maxLength={150} multiline textAlignVertical="top" placeholder="Tell the FitAI community about yourself" placeholderTextColor={colors.textMuted} style={[styles.fieldInput, styles.bioInput]} />
+            <TextInput value={form.bio} onChangeText={(bio) => setForm((current) => ({ ...current, bio }))} maxLength={150} multiline textAlignVertical="top" placeholder="Tell the Peefit community about yourself" placeholderTextColor={colors.textMuted} style={[styles.fieldInput, styles.bioInput]} />
             <Text style={styles.helperText}>A short description shown on your public profile.</Text>
           </View>
           <Field label={t("profile.age", { defaultValue: "Age" })} value={form.age} placeholder="25" keyboardType="numeric" onChangeText={(age) => setForm((current) => ({ ...current, age }))} />

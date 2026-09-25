@@ -58,7 +58,7 @@ export function VoiceSettingsModal({ visible, settings, languageLabel, onChange,
               <Mic color="#3B82F6" size={19} />
               <View style={styles.settingCopy}>
                 <Text style={styles.settingTitle}>{t("voice.enableVoice", { defaultValue: "Voice chat" })}</Text>
-                <Text style={styles.settingSubtitle}>{t("voice.enableVoiceSubtitle", { defaultValue: "Speak questions to FitAI." })}</Text>
+                <Text style={styles.settingSubtitle}>{t("voice.enableVoiceSubtitle", { defaultValue: "Speak questions to Peefit." })}</Text>
               </View>
             </View>
             <Switch value={settings.enabled} onValueChange={(enabled) => onChange({ enabled })} trackColor={{ false: "rgba(100,116,139,0.22)", true: "#3B82F6" }} thumbColor="#ffffff" />

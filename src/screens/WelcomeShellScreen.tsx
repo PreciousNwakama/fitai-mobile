@@ -169,7 +169,7 @@ const showcaseSlides: ShowcaseSlide[] = [
     chartTitle: "PERSONAL COACHING",
     chartSubtitle: "Advice from your real data",
     badge: "AI COACH",
-    title: "FitAI Assistant",
+    title: "Peefit Assistant",
     status: "Personal insight active",
     heroValue: "24/7",
     heroUnit: "coach",
@@ -459,7 +459,7 @@ export function WelcomeShellScreen({ navigation }: Props) {
           <View style={styles.copyBlock}>
             <View style={styles.brandRow}>
               <Image source={fitaiBrandMark} style={styles.brandIcon} resizeMode="contain" />
-              <Text style={styles.brandText}>FitAI</Text>
+              <Text style={styles.brandText}>Peefit</Text>
             </View>
             <Animated.Text style={[styles.title, { opacity: slideFade, transform: [{ scale: slideScale }] }]}>{activeSlide.headline}</Animated.Text>
             <Animated.Text style={[styles.subtitle, { opacity: slideFade }]}>{activeSlide.description}</Animated.Text>

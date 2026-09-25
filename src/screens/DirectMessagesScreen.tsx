@@ -95,7 +95,7 @@ const threads: DirectMessageThread[] = [
   },
   {
     id: "fitai-general",
-    name: "FitAI Daily Crew",
+    name: "Peefit Daily Crew",
     roleKey: "newFeatures.directMessages.roles.communityGroup",
     avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=320&q=80",
     lastMessageKey: "newFeatures.directMessages.messages.crew",
@@ -177,7 +177,7 @@ export function DirectMessagesScreen() {
     const load = async () => {
       try {
         const loaded = await loadDirectThreads(user.id);
-        if (mounted) setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId, name: "FitAI member", roleKey: "newFeatures.directMessages.roles.communityMember", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80", lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: "private" as const, online: false })));
+        if (mounted) setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId, name: "Peefit member", roleKey: "newFeatures.directMessages.roles.communityMember", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80", lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: "private" as const, online: false })));
       } catch { if (mounted) setRemoteThreads([]); }
     };
     void load();

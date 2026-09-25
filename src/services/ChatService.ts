@@ -323,7 +323,7 @@ export class ChatService {
         "",
         "Use Profile > Settings > Notifications to manage app-level reminders.",
         "",
-        "FitAI can support step reminders, meal reminders, workout reminders, and calendar-related reminders depending on device permissions."
+        "Peefit can support step reminders, meal reminders, workout reminders, and calendar-related reminders depending on device permissions."
       ].join("\n");
     }
 
@@ -344,7 +344,7 @@ export class ChatService {
       return [
         "HealthKit / Health Connect",
         "",
-        "FitAI uses HealthKit on iOS and Health Connect on Android for step tracking when permissions are granted.",
+        "Peefit uses HealthKit on iOS and Health Connect on Android for step tracking when permissions are granted.",
         "",
         "If native sync is unavailable or permission is denied, you can use manual step entry. Health Connect preferences only work on Android, and HealthKit only works on iOS."
       ].join("\n");
@@ -430,7 +430,7 @@ export class ChatService {
     return [
       "Community",
       "",
-      "Community is the FitAI feed for recipes, workouts, nutrition, and motivation.",
+      "Community is the Peefit feed for recipes, workouts, nutrition, and motivation.",
       "",
       "You can browse posts, create posts, attach images where supported, and interact with other users through community activity."
     ].join("\n");
@@ -554,7 +554,7 @@ export class ChatService {
     return [
       `${greeting}, ${name}.`,
       "",
-      "I am your FitAI Coach. You can ask me about:",
+      "I am your Peefit Coach. You can ask me about:",
       "- Body Report numbers like BMI, BMR, TDEE, health score, and risks",
       "- Settings, password, language, units, notifications, and health sync",
       "- Today, Fuel, Move, Progress, Calendar, Community, Gym Finder, and Profile",
@@ -568,7 +568,7 @@ export class ChatService {
     const ruleBasedFallback = getAdvice(userData, "progress");
 
     return [
-      "I can help with any part of FitAI.",
+      "I can help with any part of Peefit.",
       "",
       "Try asking:",
       "- Explain my Body Report",

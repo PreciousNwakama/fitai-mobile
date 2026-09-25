@@ -1,6 +1,6 @@
-# FitAI Mobile
+# Peefit Mobile
 
-FitAI is a React Native health and fitness companion built with Expo Dev Client and TypeScript.
+Peefit is a React Native health and fitness companion built with Expo Dev Client and TypeScript.
 
 ## Stack
 

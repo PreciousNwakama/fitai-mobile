@@ -1,4 +1,4 @@
-# FitAI QA Baseline
+# Peefit QA Baseline
 
 Last updated: 2026-07-14
 

@@ -1,6 +1,6 @@
 import { DeviceEventEmitter } from "react-native";
 
-export const FitAIEvents = {
+export const PeefitEvents = {
   foodLogsChanged: "fitai:food-logs-changed"
 } as const;
 
@@ -9,9 +9,9 @@ export type FoodLogsChangedPayload = {
 };
 
 export function emitFoodLogsChanged(payload?: FoodLogsChangedPayload) {
-  DeviceEventEmitter.emit(FitAIEvents.foodLogsChanged, payload);
+  DeviceEventEmitter.emit(PeefitEvents.foodLogsChanged, payload);
 }
 
 export function addFoodLogsChangedListener(listener: (payload?: FoodLogsChangedPayload) => void) {
-  return DeviceEventEmitter.addListener(FitAIEvents.foodLogsChanged, listener);
+  return DeviceEventEmitter.addListener(PeefitEvents.foodLogsChanged, listener);
 }

@@ -139,7 +139,7 @@ export async function exportAnalyticsReport(data: AnalyticsDashboardData, profil
   const pdf = getPdfModule();
   if (!pdf?.convert) {
     await Share.share({
-      title: "FitAI progress report",
+      title: "Peefit progress report",
       message: stripHtml(html)
     });
     return "Shared text report because PDF export is not available in this build.";
@@ -153,8 +153,8 @@ export async function exportAnalyticsReport(data: AnalyticsDashboardData, profil
   const filePath = result.filePath ?? result.uri;
 
   await Share.share({
-    title: "FitAI progress report",
-    message: "Your FitAI progress report is ready.",
+    title: "Peefit progress report",
+    message: "Your Peefit progress report is ready.",
     url: filePath
   });
 
@@ -374,10 +374,10 @@ async function exportReportForWeb(data: AnalyticsDashboardData, profile: UserPro
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(22);
-  pdf.text(`FitAI ${data.rangeLabel} Progress Report`, margin, 44);
+  pdf.text(`Peefit ${data.rangeLabel} Progress Report`, margin, 44);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(11);
-  pdf.text(`${profile?.fullName ?? "FitAI member"} progress summary generated from FitAI logs.`, margin, 66);
+  pdf.text(`${profile?.fullName ?? "Peefit member"} progress summary generated from Peefit logs.`, margin, 66);
   y = 124;
 
   const cardGap = 12;
@@ -528,8 +528,8 @@ function buildReportHtml(data: AnalyticsDashboardData, profile?: UserProfile) {
         </style>
       </head>
       <body>
-        <h1>FitAI ${data.rangeLabel} Progress Report</h1>
-        <p>${profile?.fullName ?? "FitAI member"} progress summary generated from FitAI logs.</p>
+        <h1>Peefit ${data.rangeLabel} Progress Report</h1>
+        <p>${profile?.fullName ?? "Peefit member"} progress summary generated from Peefit logs.</p>
         <div class="grid">
           <div class="card"><div class="label">Steps</div><div class="value">${data.summary.totalSteps.toLocaleString()}</div></div>
           <div class="card"><div class="label">Calories Burned</div><div class="value">${data.summary.totalCaloriesBurned.toLocaleString()}</div></div>

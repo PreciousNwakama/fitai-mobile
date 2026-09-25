@@ -212,7 +212,7 @@ export const QUOTES: MotivationQuote[] = Object.entries(quoteSeeds).flatMap(([ca
     id: categoryIndex * 100 + index + 1,
     category: category as QuoteCategory,
     text,
-    author: "FitAI",
+    author: "Peefit",
     image: quoteImages[(categoryIndex * seed.lines.length + index) % quoteImages.length] ?? seed.image
   }))
 );

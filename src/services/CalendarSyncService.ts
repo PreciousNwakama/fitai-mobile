@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 import i18n from "../i18n";
 import { formatLocalizedNumber } from "../utils/localeFormat";
 
-export type FitAICalendarEvent = {
+export type PeefitCalendarEvent = {
   id?: string;
   nativeEventId?: string;
   title: string;
@@ -34,7 +34,7 @@ export type CalendarSyncResult = {
   message: string;
 };
 
-const fitaiCalendarTitle = "FitAI";
+const fitaiCalendarTitle = "Peefit";
 const syncedEventMapKey = "fitai:calendar:syncedEventMap";
 
 export async function requestCalendarPermission(): Promise<CalendarPermissionResult> {
@@ -73,7 +73,7 @@ export async function requestCalendarPermission(): Promise<CalendarPermissionRes
   }
 }
 
-export async function syncEventToNative(event: FitAICalendarEvent): Promise<CalendarSyncResult> {
+export async function syncEventToNative(event: PeefitCalendarEvent): Promise<CalendarSyncResult> {
   const permission = await requestCalendarPermission();
   if (!permission.granted) {
     return {
@@ -83,7 +83,7 @@ export async function syncEventToNative(event: FitAICalendarEvent): Promise<Cale
   }
 
   try {
-    const calendarId = await getOrCreateFitAICalendar();
+    const calendarId = await getOrCreatePeefitCalendar();
     const nativeEventId = await Calendar.createEventAsync(calendarId, toCalendarEventInput(event));
     await saveSyncedEventId(event.id ?? nativeEventId, nativeEventId);
 
@@ -100,7 +100,7 @@ export async function syncEventToNative(event: FitAICalendarEvent): Promise<Cale
   }
 }
 
-export async function syncAllEventsToNative(events: FitAICalendarEvent[]): Promise<CalendarSyncResult> {
+export async function syncAllEventsToNative(events: PeefitCalendarEvent[]): Promise<CalendarSyncResult> {
   if (!events.length) {
     return {
       success: true,
@@ -172,7 +172,7 @@ export const calendarSyncService = {
   removeEventFromNative
 };
 
-async function getOrCreateFitAICalendar() {
+async function getOrCreatePeefitCalendar() {
   const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
   const existingCalendar = calendars.find((calendar) => calendar.title === fitaiCalendarTitle && calendar.allowsModifications);
 
@@ -194,7 +194,7 @@ async function getOrCreateFitAICalendar() {
     color: "#6c3ce1",
     entityType: Calendar.EntityTypes.EVENT,
     name: fitaiCalendarTitle,
-    ownerAccount: "FitAI",
+    ownerAccount: "Peefit",
     source,
     sourceId: source?.id,
     type: Calendar.CalendarType.LOCAL,
@@ -202,7 +202,7 @@ async function getOrCreateFitAICalendar() {
   });
 }
 
-function toCalendarEventInput(event: FitAICalendarEvent): Omit<Partial<Calendar.Event>, "id" | "organizer"> {
+function toCalendarEventInput(event: PeefitCalendarEvent): Omit<Partial<Calendar.Event>, "id" | "organizer"> {
   const startDate = resolveStartDate(event);
   const endDate = resolveEndDate(event, startDate);
 
@@ -217,7 +217,7 @@ function toCalendarEventInput(event: FitAICalendarEvent): Omit<Partial<Calendar.
   };
 }
 
-function resolveStartDate(event: FitAICalendarEvent) {
+function resolveStartDate(event: PeefitCalendarEvent) {
   if (event.startDate) {
     return new Date(event.startDate);
   }
@@ -232,7 +232,7 @@ function resolveStartDate(event: FitAICalendarEvent) {
   return new Date();
 }
 
-function resolveEndDate(event: FitAICalendarEvent, startDate: Date) {
+function resolveEndDate(event: PeefitCalendarEvent, startDate: Date) {
   if (event.endDate) {
     return new Date(event.endDate);
   }

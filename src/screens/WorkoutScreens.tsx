@@ -221,7 +221,7 @@ export function ActiveWorkoutScreen() {
           exercisesCompleted: workout.exercises.length,
           totalExercises: workout.exercises.length,
           intensity: getIntensityFromDifficulty(workout.difficulty),
-          notes: t("workouts.completedNote", { defaultValue: "Completed in FitAI guided workout." }),
+          notes: t("workouts.completedNote", { defaultValue: "Completed in Peefit guided workout." }),
           exerciseLogs: workout.exercises.map((entry, index) => ({
             exerciseName: entry.exercise.name,
             setsCompleted: completedSets[index] ?? 0,

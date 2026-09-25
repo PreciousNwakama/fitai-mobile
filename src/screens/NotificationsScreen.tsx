@@ -31,7 +31,7 @@ import { theme } from "../theme";
 
 type NotificationTone = "ai" | "success" | "warning" | "purple" | "friend";
 
-type FitAINotification = {
+type PeefitNotification = {
   id: string;
   tone: NotificationTone;
   icon: LucideIcon;
@@ -67,10 +67,10 @@ const preferenceToneColors = {
   purple: { background: "#F1EBFF", color: "#A855F7" }
 };
 
-function mapRemoteNotification(notification: RemoteNotification): FitAINotification {
+function mapRemoteNotification(notification: RemoteNotification): PeefitNotification {
   const icon = notification.type === "like" ? Heart : notification.type === "comment" ? Sparkles : notification.type === "follow" ? UserRound : notification.type === "friend_request" ? UserRound : notification.type === "repost" ? Award : Dumbbell;
   const created = new Date(notification.createdAt);
-  const dayLabel: FitAINotification["section"] = created.toDateString() === new Date().toDateString() ? "today" : "yesterday";
+  const dayLabel: PeefitNotification["section"] = created.toDateString() === new Date().toDateString() ? "today" : "yesterday";
   const minutes = Math.max(1, Math.round((Date.now() - created.getTime()) / 60000));
   const time = minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : "Yesterday";
   const tone: NotificationTone = notification.type === "like" ? "friend" : notification.type === "comment" ? "ai" : notification.type === "follow" ? "purple" : "success";
@@ -84,7 +84,7 @@ export function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const entrance = useRef(new Animated.Value(0)).current;
-  const initialNotifications = useMemo<FitAINotification[]>(
+  const initialNotifications = useMemo<PeefitNotification[]>(
     () => [
       {
         id: "ai-health-insight",
@@ -166,7 +166,7 @@ export function NotificationsScreen() {
     ],
     [t]
   );
-  const [notifications, setNotifications] = useState<FitAINotification[]>([]);
+  const [notifications, setNotifications] = useState<PeefitNotification[]>([]);
   const [followed, setFollowed] = useState(false);
   const [preferences, setPreferences] = useState({ steps: true, meals: true, workouts: false });
 
@@ -386,7 +386,7 @@ function NotificationSection({
   onFollowBack
 }: {
   title: string;
-  notifications: FitAINotification[];
+  notifications: PeefitNotification[];
   followed: boolean;
   onMarkRead: (id: string) => void;
   onFollowBack: () => void;
@@ -411,7 +411,7 @@ function NotificationCard({
   onPress,
   onFollowBack
 }: {
-  notification: FitAINotification;
+  notification: PeefitNotification;
   followed: boolean;
   onPress: () => void;
   onFollowBack: () => void;

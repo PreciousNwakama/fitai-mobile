@@ -85,14 +85,14 @@ export async function isHealthAvailable(): Promise<HealthAvailability> {
       return {
         available: true,
         source: "phone_sensor",
-        message: "FitAI can count steps directly from this phone."
+        message: "Peefit can count steps directly from this phone."
       };
     }
 
     return {
       available: false,
       source: "manual",
-      message: "This phone does not expose a step counter to FitAI. Use manual steps."
+      message: "This phone does not expose a step counter to Peefit. Use manual steps."
     };
   }
 
@@ -120,7 +120,7 @@ export async function requestPermissions(): Promise<HealthPermissionResult> {
       try {
         await requestPhoneStepSensorPermission();
         await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "phone_sensor", granted: true }));
-        return { granted: true, source: "phone_sensor", message: "FitAI phone step counter access granted." };
+        return { granted: true, source: "phone_sensor", message: "Peefit phone step counter access granted." };
       } catch (error) {
         await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "phone_sensor", granted: false }));
         return { granted: false, source: "phone_sensor", message: getErrorMessage(error, "Phone step counter access is unavailable.") };
@@ -128,7 +128,7 @@ export async function requestPermissions(): Promise<HealthPermissionResult> {
     }
 
     await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "manual", granted: false }));
-    return { granted: false, source: "manual", message: "This phone does not expose a step counter to FitAI. Use manual step entry." };
+    return { granted: false, source: "manual", message: "This phone does not expose a step counter to Peefit. Use manual step entry." };
   }
 
   await AsyncStorage.setItem(healthPermissionKey, JSON.stringify({ source: "manual", granted: false }));
@@ -518,7 +518,7 @@ async function requestPhoneStepSensorPermission() {
 
     const next = await fitaiStepCounter.requestPermissionsAsync();
     if (!next.granted) {
-      throw new Error("Activity permission is needed so FitAI can count your steps directly.");
+      throw new Error("Activity permission is needed so Peefit can count your steps directly.");
     }
     return;
   }
@@ -537,7 +537,7 @@ async function requestPhoneStepSensorPermission() {
 
   const nextPermission = await Pedometer.requestPermissionsAsync();
   if (!nextPermission.granted) {
-    throw new Error("Motion permission is needed so FitAI can count your steps directly.");
+    throw new Error("Motion permission is needed so Peefit can count your steps directly.");
   }
 }
 

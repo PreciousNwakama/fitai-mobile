@@ -7,7 +7,7 @@ import i18n from "../i18n";
 import { getStepsForDateRange, getTodaySteps, isHealthAvailable, syncStepsToSupabase } from "../services/HealthService";
 import { formatLocalizedDate } from "../utils/localeFormat";
 
-export type HealthSource = "FitAI Step Counter" | "Apple Health" | "Health Connect" | "Manual";
+export type HealthSource = "Peefit Step Counter" | "Apple Health" | "Health Connect" | "Manual";
 
 export type HealthSyncStatus = {
   source: HealthSource;
@@ -111,7 +111,7 @@ function resolvePreferredSource(preferences: AppPreferences): HealthSource {
   }
 
   if (preferences.healthConnectEnabled && Platform.OS === "android") {
-    return "FitAI Step Counter";
+    return "Peefit Step Counter";
   }
 
   if (preferences.healthKitEnabled) {
@@ -126,7 +126,7 @@ function resolvePreferredSource(preferences: AppPreferences): HealthSource {
 }
 
 function isNativeSourceAvailable(source: HealthSource) {
-  if (source === "FitAI Step Counter") {
+  if (source === "Peefit Step Counter") {
     return Platform.OS === "android";
   }
 
@@ -221,7 +221,7 @@ function buildSyncMessage(status: Omit<HealthSyncStatus, "message">) {
 }
 
 function sourceMatchesAvailability(source: HealthSource, availableSource: string) {
-  return (source === "FitAI Step Counter" && (availableSource === "phone_sensor" || availableSource === "healthconnect")) ||
+  return (source === "Peefit Step Counter" && (availableSource === "phone_sensor" || availableSource === "healthconnect")) ||
     (source === "Apple Health" && availableSource === "healthkit") ||
     (source === "Health Connect" && availableSource === "healthconnect");
 }

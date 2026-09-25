@@ -4,10 +4,10 @@ const pptxgen = require("pptxgenjs");
 
 const pptx = new pptxgen();
 pptx.layout = "LAYOUT_WIDE";
-pptx.author = "FitAI";
-pptx.company = "FitAI";
+pptx.author = "Peefit";
+pptx.company = "Peefit";
 pptx.subject = "Investor pitch deck for SLINGSHOT 2026";
-pptx.title = "FitAI Investor Pitch Deck - SLINGSHOT 2026";
+pptx.title = "Peefit Investor Pitch Deck - SLINGSHOT 2026";
 pptx.lang = "en-US";
 pptx.theme = {
   headFontFace: "Aptos Display",
@@ -19,7 +19,7 @@ pptx.layout = "WIDE";
 pptx.margin = 0;
 
 const OUT_DIR = path.join(process.cwd(), "docs", "pitch-deck");
-const OUT_FILE = path.join(OUT_DIR, "FitAI_SLINGSHOT_2026_Investor_Pitch_Deck.pptx");
+const OUT_FILE = path.join(OUT_DIR, "Peefit_SLINGSHOT_2026_Investor_Pitch_Deck.pptx");
 
 const C = {
   navy: "081A33",
@@ -72,7 +72,7 @@ function addHeader(slide, title, kicker = "", dark = false) {
     fontFace: "Aptos Display", fontSize: 27, bold: true,
     color: dark ? C.white : C.navy
   });
-  slide.addText("FitAI", {
+  slide.addText("Peefit", {
     x: 11.55, y: 0.42, w: 1.25, h: 0.35,
     fontSize: 13, bold: true, color: dark ? C.white : C.navy,
     align: "right"
@@ -181,7 +181,7 @@ function addSlideTitle(slide, n, title, kicker) {
   const slide = pptx.addSlide();
   addBg(slide, true);
   pill(slide, "SLINGSHOT 2026 | HEALTH & BIOMEDICAL", 8.94, 0.54, 3.55, C.teal2);
-  slide.addText("FitAI", { x: 0.78, y: 1.65, w: 4.4, h: 0.8, fontSize: 56, bold: true, color: C.white, margin: 0 });
+  slide.addText("Peefit", { x: 0.78, y: 1.65, w: 4.4, h: 0.8, fontSize: 56, bold: true, color: C.white, margin: 0 });
   slide.addText("The AI-powered health and fitness operating system for everyday people.", {
     x: 0.84, y: 2.58, w: 6.9, h: 0.58, fontSize: 22, color: "DDEBFF", bold: true, fit: "shrink"
   });
@@ -271,7 +271,7 @@ function addSlideTitle(slide, n, title, kicker) {
   addHeader(slide, "One App. One Intelligence. One Operating System.", "Solution", true);
   addFooter(slide, 4, true);
   slide.addShape(pptx.ShapeType.ellipse, { x: 5.78, y: 2.42, w: 1.8, h: 1.8, line: { color: C.white, transparency: 20 }, fill: { color: C.white, transparency: 7 } });
-  slide.addText("FitAI", { x: 5.78, y: 3.08, w: 1.8, h: 0.18, fontSize: 21, bold: true, color: C.white, align: "center" });
+  slide.addText("Peefit", { x: 5.78, y: 3.08, w: 1.8, h: 0.18, fontSize: 21, bold: true, color: C.white, align: "center" });
   const pillars = [
     ["Today", "Daily health dashboard", 3.08, 1.35, C.sky],
     ["Fuel", "Food, barcode, photo macros", 7.98, 1.35, C.teal2],
@@ -286,7 +286,7 @@ function addSlideTitle(slide, n, title, kicker) {
     slide.addText(desc, { x: x + 0.18, y: y + 0.45, w: 1.86, h: 0.12, fontSize: 7.5, color: "C8D6E3", fit: "shrink" });
     slide.addShape(pptx.ShapeType.line, { x: x + 1.12, y: y + 0.43, w: 5.56 - x, h: 2.9 - y, line: { color: "FFFFFF", transparency: 72, width: 1 } });
   });
-  slide.addText("FitAI turns scattered tracking into a guided daily behavior-change system.", { x: 0.8, y: 6.23, w: 7.5, h: 0.24, fontSize: 15, bold: true, color: "DDEBFF" });
+  slide.addText("Peefit turns scattered tracking into a guided daily behavior-change system.", { x: 0.8, y: 6.23, w: 7.5, h: 0.24, fontSize: 15, bold: true, color: "DDEBFF" });
 }
 
 // 5
@@ -318,9 +318,9 @@ function addSlideTitle(slide, n, title, kicker) {
     slide.addText(s[1], { x: 2.62, y: y - 0.03, w: 2.8, h: 0.12, fontSize: 8.5, color: C.slate });
   });
   card(slide, 7.0, 1.42, 5.55, 4.7);
-  slide.addText("FitAI vs. single-purpose apps", { x: 7.32, y: 1.72, w: 3.2, h: 0.2, fontSize: 16, bold: true, color: C.navy });
+  slide.addText("Peefit vs. single-purpose apps", { x: 7.32, y: 1.72, w: 3.2, h: 0.2, fontSize: 16, bold: true, color: C.navy });
   table(slide, [
-    [{ text: "Capability", options: { bold: true, color: C.white, fill: { color: C.navy } } }, { text: "FitAI", options: { bold: true, color: C.white, fill: { color: C.navy } } }, { text: "Typical app", options: { bold: true, color: C.white, fill: { color: C.navy } } }],
+    [{ text: "Capability", options: { bold: true, color: C.white, fill: { color: C.navy } } }, { text: "Peefit", options: { bold: true, color: C.white, fill: { color: C.navy } } }, { text: "Typical app", options: { bold: true, color: C.white, fill: { color: C.navy } } }],
     ["Food + workout tracking", "Yes", "Partial"],
     ["Health interpretation", "Yes", "Limited"],
     ["Personal AI context", "Yes", "No"],
@@ -347,7 +347,7 @@ function addSlideTitle(slide, n, title, kicker) {
   bulletList(slide, ["BMI, BMR, TDEE, body-fat estimate", "Waist-to-hip and waist-to-height risk indicators", "Nutrition targets and exercise prescription", "History filters and PDF export", "Shareable with trainers, coaches, or providers"], 4.82, 2.2, 2.9, 2.7, { fontSize: 9.6, space: 6 });
   card(slide, 8.68, 1.34, 3.75, 4.95);
   slide.addText("Why it matters", { x: 9.02, y: 1.72, w: 2, h: 0.2, fontSize: 15, bold: true, color: C.navy });
-  slide.addText("Most apps show numbers. FitAI explains what they mean and what to do next.", { x: 9.02, y: 2.22, w: 2.75, h: 0.38, fontSize: 12.5, bold: true, color: C.purple, fit: "shrink" });
+  slide.addText("Most apps show numbers. Peefit explains what they mean and what to do next.", { x: 9.02, y: 2.22, w: 2.75, h: 0.38, fontSize: 12.5, bold: true, color: C.purple, fit: "shrink" });
   slide.addText("This is the bridge between consumer fitness and preventive health: accessible, understandable, and action-oriented.", { x: 9.02, y: 3.04, w: 2.78, h: 0.74, fontSize: 10.2, color: C.slate, fit: "shrink" });
 }
 
@@ -436,7 +436,7 @@ function addSlideTitle(slide, n, title, kicker) {
   const slide = pptx.addSlide();
   addSlideTitle(slide, 12, "Our Moat Is Our Architecture", "Competitive advantage");
   table(slide, [
-    [{ text: "Advantage", options: { bold: true, color: C.white, fill: { color: C.navy } } }, { text: "How FitAI wins", options: { bold: true, color: C.white, fill: { color: C.navy } } }],
+    [{ text: "Advantage", options: { bold: true, color: C.white, fill: { color: C.navy } } }, { text: "How Peefit wins", options: { bold: true, color: C.white, fill: { color: C.navy } } }],
     ["Unified context", "Food, workouts, body metrics, coaching, calendar, community."],
     ["Longitudinal data", "Richer history improves personalization over time."],
     ["Creator network", "More creators create more content and distribution."],
@@ -450,10 +450,10 @@ function addSlideTitle(slide, n, title, kicker) {
   slide.addShape(pptx.ShapeType.line, { x: 8.0, y: 2.05, w: 0, h: 2.0, line: { color: C.border, width: 1.2 } });
   slide.addText("Generic", { x: 10.85, y: 4.16, w: 0.8, h: 0.1, fontSize: 6.5, color: C.slate });
   slide.addText("Personalized", { x: 7.62, y: 1.8, w: 1, h: 0.1, fontSize: 6.5, color: C.slate });
-  const dots = [["Chatbots", 8.3, 3.28, C.sky], ["Trackers", 9.1, 3.72, C.coral], ["Workout Apps", 10.1, 3.1, C.amber], ["FitAI", 10.72, 2.18, C.purple]];
+  const dots = [["Chatbots", 8.3, 3.28, C.sky], ["Trackers", 9.1, 3.72, C.coral], ["Workout Apps", 10.1, 3.1, C.amber], ["Peefit", 10.72, 2.18, C.purple]];
   dots.forEach((d) => {
     slide.addShape(pptx.ShapeType.ellipse, { x: d[1], y: d[2], w: 0.18, h: 0.18, line: { color: d[3], transparency: 100 }, fill: { color: d[3] } });
-    slide.addText(d[0], { x: d[1] + 0.22, y: d[2] - 0.02, w: 0.9, h: 0.1, fontSize: 6.6, bold: d[0] === "FitAI", color: d[0] === "FitAI" ? C.purple : C.slate });
+    slide.addText(d[0], { x: d[1] + 0.22, y: d[2] - 0.02, w: 0.9, h: 0.1, fontSize: 6.6, bold: d[0] === "Peefit", color: d[0] === "Peefit" ? C.purple : C.slate });
   });
   card(slide, 0.82, 5.18, 11.58, 0.78, { fill: "EEFDF8", line: "BDEEDD" });
   slide.addText("Thesis: Single-purpose fitness apps can copy features; they cannot quickly copy connected context + health intelligence + social graph.", { x: 1.1, y: 5.46, w: 10.8, h: 0.14, fontSize: 9.8, bold: true, color: C.navy });
@@ -567,14 +567,14 @@ function addSlideTitle(slide, n, title, kicker) {
 {
   const slide = pptx.addSlide();
   addBg(slide, true);
-  addHeader(slide, "The Most Investable Version of FitAI", "Investor hook", true);
+  addHeader(slide, "The Most Investable Version of Peefit", "Investor hook", true);
   addFooter(slide, 18, true);
   slide.addText("\"Duolingo-style habit formation, MyFitnessPal-style food tracking, Apple Fitness-style workout guidance, Strava-style community, and ChatGPT-style coaching combined into one mobile health intelligence platform.\"", {
     x: 1.08, y: 1.72, w: 10.95, h: 1.36,
     fontSize: 24, bold: true, color: C.white, fit: "shrink", align: "center", valign: "mid"
   });
   card(slide, 1.7, 3.82, 9.9, 1.22, { fill: "FFFFFF", fillT: 90, line: "FFFFFF", lineT: 62 });
-  slide.addText("FitAI turns personal health data into sustainable daily behavior change.", { x: 2.06, y: 4.25, w: 9.15, h: 0.2, fontSize: 16, bold: true, color: C.white, align: "center" });
+  slide.addText("Peefit turns personal health data into sustainable daily behavior change.", { x: 2.06, y: 4.25, w: 9.15, h: 0.2, fontSize: 16, bold: true, color: C.white, align: "center" });
   slide.addText("[Your Name]  |  [Email]  |  [Website]  |  SLINGSHOT 2026", { x: 2.4, y: 6.25, w: 8.5, h: 0.18, fontSize: 11, color: "B9C9DA", align: "center" });
 }
 
@@ -588,7 +588,7 @@ function addSlideTitle(slide, n, title, kicker) {
     ["Fitness app market: $22.36B in 2026; $56.9B by 2030", "Research and Markets Fitness App Market Report 2026"],
     ["Digital health coaching: $10.99B in 2024; $22.06B by 2030", "Grand View Research digital health coaching report"],
     ["Retention and app-abandonment statistics", "User-provided reference notes; verify before final submission"],
-    ["Revenue model, product traction, launch roadmap", "FitAI internal assumptions; edit with actual beta metrics when available"],
+    ["Revenue model, product traction, launch roadmap", "Peefit internal assumptions; edit with actual beta metrics when available"],
     ["Founder/team/contact", "Placeholders for founder to complete"]
   ], 0.76, 1.45, 11.85, 4.25, { fontSize: 8.2 });
   slide.addText("Before a live investor submission, replace placeholders and update beta metrics with real numbers from TestFlight / Google Play Internal testing.", {

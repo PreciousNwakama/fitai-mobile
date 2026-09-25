@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "FitAI",
+    "name": "Peefit",
     "slug": "fitai-mobile",
     "version": "1.0.2",
     "orientation": "portrait",
@@ -20,16 +20,16 @@
         "com.apple.developer.healthkit": true
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "FitAI uses the camera to scan food barcodes, capture meal photos, and run optional camera-light wellness checks.",
-        "NSCalendarsUsageDescription": "FitAI uses calendar access to sync your logged workouts and meals.",
-        "NSCalendarsFullAccessUsageDescription": "FitAI uses calendar access to create and update FitAI activity events.",
-        "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
-        "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them.",
-        "NSLocationWhenInUseUsageDescription": "FitAI uses your location to show nearby gyms, workout studios, and fitness centers on the in-app map.",
-        "NSMicrophoneUsageDescription": "FitAI uses the microphone only when you choose voice input for coaching or logging.",
-        "NSPhotoLibraryUsageDescription": "FitAI uses photo access when you choose a meal image for food logging.",
-        "NSSpeechRecognitionUsageDescription": "FitAI uses speech recognition to transcribe your voice questions when you choose voice input.",
-        "NSUserTrackingUsageDescription": "FitAI does not track you across other apps or websites.",
+        "NSCameraUsageDescription": "Peefit uses the camera to scan food barcodes, capture meal photos, and run optional camera-light wellness checks.",
+        "NSCalendarsUsageDescription": "Peefit uses calendar access to sync your logged workouts and meals.",
+        "NSCalendarsFullAccessUsageDescription": "Peefit uses calendar access to create and update Peefit activity events.",
+        "NSHealthShareUsageDescription": "Peefit reads your step count from Apple Health to show daily movement progress.",
+        "NSHealthUpdateUsageDescription": "Peefit may write wellness activity summaries only when you choose to sync them.",
+        "NSLocationWhenInUseUsageDescription": "Peefit uses your location to show nearby gyms, workout studios, and fitness centers on the in-app map.",
+        "NSMicrophoneUsageDescription": "Peefit uses the microphone only when you choose voice input for coaching or logging.",
+        "NSPhotoLibraryUsageDescription": "Peefit uses photo access when you choose a meal image for food logging.",
+        "NSSpeechRecognitionUsageDescription": "Peefit uses speech recognition to transcribe your voice questions when you choose voice input.",
+        "NSUserTrackingUsageDescription": "Peefit does not track you across other apps or websites.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -62,14 +62,14 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow FitAI to scan food barcodes, capture meal photos, and run optional camera-light wellness checks."
+          "cameraPermission": "Allow Peefit to scan food barcodes, capture meal photos, and run optional camera-light wellness checks."
         }
       ],
       [
         "@react-native-voice/voice",
         {
-          "microphonePermission": "Allow FitAI to use your microphone for voice coaching.",
-          "speechRecognitionPermission": "Allow FitAI to transcribe your voice questions for coaching."
+          "microphonePermission": "Allow Peefit to use your microphone for voice coaching.",
+          "speechRecognitionPermission": "Allow Peefit to transcribe your voice questions for coaching."
         }
       ],
       "expo-secure-store",
@@ -77,8 +77,8 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "FitAI reads your step count from Apple Health to show daily movement progress.",
-          "NSHealthUpdateUsageDescription": "FitAI may write wellness activity summaries only when you choose to sync them."
+          "NSHealthShareUsageDescription": "Peefit reads your step count from Apple Health to show daily movement progress.",
+          "NSHealthUpdateUsageDescription": "Peefit may write wellness activity summaries only when you choose to sync them."
         }
       ],
       "react-native-localize",
@@ -86,7 +86,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow FitAI to choose meal photos for food logging."
+          "photosPermission": "Allow Peefit to choose meal photos for food logging."
         }
       ],
       [

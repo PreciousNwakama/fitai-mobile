@@ -1,4 +1,4 @@
-# FitAI Release Readiness
+# Peefit Release Readiness
 
 ## Build Profiles
 

@@ -1,6 +1,6 @@
-# FitAI Store Readiness Notes
+# Peefit Store Readiness Notes
 
-FitAI is ready for internal mobile testing once Supabase migrations, environment keys, and EAS account credentials are confirmed. It is not yet public-store-ready because public release still needs real device QA, live store URLs, final support details, and policy review.
+Peefit is ready for internal mobile testing once Supabase migrations, environment keys, and EAS account credentials are confirmed. It is not yet public-store-ready because public release still needs real device QA, live store URLs, final support details, and policy review.
 
 ## Current Status
 

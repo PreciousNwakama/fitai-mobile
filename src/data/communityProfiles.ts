@@ -104,14 +104,14 @@ Object.values(localProfiles).forEach((profile) => {
 export function getLocalCommunityProfile(id: string, fallbackName?: string) {
   const existing = localProfiles[id];
   if (existing) return existing;
-  const name = fallbackName?.trim() || "FitAI Member";
+  const name = fallbackName?.trim() || "Peefit Member";
   return {
     id,
     name,
     handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "fitai_member"}`,
     avatar: defaultAvatar,
     coverImage: defaultCover,
-    bio: "Sharing workouts, food wins, and progress inside the FitAI community.",
+    bio: "Sharing workouts, food wins, and progress inside the Peefit community.",
     isCreator: false,
     isVerified: false,
     stats: { followers: "128", following: "94", posts: "0" },

@@ -11,7 +11,7 @@ type TopBarProps = {
   onNotificationPress?: () => void;
 };
 
-export function TopBar({ title = "FitAI", onNotificationPress }: TopBarProps) {
+export function TopBar({ title = "Peefit", onNotificationPress }: TopBarProps) {
   const { t } = useTranslation();
   const { theme: activeTheme } = useFitAITheme();
 

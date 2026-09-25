@@ -21,7 +21,7 @@ export function HubCreateSheet({ visible, onClose, onSelect }: { visible: boolea
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
             <Text style={styles.sheetTitle}>Create</Text>
-            <Text style={styles.sheetText}>Share a moment with your FitAI community</Text>
+            <Text style={styles.sheetText}>Share a moment with your Peefit community</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close create menu" onPress={onClose} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><X color={colors.text} size={21} strokeWidth={2.5} /></Pressable>
         </View>

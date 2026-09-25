@@ -1,4 +1,4 @@
-# FitAI Milestone 6 validation matrix
+# Peefit Milestone 6 validation matrix
 
 This is the release gate for real-account and production-device testing. Run the
 cases on at least one small Android phone and one large Android phone/tablet,

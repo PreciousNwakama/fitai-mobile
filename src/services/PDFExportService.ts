@@ -90,7 +90,7 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>FitAI Body Report</title>
+    <title>Peefit Body Report</title>
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
@@ -252,7 +252,7 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
       <div class="stack">
         ${card("Personal Information", "purple", `
           <div class="info-grid">
-            ${infoItem("Name", profile?.fullName ?? "FitAI Member")}
+            ${infoItem("Name", profile?.fullName ?? "Peefit Member")}
             ${infoItem("Gender", report.gender)}
             ${infoItem("Age", `${report.age}`)}
             ${infoItem("Height", `${report.heightCm} cm`)}
@@ -349,14 +349,14 @@ export function generateBodyReportHTML(report: BodyReportResult, profile?: UserP
         <div class="card-title teal">Next Steps</div>
         <div class="body">
           <div class="rec"><span class="bullet">&bull;</span><span>Re-generate this report when your weight, waist, activity level, or goal changes.</span></div>
-          <div class="rec"><span class="bullet">&bull;</span><span>Track food, steps, workouts, and sleep consistently for 7 days to improve FitAI estimates.</span></div>
+          <div class="rec"><span class="bullet">&bull;</span><span>Track food, steps, workouts, and sleep consistently for 7 days to improve Peefit estimates.</span></div>
           <div class="rec"><span class="bullet">&bull;</span><span>Discuss persistent high-risk markers with a qualified healthcare professional.</span></div>
         </div>
       </div>
     </section>
 
     <footer class="footer">
-      <div><b>FitAI</b> &middot; Your All-in-One Health Companion &middot; www.fitai.app &middot; @fitai</div>
+      <div><b>Peefit</b> &middot; Your All-in-One Health Companion &middot; www.fitai.app &middot; @fitai</div>
       <div class="disclaimer">This report is for informational purposes only. Consult a healthcare professional for medical advice.</div>
     </footer>
   </body>
@@ -440,7 +440,7 @@ async function exportBodyReportForWeb(html: string, fileName: string, onProgress
   if (typeof document === "undefined") {
     reportProgress(onProgress, "sharing");
     await releaseUi(1);
-    pdf.text("FitAI Body Report", 40, 40);
+    pdf.text("Peefit Body Report", 40, 40);
     pdf.save(`${fileName}.pdf`);
     return;
   }

@@ -90,8 +90,8 @@ export async function syncLocalReminders(
         permissionStatus: permissions.status,
         scheduledCount: 0,
         message: permissions.status === "denied"
-          ? "Notifications are blocked for FitAI. Enable them in device settings to receive reminders."
-          : "Notification permission is needed before FitAI can schedule reminders."
+          ? "Notifications are blocked for Peefit. Enable them in device settings to receive reminders."
+          : "Notification permission is needed before Peefit can schedule reminders."
       };
     }
 
@@ -123,7 +123,7 @@ export async function syncLocalReminders(
       supported: false,
       permissionStatus: "unavailable",
       scheduledCount: 0,
-      message: "FitAI could not schedule reminders in this runtime. Try again from a development build or physical device."
+      message: "Peefit could not schedule reminders in this runtime. Try again from a development build or physical device."
     };
   }
 }
@@ -142,7 +142,7 @@ export async function cancelLocalReminders(): Promise<LocalReminderStatus> {
     supported: true,
     permissionStatus: permissions.status,
     scheduledCount: 0,
-    message: "FitAI local reminders have been canceled on this device."
+    message: "Peefit local reminders have been canceled on this device."
   };
 }
 
@@ -174,7 +174,7 @@ function buildStatusMessage(permissionStatus: LocalReminderStatus["permissionSta
   }
 
   if (permissionStatus === "denied") {
-    return "Notifications are blocked for FitAI. Enable them in device settings to receive reminders.";
+    return "Notifications are blocked for Peefit. Enable them in device settings to receive reminders.";
   }
 
   return "Notification permission has not been requested yet.";

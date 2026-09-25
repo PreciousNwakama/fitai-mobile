@@ -152,7 +152,7 @@ function getProfileName(profile: UserProfile, email?: string, fullName?: string)
   }
 
   const emailName = humanizeEmailName(profile.email || email);
-  return emailName || "FitAI Member";
+  return emailName || "Peefit Member";
 }
 
 function humanizeEmailName(email?: string) {
@@ -205,7 +205,7 @@ function buildAdaptiveTodayPlan(
       nextBestAction: hasWorkout ? "Refuel with protein" : `Start a ${workoutType === "home" ? "home" : "strength"} session`,
       coachLine:
         proteinRemaining > 0
-          ? `You have about ${proteinRemaining}g protein left. FitAI will prioritize meals that support strength and recovery.`
+          ? `You have about ${proteinRemaining}g protein left. Peefit will prioritize meals that support strength and recovery.`
           : "Your protein target is in a good place. Keep recovery steady after training."
     };
   }
@@ -235,7 +235,7 @@ function buildAdaptiveTodayPlan(
       nextBestAction: hasFood ? "Balance dinner" : "Log your first meal",
       coachLine:
         barrier === "cravings" || profile.personalization?.mealTiming === "late_evening"
-          ? "Evenings can get noisy. FitAI will keep dinner simple, high-protein, and satisfying."
+          ? "Evenings can get noisy. Peefit will keep dinner simple, high-protein, and satisfying."
           : "Your plan is built for a steady deficit, not punishment. Log meals and movement so the numbers stay honest."
     };
   }
@@ -243,7 +243,7 @@ function buildAdaptiveTodayPlan(
   return {
     dashboardFocus,
     nextBestAction: hasFood || hasWorkout ? "Keep the streak steady" : "Log one healthy action",
-    coachLine: "FitAI will balance food, steps, workouts, and recovery around the habits you can actually repeat."
+    coachLine: "Peefit will balance food, steps, workouts, and recovery around the habits you can actually repeat."
   };
 }
 

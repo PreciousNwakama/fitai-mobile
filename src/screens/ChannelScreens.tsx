@@ -191,7 +191,7 @@ export function ChannelDetailScreen() {
   const { profile } = useProfile();
   const channelId = route.params?.channelId ?? "fitai-morning-fuel";
   const userId = user?.id ?? "local-user";
-  const authorName = profile.fullName || user?.email?.split("@")[0] || "FitAI Member";
+  const authorName = profile.fullName || user?.email?.split("@")[0] || "Peefit Member";
   const [channel, setChannel] = useState<Channel | null>(null);
   const [posts, setPosts] = useState<ChannelPost[]>([]);
   const [joinReasonOpen, setJoinReasonOpen] = useState(false);
@@ -275,7 +275,7 @@ export function ChannelDetailScreen() {
           <LinearGradient colors={["rgba(10,30,61,0.08)", "rgba(10,30,61,0.72)"]} style={styles.coverOverlay} />
           <View style={styles.coverTop}>
             <IconCircle onPress={() => navigation.goBack()} icon={<ChevronLeft color="#FFFFFF" size={22} strokeWidth={2.7} />} dark />
-            <IconCircle onPress={() => Share.share({ title: channel.title, message: `Join ${channel.title} on FitAI: ${channel.handle}` })} icon={<MoreHorizontal color="#FFFFFF" size={20} strokeWidth={2.7} />} dark />
+            <IconCircle onPress={() => Share.share({ title: channel.title, message: `Join ${channel.title} on Peefit: ${channel.handle}` })} icon={<MoreHorizontal color="#FFFFFF" size={20} strokeWidth={2.7} />} dark />
           </View>
           <View style={styles.coverBottom}>
             <Image source={{ uri: channel.avatarImage }} style={styles.channelAvatarLarge} />
@@ -306,7 +306,7 @@ export function ChannelDetailScreen() {
             ) : (
               <>
                 <ActionPill label={channel.isJoined ? "Joined" : channel.requiresApproval ? "Request" : "Join"} icon={<UsersRound color={channel.isJoined ? navy : "#FFFFFF"} size={16} strokeWidth={2.5} />} onPress={handleJoin} secondary={channel.isJoined} />
-                <ActionPill label="Share" icon={<Send color={navy} size={16} strokeWidth={2.5} />} onPress={() => Share.share({ message: `Join ${channel.title} on FitAI.` })} secondary />
+                <ActionPill label="Share" icon={<Send color={navy} size={16} strokeWidth={2.5} />} onPress={() => Share.share({ message: `Join ${channel.title} on Peefit.` })} secondary />
               </>
             )}
           </View>

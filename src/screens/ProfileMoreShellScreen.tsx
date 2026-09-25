@@ -63,7 +63,7 @@ export function ProfileMoreShellScreen() {
   const [mediaComposer, setMediaComposer] = useState<{ type: "reel" | "story" | "highlight"; assets: Array<{ uri: string; type?: string }> } | null>(null);
   const [mediaComposerExpanded, setMediaComposerExpanded] = useState(true);
 
-  const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "FitAI Member";
+  const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "Peefit Member";
   const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
   const goalText = profile.fitnessGoal
     ? localizeWorkoutGoal(i18n.language, profile.fitnessGoal)
@@ -451,7 +451,7 @@ function ProfileCreateSheet({
           <View style={styles.createHeader}>
             <View style={styles.createHeaderCopy}>
               <Text style={styles.createTitle}>{t("profile.create", { defaultValue: "Create" })}</Text>
-              <Text style={styles.createSubtitle}>Share a moment with your FitAI community</Text>
+              <Text style={styles.createSubtitle}>Share a moment with your Peefit community</Text>
             </View>
             <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]} />
           </View>

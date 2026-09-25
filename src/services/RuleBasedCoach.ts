@@ -17,7 +17,7 @@ export function generateInsight(userData: CoachUserData) {
 
   if (today.foodLogs.length === 0) {
     if (personalization?.experienceLevel === "beginner") {
-      return "Start simple: log one meal today. FitAI will explain calories, protein, and macros as you go.";
+      return "Start simple: log one meal today. Peefit will explain calories, protein, and macros as you go.";
     }
 
     return i18n.t("coach.noMeals", { defaultValue: "You haven't logged any meals yet today. Start by scanning a barcode or searching for food." });

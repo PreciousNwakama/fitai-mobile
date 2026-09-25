@@ -74,7 +74,7 @@ function buildNutritionInsight(summary: Pick<NutritionSummary, "calories" | "pro
     return "Fat is trending high today. Balance the rest of the day with leaner protein and vegetables.";
   }
 
-  return "Your nutrition balance is on track. Keep logging meals so FitAI can keep the analysis accurate.";
+  return "Your nutrition balance is on track. Keep logging meals so Peefit can keep the analysis accurate.";
 }
 
 function round(value: number) {

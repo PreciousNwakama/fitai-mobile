@@ -378,7 +378,7 @@ function createHistorySessions(history: ChatMessage[], language: string): ChatHi
       const sortedMessages = [...messages].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
       const firstMessage = sortedMessages.find((message) => message.role === "user") ?? sortedMessages[0];
       const lastMessage = sortedMessages[sortedMessages.length - 1];
-      const preview = firstMessage?.content?.trim() || "FitAI Coach conversation";
+      const preview = firstMessage?.content?.trim() || "Peefit Coach conversation";
       const lastDate = new Date(lastMessage?.createdAt ?? key);
 
       return {

@@ -422,7 +422,7 @@ function getUserDisplayName(user: User) {
   }
 
   const localPart = user.email?.split("@")[0]?.trim();
-  return localPart ? localPart.replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) : "FitAI member";
+  return localPart ? localPart.replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) : "Peefit member";
 }
 
 export function mapInputToProfile(data: OnboardingProfileInput, email: string | undefined, onboardingCompleted: boolean): ProfileRecord {

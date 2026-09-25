@@ -1,4 +1,4 @@
-# FitAI QA Checklist
+# Peefit QA Checklist
 
 Run this checklist before any preview build or release candidate.
 

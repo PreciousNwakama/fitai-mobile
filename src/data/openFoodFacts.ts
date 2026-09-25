@@ -39,7 +39,7 @@ export async function lookupFoodByBarcode(barcode: string): Promise<ScannedFoodP
     `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanedBarcode)}.json?fields=${fields}`,
     {
       headers: {
-        "User-Agent": "FitAI/0.1 mobile-app"
+        "User-Agent": "Peefit/0.1 mobile-app"
       }
     }
   );

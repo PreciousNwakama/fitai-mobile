@@ -178,7 +178,7 @@ function checkStoreMetadata() {
     if (!support[key]) {
       fail(`Store metadata support.${key} is missing.`);
     } else if (String(support[key]).includes("fitai.app")) {
-      warn(`Store metadata support.${key} is still the FitAI placeholder domain. Confirm this URL is live before submission.`);
+      warn(`Store metadata support.${key} is still the Peefit placeholder domain. Confirm this URL is live before submission.`);
     } else {
       pass(`Store metadata support.${key} is configured.`);
     }
@@ -224,7 +224,7 @@ checkStoreMetadata();
 checkEas();
 checkAuthSafety();
 
-console.log("\nFitAI mobile preflight\n");
+console.log("\nPeefit mobile preflight\n");
 for (const message of passes) console.log(`PASS  ${message}`);
 for (const message of warnings) console.log(`WARN  ${message}`);
 for (const message of failures) console.log(`FAIL  ${message}`);

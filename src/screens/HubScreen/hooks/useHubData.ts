@@ -15,11 +15,11 @@ const initialStories: HubStory[] = [
   { id: "story-sarah-2", userId: "sarah-fit", userName: "Sarah Miller", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=240&q=80", createdAt: Date.now() - 38 * 60 * 1000, mediaType: "video", uri: "story-video-sarah", caption: "Join the community workout tonight" },
   { id: "story-noah-1", userId: "noah-steps", userName: "Noah James", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80", createdAt: Date.now() - 3 * 60 * 60 * 1000, mediaType: "image", uri: "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&w=900&q=85", caption: "Morning miles complete" },
   { id: "story-elena-1", userId: "elena-flow", userName: "Elena", avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=240&q=80", createdAt: Date.now() - 7 * 60 * 60 * 1000, mediaType: "image", uri: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=85", caption: "Reset and breathe ✨", viewed: true },
-  { id: "story-fitai-1", userId: "fitai-community", userName: "FitAI Daily", avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=240&q=80", createdAt: Date.now() - 10 * 60 * 60 * 1000, mediaType: "image", uri: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85", caption: "Share one healthy win today" }
+  { id: "story-fitai-1", userId: "fitai-community", userName: "Peefit Daily", avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=240&q=80", createdAt: Date.now() - 10 * 60 * 60 * 1000, mediaType: "image", uri: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85", caption: "Share one healthy win today" }
 ];
 const threads: HubThread[] = [
   { id: "sarah-fit", name: "Sarah Miller", role: "Creator · HIIT Coach", message: "Your lower-impact option is ready for you.", unread: 2 },
-  { id: "fitai-general", name: "FitAI Daily Crew", role: "Group · 127 online", message: "Sunday workout check-ins are open.", unread: 8, group: true },
+  { id: "fitai-general", name: "Peefit Daily Crew", role: "Group · 127 online", message: "Sunday workout check-ins are open.", unread: 8, group: true },
   { id: "noah-steps", name: "Noah James", role: "Member · Step streak", message: "Join the 7pm walk challenge?", unread: 1 }
 ];
 function activeStories(stories: HubStory[]) { return stories.filter((story) => Date.now() - story.createdAt < day); }

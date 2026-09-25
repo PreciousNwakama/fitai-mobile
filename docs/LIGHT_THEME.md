@@ -1,4 +1,4 @@
-# FitAI Light Theme Design System
+# Peefit Light Theme Design System
 
 ## Philosophy
 

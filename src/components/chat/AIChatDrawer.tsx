@@ -207,7 +207,7 @@ export function AIChatDrawer({
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20} style={styles.modalRoot}>
         <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
           <BlurView intensity={34} tint="dark" style={StyleSheet.absoluteFill} />
-          <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close Peefit Coach" })} onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
         </Animated.View>
 
         <Animated.View
@@ -249,7 +249,7 @@ export function AIChatDrawer({
                 >
                   <Volume2 color={voiceEnabled ? "#64748B" : "rgba(100,116,139,0.38)"} size={19} />
                 </Pressable>
-                <DrawerResizeButton expanded={isExpanded} accessibilityLabel={isExpanded ? t("chat.collapseCoach", { defaultValue: "Collapse FitAI Coach" }) : t("chat.expandCoach", { defaultValue: "Expand FitAI Coach" })} onPress={handleToggleExpanded} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]} />
+                <DrawerResizeButton expanded={isExpanded} accessibilityLabel={isExpanded ? t("chat.collapseCoach", { defaultValue: "Collapse Peefit Coach" }) : t("chat.expandCoach", { defaultValue: "Expand Peefit Coach" })} onPress={handleToggleExpanded} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t("chat.coachOptions", { defaultValue: "Coach options" })}
@@ -267,7 +267,7 @@ export function AIChatDrawer({
                 >
                   <MoreHorizontal color="#64748B" size={22} />
                 </Pressable>
-                <DrawerCloseButton accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close FitAI Coach" })} onPress={onClose} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]} />
+                <DrawerCloseButton accessibilityLabel={t("chat.closeCoach", { defaultValue: "Close Peefit Coach" })} onPress={onClose} style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]} />
               </View>
             </View>
             {menuOpen ? (
@@ -355,7 +355,7 @@ export function AIChatDrawer({
             ) : (
               <View style={styles.emptyPanel}>
                 <Text style={styles.emptyTitle}>{t("chat.emptyTitle", { defaultValue: "Ask for the next best step." })}</Text>
-                <Text style={styles.emptyText}>{t("chat.emptyText", { defaultValue: "FitAI uses your profile, meals, workouts, and progress to give practical guidance." })}</Text>
+                <Text style={styles.emptyText}>{t("chat.emptyText", { defaultValue: "Peefit uses your profile, meals, workouts, and progress to give practical guidance." })}</Text>
               </View>
             )}
 

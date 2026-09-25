@@ -172,7 +172,7 @@ function checkStaticProductionConfig() {
 }
 
 async function main() {
-  console.log(`\nFitAI technical integration smoke test${strict ? " (strict)" : ""}\n`);
+  console.log(`\nPeefit technical integration smoke test${strict ? " (strict)" : ""}\n`);
   checkStaticProductionConfig();
   const config = requireClientConfig();
   await smokeOpenFoodFacts();
@@ -186,7 +186,7 @@ async function main() {
   results.sort((left, right) => order[left.status] - order[right.status] || left.name.localeCompare(right.name));
   for (const result of results) {
     console.log(`${result.status.toUpperCase().padEnd(5)} ${result.name}: ${result.message}`);
-    if (process.env.FITAI_SMOKE_VERBOSE === "true" && result.details) {
+    if (process.env.PEEFIT_SMOKE_VERBOSE === "true" && result.details) {
       console.log(JSON.stringify(result.details, null, 2));
     }
   }

@@ -24,7 +24,7 @@ export type PlannedCalendarEvent = {
   starts_at?: string | null;
 };
 
-const fitaiCalendarTitle = "FitAI";
+const fitaiCalendarTitle = "Peefit";
 const syncedEventIdsKey = "fitai:calendar:eventIds";
 const lastSyncedAtKey = "fitai:calendar:lastSyncedAt";
 
@@ -97,7 +97,7 @@ export async function syncActivityToDeviceCalendar(input: {
 
     await clearSyncedCalendarEvents();
 
-    const calendarId = await getOrCreateFitAICalendar();
+    const calendarId = await getOrCreatePeefitCalendar();
     const eventIds = await Promise.all(
       eventInputs.map((event) =>
         Calendar.createEventAsync(calendarId, {
@@ -162,7 +162,7 @@ export async function clearSyncedCalendarEvents(): Promise<CalendarSyncStatus> {
   };
 }
 
-async function getOrCreateFitAICalendar() {
+async function getOrCreatePeefitCalendar() {
   const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
   const existingCalendar = calendars.find((calendar) => calendar.title === fitaiCalendarTitle && calendar.allowsModifications);
 
@@ -183,7 +183,7 @@ async function getOrCreateFitAICalendar() {
     color: "#006b5f",
     entityType: Calendar.EntityTypes.EVENT,
     name: fitaiCalendarTitle,
-    ownerAccount: "FitAI",
+    ownerAccount: "Peefit",
     source: defaultSource,
     sourceId: defaultSource?.id,
     type: Calendar.CalendarType.LOCAL,
@@ -197,11 +197,11 @@ function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: Workou
     const endDate = new Date(startDate.getTime() + Math.max(workout.durationMinutes ?? 30, 15) * 60000);
 
     return {
-      title: `FitAI Workout: ${workout.routineTitle}`,
+      title: `Peefit Workout: ${workout.routineTitle}`,
       notes: [
         workout.goal ? i18n.t("calendar.eventGoalNote", { goal: localizeWorkoutGoal(i18n.language, workout.goal) }) : undefined,
         i18n.t("common.minutesLong", { count: formatLocalizedNumber(workout.durationMinutes ?? 0, i18n.language) }),
-        i18n.t("calendar.syncedFromFitAI")
+        i18n.t("calendar.syncedFromPeefit")
       ].filter(Boolean).join("\n"),
       startDate,
       endDate
@@ -213,7 +213,7 @@ function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: Workou
     const endDate = new Date(startDate.getTime() + 15 * 60000);
 
     return {
-      title: `FitAI ${food.mealType}: ${food.foodName}`,
+      title: `Peefit ${food.mealType}: ${food.foodName}`,
       notes: [
         i18n.t("calendar.eventCaloriesNote", { calories: formatLocalizedNumber(food.calories, i18n.language) }),
         i18n.t("calendar.eventMacrosNote", {
@@ -222,7 +222,7 @@ function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: Workou
           fat: formatLocalizedNumber(food.fatG, i18n.language)
         }),
         food.servingLabel,
-        i18n.t("calendar.syncedFromFitAI")
+        i18n.t("calendar.syncedFromPeefit")
       ].filter(Boolean).join("\n"),
       startDate,
       endDate
@@ -233,8 +233,8 @@ function buildCalendarEventInputs(input: { foodLogs: FoodLog[]; workouts: Workou
     const startDate = event.starts_at ? new Date(event.starts_at) : new Date(`${event.scheduled_date}T${event.start_time ?? "08:00"}:00`);
     const endDate = new Date(startDate.getTime() + 30 * 60000);
     return {
-      title: `FitAI: ${event.title}`,
-      notes: [event.notes, i18n.t("calendar.syncedFromFitAI")].filter(Boolean).join("\n"),
+      title: `Peefit: ${event.title}`,
+      notes: [event.notes, i18n.t("calendar.syncedFromPeefit")].filter(Boolean).join("\n"),
       startDate,
       endDate
     };

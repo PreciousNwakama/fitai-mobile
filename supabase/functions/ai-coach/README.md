@@ -2,7 +2,7 @@
 
 This function keeps AI calls server-side so the mobile app never ships an AI API key.
 
-During development, OpenAI is optional. If no key is configured, or if quota is unavailable, the function returns a free rule-based FitAI coach response.
+During development, OpenAI is optional. If no key is configured, or if quota is unavailable, the function returns a free rule-based Peefit coach response.
 
 Optional paid AI secret:
 

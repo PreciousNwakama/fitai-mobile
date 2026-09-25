@@ -37,7 +37,7 @@ These do not block the current internal/beta readiness check, but should be reso
 - Several non-English translation files still contain English fallback values.
 - `EXPO_PUBLIC_SENTRY_DSN` is not set, so crash reporting uses fallback behavior.
 - `EXPO_PUBLIC_UNSPLASH_ACCESS_KEY` is not set, so related imagery uses fallback behavior.
-- Store support metadata still uses placeholder FitAI domain values; support email, website, privacy policy URL, and terms URL should be confirmed live before submission.
+- Store support metadata still uses placeholder Peefit domain values; support email, website, privacy policy URL, and terms URL should be confirmed live before submission.
 
 ## Manual device validation still recommended
 

@@ -316,7 +316,7 @@ export function ProgressScreen() {
             <LinearGradient colors={[progressColors.accent, progressColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.insightCard}>
               <View style={styles.insightHeader}>
                 <TrendingUp color="#ffffff" size={20} />
-                <Text style={styles.insightTitle}>{t("progress.insights", { defaultValue: "FitAI Insights" })}</Text>
+                <Text style={styles.insightTitle}>{t("progress.insights", { defaultValue: "Peefit Insights" })}</Text>
               </View>
               {analytics.insights.map((insight, index) => (
                 <View key={insight} style={styles.insightRow}>

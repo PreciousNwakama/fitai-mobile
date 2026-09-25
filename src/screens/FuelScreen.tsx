@@ -868,7 +868,7 @@ export function FuelScreen() {
 
       <LinearGradient colors={[fuelColors.accent, fuelColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.motivationCard}>
         <Text style={styles.motivationQuote}>{t("fuel.motivationQuote", { defaultValue: "Small choices add up. Keep fueling the version of you that shows up." })}</Text>
-        <Text style={styles.motivationAuthor}>{t("fuel.motivationAuthor", { defaultValue: "- FitAI Coach" })}</Text>
+        <Text style={styles.motivationAuthor}>{t("fuel.motivationAuthor", { defaultValue: "- Peefit Coach" })}</Text>
       </LinearGradient>
 
       <View style={styles.section}>

@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error("[FitAI] React render error", error, errorInfo.componentStack);
+    console.error("[Peefit] React render error", error, errorInfo.componentStack);
   }
 
   reset = () => {
@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <View style={styles.container}>
         <View style={styles.card}>
-          <Text style={styles.eyebrow}>FitAI</Text>
+          <Text style={styles.eyebrow}>Peefit</Text>
           <Text style={styles.title}>Something went wrong</Text>
           <Text style={styles.message}>{this.state.error.message || "The app hit an unexpected screen error."}</Text>
           <Pressable accessibilityRole="button" onPress={this.reset} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>

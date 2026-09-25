@@ -97,7 +97,7 @@ const communityMessageThreads = [
   },
   {
     id: "fitai-general",
-    name: "FitAI Daily Crew",
+    name: "Peefit Daily Crew",
     role: "Group - 127 online",
     avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=240&q=80",
     message: "Sunday workout check-ins are open.",
@@ -183,7 +183,7 @@ export function CommunityScreen() {
   const [tabMenuOpen, setTabMenuOpen] = useState(false);
   const [postMenuPost, setPostMenuPost] = useState<CommunityPost | null>(null);
   const [status, setStatus] = useState("");
-  const authorName = profile.fullName || user?.email?.split("@")[0] || "FitAI Member";
+  const authorName = profile.fullName || user?.email?.split("@")[0] || "Peefit Member";
   const postsWithQuotes = useMemo(() => buildPostsWithInlineQuotes(posts, QUOTES), [posts]);
   const filteredQuotes = useMemo(
     () => selectedQuoteCategory === "all" ? QUOTES.slice(0, 24) : QUOTES.filter((quote) => quote.category === selectedQuoteCategory).slice(0, 24),
@@ -261,7 +261,7 @@ export function CommunityScreen() {
     HapticService.selection();
     await Share.share({
       title: post.title,
-      message: `${post.title}\n\n${post.body}\n\nShared from FitAI`
+      message: `${post.title}\n\n${post.body}\n\nShared from Peefit`
     });
   }
 
@@ -279,8 +279,8 @@ export function CommunityScreen() {
     await trackQuoteShare(quote.id);
     const quoteText = t(`quotes.${quote.id}`, { defaultValue: quote.text });
     await Share.share({
-      title: t("community.motivationShareTitle", { defaultValue: "FitAI Motivation" }),
-      message: `"${quoteText}" - ${quote.author}\n\n${t("community.sharedFromFitAI", { defaultValue: "Shared from FitAI" })}`
+      title: t("community.motivationShareTitle", { defaultValue: "Peefit Motivation" }),
+      message: `"${quoteText}" - ${quote.author}\n\n${t("community.sharedFromPeefit", { defaultValue: "Shared from Peefit" })}`
     });
   }
 
@@ -696,7 +696,7 @@ function ChannelsPreview({
           <BookOpen color="#3B82F6" size={22} strokeWidth={2.6} />
         </View>
         <View style={styles.hubPanelCopy}>
-          <Text style={styles.hubPanelTitle}>FitAI Channels</Text>
+          <Text style={styles.hubPanelTitle}>Peefit Channels</Text>
           <Text style={styles.hubPanelSubtitle}>Owner-led education spaces for nutrition, movement, recovery, and challenges.</Text>
         </View>
       </View>
@@ -1115,9 +1115,9 @@ function PostActionsSheet({
           {post ? (
             <View style={styles.actionSheetList}>
               <PostActionRow icon={<UsersRound color="#3B82F6" size={21} strokeWidth={2.5} />} title={t("community.viewCreator", { defaultValue: "View Creator" })} subtitle={post.authorName} onPress={() => onViewCreator(post)} />
-              <PostActionRow icon={<Repeat2 color="#10B981" size={21} strokeWidth={2.5} />} title={t("community.repostToFeed", { defaultValue: "Repost to your feed" })} subtitle={t("community.repostHint", { defaultValue: "Share this post with your followers inside FitAI." })} onPress={() => onRepost(post)} />
+              <PostActionRow icon={<Repeat2 color="#10B981" size={21} strokeWidth={2.5} />} title={t("community.repostToFeed", { defaultValue: "Repost to your feed" })} subtitle={t("community.repostHint", { defaultValue: "Share this post with your followers inside Peefit." })} onPress={() => onRepost(post)} />
               <PostActionRow icon={<Bookmark color="#8B5CF6" size={21} strokeWidth={2.5} />} title={post.saved ? t("community.unsavePost", { defaultValue: "Unsave Post" }) : t("community.savePost", { defaultValue: "Save Post" })} subtitle={t("community.savePostHint", { defaultValue: "Keep this post in your saved collection." })} onPress={() => onToggleSave(post)} />
-              <PostActionRow icon={<Share2 color="#64748B" size={21} strokeWidth={2.5} />} title={t("common.share", { defaultValue: "Share outside FitAI" })} subtitle={t("community.externalShareHint", { defaultValue: "Use your phone share sheet." })} onPress={() => onExternalShare(post)} />
+              <PostActionRow icon={<Share2 color="#64748B" size={21} strokeWidth={2.5} />} title={t("common.share", { defaultValue: "Share outside Peefit" })} subtitle={t("community.externalShareHint", { defaultValue: "Use your phone share sheet." })} onPress={() => onExternalShare(post)} />
               <PostActionRow icon={<Flag color="#EF4444" size={21} strokeWidth={2.5} />} title={t("community.reportPost", { defaultValue: "Report Post" })} subtitle={t("community.reportPostHint", { defaultValue: "Tell us if something feels unsafe or misleading." })} onPress={() => onReport(post)} danger />
             </View>
           ) : null}
@@ -1198,7 +1198,7 @@ function CreatePostModal({
 
   function applyIdea(idea: string) {
     setTitle((current) => current || idea);
-    setBody((current) => current || `Sharing a quick ${idea.toLowerCase()} with the FitAI community.`);
+    setBody((current) => current || `Sharing a quick ${idea.toLowerCase()} with the Peefit community.`);
   }
 
   function toggleCategory(category: Exclude<CommunityCategory, "All">) {

@@ -176,7 +176,7 @@ const localFoodResults: FoodSearchResult[] = [
   {
     id: "manual-greek-yogurt",
     name: "Greek Yogurt",
-    brand: "FitAI common food",
+    brand: "Peefit common food",
     caloriesPer100g: 59,
     proteinPer100g: 10,
     carbsPer100g: 3.6,
@@ -188,7 +188,7 @@ const localFoodResults: FoodSearchResult[] = [
   {
     id: "manual-chicken-breast",
     name: "Grilled Chicken Breast",
-    brand: "FitAI common food",
+    brand: "Peefit common food",
     caloriesPer100g: 165,
     proteinPer100g: 31,
     carbsPer100g: 0,
@@ -200,7 +200,7 @@ const localFoodResults: FoodSearchResult[] = [
   {
     id: "manual-oats",
     name: "Rolled Oats",
-    brand: "FitAI common food",
+    brand: "Peefit common food",
     caloriesPer100g: 389,
     proteinPer100g: 16.9,
     carbsPer100g: 66.3,
@@ -254,7 +254,7 @@ export async function searchOpenFoodFacts(barcode: string, options?: { signal?: 
     `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanedBarcode)}.json`,
     {
       headers: {
-        "User-Agent": "FitAI/0.1 mobile-app"
+        "User-Agent": "Peefit/0.1 mobile-app"
       },
       params: { fields },
       timeout: 15000,

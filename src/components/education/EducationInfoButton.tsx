@@ -169,7 +169,7 @@ function getEducationCopy(term: EducationTerm, t: ReturnType<typeof useTranslati
     },
     goalWeight: {
       title: t("education.goalWeight.title", { defaultValue: "Goal weight" }),
-      body: t("education.goalWeight.body", { defaultValue: "Goal weight is the weight you are working toward. FitAI uses it to personalize plans, but progress can also show in energy, strength, habits, and measurements." })
+      body: t("education.goalWeight.body", { defaultValue: "Goal weight is the weight you are working toward. Peefit uses it to personalize plans, but progress can also show in energy, strength, habits, and measurements." })
     },
     heartRate: {
       title: t("education.heartRate.title", { defaultValue: "Heart rate" }),
@@ -177,7 +177,7 @@ function getEducationCopy(term: EducationTerm, t: ReturnType<typeof useTranslati
     },
     height: {
       title: t("education.height.title", { defaultValue: "Height" }),
-      body: t("education.height.body", { defaultValue: "Height helps FitAI estimate calorie needs and body metrics more accurately." })
+      body: t("education.height.body", { defaultValue: "Height helps Peefit estimate calorie needs and body metrics more accurately." })
     },
     hydration: {
       title: t("education.hydration.title", { defaultValue: "Hydration" }),
@@ -229,7 +229,7 @@ function getEducationCopy(term: EducationTerm, t: ReturnType<typeof useTranslati
     },
     targetCalories: {
       title: t("education.targetCalories.title", { defaultValue: "Target calories" }),
-      body: t("education.targetCalories.body", { defaultValue: "Target calories are the daily calories FitAI estimates for your goal, body data, and activity level." })
+      body: t("education.targetCalories.body", { defaultValue: "Target calories are the daily calories Peefit estimates for your goal, body data, and activity level." })
     },
     tdee: {
       title: t("education.tdee.title", { defaultValue: "TDEE" }),

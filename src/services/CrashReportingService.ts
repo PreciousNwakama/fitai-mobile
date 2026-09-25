@@ -106,7 +106,7 @@ export function captureException(error: unknown, context?: ErrorContext) {
 
   if (!crashReportingEnabled) {
     if (__DEV__) {
-      console.warn("[FitAI] captured error", normalizedError, context ?? {});
+      console.warn("[Peefit] captured error", normalizedError, context ?? {});
     }
     return;
   }

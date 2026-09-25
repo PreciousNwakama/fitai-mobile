@@ -6,14 +6,14 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { createClient } from "@supabase/supabase-js";
 
-type FitAIExpoExtra = {
+type PeefitExpoExtra = {
   supabaseUrl?: string;
   supabaseAnonKey?: string;
   supabasePublishableKey?: string;
 };
 
-const legacyManifest = Constants.manifest as { extra?: FitAIExpoExtra } | null;
-const expoExtra = (Constants.expoConfig?.extra ?? legacyManifest?.extra ?? {}) as FitAIExpoExtra;
+const legacyManifest = Constants.manifest as { extra?: PeefitExpoExtra } | null;
+const expoExtra = (Constants.expoConfig?.extra ?? legacyManifest?.extra ?? {}) as PeefitExpoExtra;
 
 const supabaseUrl =
   process.env.EXPO_PUBLIC_SUPABASE_URL ||

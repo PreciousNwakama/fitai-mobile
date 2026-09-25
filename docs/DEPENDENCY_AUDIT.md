@@ -1,4 +1,4 @@
-# FitAI Dependency Audit Notes
+# Peefit Dependency Audit Notes
 
 Last checked with:
 

@@ -1,6 +1,6 @@
-# FitAI Pre-Mobile Testing Checklist
+# Peefit Pre-Mobile Testing Checklist
 
-Use this checklist before testing FitAI on iOS or Android development builds.
+Use this checklist before testing Peefit on iOS or Android development builds.
 
 ## 1. Local Preflight
 

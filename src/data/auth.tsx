@@ -376,7 +376,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw signOutError;
         }
 
-        setAuthNotice("Your account was deleted successfully. You have been returned to the FitAI home screen.");
+        setAuthNotice("Your account was deleted successfully. You have been returned to the Peefit home screen.");
       }
     }),
     [authNotice, loading, recoveringPassword, session]

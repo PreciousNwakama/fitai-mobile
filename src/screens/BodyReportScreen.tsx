@@ -578,10 +578,10 @@ export function BodyReportScreen() {
             <View style={styles.professionalReport}>
               <LinearGradient colors={[bodyReportLight.primary, bodyReportLight.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.professionalReportHeader}>
                 <View style={styles.reportLogo}>
-                  <Text style={styles.reportLogoText}>FitAI</Text>
+                  <Text style={styles.reportLogoText}>Peefit</Text>
                 </View>
                 <View style={styles.reportHeaderCopy}>
-                  <Text style={styles.reportHeaderTitle}>{t("bodyReport.professionalTitle", { defaultValue: "FitAI Body Report" })}</Text>
+                  <Text style={styles.reportHeaderTitle}>{t("bodyReport.professionalTitle", { defaultValue: "Peefit Body Report" })}</Text>
                   <Text style={styles.reportHeaderMeta}>
                     {t("bodyReport.generated", { defaultValue: "Generated" })}: {formatLocalizedDate(new Date(), i18n.language, { month: "short", day: "numeric", year: "numeric" })}
                   </Text>
@@ -614,7 +614,7 @@ export function BodyReportScreen() {
               ) : null}
 
               <View style={styles.professionalReportFooter}>
-                <Text style={styles.reportFooterBrand}>{t("bodyReport.footerText", { defaultValue: "FitAI - Your All-in-One Health Companion - www.fitai.app - @fitai" })}</Text>
+                <Text style={styles.reportFooterBrand}>{t("bodyReport.footerText", { defaultValue: "Peefit - Your All-in-One Health Companion - www.fitai.app - @fitai" })}</Text>
                 <Text style={styles.reportFooterDisclaimer}>{t("bodyReport.medicalDisclaimer", { defaultValue: "This report is for informational purposes only. Consult a healthcare professional for medical advice." })}</Text>
               </View>
             </View>

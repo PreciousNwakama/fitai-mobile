@@ -57,7 +57,7 @@ export function SignInScreen({ navigation }: SignInProps) {
 
             <View style={styles.signupBrand}>
               <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
-              <Text style={styles.signupBrandText}>FitAI</Text>
+              <Text style={styles.signupBrandText}>Peefit</Text>
             </View>
 
             <View style={styles.signupSubhead}>
@@ -196,7 +196,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
 
             <View style={styles.signupBrand}>
               <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
-              <Text style={styles.signupBrandText}>FitAI</Text>
+              <Text style={styles.signupBrandText}>Peefit</Text>
             </View>
 
             <View style={styles.signupSubhead}>
@@ -309,7 +309,7 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordProps) {
 
             <View style={styles.signupBrand}>
               <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
-              <Text style={styles.signupBrandText}>FitAI</Text>
+              <Text style={styles.signupBrandText}>Peefit</Text>
             </View>
 
             <View style={styles.signupSubhead}>
@@ -355,7 +355,7 @@ export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState(
     auth.recoveringPassword
-      ? t("auth.enterNewPassword", { defaultValue: "Enter a new password for your FitAI account." })
+      ? t("auth.enterNewPassword", { defaultValue: "Enter a new password for your Peefit account." })
       : t("auth.openResetLink", { defaultValue: "Open the secure reset link from your email, then enter a new password here." })
   );
   const [submitting, setSubmitting] = useState(false);
@@ -372,7 +372,7 @@ export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
 
     try {
       await auth.updatePassword(password);
-      setMessage(t("auth.passwordUpdated", { defaultValue: "Password updated. You can now continue using FitAI." }));
+      setMessage(t("auth.passwordUpdated", { defaultValue: "Password updated. You can now continue using Peefit." }));
       navigation.navigate("SignIn");
     } catch (error) {
       setMessage(getErrorMessage(t, error));
@@ -398,7 +398,7 @@ export function ResetPasswordScreen({ navigation }: ResetPasswordProps) {
 
             <View style={styles.signupBrand}>
               <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
-              <Text style={styles.signupBrandText}>FitAI</Text>
+              <Text style={styles.signupBrandText}>Peefit</Text>
             </View>
 
             <View style={styles.signupSubhead}>
@@ -453,7 +453,7 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
   const auth = useAuth();
   const initialEmail = route.params?.email ?? "";
   const [email, setEmail] = useState(initialEmail);
-  const [message, setMessage] = useState(t("auth.checkEmailVerify", { defaultValue: "Check your email to verify your FitAI account." }));
+  const [message, setMessage] = useState(t("auth.checkEmailVerify", { defaultValue: "Check your email to verify your Peefit account." }));
   const [submitting, setSubmitting] = useState(false);
 
   async function resend() {
@@ -487,7 +487,7 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
 
             <View style={styles.signupBrand}>
               <Image source={fitaiBrandMark} style={styles.signupBrandIcon} resizeMode="contain" />
-              <Text style={styles.signupBrandText}>FitAI</Text>
+              <Text style={styles.signupBrandText}>Peefit</Text>
             </View>
 
             <View style={styles.signupSubhead}>
@@ -503,7 +503,7 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
               </View>
               <View style={styles.lightInfoCopy}>
                 <Text style={styles.lightInfoTitle}>{t("auth.secureVerification", { defaultValue: "Secure verification" })}</Text>
-                <Text style={styles.lightInfoText}>{t("auth.secureVerificationSubtitle", { defaultValue: "Open the email from Supabase, then return to FitAI." })}</Text>
+                <Text style={styles.lightInfoText}>{t("auth.secureVerificationSubtitle", { defaultValue: "Open the email from Supabase, then return to Peefit." })}</Text>
               </View>
             </View>
 

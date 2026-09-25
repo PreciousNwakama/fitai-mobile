@@ -62,7 +62,7 @@ export function UserProfileScreen() {
     await Share.share({
       title: profile.name,
       message: t("newFeatures.userProfile.shareMessage", {
-        defaultValue: "Connect with {{name}} on FitAI: {{link}}",
+        defaultValue: "Connect with {{name}} on Peefit: {{link}}",
         name: profile.name,
         link: `https://fitai.app/profile/${userId}`
       })
@@ -76,7 +76,7 @@ export function UserProfileScreen() {
           <Pressable accessibilityRole="button" onPress={goBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
             <ChevronLeft color={colors.primary} size={23} strokeWidth={2.8} />
           </Pressable>
-          <Text style={styles.headerTitle}>{t("newFeatures.userProfile.title", { defaultValue: "FitAI Profile" })}</Text>
+          <Text style={styles.headerTitle}>{t("newFeatures.userProfile.title", { defaultValue: "Peefit Profile" })}</Text>
           <Pressable accessibilityRole="button" onPress={goBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
             <X color={colors.primary} size={21} strokeWidth={2.8} />
           </Pressable>
@@ -126,7 +126,7 @@ export function UserProfileScreen() {
         </View>
 
         <View style={styles.noteCard}>
-          <Text style={styles.noteTitle}>{t("newFeatures.userProfile.qrNoteTitle", { defaultValue: "Scanned from FitAI QR" })}</Text>
+          <Text style={styles.noteTitle}>{t("newFeatures.userProfile.qrNoteTitle", { defaultValue: "Scanned from Peefit QR" })}</Text>
           <Text style={styles.noteText}>{t("newFeatures.userProfile.qrNoteText", { defaultValue: "This is the in-app landing page for profile QR codes. Follow, friend, and message actions are ready for backend sync in the final Supabase pass." })}</Text>
         </View>
       </ScrollView>
@@ -146,9 +146,9 @@ function ProfileStat({ value, label }: { value: string; label: string }) {
 function buildScannedProfile(userId: string) {
   const shortId = userId.slice(0, 6).replace(/[^a-zA-Z0-9]/g, "") || "fitai";
   return {
-    name: shortId === "fitai" ? "FitAI Member" : `FitAI ${shortId.toUpperCase()}`,
+    name: shortId === "fitai" ? "Peefit Member" : `Peefit ${shortId.toUpperCase()}`,
     handle: `fit_${shortId.toLowerCase()}`,
-    bio: "Sharing workouts, food wins, and progress inside the FitAI community.",
+    bio: "Sharing workouts, food wins, and progress inside the Peefit community.",
     avatar: fallbackAvatar,
     verified: userId !== "fitai-member",
     stats: {

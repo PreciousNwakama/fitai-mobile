@@ -380,7 +380,7 @@ function BootLoadingScreen() {
   return (
     <View style={[styles.bootContainer, { backgroundColor: theme.colors.background }]}>
       <View style={[styles.bootCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}>
-        <Text style={[styles.bootLogo, { color: theme.colors.primary }]}>FitAI</Text>
+        <Text style={[styles.bootLogo, { color: theme.colors.primary }]}>Peefit</Text>
         <ActivityIndicator color={theme.colors.primary} size="small" />
         <Text style={[styles.bootText, { color: theme.colors.onSurfaceVariant }]}>Loading your health dashboard...</Text>
       </View>

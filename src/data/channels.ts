@@ -306,7 +306,7 @@ const mockPosts: ChannelPost[] = [
     authorId: "priya-meals",
     authorName: "Priya Nair",
     type: "image",
-    content: "Ingredient swap: if quinoa is expensive where you live, try beans, lentils, rice, or yam with a lean protein. FitAI should adapt to your kitchen, not the other way around.",
+    content: "Ingredient swap: if quinoa is expensive where you live, try beans, lentils, rice, or yam with a lean protein. Peefit should adapt to your kitchen, not the other way around.",
     mediaUrl: "https://images.unsplash.com/photo-1543352634-a1c51d9f1fa7?auto=format&fit=crop&w=900&q=85",
     pinned: false,
     commentsEnabled: true,
@@ -596,11 +596,11 @@ export async function addChannelComment(postId: string, authorName: string, text
 
 export function getEducatorLevel(memberCount: number) {
   if (memberCount >= 1000) {
-    return { name: "FitAI Educator", next: "Verified Educator", progress: 100, remaining: 0 };
+    return { name: "Peefit Educator", next: "Verified Educator", progress: 100, remaining: 0 };
   }
 
   if (memberCount >= 500) {
-    return { name: "Trusted Voice", next: "FitAI Educator", progress: Math.round((memberCount / 1000) * 100), remaining: 1000 - memberCount };
+    return { name: "Trusted Voice", next: "Peefit Educator", progress: Math.round((memberCount / 1000) * 100), remaining: 1000 - memberCount };
   }
 
   if (memberCount >= 100) {
@@ -696,7 +696,7 @@ async function loadRemoteChannels(currentUserId: string) {
   return data.map((row) => ({
     id: String(row.id),
     ownerId: String(row.owner_id),
-    title: String(row.title ?? "FitAI Channel"),
+    title: String(row.title ?? "Peefit Channel"),
     handle: String(row.handle ?? "@fitai"),
     description: String(row.description ?? ""),
     category: String(row.category ?? "Wellness"),

@@ -214,7 +214,7 @@ export function BloodPressureCameraScreen() {
           <View style={styles.heroCopy}>
             <Text style={styles.heroTitle}>{t("newFeatures.bloodPressure.heroTitle", { defaultValue: "Guided camera-light check" })}</Text>
             <Text style={styles.heroText}>
-              {t("newFeatures.bloodPressure.heroText", { defaultValue: "Place your fingertip gently over the rear camera and light. Keep still while FitAI runs an experimental wellness estimate." })}
+              {t("newFeatures.bloodPressure.heroText", { defaultValue: "Place your fingertip gently over the rear camera and light. Keep still while Peefit runs an experimental wellness estimate." })}
             </Text>
           </View>
         </LinearGradient>
@@ -249,7 +249,7 @@ export function BloodPressureCameraScreen() {
                 <Text style={styles.permissionText}>
                   {Platform.OS === "web"
                     ? t("newFeatures.bloodPressure.webNote", { defaultValue: "Browser preview may not support torch. Test the light on a phone development build." })
-                    : t("newFeatures.bloodPressure.permissionText", { defaultValue: "FitAI needs camera permission to turn on the rear light for this guided check." })}
+                    : t("newFeatures.bloodPressure.permissionText", { defaultValue: "Peefit needs camera permission to turn on the rear light for this guided check." })}
                 </Text>
               </View>
             )}
