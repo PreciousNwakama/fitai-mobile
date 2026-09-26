@@ -43,6 +43,7 @@ const bypassAuth =
   "false";
 const previewOnboarding = process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING || dotEnv.EXPO_PUBLIC_PREVIEW_ONBOARDING || "false";
 const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY || dotEnv.GOOGLE_MAPS_ANDROID_API_KEY || "";
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || dotEnv.GOOGLE_SERVICES_JSON;
 
 module.exports = ({ config }) => (
   {
@@ -57,6 +58,7 @@ module.exports = ({ config }) => (
     },
     android: {
       ...appJson.expo.android,
+      ...(googleServicesFile ? { googleServicesFile } : {}),
       config: {
         ...appJson.expo.android.config,
         googleMaps: { apiKey: googleMapsAndroidApiKey }
