@@ -410,7 +410,7 @@ function ActivitySelector({ value, onChange }: { value: ActivityLevelId; onChang
 function createForm(profile: ReturnType<typeof useProfile>["profile"]): EditProfileForm {
   return {
     fullName: profile.fullName ?? "",
-    username: (profile.handle ?? profile.fullName?.toLowerCase().replace(/[^a-z0-9]+/g, "_") ?? "fitai_member").replace(/^@+/, "").slice(0, 24),
+    username: (profile.handle ?? profile.fullName?.toLowerCase().replace(/[^a-z0-9]+/g, "_") ?? "peefit_member").replace(/^@+/, "").slice(0, 24),
     bio: profile.bio ?? "",
     age: profile.age ? String(profile.age) : "",
     gender: profile.gender ?? "other",

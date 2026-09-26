@@ -268,7 +268,7 @@ export function ProfileMoreShellScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="View public profile"
-            onPress={() => navigation.navigate("UserProfile", { userId: profile.id ?? auth.user?.id ?? "fitai-member" })}
+            onPress={() => navigation.navigate("UserProfile", { userId: profile.id ?? auth.user?.id ?? "peefit-member" })}
             style={({ pressed }) => [styles.viewProfileButton, pressed && styles.pressed]}
           >
             <Text style={styles.viewProfileText}>View profile</Text>

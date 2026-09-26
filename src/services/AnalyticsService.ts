@@ -130,7 +130,7 @@ export async function loadAnalyticsDashboard(userId: string, range: AnalyticsRan
 
 export async function exportAnalyticsReport(data: AnalyticsDashboardData, profile?: UserProfile) {
   const html = buildReportHtml(data, profile);
-  const fileName = `fitai-${data.range}-report`;
+  const fileName = `peefit-${data.range}-report`;
 
   if (Platform.OS === "web") {
     return exportReportForWeb(data, profile, fileName);

@@ -184,7 +184,7 @@ export function ProfileConnectionsScreen() {
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
           <ChevronLeft color={colors.primary} size={24} strokeWidth={2.7} />
         </Pressable>
-        <Text numberOfLines={1} style={styles.headerTitle}>iamfitai</Text>
+        <Text numberOfLines={1} style={styles.headerTitle}>Peefit connections</Text>
         <View style={styles.headerSpacer} />
       </View>
 

@@ -28,7 +28,7 @@ export function UserProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "UserProfile">>();
   const { t } = useTranslation();
-  const userId = route.params?.userId ?? "fitai-member";
+  const userId = route.params?.userId ?? "peefit-member";
   const [following, setFollowing] = useState(false);
   const [friendAdded, setFriendAdded] = useState(false);
 
@@ -150,7 +150,7 @@ function buildScannedProfile(userId: string) {
     handle: `fit_${shortId.toLowerCase()}`,
     bio: "Sharing workouts, food wins, and progress inside the Peefit community.",
     avatar: fallbackAvatar,
-    verified: userId !== "fitai-member",
+    verified: userId !== "peefit-member",
     stats: {
       followers: "128",
       following: "94",

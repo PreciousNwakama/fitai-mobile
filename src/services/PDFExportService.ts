@@ -28,7 +28,7 @@ export async function exportBodyReportPDF(report: BodyReportResult, profile?: Us
   await releaseUi(2);
 
   const html = generateReportHTML(report, profile);
-  const fileName = `fitai-body-report-${new Date().toISOString().slice(0, 10)}`;
+  const fileName = `peefit-body-report-${new Date().toISOString().slice(0, 10)}`;
   await releaseUi(2);
 
   if (Platform.OS === "web") {

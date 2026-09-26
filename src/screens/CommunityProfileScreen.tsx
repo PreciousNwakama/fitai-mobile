@@ -63,7 +63,7 @@ export function CommunityProfileScreen() {
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const isCreatorRoute = route.name === "CreatorProfile";
   const ownId = currentProfile.id ?? user?.id;
-  const profileId = route.params?.creatorId ?? route.params?.userId ?? (isCreatorRoute ? "sarah-fit" : ownId ?? "fitai-member");
+  const profileId = route.params?.creatorId ?? route.params?.userId ?? (isCreatorRoute ? "sarah-fit" : ownId ?? "peefit-member");
   const isSelf = Boolean(ownId && profileId === ownId);
   const [loadedProfile, setLoadedProfile] = useState<CommunityProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -117,7 +117,7 @@ export function CommunityProfileScreen() {
     if (!loadedProfile) return null;
     if (!isSelf) return loadedProfile;
     const name = currentProfile.fullName || user?.user_metadata?.full_name || loadedProfile.name;
-    const fallbackHandle = `@${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "fitai_member"}`;
+    const fallbackHandle = `@${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member"}`;
     return { ...loadedProfile, id: profileId, name, handle: currentProfile.handle ? (currentProfile.handle.startsWith("@") ? currentProfile.handle : `@${currentProfile.handle}`) : (loadedProfile.handle === "@peefit_member" ? fallbackHandle : loadedProfile.handle), bio: currentProfile.bio || loadedProfile.bio, avatar: currentProfile.avatarUrl || loadedProfile.avatar };
   }, [currentProfile.avatarUrl, currentProfile.fullName, isSelf, loadedProfile, profileId, user?.user_metadata?.full_name]);
 

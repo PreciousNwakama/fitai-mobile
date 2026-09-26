@@ -108,7 +108,7 @@ export function getLocalCommunityProfile(id: string, fallbackName?: string) {
   return {
     id,
     name,
-    handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "fitai_member"}`,
+    handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member"}`,
     avatar: defaultAvatar,
     coverImage: defaultCover,
     bio: "Sharing workouts, food wins, and progress inside the Peefit community.",
