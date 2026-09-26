@@ -7,13 +7,13 @@ import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-font
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useProfile } from "../../data/profile";
 import { useAuth } from "../../data/auth";
-import { createLiveSession, isUuid as isLiveUuid } from "../../services/LiveSessionService";
+import { createLiveSession, loadActiveLiveSessions, type LiveSession } from "../../services/LiveSessionService";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
@@ -21,6 +21,7 @@ import { StoriesRail, type StoryGroup } from "./components/StoriesRail";
 import { HubCreateSheet, type HubCreateType } from "./components/HubCreateSheet";
 import { StoryComposerSheet, type StoryDraft } from "./components/StoryComposerSheet";
 import { StoryViewer } from "./components/StoryViewer";
+import { LiveSessionComposerSheet, type LiveSessionDraft } from "./components/LiveSessionComposerSheet";
 import { AudienceChip, AudiencePickerSheet } from "../../components/privacy/AudiencePickerSheet";
 import { usePrivacySettings } from "../../hooks/usePrivacySettings";
 import type { AudienceSelection } from "../../data/privacy";
@@ -49,7 +50,7 @@ function PressScale({ children, onPress, style, pressableStyle }: { children: Re
 export function HubScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
-  const { posts, stories, markStoryViewed, pruneStories, threads, refreshing, refresh, unreadChats, unreadChannels, liveNow, likePost, savePost, repostPost, addComment, createPost, createStory, error } = useHubData();
+  const { posts, stories, markStoryViewed, pruneStories, threads, refreshing, refresh, unreadChats, unreadChannels, likePost, savePost, repostPost, addComment, createPost, createStory, error } = useHubData();
   const { profile } = useProfile();
   const { user } = useAuth();
   const { settings: privacySettings } = usePrivacySettings(profile.id);
@@ -61,7 +62,11 @@ export function HubScreen() {
   const [commentsPost, setCommentsPost] = useState<HubPost | null>(null);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [storyComposerOpen, setStoryComposerOpen] = useState(false);
+  const [liveComposerOpen, setLiveComposerOpen] = useState(false);
   const [storyViewer, setStoryViewer] = useState<{ groups: StoryGroup[]; groupIndex: number } | null>(null);
+  const [liveSessions, setLiveSessions] = useState<LiveSession[]>([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState<string>();
   const filteredPosts = useMemo(() => category === "All" ? posts : posts.filter((post) => post.category === category), [category, posts]);
   const storyUser = { id: profile.id ?? "current-user", name: profile.fullName || "You", avatar: profile.avatarUrl };
   const openAuthorProfile = useCallback((post: HubPost) => {
@@ -69,7 +74,15 @@ export function HubScreen() {
     if (authorId === "sarah-fit") navigation.navigate("CreatorProfile", { creatorId: authorId });
     else navigation.navigate("UserProfile", { userId: authorId });
   }, [navigation]);
-  useFocusEffect(useCallback(() => { pruneStories(); }, [pruneStories]));
+  const refreshLiveSessions = useCallback(async () => {
+    setLiveLoading(true);
+    setLiveError(undefined);
+    try { setLiveSessions(await loadActiveLiveSessions()); }
+    catch (reason) { setLiveError(reason instanceof Error ? reason.message : "Live sessions could not be loaded."); }
+    finally { setLiveLoading(false); }
+  }, []);
+  useFocusEffect(useCallback(() => { pruneStories(); void refreshLiveSessions(); }, [pruneStories, refreshLiveSessions]));
+  const refreshHub = useCallback(async () => { await Promise.all([refresh(), refreshLiveSessions()]); }, [refresh, refreshLiveSessions]);
   const handleStoryPost = useCallback(async (draft: StoryDraft) => {
     await createStory({ mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption, audience: draft.audience });
   }, [createStory]);
@@ -82,39 +95,38 @@ export function HubScreen() {
     if (type === "story") setStoryComposerOpen(true);
     else if (type === "post") setComposerOpen(true);
     else if (type === "live") {
-      if (user?.id && isLiveUuid(user.id)) {
-        try {
-          const session = await createLiveSession({ hostId: user.id, title: "Peefit live workout", description: "Join me for a live wellness session." });
-          if (session) {
-            navigation.navigate("LiveWorkout", { streamId: session.id });
-            return;
-          }
-        } catch {
-          // Keep the preview fallback available when the account is offline.
-        }
-      }
-      navigation.navigate("LiveWorkout", { streamId: "profile-live-preview" });
+      if (user?.id) setLiveComposerOpen(true);
     }
   }, [navigation, user?.id]);
+  const startLiveSession = useCallback(async (draft: LiveSessionDraft) => {
+    try {
+      const access = await createLiveSession(draft);
+      setLiveComposerOpen(false);
+      navigation.navigate("LiveWorkout", { streamId: access.session.id });
+    } catch (reason) {
+      Alert.alert("Live session unavailable", reason instanceof Error ? reason.message : "Peefit could not start the live session.");
+      throw reason;
+    }
+  }, [navigation]);
 
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing || liveLoading} onRefresh={() => void refreshHub()} tintColor={colors.primary} />}>
       <View style={{ height: 10 }} />
       <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup} />
-      <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveNow ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
+      <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveSessions.length > 0 ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
       {activeTab === "feed" ? <>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <PressScale key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{item}</Text></PressScale>)}</ScrollView>
-        <Animated.View entering={FadeInUp.delay(220).duration(500)} style={styles.card}><View style={styles.composer}><View style={styles.avatar}><Text style={styles.avatarText}>O</Text></View><TextInput placeholder="Share something with the community…" placeholderTextColor="#8D8796" style={styles.composerInput} onFocus={() => setComposerOpen(true)} /><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><ImagePlus color={colors.primary} size={20} /><Text style={styles.quickActionText}>Photo</Text></PressScale><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><Video color={colors.secondary} size={20} /><Text style={styles.quickActionText}>Video</Text></PressScale></View></Animated.View>
+        <Animated.View entering={FadeInUp.delay(220).duration(500)} style={styles.card}><View style={styles.composer}><View style={styles.avatar}><Text style={styles.avatarText}>O</Text></View><TextInput placeholder="Share something with the communityâ€¦" placeholderTextColor="#8D8796" style={styles.composerInput} onFocus={() => setComposerOpen(true)} /><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><ImagePlus color={colors.primary} size={20} /><Text style={styles.quickActionText}>Photo</Text></PressScale><PressScale onPress={() => setComposerOpen(true)} style={styles.quickAction}><Video color={colors.secondary} size={20} /><Text style={styles.quickActionText}>Video</Text></PressScale></View></Animated.View>
         {error ? <View style={styles.card}><Text style={styles.sectionTitle}>Community unavailable</Text><Text style={styles.sectionSub}>{error}</Text></View> : null}
         {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} onLike={() => void likePost(post.id)} onDoubleTap={() => void likePost(post.id)} onSave={() => void savePost(post.id)} onAuthorPress={() => openAuthorProfile(post)} onComments={() => setCommentsPost(post)} onRepost={() => void repostPost(post.id, profile.fullName || "You")} onShare={() => Share.share({ title: post.title, message: `${post.title}\n\n${post.body}` })} /></Animated.View>) : !error ? <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View> : null}
-        <View style={styles.endFeed}><View style={styles.endLine} /><Text style={styles.endFeedText}>You’re all caught up</Text><Text style={styles.endFeedSub}>Pull down to refresh the community feed</Text></View>
+        <View style={styles.endFeed}><View style={styles.endLine} /><Text style={styles.endFeedText}>Youâ€™re all caught up</Text><Text style={styles.endFeedSub}>Pull down to refresh the community feed</Text></View>
       </> : null}
 
       {activeTab === "chat" ? <ChatPanel threads={threads} onOpen={(thread: { id: string; name: string; group?: boolean }) => thread.group ? navigation.navigate("CommunityChat", { channelId: thread.id }) : navigation.navigate("ChatDetail", { threadId: thread.id, recipientName: thread.name })} onAll={() => navigation.navigate("DirectMessages")} /> : null}
       {activeTab === "channels" ? <ChannelsPanel onBrowse={() => navigation.navigate("Channels")} onCreate={() => navigation.navigate("CreateChannel")} onOpen={(id: string) => navigation.navigate("ChannelDetail", { channelId: id })} /> : null}
-      {activeTab === "live" ? <LivePanel onWatch={() => navigation.navigate("LiveWorkout", { streamId: "live-hiit-burn" })} onCreator={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} /> : null}
+      {activeTab === "live" ? <LivePanel sessions={liveSessions} loading={liveLoading} error={liveError} onWatch={(id: string) => navigation.navigate("LiveWorkout", { streamId: id })} onCreator={(id: string) => navigation.navigate("CreatorProfile", { creatorId: id })} onStart={() => void handleCreate("live")} onRetry={() => void refreshLiveSessions()} /> : null}
       {activeTab === "creators" ? <CreatorsPanel onOpen={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </ScrollView>
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="HUB" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
@@ -122,14 +134,23 @@ export function HubScreen() {
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) void savePost(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
     <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} onAddComment={(text) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You") : Promise.resolve()} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
+    <LiveSessionComposerSheet visible={liveComposerOpen} onClose={() => setLiveComposerOpen(false)} onStart={startLiveSession} />
     <StoryComposerSheet visible={storyComposerOpen} defaultAudience={privacySettings.defaultStoryAudience} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
     <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} onProfile={(userId) => { setStoryViewer(null); if (userId === "sarah-fit") navigation.navigate("CreatorProfile", { creatorId: userId }); else navigation.navigate("UserProfile", { userId }); }} />
   </SafeAreaView>;
 }
 
 function ChatPanel({ threads, onOpen, onAll }: any) { return <Animated.View entering={FadeInUp.duration(500)} style={styles.card}><View style={styles.row}><View><Text style={styles.sectionTitle}>Your conversations</Text><Text style={styles.sectionSub}>Beta: direct messages work, while group chat rooms are preview spaces.</Text></View><Pressable onPress={onAll}><ArrowRight color={colors.primary} size={20} /></Pressable></View>{threads.map((thread: any) => <Pressable key={thread.id} onPress={() => onOpen(thread)} style={styles.thread}><View style={styles.avatar}><Text style={styles.avatarText}>{thread.name.slice(0, 1)}</Text></View><View style={styles.threadText}><Text style={styles.threadName}>{thread.name}</Text><Text style={styles.threadMessage}>{thread.message}</Text></View>{thread.unread ? <View style={styles.unread}><Text style={styles.unreadText}>{thread.unread}</Text></View> : null}<ChevronRight color="#A39CAA" size={17} /></Pressable>)}</Animated.View>; }
-function ChannelsPanel({ onBrowse, onCreate, onOpen }: any) { const channels = [{ id: "strength", name: "Strength Starters", desc: "Form checks · 4.2k members", icon: Dumbbell }, { id: "meal-prep", name: "Meal Prep Circle", desc: "Recipes · 2.8k members", icon: HeartPulse }, { id: "mindful", name: "Mindful Momentum", desc: "Recovery · 1.6k members", icon: Sparkles }]; return <Animated.View entering={FadeInUp.duration(500)} style={styles.card}><View style={styles.row}><View><Text style={styles.sectionTitle}>Peefit channels</Text><Text style={styles.sectionSub}>Beta: browse channels now; advanced creator programs are labeled as preview.</Text></View><BookOpen color={colors.secondary} size={23} /></View><View style={styles.statRow}><View style={styles.stat}><Text style={styles.statValue}>38</Text><Text style={styles.statLabel}>joined</Text></View><View style={styles.stat}><Text style={[styles.statValue, { color: colors.secondary }]}>12</Text><Text style={styles.statLabel}>trending</Text></View></View>{channels.map(({ id, name, desc, icon: Icon }) => <Pressable key={id} onPress={() => onOpen(id)} style={styles.channelRow}><View style={styles.channelIcon}><Icon color={colors.secondary} size={19} /></View><View style={styles.channelMeta}><Text style={styles.channelName}>{name}</Text><Text style={styles.channelDesc}>{desc}</Text></View><Text style={styles.smallButtonText}>Open</Text><ChevronRight color="#A39CAA" size={16} /></Pressable>)}<View style={{ flexDirection: "row", gap: 9, marginTop: 12 }}><PressScale onPress={onCreate} style={[styles.smallButton, { flex: 1, alignItems: "center" }]}><Text style={styles.smallButtonText}>Create channel</Text></PressScale><PressScale onPress={onBrowse} style={[styles.smallButton, { flex: 1, alignItems: "center", backgroundColor: "#E8F7F3" }]}><Text style={[styles.smallButtonText, { color: colors.secondary }]}>Browse all</Text></PressScale></View></Animated.View>; }
-function LivePanel({ onWatch, onCreator }: any) { return <Animated.View entering={FadeInUp.duration(500)} style={[styles.card, { backgroundColor: "#FFF7F2" }]}><Text style={styles.sectionTitle}>Live workouts</Text><Text style={styles.sectionSub}>Beta: live previews are available while full hosting tools are being finalized.</Text><View style={{ marginTop: 14, backgroundColor: "#FFE6D8", borderRadius: 18, padding: 15 }}><View style={styles.row}><Radio color="#EF4444" size={22} /><Text style={[styles.author, { flex: 1, marginLeft: 8 }]}>Sarah's HIIT Class</Text><Text style={styles.category}>LIVE</Text></View><Text style={styles.postBody}>Low-impact options · 30 minutes · all levels</Text><View style={{ flexDirection: "row", gap: 9, marginTop: 13 }}><PressScale onPress={onWatch} style={[styles.smallButton, { backgroundColor: colors.orange }]}><Text style={[styles.smallButtonText, { color: "#fff" }]}>Watch now</Text></PressScale><PressScale onPress={onCreator} style={styles.smallButton}><Text style={styles.smallButtonText}>Meet Sarah</Text></PressScale></View></View></Animated.View>; }
+function ChannelsPanel({ onBrowse, onCreate, onOpen }: any) { const channels = [{ id: "strength", name: "Strength Starters", desc: "Form checks Â· 4.2k members", icon: Dumbbell }, { id: "meal-prep", name: "Meal Prep Circle", desc: "Recipes Â· 2.8k members", icon: HeartPulse }, { id: "mindful", name: "Mindful Momentum", desc: "Recovery Â· 1.6k members", icon: Sparkles }]; return <Animated.View entering={FadeInUp.duration(500)} style={styles.card}><View style={styles.row}><View><Text style={styles.sectionTitle}>Peefit channels</Text><Text style={styles.sectionSub}>Beta: browse channels now; advanced creator programs are labeled as preview.</Text></View><BookOpen color={colors.secondary} size={23} /></View><View style={styles.statRow}><View style={styles.stat}><Text style={styles.statValue}>38</Text><Text style={styles.statLabel}>joined</Text></View><View style={styles.stat}><Text style={[styles.statValue, { color: colors.secondary }]}>12</Text><Text style={styles.statLabel}>trending</Text></View></View>{channels.map(({ id, name, desc, icon: Icon }) => <Pressable key={id} onPress={() => onOpen(id)} style={styles.channelRow}><View style={styles.channelIcon}><Icon color={colors.secondary} size={19} /></View><View style={styles.channelMeta}><Text style={styles.channelName}>{name}</Text><Text style={styles.channelDesc}>{desc}</Text></View><Text style={styles.smallButtonText}>Open</Text><ChevronRight color="#A39CAA" size={16} /></Pressable>)}<View style={{ flexDirection: "row", gap: 9, marginTop: 12 }}><PressScale onPress={onCreate} style={[styles.smallButton, { flex: 1, alignItems: "center" }]}><Text style={styles.smallButtonText}>Create channel</Text></PressScale><PressScale onPress={onBrowse} style={[styles.smallButton, { flex: 1, alignItems: "center", backgroundColor: "#E8F7F3" }]}><Text style={[styles.smallButtonText, { color: colors.secondary }]}>Browse all</Text></PressScale></View></Animated.View>; }
+function LivePanel({ sessions, loading, error, onWatch, onCreator, onStart, onRetry }: { sessions: LiveSession[]; loading: boolean; error?: string; onWatch: (id: string) => void; onCreator: (id: string) => void; onStart: () => void; onRetry: () => void }) {
+  return <Animated.View entering={FadeInUp.duration(500)} style={[styles.card, { backgroundColor: "#FFF7F2" }]}>
+    <View style={styles.row}><View style={{ flex: 1 }}><Text style={styles.sectionTitle}>Live workouts</Text><Text style={styles.sectionSub}>Join active Peefit creators or start a broadcast from your creator account.</Text></View><PressScale onPress={onStart} style={[styles.smallButton, { backgroundColor: colors.primary }]}><Text style={[styles.smallButtonText, { color: "#fff" }]}>Go live</Text></PressScale></View>
+    {loading && !sessions.length ? <ActivityIndicator style={{ marginTop: 24 }} color={colors.primary} /> : null}
+    {error ? <View style={{ marginTop: 14 }}><Text style={styles.sectionSub}>{error}</Text><Pressable onPress={onRetry}><Text style={[styles.smallButtonText, { marginTop: 8 }]}>Try again</Text></Pressable></View> : null}
+    {!loading && !error && !sessions.length ? <View style={{ marginTop: 14, backgroundColor: "#FFF", borderRadius: 18, padding: 18 }}><Radio color={colors.muted} size={24} /><Text style={[styles.author, { marginTop: 10 }]}>No one is live right now</Text><Text style={styles.sectionSub}>When an approved creator starts broadcasting, their session will appear here.</Text></View> : null}
+    {sessions.map((session) => <View key={session.id} style={{ marginTop: 14, backgroundColor: "#FFE6D8", borderRadius: 18, padding: 15 }}><View style={styles.row}><Radio color="#EF4444" size={22} /><Text numberOfLines={2} style={[styles.author, { flex: 1, marginLeft: 8 }]}>{session.title}</Text><Text style={styles.category}>LIVE</Text></View>{session.description ? <Text style={styles.postBody}>{session.description}</Text> : null}<Text style={[styles.sectionSub, { marginTop: 8 }]}>{session.viewerCount} {session.viewerCount === 1 ? "viewer" : "viewers"}</Text><View style={{ flexDirection: "row", gap: 9, marginTop: 13 }}><PressScale onPress={() => onWatch(session.id)} style={[styles.smallButton, { backgroundColor: colors.orange }]}><Text style={[styles.smallButtonText, { color: "#fff" }]}>Watch now</Text></PressScale><PressScale onPress={() => onCreator(session.hostId)} style={styles.smallButton}><Text style={styles.smallButtonText}>View creator</Text></PressScale></View></View>)}
+  </Animated.View>;
+}
 function CreatorsPanel({ onOpen, onMessages }: any) { return <Animated.View entering={FadeInUp.duration(500)} style={styles.card}><View style={styles.row}><View><Text style={styles.sectionTitle}>Featured creators</Text><Text style={styles.sectionSub}>Beta: creator profiles and messages are available for review.</Text></View><UsersRound color={colors.primary} size={23} /></View>{["Sarah Miller", "Elena Rodriguez", "Marcus Vane"].map((name, i) => <Pressable key={name} onPress={onOpen} style={styles.thread}><View style={[styles.avatar, { backgroundColor: i === 1 ? "#DDF5ED" : "#E8DEFF" }]}><Text style={styles.avatarText}>{name[0]}</Text></View><View style={styles.threadText}><Text style={styles.threadName}>{name}</Text><Text style={styles.threadMessage}>{["HIIT & strength coach", "Mobility & recovery", "Running & endurance"][i]}</Text></View><Text style={styles.smallButtonText}>View</Text><ChevronRight color="#A39CAA" size={17} /></Pressable>)}<PressScale onPress={onMessages} style={[styles.primaryButton, { marginTop: 10 }]}><Text style={styles.primaryButtonText}>Open creator messages</Text></PressScale></Animated.View>; }
 
 function Sheet({ visible, onClose, children, expanded = false, onToggle, sheetStyle }: { visible: boolean; onClose: () => void; children: React.ReactNode; expanded?: boolean; onToggle?: () => void; sheetStyle?: any }) { return <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24} style={styles.overlay}><Pressable style={{ flex: 1 }} onPress={onClose} /><View style={[styles.sheet, sheetStyle]}><View style={styles.grabber} /><View style={styles.row}><View style={{ flex: 1 }} />{onToggle ? <DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse comments" : "Expand comments"} onPress={onToggle} style={styles.sheetExpand} /> : null}<DrawerCloseButton accessibilityLabel="Close drawer" onPress={onClose} style={styles.iconButton} /></View>{children}</View></KeyboardAvoidingView></Modal>; }
@@ -139,7 +160,7 @@ function CommentsSheet({ post, onClose }: { post: HubPost | null; onClose: () =>
   const [draft, setDraft] = useState("");
   const [comments, setComments] = useState([{ id: "1", name: "Priya", text: "This looks so good!", likes: 8, liked: false }, { id: "2", name: "Noah", text: "Saving this for my next session.", likes: 4, liked: false }]);
   const addComment = () => { if (!draft.trim()) return; setComments((current) => [...current, { id: String(Date.now()), name: "You", text: draft.trim(), likes: 0, liked: false }]); setDraft(""); };
-  return <Sheet visible={Boolean(post)} onClose={onClose}><Text style={styles.sheetTitle}>Comments</Text><Text style={styles.sheetText}>{post?.comments ?? 0} people joined the conversation</Text><ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>{comments.map((comment) => <View key={comment.id} style={styles.commentRow}><View style={[styles.avatar, { width: 32, height: 32, borderRadius: 16 }]}><Text style={[styles.avatarText, { fontSize: 12 }]}>{comment.name[0]}</Text></View><View style={{ flex: 1 }}><Text style={styles.commentName}>{comment.name}</Text><Text style={styles.commentBody}>{comment.text}</Text><View style={{ flexDirection: "row", gap: 14, marginTop: 7 }}><Pressable onPress={() => setComments((current) => current.map((item) => item.id === comment.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))} style={styles.commentAction}><Heart color={comment.liked ? "#F87171" : colors.muted} fill={comment.liked ? "#F87171" : "transparent"} size={14} /><Text style={styles.commentActionText}>{comment.likes}</Text></Pressable><Pressable onPress={() => setDraft(`@${comment.name} `)}><Text style={styles.commentActionText}>Reply</Text></Pressable></View></View></View>)}</ScrollView><View style={styles.commentComposer}><TextInput value={draft} onChangeText={setDraft} placeholder="Add a comment…" placeholderTextColor="#948D9D" style={[styles.input, { flex: 1, marginTop: 0, minHeight: 44 }]} /><Pressable onPress={addComment} style={styles.commentSend}><Send color="#fff" size={17} /></Pressable></View></Sheet>;
+  return <Sheet visible={Boolean(post)} onClose={onClose}><Text style={styles.sheetTitle}>Comments</Text><Text style={styles.sheetText}>{post?.comments ?? 0} people joined the conversation</Text><ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>{comments.map((comment) => <View key={comment.id} style={styles.commentRow}><View style={[styles.avatar, { width: 32, height: 32, borderRadius: 16 }]}><Text style={[styles.avatarText, { fontSize: 12 }]}>{comment.name[0]}</Text></View><View style={{ flex: 1 }}><Text style={styles.commentName}>{comment.name}</Text><Text style={styles.commentBody}>{comment.text}</Text><View style={{ flexDirection: "row", gap: 14, marginTop: 7 }}><Pressable onPress={() => setComments((current) => current.map((item) => item.id === comment.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))} style={styles.commentAction}><Heart color={comment.liked ? "#F87171" : colors.muted} fill={comment.liked ? "#F87171" : "transparent"} size={14} /><Text style={styles.commentActionText}>{comment.likes}</Text></Pressable><Pressable onPress={() => setDraft(`@${comment.name} `)}><Text style={styles.commentActionText}>Reply</Text></Pressable></View></View></View>)}</ScrollView><View style={styles.commentComposer}><TextInput value={draft} onChangeText={setDraft} placeholder="Add a commentâ€¦" placeholderTextColor="#948D9D" style={[styles.input, { flex: 1, marginTop: 0, minHeight: 44 }]} /><Pressable onPress={addComment} style={styles.commentSend}><Send color="#fff" size={17} /></Pressable></View></Sheet>;
 }
 type HubComment = { id: string; name: string; text: string; likes: number; liked: boolean; createdAt?: number; replies: Array<{ id: string; name: string; text: string; createdAt?: number }> };
 function CommentsSheetV2({ post, onClose, onAddComment }: { post: HubPost | null; onClose: () => void; onAddComment?: (text: string) => Promise<void> }) {
@@ -188,6 +209,6 @@ function PrivacyComposerSheet({ visible, defaultAudience, onClose, onPost }: { v
   const [body, setBody] = useState("");
   const [audience, setAudience] = useState(defaultAudience);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const emojis = ["💪", "🔥", "🥗", "🏃", "✨", "🙌"];
+  const emojis = ["ðŸ’ª", "ðŸ”¥", "ðŸ¥—", "ðŸƒ", "âœ¨", "ðŸ™Œ"];
   return <Sheet visible={visible} onClose={onClose}><Text style={styles.sheetTitle}>Create a community post</Text><Text style={styles.sheetText}>Share a small win, useful tip, or encouragement.</Text><TextInput value={body} onChangeText={setBody} multiline placeholder="What's on your mind?" placeholderTextColor="#948D9D" style={[styles.input, { minHeight: 110, textAlignVertical: "top" }]} /><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 }}><Text style={{ color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 }}>Add feeling</Text>{emojis.map((emoji) => <Pressable key={emoji} onPress={() => setBody((current) => current + (current ? " " : "") + emoji)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: "#F2EEF7", alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 17 }}>{emoji}</Text></Pressable>)}</View><View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14 }}><Text style={{ color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 11 }}>Who can see this?</Text><AudienceChip value={audience} onPress={() => setPickerOpen(true)} /></View><PressScale onPress={() => { if (body.trim()) onPost({ body, audience }); }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Post to Hub</Text></PressScale><AudiencePickerSheet visible={pickerOpen} value={audience} defaultValue={defaultAudience} onClose={() => setPickerOpen(false)} onChange={setAudience} /></Sheet>;
 }

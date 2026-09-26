@@ -28,10 +28,14 @@
     "prepublish:technical": "npm run release:check && npm run doctor && npm run integration:smoke:strict"
   },
   "dependencies": {
+    "@config-plugins/react-native-webrtc": "^15.0.2",
     "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
     "@expo-google-fonts/manrope": "^0.4.2",
     "@expo/vector-icons": "^15.1.1",
     "@kingstinct/react-native-healthkit": "^14.0.2",
+    "@livekit/react-native": "^3.0.0",
+    "@livekit/react-native-expo-plugin": "^1.0.3",
+    "@livekit/react-native-webrtc": "^144.2.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.1.0",
     "@react-native-ml-kit/barcode-scanning": "^2.0.0",
@@ -74,6 +78,7 @@
     "fitai-step-counter": "file:modules/fitai-step-counter",
     "i18next": "^26.3.6",
     "jspdf": "^4.2.1",
+    "livekit-client": "^2.22.3",
     "lucide-react-native": "1.24.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",

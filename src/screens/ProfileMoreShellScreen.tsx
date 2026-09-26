@@ -24,6 +24,7 @@ import { useProfile } from "../data/profile";
 import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import { healthService } from "../services/HealthService";
+import { createLiveSession } from "../services/LiveSessionService";
 import { getFruitEmoji } from "../utils/avatar";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
@@ -144,7 +145,12 @@ export function ProfileMoreShellScreen() {
     setCreateSheetOpen(false);
 
     if (type === "live") {
-      navigation.navigate("LiveWorkout", { streamId: "profile-live-preview" });
+      try {
+        const access = await createLiveSession({ title: `${accountName}'s live session`, description: "Join me live on Peefit." });
+        navigation.navigate("LiveWorkout", { streamId: access.session.id });
+      } catch (reason) {
+        Alert.alert("Live session unavailable", reason instanceof Error ? reason.message : "Peefit could not start the live session.");
+      }
       return;
     }
 

@@ -12,6 +12,7 @@ import { useAuth } from "../data/auth";
 import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { loadCreatorActiveLiveSession, type LiveSession } from "../services/LiveSessionService";
 
 type CreatorTab = "feed" | "exclusive" | "shop" | "live" | "community";
 type CreatorPostType = "free" | "exclusive" | "vip" | "shop" | "live";
@@ -146,8 +147,16 @@ export function CreatorProfileScreen() {
   const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
   const [savedPostIds, setSavedPostIds] = useState<string[]>([]);
   const [selectedPost, setSelectedPost] = useState<CreatorPost | null>(null);
+  const [activeLiveSession, setActiveLiveSession] = useState<LiveSession | null>(null);
   const entrance = useRef(new Animated.Value(0)).current;
   const creator = creatorData;
+  useEffect(() => {
+    let active = true;
+    const creatorId = route.params?.creatorId;
+    if (!creatorId) return () => { active = false; };
+    void loadCreatorActiveLiveSession(creatorId).then((session) => { if (active) setActiveLiveSession(session); }).catch(() => { if (active) setActiveLiveSession(null); });
+    return () => { active = false; };
+  }, [route.params?.creatorId]);
 
   const filteredPosts = useMemo(() => {
     switch (activeTab) {
@@ -306,7 +315,8 @@ export function CreatorProfileScreen() {
   function openPost(post: CreatorPost) {
     if (post.type === "live") {
       HapticService.selection();
-      navigation.navigate("LiveWorkout", { streamId: post.id });
+      if (activeLiveSession) navigation.navigate("LiveWorkout", { streamId: activeLiveSession.id });
+      else Alert.alert("Creator is offline", "This creator does not have an active live session right now.");
       return;
     }
 

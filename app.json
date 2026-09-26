@@ -55,6 +55,8 @@
     },
     "plugins": [
       "expo-dev-client",
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc",
       "expo-status-bar",
       "expo-font",
       "expo-notifications",

@@ -1,855 +1,240 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import {
+  AudioSession,
+  isTrackReference,
+  LiveKitRoom,
+  useConnectionState,
+  useLocalParticipant,
+  useRoomContext,
+  useTracks,
+  VideoTrack
+} from "@livekit/react-native";
+import { ConnectionState, Track } from "livekit-client";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import {
-  Camera,
-  CameraOff,
-  ChevronDown,
-  ChevronLeft,
-  Dumbbell,
-  Heart,
-  MessageCircle,
-  Pause,
-  Play,
-  Radio,
-  Send,
-  Share2,
-  UsersRound,
-  Volume2,
-  VolumeX,
-  X
-} from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Animated,
-  Dimensions,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
-import { useTranslation } from "react-i18next";
+import { Camera, CameraOff, ChevronLeft, Heart, MessageCircle, Mic, MicOff, RefreshCw, Repeat2, Send, Share2, UsersRound, Volume2, VolumeX, X } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
-import { useAuth } from "../data/auth";
-import { isUuid, joinLiveSession, leaveLiveSession, loadLiveSession, loadLiveSessionMessages, sendLiveSessionMessage, subscribeToLiveSession, type LiveSession, type LiveSessionMessage } from "../services/LiveSessionService";
+import {
+  endLiveSession,
+  getLiveSessionAccess,
+  isUuid,
+  joinLiveSession,
+  leaveLiveSession,
+  loadLiveSessionMessages,
+  sendLiveSessionMessage,
+  subscribeToLiveSession,
+  type LiveKitCredentials,
+  type LiveSession,
+  type LiveSessionMessage
+} from "../services/LiveSessionService";
 
-type ChatMessage = {
-  id: string;
-  user: string;
-  message?: string;
-  messageKey?: string;
-  avatar: string;
-};
-
-type FloatingHeart = {
-  id: string;
-  x: number;
-  size: number;
-  anim: Animated.Value;
-};
-
-const { width: screenWidth } = Dimensions.get("window");
-
-const liveData = {
-  id: "1",
-  videoUrl: "https://videos.pexels.com/video-files/4761426/4761426-uhd_1440_2560_25fps.mp4",
-  poster: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=85",
-  instructor: {
-    name: "Sarah Miller",
-    avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=360&q=85"
-  },
-  viewers: 1200,
-  isLive: true,
-  chatMessages: [
-    {
-      id: "1",
-      user: "Emily R.",
-      messageKey: "newFeatures.liveWorkout.chat.emily",
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&q=85"
-    },
-    {
-      id: "2",
-      user: "Marcus T.",
-      messageKey: "newFeatures.liveWorkout.chat.marcus",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=85"
-    },
-    {
-      id: "3",
-      user: "Sophie L.",
-      messageKey: "newFeatures.liveWorkout.chat.sophie",
-      avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=160&q=85"
-    }
-  ] satisfies ChatMessage[]
-};
-
-function formatViewerCount(value: number) {
-  if (value >= 1000) {
-    return `${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k`;
-  }
-
-  return String(value);
-}
-
-function mapLiveMessage(message: LiveSessionMessage, currentUserId?: string): ChatMessage {
-  return { id: message.id, user: currentUserId && message.senderId === currentUserId ? "You" : "Peefit member", message: message.content, avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&q=85" };
-}
+type ChatItem = { id: string; senderId: string; content: string };
 
 export function LiveWorkoutScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "LiveWorkout">>();
   const { user } = useAuth();
-  const { t } = useTranslation();
-  const streamId = route.params?.streamId ?? "";
-  const chatScrollRef = useRef<ScrollView>(null);
-  const pulse = useRef(new Animated.Value(0)).current;
-  const entrance = useRef(new Animated.Value(0)).current;
-  const likeScale = useRef(new Animated.Value(1)).current;
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [isMuted, setIsMuted] = useState(false);
-  const [cameraEnabled, setCameraEnabled] = useState(false);
-  const [chatVisible, setChatVisible] = useState(true);
-  const [detailsExpanded, setDetailsExpanded] = useState(true);
-  const [chatInput, setChatInput] = useState("");
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(liveData.chatMessages);
-  const [hearts, setHearts] = useState<FloatingHeart[]>([]);
-  const [liveSession, setLiveSession] = useState<LiveSession | null>(null);
-  const liveSessionId = isUuid(streamId) ? streamId : null;
+  const sessionId = route.params?.streamId;
+  const [session, setSession] = useState<LiveSession | null>(null);
+  const [credentials, setCredentials] = useState<LiveKitCredentials | null>(null);
+  const [messages, setMessages] = useState<ChatItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    if (!liveSessionId) return;
-    let mounted = true;
-    let unsubscribe: () => void = () => undefined;
-    void Promise.all([loadLiveSession(liveSessionId), loadLiveSessionMessages(liveSessionId)]).then(async ([session, messages]) => {
-      if (!mounted) return;
-      setLiveSession(session);
-      setChatMessages(messages.map((message) => mapLiveMessage(message, user?.id)));
-      try { await joinLiveSession(liveSessionId); } catch { /* session may be scheduled/ended */ }
-      unsubscribe = subscribeToLiveSession(liveSessionId, (next) => { if (mounted) setLiveSession(next); }, (message) => { if (mounted) setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, mapLiveMessage(message, user?.id)]); });
-    }).catch(() => undefined);
-    return () => { mounted = false; unsubscribe(); void leaveLiveSession(liveSessionId); };
-  }, [liveSessionId, user?.id]);
-
-  const pulseStyle = useMemo(() => ({
-    opacity: pulse.interpolate({
-      inputRange: [0, 1],
-      outputRange: [0.35, 1]
-    }),
-    transform: [
-      {
-        scale: pulse.interpolate({
-          inputRange: [0, 1],
-          outputRange: [0.85, 1.28]
-        })
-      }
-    ]
-  }), [pulse]);
-
-  const contentStyle = {
-    opacity: entrance,
-    transform: [
-      {
-        translateY: entrance.interpolate({
-          inputRange: [0, 1],
-          outputRange: [20, 0]
-        })
-      }
-    ]
-  };
-
-  useEffect(() => {
-    Animated.spring(entrance, {
-      toValue: 1,
-      tension: 72,
-      friction: 10,
-      useNativeDriver: true
-    }).start();
-
-    const pulseLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 850,
-          useNativeDriver: true
-        }),
-        Animated.timing(pulse, {
-          toValue: 0,
-          duration: 850,
-          useNativeDriver: true
-        })
-      ])
-    );
-
-    pulseLoop.start();
-
-    return () => pulseLoop.stop();
-  }, [entrance, pulse]);
-
-  useEffect(() => {
-    if (!chatVisible) {
+    if (!sessionId || !isUuid(sessionId) || !user?.id) {
+      setError("This live session is unavailable.");
+      setLoading(false);
       return;
     }
-
-    const timer = setTimeout(() => {
-      chatScrollRef.current?.scrollToEnd({ animated: true });
-    }, 80);
-
-    return () => clearTimeout(timer);
-  }, [chatMessages, chatVisible]);
-
-  async function goBack() {
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-      return;
-    }
-
-    navigation.navigate("CreatorProfile");
-  }
-
-  async function togglePlayback() {
-    HapticService.selection();
-    setIsPlaying((current) => !current);
-  }
-
-  async function toggleMute() {
-    HapticService.selection();
-    setIsMuted((current) => !current);
-  }
-
-  function toggleCamera() {
-    HapticService.selection();
-    setCameraEnabled((current) => !current);
-  }
-
-  function toggleChat() {
-    HapticService.selection();
-    setChatVisible((current) => !current);
-  }
-
-  async function shareLiveWorkout() {
-    HapticService.selection();
-    await Share.share({
-      title: t("newFeatures.liveWorkout.title"),
-      message: t("newFeatures.liveWorkout.shareMessage", { name: liveData.instructor.name, title: t("newFeatures.liveWorkout.title") })
-    });
-  }
-
-  function likeWorkout() {
-    HapticService.impactLight();
-    Animated.sequence([
-      Animated.spring(likeScale, {
-        toValue: 0.9,
-        friction: 4,
-        tension: 180,
-        useNativeDriver: true
-      }),
-      Animated.spring(likeScale, {
-        toValue: 1,
-        friction: 4,
-        tension: 160,
-        useNativeDriver: true
+    let active = true;
+    let unsubscribe: () => void = () => {};
+    let joinedAsViewer = false;
+    setLoading(true);
+    setError(undefined);
+    void Promise.all([getLiveSessionAccess(sessionId), loadLiveSessionMessages(sessionId)])
+      .then(async ([access, history]) => {
+        if (!active) return;
+        setSession(access.session);
+        setCredentials(access.credentials);
+        setMessages(history.map(mapMessage));
+        if (access.credentials.role === "viewer") {
+          await joinLiveSession(sessionId);
+          joinedAsViewer = true;
+        }
+        unsubscribe = subscribeToLiveSession(sessionId, (next) => {
+          if (!active) return;
+          setSession(next);
+          if (next.status === "ended") setError("This live session has ended.");
+        }, (message) => {
+          if (!active) return;
+          setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, mapMessage(message)]);
+        });
       })
-    ]).start();
-
-    const nextHeart: FloatingHeart = {
-      id: `${Date.now()}-${Math.random()}`,
-      x: Math.max(24, Math.min(screenWidth - 72, screenWidth - 112 + Math.random() * 46)),
-      size: 22 + Math.random() * 16,
-      anim: new Animated.Value(0)
+      .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Live video could not be opened."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => {
+      active = false;
+      unsubscribe();
+      if (joinedAsViewer) void leaveLiveSession(sessionId);
     };
+  // credentials is deliberately excluded so cleanup does not run immediately after access resolves.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retryKey, sessionId, user?.id]);
 
-    setHearts((current) => [...current, nextHeart]);
+  const goBack = useCallback(() => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate("Main", { screen: "Community" });
+  }, [navigation]);
 
-    Animated.timing(nextHeart.anim, {
-      toValue: 1,
-      duration: 1450,
-      useNativeDriver: true
-    }).start(() => {
-      setHearts((current) => current.filter((heart) => heart.id !== nextHeart.id));
-    });
-  }
-
-  async function sendChatMessage() {
-    const trimmed = chatInput.trim();
-    if (!trimmed) {
-      return;
-    }
-
-    HapticService.selection();
-    if (liveSessionId && user?.id) {
-      try { await sendLiveSessionMessage(liveSessionId, user.id, trimmed); } catch { return; }
-      setChatInput("");
-      return;
-    }
-    setChatMessages((current) => [
-      ...current,
-        {
-          id: `${Date.now()}`,
-          user: t("newFeatures.common.you"),
-          message: trimmed,
-        avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=160&q=85"
-      }
-    ]);
-    setChatInput("");
-  }
+  if (loading) return <StateScreen title="Connecting to the live session" detail="Securing your place in the room..." busy onBack={goBack} />;
+  if (!session || !credentials || error) return <StateScreen title={session?.status === "ended" ? "Live session ended" : "Live session unavailable"} detail={error ?? "Please return to HUB and choose an active broadcast."} onBack={goBack} onRetry={session?.status === "ended" ? undefined : () => setRetryKey((value) => value + 1)} />;
 
   return (
-    <View style={styles.container}>
-      <Image source={{ uri: liveSession?.posterUrl ?? liveData.poster }} style={styles.posterFallback} />
-      <LinearGradient colors={["rgba(10,30,61,0.08)", "rgba(10,30,61,0.18)"]} style={styles.video} />
-      <LinearGradient colors={["rgba(10,30,61,0.48)", "rgba(10,30,61,0.18)", "rgba(10,30,61,0.72)"]} style={styles.videoTint} />
-
-      <SafeAreaView style={styles.safeArea}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}
-          style={styles.keyboardView}
-        >
-          <Animated.View style={[styles.overlayContent, contentStyle]}>
-            <View style={styles.topBar}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}>
-                <ChevronLeft color="#FFFFFF" size={24} strokeWidth={2.7} />
-              </Pressable>
-
-              <View style={styles.liveMeta}>
-                <BlurView intensity={20} tint="dark" style={styles.liveBadge}>
-                  <Animated.View style={[styles.liveDot, pulseStyle]} />
-                  <Text style={styles.liveText}>{t("newFeatures.liveWorkout.live")}</Text>
-                </BlurView>
-                <BlurView intensity={18} tint="dark" style={styles.viewerBadge}>
-                  <UsersRound color="#FFFFFF" size={14} strokeWidth={2.5} />
-                  <Text style={styles.viewerText}>{formatViewerCount(liveSession?.viewerCount ?? liveData.viewers)}</Text>
-                </BlurView>
-              </View>
-
-              <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? "Pause workout" : "Play workout"} onPress={togglePlayback} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}>
-                {isPlaying ? <Pause color="#FFFFFF" size={20} fill="#FFFFFF" /> : <Play color="#FFFFFF" size={20} fill="#FFFFFF" />}
-              </Pressable>
-            </View>
-
-            <View style={styles.titleBlock}>
-              <Text style={styles.streamTitle}>{liveSession?.title ?? t("newFeatures.liveWorkout.title")}</Text>
-              <Text style={styles.streamSubtitle}>{liveSession?.description ?? t("newFeatures.liveWorkout.subtitle")}</Text>
-            </View>
-
-            <BlurView intensity={22} tint="dark" style={styles.instructorBadge}>
-              <Image source={{ uri: liveData.instructor.avatar }} style={styles.instructorAvatar} />
-              <View style={styles.instructorCopy}>
-                <Text style={styles.instructorName}>{liveData.instructor.name}</Text>
-                <Text style={styles.instructorRole}>{t("newFeatures.liveWorkout.instructorRole")}</Text>
-              </View>
-              <Radio color="#FFB4AB" size={17} strokeWidth={2.4} />
-            </BlurView>
-
-            <View style={styles.middleLayer}>
-              {chatVisible ? (
-                <View style={styles.chatPanel}>
-                  <ScrollView ref={chatScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.chatContent}>
-                    {chatMessages.map((item) => (
-                      <BlurView key={item.id} intensity={18} tint="dark" style={styles.chatBubble}>
-                        <Image source={{ uri: item.avatar }} style={styles.chatAvatar} />
-                        <View style={styles.chatTextGroup}>
-                          <Text style={styles.chatUser}>{item.user}</Text>
-                          <Text style={styles.chatMessage}>{item.messageKey ? t(item.messageKey) : item.message}</Text>
-                        </View>
-                      </BlurView>
-                    ))}
-                  </ScrollView>
-                  <LinearGradient pointerEvents="none" colors={["rgba(10,30,61,0)", "rgba(10,30,61,0.24)"]} style={styles.chatMask} />
-                </View>
-              ) : (
-                <View style={styles.chatHiddenSpace} />
-              )}
-
-              <View style={styles.floatingActions}>
-                <Animated.View style={{ transform: [{ scale: likeScale }] }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Like live workout" onPress={likeWorkout} style={({ pressed }) => [styles.actionButton, styles.likeButton, pressed && styles.pressed]}>
-                    <Heart color="#FFFFFF" size={21} fill="#FFFFFF" strokeWidth={2.4} />
-                  </Pressable>
-                </Animated.View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Share live workout" onPress={shareLiveWorkout} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
-                  <Share2 color="#FFFFFF" size={20} strokeWidth={2.5} />
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={isMuted ? "Unmute workout" : "Mute workout"} onPress={toggleMute} style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
-                  {isMuted ? <VolumeX color="#FFFFFF" size={20} strokeWidth={2.5} /> : <Volume2 color="#FFFFFF" size={20} strokeWidth={2.5} />}
-                </Pressable>
-              </View>
-            </View>
-          </Animated.View>
-
-          {hearts.map((heart) => (
-            <Animated.View
-              key={heart.id}
-              pointerEvents="none"
-              style={[
-                styles.floatingHeart,
-                {
-                  left: heart.x,
-                  transform: [
-                    {
-                      translateY: heart.anim.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [0, -170]
-                      })
-                    },
-                    {
-                      scale: heart.anim.interpolate({
-                        inputRange: [0, 0.18, 1],
-                        outputRange: [0.75, 1.12, 0.88]
-                      })
-                    }
-                  ],
-                  opacity: heart.anim.interpolate({
-                    inputRange: [0, 0.18, 0.82, 1],
-                    outputRange: [0, 1, 1, 0]
-                  })
-                }
-              ]}
-            >
-              <Heart color="#FF6B6B" fill="#FF6B6B" size={heart.size} />
-            </Animated.View>
-          ))}
-
-          <View style={[styles.bottomSheet, !detailsExpanded && styles.bottomSheetCollapsed]}>
-            <View style={styles.sheetHandle} />
-            <View style={styles.sheetHeader}>
-              <View style={styles.sheetTitleGroup}>
-                <Text style={styles.classTitle}>{liveSession?.title ?? t("newFeatures.liveWorkout.title")}</Text>
-                {detailsExpanded ? <Text style={styles.classDescription}>{t("newFeatures.liveWorkout.description")}</Text> : null}
-              </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={detailsExpanded ? "Collapse workout details" : "Expand workout details"} onPress={() => setDetailsExpanded((current) => !current)} style={({ pressed }) => [styles.sheetToggle, pressed && styles.pressed]}>
-                <ChevronDown color="#44474E" size={22} strokeWidth={2.6} style={!detailsExpanded ? styles.chevronCollapsed : undefined} />
-              </Pressable>
-            </View>
-
-            {detailsExpanded ? (
-              <View style={styles.classMetaRow}>
-                <View style={styles.metaPill}>
-                  <Radio color="#0058BE" size={15} strokeWidth={2.5} />
-                  <Text style={styles.metaPillText}>{t("newFeatures.liveWorkout.difficulty")}</Text>
-                </View>
-                <View style={styles.metaPill}>
-                  <Dumbbell color="#0058BE" size={15} strokeWidth={2.5} />
-                  <Text style={styles.metaPillText}>{t("newFeatures.liveWorkout.equipment")}</Text>
-                </View>
-              </View>
-            ) : null}
-
-            <View style={styles.interactionBar}>
-              <Pressable accessibilityRole="button" accessibilityLabel={cameraEnabled ? "Turn camera off" : "Turn camera on"} onPress={toggleCamera} style={({ pressed }) => [styles.utilityButton, cameraEnabled && styles.utilityButtonActive, pressed && styles.pressed]}>
-                {cameraEnabled ? <Camera color="#FFFFFF" size={19} strokeWidth={2.5} /> : <CameraOff color="#44474E" size={19} strokeWidth={2.5} />}
-              </Pressable>
-              <View style={styles.inputWrap}>
-                <MessageCircle color="#6B7280" size={17} strokeWidth={2.3} />
-                  <TextInput
-                  accessibilityLabel="Live workout chat message"
-                  value={chatInput}
-                  onChangeText={setChatInput}
-                  placeholder={t("newFeatures.liveWorkout.chatPlaceholder")}
-                  placeholderTextColor="rgba(68,71,78,0.52)"
-                  style={styles.chatInput}
-                  returnKeyType="send"
-                  onSubmitEditing={sendChatMessage}
-                />
-                <Pressable accessibilityRole="button" accessibilityLabel="Send chat message" onPress={sendChatMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.pressed]}>
-                  <Send color="#FFFFFF" size={16} strokeWidth={2.6} />
-                </Pressable>
-              </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={chatVisible ? "Hide live chat" : "Show live chat"} onPress={toggleChat} style={({ pressed }) => [styles.utilityButton, chatVisible && styles.utilityButtonActive, pressed && styles.pressed]}>
-                {chatVisible ? <MessageCircle color="#FFFFFF" size={19} strokeWidth={2.5} /> : <X color="#44474E" size={19} strokeWidth={2.5} />}
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </View>
+    <LiveKitRoom
+      key={`${session.id}-${retryKey}`}
+      serverUrl={credentials.serverUrl}
+      token={credentials.participantToken}
+      connect
+      audio={credentials.role === "host"}
+      video={credentials.role === "host" ? { facingMode: "user" } : false}
+      options={{ adaptiveStream: { pixelDensity: "screen" }, dynacast: true, disconnectOnPageLeave: false }}
+      onError={(nextError) => setError(nextError.message || "The live connection failed.")}
+      onMediaDeviceFailure={() => setError("Camera or microphone permission was denied. Enable it in phone settings and try again.")}
+    >
+      <LiveRoom session={session} role={credentials.role} messages={messages} currentUserId={user!.id} onBack={goBack} onRetry={() => setRetryKey((value) => value + 1)} />
+    </LiveKitRoom>
   );
 }
 
+function LiveRoom({ session, role, messages, currentUserId, onBack, onRetry }: { session: LiveSession; role: "host" | "viewer"; messages: ChatItem[]; currentUserId: string; onBack: () => void; onRetry: () => void }) {
+  const connectionState = useConnectionState();
+  const room = useRoomContext();
+  const { localParticipant } = useLocalParticipant();
+  const tracks = useTracks([Track.Source.Camera]);
+  const audioTracks = useTracks([Track.Source.Microphone]);
+  const hostTrack = tracks.find((track) => isTrackReference(track) && track.participant.identity === session.hostId);
+  const visibleTrack = role === "host" ? tracks.find((track) => isTrackReference(track) && track.participant.identity === currentUserId) : hostTrack;
+  const [muted, setMuted] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [micEnabled, setMicEnabled] = useState(true);
+  const [frontCamera, setFrontCamera] = useState(true);
+  const [chatOpen, setChatOpen] = useState(true);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [appInactive, setAppInactive] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    void AudioSession.startAudioSession();
+    const subscription = AppState.addEventListener("change", (state) => setAppInactive(state !== "active"));
+    return () => { subscription.remove(); void AudioSession.stopAudioSession(); };
+  }, []);
+
+  useEffect(() => {
+    if (role !== "host") return;
+    if (appInactive) {
+      void localParticipant.setCameraEnabled(false);
+      void localParticipant.setMicrophoneEnabled(false);
+    } else {
+      void localParticipant.setCameraEnabled(cameraEnabled, { facingMode: frontCamera ? "user" : "environment" });
+      void localParticipant.setMicrophoneEnabled(micEnabled);
+    }
+  }, [appInactive, cameraEnabled, frontCamera, localParticipant, micEnabled, role]);
+
+  useEffect(() => {
+    room.remoteParticipants.forEach((participant) => {
+      participant.audioTrackPublications.forEach((publication) => {
+        if (muted) publication.setSubscribed(false);
+        else publication.setSubscribed(true);
+      });
+    });
+  }, [audioTracks, muted, room]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    return () => clearTimeout(timer);
+  }, [messages]);
+
+  const toggleCamera = async () => {
+    try { const next = !cameraEnabled; await localParticipant.setCameraEnabled(next, { facingMode: frontCamera ? "user" : "environment" }); setCameraEnabled(next); }
+    catch { Alert.alert("Camera unavailable", "Check camera permission and try again."); }
+  };
+  const toggleMic = async () => {
+    try { const next = !micEnabled; await localParticipant.setMicrophoneEnabled(next); setMicEnabled(next); }
+    catch { Alert.alert("Microphone unavailable", "Check microphone permission and try again."); }
+  };
+  const switchCamera = async () => {
+    const nextFront = !frontCamera;
+    try { await localParticipant.setCameraEnabled(false); await localParticipant.setCameraEnabled(true, { facingMode: nextFront ? "user" : "environment" }); setFrontCamera(nextFront); setCameraEnabled(true); }
+    catch { Alert.alert("Camera unavailable", "Peefit could not switch cameras."); }
+  };
+  const submit = async () => {
+    if (!draft.trim() || sending) return;
+    setSending(true);
+    try { await sendLiveSessionMessage(session.id, currentUserId, draft); setDraft(""); }
+    catch { Alert.alert("Message not sent", "Reconnect and try again."); }
+    finally { setSending(false); }
+  };
+  const endBroadcast = () => Alert.alert("End live session?", "Everyone will be disconnected and the session cannot be resumed.", [
+    { text: "Keep live", style: "cancel" },
+    { text: "End session", style: "destructive", onPress: () => void endLiveSession(session.id).then(onBack).catch(() => Alert.alert("Could not end session", "Please reconnect and try again.")) }
+  ]);
+  const share = () => Share.share({ title: session.title, message: `Join ${session.title} live on Peefit: https://peefit.com/live-workout/${session.id}` });
+  const reconnecting = connectionState === ConnectionState.Reconnecting || connectionState === ConnectionState.Connecting;
+  const disconnected = connectionState === ConnectionState.Disconnected;
+
+  return <View style={styles.root}>
+    {visibleTrack && isTrackReference(visibleTrack) ? <VideoTrack trackRef={visibleTrack} style={StyleSheet.absoluteFill} objectFit="cover" mirror={role === "host" && frontCamera} /> : <LinearGradient colors={["#17223C", "#42256E", "#0A6A61"]} style={StyleSheet.absoluteFill} />}
+    <LinearGradient colors={["rgba(5,11,24,.68)", "rgba(5,11,24,.08)", "rgba(5,11,24,.78)"]} style={StyleSheet.absoluteFill} />
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.topRow}>
+        <CircleButton label="Back" onPress={onBack}><ChevronLeft color="#fff" size={24} /></CircleButton>
+        <View style={styles.liveBadge}><View style={styles.liveDot} /><Text style={styles.liveBadgeText}>{role === "host" ? "YOU ARE LIVE" : "LIVE"}</Text></View>
+        <View style={styles.viewerBadge}><UsersRound color="#fff" size={15} /><Text style={styles.viewerText}>{session.viewerCount}</Text></View>
+        <CircleButton label="Share live session" onPress={() => void share()}><Share2 color="#fff" size={19} /></CircleButton>
+      </View>
+
+      {(reconnecting || disconnected || appInactive) ? <View style={styles.connectionBanner}><RefreshCw color="#fff" size={16} /><Text style={styles.connectionText}>{appInactive ? "Peefit paused video while the app is in the background." : disconnected ? "Connection lost. Tap to reconnect." : "Reconnecting to the live room..."}</Text>{disconnected ? <Pressable onPress={onRetry}><Text style={styles.retryText}>Retry</Text></Pressable> : null}</View> : null}
+
+      {!visibleTrack ? <View style={styles.waiting}><ActivityIndicator color="#fff" /><Text style={styles.waitingTitle}>{role === "host" ? "Starting your camera..." : "Waiting for the creator's video"}</Text><Text style={styles.waitingText}>Chat and viewer presence remain available while video connects.</Text></View> : null}
+
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.bottomArea}>
+        <View style={styles.sessionCopy}><Text numberOfLines={2} style={styles.title}>{session.title}</Text>{session.description ? <Text numberOfLines={2} style={styles.description}>{session.description}</Text> : null}</View>
+        {chatOpen ? <BlurView intensity={32} tint="dark" style={styles.chatCard}>
+          <View style={styles.chatHeader}><Text style={styles.chatTitle}>Live chat</Text><Pressable onPress={() => setChatOpen(false)}><X color="#fff" size={18} /></Pressable></View>
+          <ScrollView ref={scrollRef} style={styles.chatList} contentContainerStyle={styles.chatContent} showsVerticalScrollIndicator={false}>
+            {messages.length ? messages.map((message) => <Text key={message.id} style={styles.chatMessage}><Text style={styles.chatName}>{message.senderId === currentUserId ? "You" : "Peefit member"}: </Text>{message.content}</Text>) : <Text style={styles.emptyChat}>Be the first to encourage the creator.</Text>}
+          </ScrollView>
+          <View style={styles.composer}><TextInput value={draft} onChangeText={setDraft} editable={!sending} maxLength={500} placeholder="Write a message..." placeholderTextColor="rgba(255,255,255,.58)" style={styles.input} returnKeyType="send" onSubmitEditing={() => void submit()} /><Pressable accessibilityRole="button" onPress={() => void submit()} style={styles.sendButton}><Send color="#fff" size={17} /></Pressable></View>
+        </BlurView> : null}
+
+        <View style={styles.controls}>
+          {role === "host" ? <><CircleButton label={micEnabled ? "Mute microphone" : "Unmute microphone"} onPress={() => void toggleMic()}>{micEnabled ? <Mic color="#fff" size={20} /> : <MicOff color="#fff" size={20} />}</CircleButton><CircleButton label={cameraEnabled ? "Turn camera off" : "Turn camera on"} onPress={() => void toggleCamera()}>{cameraEnabled ? <Camera color="#fff" size={20} /> : <CameraOff color="#fff" size={20} />}</CircleButton><CircleButton label="Switch camera" onPress={() => void switchCamera()}><Repeat2 color="#fff" size={20} /></CircleButton></> : <CircleButton label={muted ? "Unmute video" : "Mute video"} onPress={() => setMuted((value) => !value)}>{muted ? <VolumeX color="#fff" size={20} /> : <Volume2 color="#fff" size={20} />}</CircleButton>}
+          <CircleButton label={chatOpen ? "Hide chat" : "Show chat"} onPress={() => setChatOpen((value) => !value)}><MessageCircle color="#fff" size={20} /></CircleButton>
+          <CircleButton label="Send heart" onPress={() => HapticService.impactLight()}><Heart color="#FF7188" fill="#FF7188" size={20} /></CircleButton>
+          {role === "host" ? <Pressable onPress={endBroadcast} style={styles.endButton}><Text style={styles.endText}>End</Text></Pressable> : null}
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  </View>;
+}
+
+function StateScreen({ title, detail, busy, onBack, onRetry }: { title: string; detail: string; busy?: boolean; onBack: () => void; onRetry?: () => void }) {
+  return <LinearGradient colors={["#F5F0EB", "#EEE7FF", "#DDF5ED"]} style={styles.stateRoot}><SafeAreaView style={styles.stateSafe}><Pressable onPress={onBack} style={styles.lightBack}><ChevronLeft color="#5525B5" size={24} /></Pressable><View style={styles.stateCard}>{busy ? <ActivityIndicator color="#6B38D4" size="large" /> : <RadioStateIcon />}<Text style={styles.stateTitle}>{title}</Text><Text style={styles.stateDetail}>{detail}</Text>{onRetry ? <Pressable onPress={onRetry} style={styles.stateButton}><RefreshCw color="#fff" size={18} /><Text style={styles.stateButtonText}>Try again</Text></Pressable> : null}</View></SafeAreaView></LinearGradient>;
+}
+function RadioStateIcon() { return <View style={styles.stateIcon}><CameraOff color="#6B38D4" size={28} /></View>; }
+function CircleButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}>{children}</Pressable>; }
+function mapMessage(message: LiveSessionMessage): ChatItem { return { id: message.id, senderId: message.senderId, content: message.content }; }
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#0A1E3D"
-  },
-  video: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    zIndex: 1
-  },
-  posterFallback: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    zIndex: 0,
-    resizeMode: "cover"
-  },
-  videoTint: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    zIndex: 2
-  },
-  safeArea: {
-    flex: 1,
-    zIndex: 3
-  },
-  keyboardView: {
-    flex: 1
-  },
-  overlayContent: {
-    flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 8,
-    paddingBottom: 228
-  },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  circleButton: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(10,30,61,0.42)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)"
-  },
-  liveMeta: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8
-  },
-  liveBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-    backgroundColor: "rgba(10,30,61,0.38)"
-  },
-  liveDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#BA1A1A"
-  },
-  liveText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.8
-  },
-  viewerBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    borderRadius: 999,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-    backgroundColor: "rgba(10,30,61,0.34)"
-  },
-  viewerText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800"
-  },
-  titleBlock: {
-    marginTop: 18,
-    maxWidth: 310
-  },
-  streamTitle: {
-    color: "#FFFFFF",
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: "900"
-  },
-  streamSubtitle: {
-    color: "rgba(255,255,255,0.74)",
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: "600",
-    marginTop: 4
-  },
-  instructorBadge: {
-    marginTop: 14,
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 9,
-    paddingRight: 13,
-    borderRadius: 999,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
-    backgroundColor: "rgba(10,30,61,0.34)"
-  },
-  instructorAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.78)"
-  },
-  instructorCopy: {
-    minWidth: 94
-  },
-  instructorName: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  instructorRole: {
-    color: "rgba(255,255,255,0.7)",
-    fontSize: 11,
-    fontWeight: "700",
-    marginTop: 1
-  },
-  middleLayer: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  chatPanel: {
-    flex: 1,
-    maxHeight: 250,
-    justifyContent: "flex-end"
-  },
-  chatContent: {
-    gap: 9,
-    paddingTop: 18,
-    paddingBottom: 12
-  },
-  chatBubble: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 9,
-    padding: 10,
-    borderRadius: 18,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
-    backgroundColor: "rgba(10,30,61,0.38)",
-    maxWidth: 286
-  },
-  chatAvatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15
-  },
-  chatTextGroup: {
-    flex: 1
-  },
-  chatUser: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  chatMessage: {
-    color: "rgba(255,255,255,0.82)",
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 1
-  },
-  chatMask: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 40,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 18
-  },
-  chatHiddenSpace: {
-    flex: 1
-  },
-  floatingActions: {
-    alignItems: "center",
-    gap: 12,
-    paddingBottom: 12
-  },
-  actionButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(10,30,61,0.44)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)"
-  },
-  likeButton: {
-    backgroundColor: "rgba(186,26,26,0.74)"
-  },
-  floatingHeart: {
-    position: "absolute",
-    bottom: 198,
-    zIndex: 7
-  },
-  bottomSheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 22,
-    paddingTop: 10,
-    paddingBottom: Platform.OS === "ios" ? 30 : 22,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    backgroundColor: "#F6FAFE",
-    shadowColor: "#0A1E3D",
-    shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    elevation: 18
-  },
-  bottomSheetCollapsed: {
-    paddingBottom: Platform.OS === "ios" ? 24 : 18
-  },
-  sheetHandle: {
-    width: 46,
-    height: 5,
-    borderRadius: 99,
-    backgroundColor: "rgba(68,71,78,0.25)",
-    alignSelf: "center",
-    marginBottom: 16
-  },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  sheetTitleGroup: {
-    flex: 1
-  },
-  classTitle: {
-    color: "#171C1F",
-    fontSize: 19,
-    lineHeight: 24,
-    fontWeight: "900"
-  },
-  classDescription: {
-    color: "#44474E",
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: "600",
-    marginTop: 5
-  },
-  sheetToggle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#EAEEF2"
-  },
-  chevronCollapsed: {
-    transform: [{ rotate: "180deg" }]
-  },
-  classMetaRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 9,
-    marginTop: 15
-  },
-  metaPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 999,
-    backgroundColor: "#EAEEF2",
-    borderWidth: 1,
-    borderColor: "#D8DDE4"
-  },
-  metaPillText: {
-    color: "#171C1F",
-    fontSize: 12,
-    fontWeight: "800"
-  },
-  interactionBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    marginTop: 16
-  },
-  utilityButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#EAEEF2",
-    borderWidth: 1,
-    borderColor: "#D9DEE7"
-  },
-  utilityButtonActive: {
-    backgroundColor: "#0A1E3D",
-    borderColor: "#0A1E3D"
-  },
-  inputWrap: {
-    flex: 1,
-    minHeight: 46,
-    borderRadius: 24,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingLeft: 13,
-    paddingRight: 5,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "rgba(197,198,207,0.78)"
-  },
-  chatInput: {
-    flex: 1,
-    color: "#171C1F",
-    fontSize: 13,
-    fontWeight: "700",
-    paddingVertical: Platform.OS === "ios" ? 12 : 8
-  },
-  sendButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#0058BE"
-  },
-  pressed: {
-    opacity: 0.74,
-    transform: [{ scale: 0.97 }]
-  }
+  root: { flex: 1, backgroundColor: "#081224" }, safe: { flex: 1, paddingHorizontal: 16 }, topRow: { flexDirection: "row", alignItems: "center", gap: 9, paddingTop: 8 }, circleButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(9,17,34,.62)", borderWidth: 1, borderColor: "rgba(255,255,255,.22)", alignItems: "center", justifyContent: "center" }, pressed: { opacity: .72, transform: [{ scale: .96 }] }, liveBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#E83956", borderRadius: 16, paddingHorizontal: 11, height: 32 }, liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#fff" }, liveBadgeText: { color: "#fff", fontSize: 11, fontWeight: "800" }, viewerBadge: { flex: 1, height: 32, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: "rgba(9,17,34,.6)" }, viewerText: { color: "#fff", fontWeight: "700", fontSize: 12 }, connectionBanner: { marginTop: 12, borderRadius: 14, padding: 11, backgroundColor: "rgba(217,119,6,.92)", flexDirection: "row", alignItems: "center", gap: 8 }, connectionText: { flex: 1, color: "#fff", fontSize: 12, fontWeight: "600" }, retryText: { color: "#fff", fontWeight: "900" }, waiting: { position: "absolute", top: "36%", left: 36, right: 36, alignItems: "center" }, waitingTitle: { color: "#fff", fontSize: 20, fontWeight: "800", marginTop: 14, textAlign: "center" }, waitingText: { color: "rgba(255,255,255,.75)", fontSize: 13, textAlign: "center", marginTop: 6 }, bottomArea: { marginTop: "auto", paddingBottom: 12 }, sessionCopy: { marginBottom: 10 }, title: { color: "#fff", fontSize: 24, fontWeight: "900" }, description: { color: "rgba(255,255,255,.78)", fontSize: 13, marginTop: 4 }, chatCard: { borderRadius: 20, overflow: "hidden", padding: 13, maxHeight: 230, borderWidth: 1, borderColor: "rgba(255,255,255,.18)" }, chatHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, chatTitle: { color: "#fff", fontWeight: "800", fontSize: 14 }, chatList: { maxHeight: 108, marginTop: 6 }, chatContent: { gap: 5, paddingBottom: 4 }, chatMessage: { color: "rgba(255,255,255,.9)", fontSize: 12, lineHeight: 17 }, chatName: { color: "#B99BFF", fontWeight: "800" }, emptyChat: { color: "rgba(255,255,255,.62)", fontSize: 12, paddingVertical: 12 }, composer: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 }, input: { flex: 1, height: 40, borderRadius: 20, paddingHorizontal: 14, color: "#fff", backgroundColor: "rgba(255,255,255,.12)" }, sendButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#6B38D4", alignItems: "center", justifyContent: "center" }, controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 12 }, endButton: { height: 44, minWidth: 62, borderRadius: 22, backgroundColor: "#E83956", alignItems: "center", justifyContent: "center", paddingHorizontal: 15 }, endText: { color: "#fff", fontWeight: "900" }, stateRoot: { flex: 1 }, stateSafe: { flex: 1, padding: 18 }, lightBack: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }, stateCard: { marginTop: "45%", borderRadius: 28, padding: 28, backgroundColor: "rgba(255,255,255,.94)", alignItems: "center" }, stateIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#EEE7FF", alignItems: "center", justifyContent: "center" }, stateTitle: { color: "#19142B", fontSize: 23, fontWeight: "900", marginTop: 16, textAlign: "center" }, stateDetail: { color: "#6B6574", fontSize: 14, lineHeight: 20, textAlign: "center", marginTop: 8 }, stateButton: { marginTop: 20, borderRadius: 18, backgroundColor: "#6B38D4", paddingHorizontal: 20, height: 48, flexDirection: "row", alignItems: "center", gap: 8 }, stateButtonText: { color: "#fff", fontWeight: "800" }
 });

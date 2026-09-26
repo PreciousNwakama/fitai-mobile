@@ -96,12 +96,14 @@ function checkFiles() {
     "supabase/migrations/20260910020000_push_notification_delivery_queue.sql",
     "supabase/migrations/20260910030000_realtime_notification_triggers.sql",
     "supabase/migrations/20260910040000_live_notification_insert.sql",
+    "supabase/migrations/20260926000000_livekit_live_sessions.sql",
     "supabase/functions/ai-coach/index.ts",
     "supabase/functions/food-photo-recognition/index.ts",
     "supabase/functions/gym-finder-search/index.ts",
     "supabase/functions/gym-finder-route/index.ts",
     "supabase/functions/send-push-notifications/index.ts",
-    "supabase/functions/delete-account/index.ts"
+    "supabase/functions/delete-account/index.ts",
+    "supabase/functions/livekit-session/index.ts"
   ];
 
   for (const file of requiredFiles) {

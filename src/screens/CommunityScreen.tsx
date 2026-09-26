@@ -514,7 +514,7 @@ export function CommunityScreen() {
             icon={<Radio color="#EF4444" size={24} strokeWidth={2.6} />}
             primaryLabel="Watch"
             secondaryLabel="Creator"
-            onPrimary={() => navigation.navigate("LiveWorkout", { streamId: "live-hiit-burn" })}
+            onPrimary={() => Alert.alert("No active broadcast", "Choose an active live session from the current HUB screen.")}
             onSecondary={() => navigation.navigate("CreatorProfile", { creatorId: "sarah-fit" })}
             stats={[["1.2k", "watching"], ["24", "new"], ["30m", "class"]]}
           />
