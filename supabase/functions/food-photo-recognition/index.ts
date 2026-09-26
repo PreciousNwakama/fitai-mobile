@@ -1,37 +1,20 @@
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 type FoodRecognitionRequest = {
   imageBase64?: string;
   imageMimeType?: string;
 };
 
-type LogMealFoodCandidate = {
-  name?: string;
-  foodName?: string;
-  food_name?: string;
-  prob?: number;
-  probability?: number;
-  confidence?: number;
-  recognition_results?: LogMealFoodCandidate[];
-};
-
-type LogMealRecognitionResponse = {
-  imageId?: number | string;
-  image_id?: number | string;
-  foodName?: string;
-  food_name?: string;
-  segmentation_results?: LogMealFoodCandidate[];
-  recognition_results?: LogMealFoodCandidate[];
-  foodFamily?: LogMealFoodCandidate[];
-  foodType?: LogMealFoodCandidate[];
-  foodgroups?: LogMealFoodCandidate[];
-};
-
-type LogMealNutritionResponse = {
-  nutritional_info?: {
-    calories?: number;
-    totalNutrients?: Record<string, { quantity?: number; unit?: string }>;
-  };
+type FoodPhotoEstimate = {
+  foodName: string;
+  confidence: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  servingSize: string;
+  detectedItems: string[];
+  message: string;
 };
 
 const corsHeaders = {
@@ -40,28 +23,10 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
 
-const nutritionByFood: Record<string, { calories: number; protein: number; carbs: number; fat: number; servingSize: string }> = {
-  salad: { calories: 250, protein: 15, carbs: 20, fat: 12, servingSize: "1 bowl" },
-  chicken: { calories: 350, protein: 40, carbs: 10, fat: 18, servingSize: "1 serving" },
-  rice: { calories: 200, protein: 4, carbs: 45, fat: 1, servingSize: "1 cup" },
-  pasta: { calories: 350, protein: 12, carbs: 70, fat: 3, servingSize: "1 cup" },
-  pizza: { calories: 300, protein: 15, carbs: 35, fat: 12, servingSize: "1 slice" },
-  sandwich: { calories: 350, protein: 20, carbs: 40, fat: 15, servingSize: "1 sandwich" },
-  soup: { calories: 150, protein: 8, carbs: 18, fat: 5, servingSize: "1 bowl" },
-  fruit: { calories: 80, protein: 1, carbs: 20, fat: 1, servingSize: "1 serving" },
-  vegetable: { calories: 50, protein: 2, carbs: 10, fat: 1, servingSize: "1 cup" },
-  egg: { calories: 70, protein: 6, carbs: 1, fat: 5, servingSize: "1 large" },
-  oatmeal: { calories: 150, protein: 5, carbs: 27, fat: 3, servingSize: "1 cup" },
-  yogurt: { calories: 120, protein: 10, carbs: 15, fat: 3, servingSize: "1 cup" },
-  smoothie: { calories: 200, protein: 8, carbs: 35, fat: 4, servingSize: "1 glass" },
-  burger: { calories: 450, protein: 25, carbs: 40, fat: 25, servingSize: "1 burger" },
-  fries: { calories: 300, protein: 4, carbs: 40, fat: 15, servingSize: "1 serving" },
-  bowl: { calories: 420, protein: 24, carbs: 55, fat: 12, servingSize: "1 bowl" },
-  beans: { calories: 260, protein: 15, carbs: 45, fat: 2, servingSize: "1 cup" },
-  stew: { calories: 320, protein: 22, carbs: 18, fat: 18, servingSize: "1 plate" }
-};
+const supportedImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const maxBase64Length = 16_000_000;
 
-serve(async (request) => {
+Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -70,100 +35,137 @@ serve(async (request) => {
     return json({ error: "Method not allowed" }, 405);
   }
 
+  let body: FoodRecognitionRequest;
   try {
-    const body = await request.json() as FoodRecognitionRequest;
-    if (!body.imageBase64) {
-      return json({ error: "imageBase64 is required" }, 400);
-    }
-
-    const logMealApiKey = Deno.env.get("LOGMEAL_API_KEY");
-    if (!logMealApiKey) {
-      return json(buildFallback("Food recognition provider is not configured yet. Showing a reviewable estimate."));
-    }
-
-    const recognition = await recognizeWithLogMeal(body.imageBase64, body.imageMimeType, logMealApiKey);
-    const estimate = estimateNutrition(recognition.foodName);
-    const nutrition = recognition.imageId ? await getLogMealNutrition(recognition.imageId, logMealApiKey) : null;
-
-    return json({
-      foodName: recognition.foodName,
-      confidence: recognition.confidence,
-      calories: roundNutrition(nutrition?.calories ?? estimate.calories),
-      protein: roundNutrition(nutrition?.protein ?? estimate.protein),
-      carbs: roundNutrition(nutrition?.carbs ?? estimate.carbs),
-      fat: roundNutrition(nutrition?.fat ?? estimate.fat),
-      servingSize: estimate.servingSize,
-      isEstimated: !nutrition,
-      requiresManualInput: recognition.confidence < 65 || !nutrition,
-      source: "logmeal",
-      message: recognition.confidence < 65 || !nutrition ? "Please confirm this meal before saving." : undefined
-    });
+    body = await request.json();
   } catch {
-    return json(buildFallback("Food recognition is temporarily unavailable. Please review this estimate."));
-  }
-});
-
-async function recognizeWithLogMeal(imageBase64: string, imageMimeType = "image/jpeg", apiKey: string) {
-  const formData = new FormData();
-  const imageBytes = base64ToBytes(imageBase64);
-  formData.append("image", new Blob([imageBytes], { type: imageMimeType }), "meal.jpg");
-
-  const response = await fetch("https://api.logmeal.com/v2/image/segmentation/complete", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: formData
-  });
-
-  if (!response.ok) {
-    throw new Error(`LogMeal recognition failed with ${response.status}`);
+    return json({ error: "Invalid JSON body" }, 400);
   }
 
-  const data = await response.json() as LogMealRecognitionResponse;
-  const candidate = getBestCandidate(data);
-  const foodName = candidate?.name
-    ?? candidate?.foodName
-    ?? candidate?.food_name
-    ?? data.foodName
-    ?? data.food_name
-    ?? "Photo meal estimate";
+  const imageBase64 = cleanBase64(body.imageBase64 ?? "");
+  if (!imageBase64) {
+    return json({ error: "imageBase64 is required" }, 400);
+  }
 
-  return {
-    foodName,
-    confidence: normalizeConfidence(candidate?.confidence ?? candidate?.probability ?? candidate?.prob ?? 0.58),
-    imageId: data.imageId ?? data.image_id
-  };
-}
+  if (imageBase64.length > maxBase64Length) {
+    return json({ error: "The food photo is too large. Please choose a smaller image." }, 413);
+  }
 
-async function getLogMealNutrition(imageId: string | number, apiKey: string) {
+  const imageMimeType = supportedImageTypes.has(body.imageMimeType ?? "")
+    ? body.imageMimeType!
+    : "image/jpeg";
+  const openAIKey = Deno.env.get("OPENAI_API_KEY");
+  const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna";
+
+  if (!openAIKey) {
+    return json(buildFallback("Food photo analysis is temporarily unavailable. Enter or review the meal details manually."));
+  }
+
   try {
-    const response = await fetch("https://api.logmeal.com/v2/nutrition/recipe/nutritionalInfo", {
+    const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${openAIKey}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ imageId })
+      body: JSON.stringify({
+        model,
+        store: false,
+        reasoning: { effort: "low" },
+        instructions: [
+          "You analyze meal photos for Peefit, a global food and fitness app.",
+          "Recognize foods from diverse American, African, Asian, European, Middle Eastern, Caribbean, and Latin American cuisines without replacing an unfamiliar dish with a Western equivalent.",
+          "Estimate the visible edible portion and total calories, protein, carbohydrates, and fat for the complete pictured meal.",
+          "Use the most likely preparation method and ingredients visible in the photo, but do not invent certainty about hidden ingredients.",
+          "If the photo is unclear or is not food, use a low confidence score and explain what the user should correct.",
+          "Return confidence as a whole-number percentage from 0 to 100, and write serving sizes with plain ASCII decimals such as 1.5 cups.",
+          "Nutrition from a single photo is always an estimate. Keep the message concise and tell the user to review the portion and values before saving."
+        ].join(" "),
+        input: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "input_text",
+                text: "Identify this meal and return one structured nutrition estimate for everything visible on the plate."
+              },
+              {
+                type: "input_image",
+                image_url: `data:${imageMimeType};base64,${imageBase64}`,
+                detail: "auto"
+              }
+            ]
+          }
+        ],
+        max_output_tokens: 700,
+        text: {
+          format: {
+            type: "json_schema",
+            name: "peefit_food_photo_estimate",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                foodName: { type: "string" },
+                confidence: { type: "integer", minimum: 0, maximum: 100 },
+                calories: { type: "number", minimum: 0 },
+                protein: { type: "number", minimum: 0 },
+                carbs: { type: "number", minimum: 0 },
+                fat: { type: "number", minimum: 0 },
+                servingSize: { type: "string" },
+                detectedItems: {
+                  type: "array",
+                  items: { type: "string" },
+                  maxItems: 12
+                },
+                message: { type: "string" }
+              },
+              required: [
+                "foodName",
+                "confidence",
+                "calories",
+                "protein",
+                "carbs",
+                "fat",
+                "servingSize",
+                "detectedItems",
+                "message"
+              ],
+              additionalProperties: false
+            }
+          }
+        }
+      })
     });
 
+    const result = await response.json();
     if (!response.ok) {
-      return null;
+      return json(buildFallback("Food photo analysis could not be completed. Enter or review the meal details manually."));
     }
 
-    const data = await response.json() as LogMealNutritionResponse;
-    const nutrients = data.nutritional_info?.totalNutrients ?? {};
+    const estimate = parseEstimate(extractText(result));
+    if (!estimate) {
+      return json(buildFallback("The meal could not be identified confidently. Enter or review the meal details manually."));
+    }
 
-    return {
-      calories: readNutrient(nutrients, ["ENERC_KCAL", "Energy", "Calories"]) ?? data.nutritional_info?.calories,
-      protein: readNutrient(nutrients, ["PROCNT", "Protein"]),
-      carbs: readNutrient(nutrients, ["CHOCDF", "Carbohydrate", "Carbs"]),
-      fat: readNutrient(nutrients, ["FAT", "Fat"])
-    };
+    return json({
+      foodName: estimate.foodName,
+      confidence: clamp(estimate.confidence, 0, 100),
+      calories: roundNutrition(estimate.calories),
+      protein: roundNutrition(estimate.protein),
+      carbs: roundNutrition(estimate.carbs),
+      fat: roundNutrition(estimate.fat),
+      servingSize: estimate.servingSize,
+      detectedItems: estimate.detectedItems,
+      isEstimated: true,
+      requiresManualInput: true,
+      source: "openai",
+      message: estimate.message || "AI estimate—review the portion and nutrition before saving."
+    });
   } catch {
-    return null;
+    return json(buildFallback("Food photo analysis is temporarily unavailable. Enter or review the meal details manually."));
   }
-}
+});
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -177,13 +179,14 @@ function json(data: unknown, status = 200) {
 
 function buildFallback(message: string) {
   return {
-    foodName: "Photo meal estimate",
-    confidence: 42,
-    calories: 320,
-    protein: 22,
-    carbs: 34,
-    fat: 12,
-    servingSize: "1 plate",
+    foodName: "Meal photo needs review",
+    confidence: 0,
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    servingSize: "Enter serving size",
+    detectedItems: [],
     isEstimated: true,
     requiresManualInput: true,
     source: "fallback",
@@ -191,60 +194,59 @@ function buildFallback(message: string) {
   };
 }
 
-function estimateNutrition(foodName: string) {
-  const lowerName = foodName.toLowerCase();
-  const match = Object.entries(nutritionByFood).find(([key]) => lowerName.includes(key));
-  return match?.[1] ?? { calories: 250, protein: 10, carbs: 25, fat: 10, servingSize: "1 serving" };
+function extractText(result: Record<string, unknown>) {
+  if (typeof result.output_text === "string") {
+    return result.output_text;
+  }
+
+  const output = Array.isArray(result.output) ? result.output : [];
+  for (const item of output) {
+    if (!item || typeof item !== "object") continue;
+    const content = Array.isArray((item as { content?: unknown[] }).content)
+      ? (item as { content: unknown[] }).content
+      : [];
+    for (const part of content) {
+      if (!part || typeof part !== "object") continue;
+      const text = (part as { text?: unknown }).text;
+      if (typeof text === "string" && text.trim()) return text;
+    }
+  }
+
+  return "";
 }
 
-function normalizeConfidence(value: number) {
-  return Math.min(100, Math.max(1, Math.round(value > 1 ? value : value * 100)));
+function parseEstimate(value: string): FoodPhotoEstimate | null {
+  try {
+    const parsed = JSON.parse(value.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")) as Partial<FoodPhotoEstimate>;
+    if (
+      typeof parsed.foodName !== "string"
+      || typeof parsed.confidence !== "number"
+      || typeof parsed.calories !== "number"
+      || typeof parsed.protein !== "number"
+      || typeof parsed.carbs !== "number"
+      || typeof parsed.fat !== "number"
+      || typeof parsed.servingSize !== "string"
+      || !Array.isArray(parsed.detectedItems)
+      || typeof parsed.message !== "string"
+    ) {
+      return null;
+    }
+
+    return parsed as FoodPhotoEstimate;
+  } catch {
+    return null;
+  }
+}
+
+function cleanBase64(value: string) {
+  const payload = value.includes(",") ? value.split(",").pop() ?? "" : value;
+  return payload.replace(/\s/g, "");
 }
 
 function roundNutrition(value: number) {
   return Math.max(0, Math.round(value * 10) / 10);
 }
 
-function base64ToBytes(base64: string) {
-  const cleaned = base64.includes(",") ? base64.split(",").pop() ?? base64 : base64;
-  const binary = atob(cleaned);
-  const bytes = new Uint8Array(binary.length);
-
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-
-  return bytes;
-}
-
-function getBestCandidate(data: LogMealRecognitionResponse) {
-  const candidates = [
-    ...(data.segmentation_results ?? []),
-    ...(data.recognition_results ?? []),
-    ...(data.foodFamily ?? []),
-    ...(data.foodType ?? []),
-    ...(data.foodgroups ?? [])
-  ].flatMap((candidate) => [candidate, ...(candidate.recognition_results ?? [])]);
-
-  return candidates.sort((left, right) =>
-    (right.confidence ?? right.probability ?? right.prob ?? 0)
-    - (left.confidence ?? left.probability ?? left.prob ?? 0)
-  )[0];
-}
-
-function readNutrient(nutrients: Record<string, { quantity?: number }>, keys: string[]) {
-  for (const key of keys) {
-    const exact = nutrients[key]?.quantity;
-    if (typeof exact === "number") {
-      return exact;
-    }
-
-    const nutrientKey = Object.keys(nutrients).find((name) => name.toLowerCase().includes(key.toLowerCase()));
-    const value = nutrientKey ? nutrients[nutrientKey]?.quantity : undefined;
-    if (typeof value === "number") {
-      return value;
-    }
-  }
-
-  return undefined;
+function clamp(value: number, minimum: number, maximum: number) {
+  return Math.min(maximum, Math.max(minimum, Math.round(value)));
 }

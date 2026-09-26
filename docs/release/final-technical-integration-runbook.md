@@ -8,7 +8,7 @@ Date: 2026-09-14
 - Gym Finder live place search and in-app route previews use Supabase Edge Functions backed by Geoapify.
 - External directions open Apple Maps on iOS and Google Maps directions URLs on Android/web.
 - Barcode scanning uses Expo Camera and Open Food Facts for global packaged-food lookup.
-- Food photo recognition uses the `food-photo-recognition` Supabase Edge Function and requires `LOGMEAL_API_KEY` for real LogMeal recognition.
+- Food photo recognition uses GPT-6 Luna image input through the `food-photo-recognition` Supabase Edge Function and the same `OPENAI_API_KEY` used by Peefit Coach.
 - AI Coach uses the `ai-coach` Supabase Edge Function and requires `OPENAI_API_KEY` for real AI responses.
 
 ## Required private setup before public publishing
@@ -18,7 +18,6 @@ Run these from an authenticated local terminal or CI runner with Supabase CLI in
 ```bash
 supabase secrets set OPENAI_API_KEY=...
 supabase secrets set OPENAI_MODEL=gpt-6-luna
-supabase secrets set LOGMEAL_API_KEY=...
 supabase secrets set GEOAPIFY_API_KEY=...
 supabase secrets set SERVICE_ROLE_KEY=...
 
@@ -56,7 +55,7 @@ npm.cmd run prepublish:technical
 The strict gate expects:
 
 - AI Coach returns `mode: "ai"`.
-- Food photo recognition returns `source: "logmeal"`.
+- Food photo recognition returns `source: "openai"` and a reviewable nutrition estimate.
 - Gym Finder search returns `mode: "geoapify"`.
 - Gym Finder route returns `mode: "geoapify"`.
 - Sentry and Unsplash build env values are present.

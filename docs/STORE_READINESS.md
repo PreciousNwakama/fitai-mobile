@@ -41,7 +41,7 @@ Warnings are acceptable for optional services during internal testing. Failures 
 ## Free-First / Fallback Features To Replace Later
 
 - AI coach currently has a free/local fallback when paid AI is unavailable.
-- Food photo recognition falls back to a reviewable estimate when LogMeal is not configured.
+- Food photo recognition uses GPT-6 Luna Vision and falls back to manual review when AI analysis is unavailable.
 - Gym Finder falls back to local preview data if Geoapify Places/Routes secrets are not configured.
 - Health sync uses preview/manual data until native platform permissions are tested.
 - Some social/creator/live/referral flows use demo data until backend moderation and marketplace rules are finalized.
@@ -49,6 +49,6 @@ Warnings are acceptable for optional services during internal testing. Failures 
 ## Current Production Blockers
 
 - Supabase CLI is not available in this workspace, so migrations/functions must be deployed from an authenticated local shell or CI runner.
-- `EXPO_PUBLIC_SENTRY_DSN` and `EXPO_PUBLIC_UNSPLASH_ACCESS_KEY` are not configured in the local `.env`; LogMeal, OpenAI, and Geoapify must be configured as Supabase secrets before production testing.
+- OpenAI and Geoapify must remain configured as Supabase secrets, and Sentry/Unsplash build values must remain configured before production testing.
 - Peefit support, privacy, terms, account-deletion, contact, blog, and download pages are live on `peefit.com` and are recorded in the store metadata.
 - Camera, health, notification, voice, and map behavior still need real-device QA on iOS and Android.

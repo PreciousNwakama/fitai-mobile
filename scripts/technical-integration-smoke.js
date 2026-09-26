@@ -93,11 +93,11 @@ async function smokeFoodPhoto(config) {
       record("Food photo recognition function", "fail", `food-photo-recognition did not return a usable estimate. HTTP ${result.status}.`, result.data);
       return;
     }
-    if (strict && source !== "logmeal") {
-      record("Food photo recognition function", "fail", `food photo recognition is reachable but not using LogMeal yet. source=${source ?? "unknown"}.`, result.data);
+    if (strict && source !== "openai") {
+      record("Food photo recognition function", "fail", `food photo recognition is reachable but not using GPT-6 Luna Vision yet. source=${source ?? "unknown"}.`, result.data);
       return;
     }
-    record("Food photo recognition function", source === "logmeal" ? "pass" : "warn", source === "logmeal" ? "Food photo recognition is using LogMeal." : "Food photo recognition is reachable but using fallback estimates until LOGMEAL_API_KEY is configured.", { source });
+    record("Food photo recognition function", source === "openai" ? "pass" : "warn", source === "openai" ? "Food photo recognition is using GPT-6 Luna Vision." : "Food photo recognition is reachable but using manual-review fallback mode until OPENAI_API_KEY is configured.", { source });
   } catch (error) {
     record("Food photo recognition function", "fail", error.message);
   }

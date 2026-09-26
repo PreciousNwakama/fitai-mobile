@@ -13,7 +13,7 @@ export type FoodRecognitionResult = {
   servingSize?: string;
   isEstimated: boolean;
   requiresManualInput: boolean;
-  source: "edge" | "logmeal" | "offline";
+  source: "edge" | "openai" | "offline";
   message?: string;
 };
 
@@ -36,7 +36,7 @@ type EdgeFoodRecognitionResponse = {
   isEstimated?: boolean;
   requiresManualInput?: boolean;
   message?: string;
-  source?: "logmeal" | "fallback";
+  source?: "openai" | "fallback";
 };
 
 const nutritionByFood: Record<string, NutritionEstimate> = {
@@ -85,16 +85,17 @@ export class FoodRecognitionService {
 
   async fallbackRecognition(): Promise<FoodRecognitionResult> {
     return {
-      foodName: "Photo meal estimate",
-      confidence: 42,
-      calories: 320,
-      protein: 22,
-      carbs: 34,
-      fat: 12,
-      servingSize: "1 plate",
+      foodName: "Meal photo needs review",
+      confidence: 0,
+      calories: 0,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+      servingSize: "Enter serving size",
       isEstimated: true,
-      requiresManualInput: false,
-      source: "offline"
+      requiresManualInput: true,
+      source: "offline",
+      message: "Food photo analysis is unavailable. Enter the meal details manually."
     };
   }
 
@@ -142,14 +143,14 @@ export class FoodRecognitionService {
       return {
         foodName,
         confidence,
-        calories: roundNutrition(data.calories ?? 320),
-        protein: roundNutrition(data.protein ?? 18),
-        carbs: roundNutrition(data.carbs ?? 35),
-        fat: roundNutrition(data.fat ?? 12),
-        servingSize: data.servingSize ?? "1 plate",
+        calories: roundNutrition(data.calories ?? 0),
+        protein: roundNutrition(data.protein ?? 0),
+        carbs: roundNutrition(data.carbs ?? 0),
+        fat: roundNutrition(data.fat ?? 0),
+        servingSize: data.servingSize ?? "Enter serving size",
         isEstimated: data.isEstimated ?? true,
         requiresManualInput: data.requiresManualInput ?? confidence < 65,
-        source: data.source === "logmeal" ? "logmeal" : "edge",
+        source: data.source === "openai" ? "openai" : "edge",
         message: data.message
       };
     } catch {

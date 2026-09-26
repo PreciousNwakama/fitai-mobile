@@ -206,10 +206,10 @@ export function FuelScreen() {
       setFoodProtein(String(Math.round(estimate.protein || 0)));
       setFoodCarbs(String(Math.round(estimate.carbs || 0)));
       setFoodFat(String(Math.round(estimate.fat || 0)));
-      setNutritionBasis(`Peefit photo estimate${estimate.confidence ? ` (${estimate.confidence}% confidence)` : ""}. Review and adjust if needed.`);
+      setNutritionBasis(estimate.message || `Peefit photo estimate${estimate.confidence ? ` (${estimate.confidence}% confidence)` : ""}. Review and adjust if needed.`);
     } catch {
       setFoodName((current) => current || "Photo meal estimate");
-      setFoodCalories((current) => current || "320");
+      setFoodCalories((current) => current || "0");
       setNutritionBasis("Peefit could not read this photo automatically. Add or adjust the details manually.");
     } finally {
       setRecognizingFood(false);
