@@ -29,7 +29,12 @@ Deno.serve(async (request) => {
   const resolved = await resolveSearch(query, body.origin, apiKey);
   const searchCenter = resolved.center;
   const params = new URLSearchParams({ categories: getCategories(body.category), filter: `circle:${searchCenter.longitude},${searchCenter.latitude},15000`, bias: `proximity:${searchCenter.longitude},${searchCenter.latitude}`, limit: "40", apiKey });
-  const response = await fetch(`https://api.geoapify.com/v2/places?${params}`);
+  let response: Response;
+  try {
+    response = await fetchWithRetry(`https://api.geoapify.com/v2/places?${params}`, 12_000);
+  } catch (error) {
+    return jsonResponse({ gyms: [], searchCenter, mode: "fallback", providerMessage: error instanceof Error ? error.message : "Geoapify could not be reached." });
+  }
   const result = await response.json();
   if (!response.ok) return jsonResponse({ gyms: [], mode: "fallback", providerStatus: response.status, providerMessage: result?.message ?? "Geoapify Places request failed." });
   let gyms = (result.features ?? []).map((feature: GeoapifyFeature) => normalizePlace(feature, body.origin!)).filter(Boolean);
@@ -43,7 +48,7 @@ Deno.serve(async (request) => {
 async function suggestLocations(query: string, apiKey: string) {
   const params = new URLSearchParams({ text: query, limit: "6", format: "geojson", apiKey });
   try {
-    const response = await fetch(`https://api.geoapify.com/v1/geocode/autocomplete?${params}`); const result = await response.json();
+    const response = await fetchWithRetry(`https://api.geoapify.com/v1/geocode/autocomplete?${params}`, 10_000); const result = await response.json();
     if (!response.ok) return jsonResponse({ suggestions: [], mode: "fallback", providerStatus: response.status });
     const suggestions = (result.features ?? []).map((feature: GeoapifyFeature) => {
       const p = feature.properties ?? {}; const coords = feature.geometry?.coordinates;
@@ -60,7 +65,7 @@ async function resolveSearch(query: string, origin: Coordinate, apiKey: string) 
   if (!query) return { center: origin, locationMatched: false };
   try {
     const params = new URLSearchParams({ text: query, limit: "1", format: "geojson", apiKey });
-    const response = await fetch(`https://api.geoapify.com/v1/geocode/search?${params}`); const result = await response.json();
+    const response = await fetchWithRetry(`https://api.geoapify.com/v1/geocode/search?${params}`, 10_000); const result = await response.json();
     const feature = result.features?.[0] as GeoapifyFeature | undefined; const coordinates = feature?.geometry?.coordinates;
     const locationTypes = new Set(["country", "state", "county", "city", "postcode", "district", "suburb", "street", "amenity", "building"]);
     if (coordinates && locationTypes.has(String(feature?.properties?.result_type))) return { center: { latitude: coordinates[1], longitude: coordinates[0] }, locationMatched: true };
@@ -107,4 +112,18 @@ function getDistanceMiles(origin: Coordinate, destination: Coordinate) {
   const toRad = (value: number) => value * Math.PI / 180; const dLat = toRad(destination.latitude - origin.latitude); const dLon = toRad(destination.longitude - origin.longitude);
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(origin.latitude)) * Math.cos(toRad(destination.latitude)) * Math.sin(dLon / 2) ** 2;
   return Number((3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
+}
+async function fetchWithRetry(url: string, timeoutMs: number) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (![408, 429, 500, 502, 503, 504].includes(response.status) || attempt === 1) return response;
+      await response.body?.cancel();
+    } catch (error) { lastError = error; if (attempt === 1) throw error; }
+    finally { clearTimeout(timeout); }
+    await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+  }
+  throw lastError ?? new Error("Geoapify request failed.");
 }

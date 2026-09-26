@@ -1,5 +1,7 @@
 const fs = require("fs");
 const path = require("path");
+const axios = require("axios");
+const { spawnSync } = require("child_process");
 
 const root = process.cwd();
 const strict = process.argv.includes("--strict");
@@ -39,15 +41,32 @@ function requireClientConfig() {
 }
 
 async function invokeFunction(config, name, body) {
-  const response = await fetch(`${config.supabaseUrl}/functions/v1/${name}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: config.anonKey,
-      Authorization: `Bearer ${config.anonKey}`
-    },
-    body: JSON.stringify(body)
-  });
+  let response;
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const result = await axios.post(`${config.supabaseUrl}/functions/v1/${name}`, body, {
+        headers: {
+          "Content-Type": "application/json",
+          apikey: config.anonKey,
+          Authorization: `Bearer ${config.anonKey}`
+        },
+        timeout: 60000,
+        validateStatus: () => true
+      });
+      response = { ok: result.status >= 200 && result.status < 300, status: result.status, json: async () => result.data };
+      if (response.ok || ![408, 429, 500, 502, 503, 504].includes(response.status)) break;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 2) {
+        const fallback = invokeFunctionWithPowerShell(config, name, body);
+        if (fallback) return fallback;
+        throw error;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 750 * (attempt + 1)));
+  }
+  if (!response) throw lastError ?? new Error(`${name} did not return a response.`);
   let data;
   try {
     data = await response.json();
@@ -55,6 +74,31 @@ async function invokeFunction(config, name, body) {
     data = { raw: await response.text() };
   }
   return { ok: response.ok, status: response.status, data };
+}
+
+function invokeFunctionWithPowerShell(config, name, body) {
+  if (process.platform !== "win32") return null;
+  const script = [
+    "$headers = @{ apikey = $env:PEEFIT_SMOKE_KEY; Authorization = ('Bearer ' + $env:PEEFIT_SMOKE_KEY); 'Content-Type' = 'application/json' }",
+    "$body = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:PEEFIT_SMOKE_BODY))",
+    "$response = Invoke-WebRequest -Method Post -Uri $env:PEEFIT_SMOKE_URL -Headers $headers -Body $body -UseBasicParsing -TimeoutSec 60",
+    "[Console]::WriteLine(($response.StatusCode.ToString() + [Environment]::NewLine + $response.Content))"
+  ].join("; ");
+  const result = spawnSync("powershell.exe", ["-NoProfile", "-Command", script], {
+    encoding: "utf8",
+    timeout: 70000,
+    env: {
+      ...process.env,
+      PEEFIT_SMOKE_KEY: config.anonKey,
+      PEEFIT_SMOKE_BODY: Buffer.from(JSON.stringify(body), "utf8").toString("base64"),
+      PEEFIT_SMOKE_URL: `${config.supabaseUrl}/functions/v1/${name}`
+    }
+  });
+  if (result.status !== 0 || !result.stdout.trim()) return null;
+  const [statusLine, ...bodyLines] = result.stdout.trim().split(/\r?\n/);
+  const status = Number(statusLine);
+  const data = JSON.parse(bodyLines.join("\n"));
+  return { ok: status >= 200 && status < 300, status, data };
 }
 
 async function smokeAiCoach(config) {
@@ -83,10 +127,10 @@ async function smokeAiCoach(config) {
 
 async function smokeFoodPhoto(config) {
   try {
-    const onePixelJpeg = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAqf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/ASP/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/ASP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAY/Amf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/IX//2gAMAwEAAgADAAAAEP/EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQMBAT8QH//EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQIBAT8QH//EABQQAQAAAAAAAAAAAAAAAAAAABD/2gAIAQEAAT8QH//Z";
+    const validPng = fs.readFileSync(path.join(root, "assets", "brand-mark.png")).toString("base64");
     const result = await invokeFunction(config, "food-photo-recognition", {
-      imageBase64: onePixelJpeg,
-      imageMimeType: "image/jpeg"
+      imageBase64: validPng,
+      imageMimeType: "image/png"
     });
     const source = result.data?.source;
     if (!result.ok || !result.data?.foodName) {
@@ -147,9 +191,11 @@ async function smokeOpenFoodFacts() {
   try {
     const barcode = "3017620422003";
     const fields = "product_name,brands,nutriments,serving_size,image_front_url";
-    const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=${fields}`);
-    const data = await response.json();
-    if (!response.ok || data.status !== 1) {
+    const response = await axios.get(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`, {
+      params: { fields }, timeout: 30000, headers: { "User-Agent": "Peefit/1.0 (support@peefit.com)" }, validateStatus: () => true
+    });
+    const data = response.data;
+    if (response.status < 200 || response.status >= 300 || data.status !== 1) {
       record("Open Food Facts barcode lookup", "fail", `Open Food Facts did not return the sample product. HTTP ${response.status}.`, data);
       return;
     }

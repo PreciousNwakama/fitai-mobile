@@ -58,7 +58,7 @@ Deno.serve(async (request) => {
 
   let response: Response;
   try {
-    response = await fetch("https://api.openai.com/v1/responses", {
+    response = await fetchWithRetry("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${openAIKey}`,
@@ -66,6 +66,7 @@ Deno.serve(async (request) => {
       },
       body: JSON.stringify({
         model,
+        store: false,
         instructions: [
           "You are Peefit, a practical health and fitness coach inside a wellness app.",
           "Give concise, encouraging, action-oriented guidance.",
@@ -89,7 +90,7 @@ Deno.serve(async (request) => {
         ],
         max_output_tokens: 450
       })
-    });
+    }, 25_000);
   } catch (providerError) {
     return jsonResponse({
       reply: buildFallbackReply(prompt, profile, today),
@@ -128,6 +129,26 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
       "Content-Type": "application/json"
     }
   });
+}
+
+async function fetchWithRetry(url: string, init: RequestInit, timeoutMs: number) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { ...init, signal: controller.signal });
+      if (![408, 409, 429, 500, 502, 503, 504].includes(response.status) || attempt === 1) return response;
+      await response.body?.cancel();
+    } catch (error) {
+      lastError = error;
+      if (attempt === 1) throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+  }
+  throw lastError ?? new Error("OpenAI request failed.");
 }
 
 function extractText(result: {

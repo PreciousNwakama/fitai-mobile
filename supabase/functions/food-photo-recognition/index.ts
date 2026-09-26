@@ -62,7 +62,7 @@ Deno.serve(async (request) => {
   }
 
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const response = await fetchWithRetry("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${openAIKey}`,
@@ -136,7 +136,7 @@ Deno.serve(async (request) => {
           }
         }
       })
-    });
+    }, 35_000);
 
     const result = await response.json();
     if (!response.ok) {
@@ -175,6 +175,26 @@ function json(data: unknown, status = 200) {
       "Content-Type": "application/json"
     }
   });
+}
+
+async function fetchWithRetry(url: string, init: RequestInit, timeoutMs: number) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { ...init, signal: controller.signal });
+      if (![408, 409, 429, 500, 502, 503, 504].includes(response.status) || attempt === 1) return response;
+      await response.body?.cancel();
+    } catch (error) {
+      lastError = error;
+      if (attempt === 1) throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+  }
+  throw lastError ?? new Error("OpenAI request failed.");
 }
 
 function buildFallback(message: string) {
