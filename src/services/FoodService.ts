@@ -162,6 +162,8 @@ type OpenFoodFactsResponse = {
   product?: {
     product_name?: string;
     product_name_en?: string;
+    generic_name?: string;
+    abbreviated_product_name?: string;
     brands?: string;
     serving_size?: string;
     quantity?: string;
@@ -236,45 +238,51 @@ export async function searchUSDA(query: string) {
 }
 
 export async function searchOpenFoodFacts(barcode: string, options?: { signal?: AbortSignal }) {
-  const cleanedBarcode = barcode.trim();
-  if (!cleanedBarcode) {
+  const cleanedBarcode = barcode.replace(/\D/g, "");
+  if (!/^\d{6,14}$/.test(cleanedBarcode)) {
     return null;
   }
 
   const fields = [
     "product_name",
     "product_name_en",
+    "generic_name",
+    "abbreviated_product_name",
     "brands",
     "serving_size",
     "quantity",
     "image_front_url",
     "nutriments"
   ].join(",");
-  const response = await axios.get<OpenFoodFactsResponse>(
-    `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanedBarcode)}.json`,
-    {
-      headers: {
-        "User-Agent": "Peefit/0.1 mobile-app"
-      },
-      params: { fields },
-      timeout: 15000,
-      validateStatus: (status) => (status >= 200 && status < 300) || status === 404,
-      signal: options?.signal
+  let matchedBarcode = cleanedBarcode;
+  let matchedProduct: OpenFoodFactsResponse["product"];
+  for (const candidate of getBarcodeCandidates(cleanedBarcode)) {
+    const response = await axios.get<OpenFoodFactsResponse>(
+      `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(candidate)}.json`,
+      {
+        headers: { "User-Agent": "Peefit/1.0 (support@peefit.com)" },
+        params: { fields },
+        timeout: 12000,
+        validateStatus: (status) => (status >= 200 && status < 300) || status === 404,
+        signal: options?.signal
+      }
+    );
+    if (response.data.status === 1 && response.data.product) {
+      matchedBarcode = candidate;
+      matchedProduct = response.data.product;
+      break;
     }
-  );
-
-  if (response.data.status !== 1 || !response.data.product) {
-    return null;
   }
+  if (!matchedProduct) return null;
 
-  const product = response.data.product;
+  const product = matchedProduct;
   const nutriments = product.nutriments ?? {};
 
   return {
-    id: `off-${cleanedBarcode}`,
-    externalId: cleanedBarcode,
-    barcode: cleanedBarcode,
-    name: product.product_name_en || product.product_name || "Scanned food",
+    id: `off-${matchedBarcode}`,
+    externalId: matchedBarcode,
+    barcode: matchedBarcode,
+    name: product.product_name_en || product.product_name || product.abbreviated_product_name || product.generic_name || "Scanned food",
     brand: product.brands,
     caloriesPer100g: readNutrient(nutriments, "energy-kcal"),
     proteinPer100g: readNutrient(nutriments, "proteins"),
@@ -290,6 +298,13 @@ export async function searchOpenFoodFacts(barcode: string, options?: { signal?: 
     }),
     source: "openfoodfacts"
   } satisfies FoodSearchResult;
+}
+
+function getBarcodeCandidates(barcode: string) {
+  const candidates = [barcode];
+  if (barcode.length === 12) candidates.push(`0${barcode}`);
+  if (barcode.length === 13 && barcode.startsWith("0")) candidates.push(barcode.slice(1));
+  return [...new Set(candidates)];
 }
 
 export async function searchFoodWithImages(query: string) {

@@ -73,7 +73,7 @@ export function BarcodeScanner({ onFound, onManualEntry }: { onFound: (food: Foo
   return <>
     <View style={scannerStyles.preview}>
       {permission?.granted && foreground && !cameraError ? <>
-        <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128"] }}
+        <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "itf14"] }}
           onBarcodeScanned={scanning && !busy ? onScanned : undefined}
           onMountError={() => setCameraError("The camera could not start. Retry or enter the barcode manually.")} />
         <View pointerEvents="none" style={scannerStyles.guide}><View style={scannerStyles.frame} /><Text style={scannerStyles.guideText}>{busy ? "Looking up food..." : scanning ? "Align the food barcode inside the frame" : "Scan paused"}</Text></View>

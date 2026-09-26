@@ -142,7 +142,7 @@ async function checkScanner() {
 async function checkNutrition() {
   const file = "src/services/FoodService.ts", source = fs.readFileSync(file, "utf8");
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  const names = ["searchOpenFoodFacts", "readNutrient", "roundMacro", "toNumber", "parseServingWeight"];
+  const names = ["searchOpenFoodFacts", "getBarcodeCandidates", "readNutrient", "roundMacro", "toNumber", "parseServingWeight"];
   const functions = ast.statements.filter((node) => ts.isFunctionDeclaration(node) && names.includes(node.name?.text)).map((node) => node.getText(ast)).join("\n");
   const code = ts.transpileModule(functions, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   const exports = {}; let options;
@@ -152,7 +152,7 @@ async function checkNutrition() {
   const controller = new AbortController();
   const product = await exports.searchOpenFoodFacts("12345678", { signal: controller.signal });
   assert.equal(product.caloriesPer100g, 400); assert.equal(product.proteinPer100g, 10);
-  assert.equal(options.signal, controller.signal); assert.equal(options.timeout, 15000);
+  assert.equal(options.signal, controller.signal); assert.equal(options.timeout, 12000);
   assert.equal(options.validateStatus(404), true); assert.equal(options.validateStatus(500), false);
   console.log("PASS nutrition basis, network timeout, and cancellation signal");
 }
@@ -165,12 +165,12 @@ function checkFuelTransition() {
   const exports = {};
   vm.runInNewContext(code, {
     exports, require: () => ({ jsx, jsxs: jsx, Fragment: "Fragment" }),
-    BottomSheet: "BottomSheet", BarcodeScanner: "BarcodeScanner", Text: "Text", View: "View", TextInput: "TextInput", Pressable: "Pressable", NutritionInput: "NutritionInput",
-    meals: ["Breakfast", "Lunch", "Dinner", "Snacks"], styles: {}, colors: {}
+    BottomSheet: "BottomSheet", BarcodeScanner: "BarcodeScanner", MealSheet: "MealSheet", Text: "Text", View: "View", TextInput: "TextInput", Pressable: "Pressable", NutritionInput: "NutritionInput",
+    meals: ["Breakfast", "Lunch", "Dinner", "Snacks"], styles: {}, colors: {}, roundOne: (value) => Math.round(value * 10) / 10
   });
   const draft = {};
   const props = { sheet: "barcode", setSheet: (value) => { props.sheet = value; } };
-  for (const field of ["FoodName", "FoodCalories", "FoodProtein", "FoodCarbs", "FoodFat", "NutritionBasis", "CapturedImage"]) props[`set${field}`] = (value) => { draft[field] = value; };
+  for (const field of ["FoodName", "FoodCalories", "FoodProtein", "FoodCarbs", "FoodFat", "NutritionBasis", "CapturedImage", "ScannedFood"]) props[`set${field}`] = (value) => { draft[field] = value; };
   let tree = exports.FuelSheets(props);
   assert.equal(nodes(tree).filter((node) => node.type === "BottomSheet").length, 1);
   find(tree, "BarcodeScanner").props.onFound({ name: "Scanned product", caloriesPer100g: 120, proteinPer100g: 8, carbsPer100g: 4, fatPer100g: 0 });
