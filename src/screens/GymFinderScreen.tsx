@@ -6,9 +6,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Bell, ChevronLeft, LocateFixed, Navigation, Search, Settings, SlidersHorizontal, Star } from "lucide-react-native";
+import { Bell, ChevronLeft, LocateFixed, Navigation, Search, Settings, SlidersHorizontal } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, Dimensions, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -21,28 +21,22 @@ import type { RootStackParamList } from "../navigation";
 import {
   defaultGymFinderLocation,
   gymFinderMapService,
+  type LocationSuggestion,
   type MapCoordinate,
+  type RoutePreviewResult,
   type TravelMode
 } from "../services/GymFinderMapService";
 import { HapticService } from "../services/HapticService";
 import { SoundService } from "../services/SoundService";
-import { formatLocalizedNumber, formatLocalizedTime } from "../utils/localeFormat";
+import { formatLocalizedNumber } from "../utils/localeFormat";
 
 const { height } = Dimensions.get("window");
-
-const gymImages = [
-  "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1593079831268-3381b0db4a77?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1556817411-31ae72fa3ea0?auto=format&fit=crop&w=900&q=80"
-];
 
 const travelModes: Array<{ id: TravelMode; label: string }> = [
   { id: "WALK", label: "Walk" },
   { id: "DRIVE", label: "Drive" },
-  { id: "BICYCLE", label: "Bike" }
+  { id: "BICYCLE", label: "Bike" },
+  { id: "TRANSIT", label: "Transit" }
 ];
 
 export function GymFinderScreen() {
@@ -58,17 +52,24 @@ export function GymFinderScreen() {
   });
   const mapRef = useRef<GymFinderMapHandle | null>(null);
   const [query, setQuery] = useState("");
+  const [committedQuery, setCommittedQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
   const [selectedGymId, setSelectedGymId] = useState<string | undefined>(getGymLocationsWithStatus()[0]?.id);
   const [sheetExpanded, setSheetExpanded] = useState(true);
   const [sheetVisible, setSheetVisible] = useState(true);
   const [mapsStatus, setMapsStatus] = useState<string>();
   const [currentLocation, setCurrentLocation] = useState<MapCoordinate>(defaultGymFinderLocation);
+  const [searchCenter, setSearchCenter] = useState<MapCoordinate>(defaultGymFinderLocation);
+  const [locationReady, setLocationReady] = useState(false);
   const [locationGranted, setLocationGranted] = useState(false);
   const [gyms, setGyms] = useState<GymWithStatus[]>(() => getGymLocationsWithStatus());
   const [routeCoordinates, setRouteCoordinates] = useState<MapCoordinate[]>([]);
   const [loadingResults, setLoadingResults] = useState(false);
   const [travelMode, setTravelMode] = useState<TravelMode>("WALK");
+  const [routePreview, setRoutePreview] = useState<RoutePreviewResult>();
+  const [navigationChooserVisible, setNavigationChooserVisible] = useState(false);
   const sheetAnim = useRef(new Animated.Value(1)).current;
 
   const selectedGym = gyms.find((gym) => gym.id === selectedGymId) ?? gyms[0];
@@ -78,15 +79,21 @@ export function GymFinderScreen() {
 
     async function initializeLocation() {
       const permission = await gymFinderMapService.requestLocationPermission();
-      const location = await gymFinderMapService.getCurrentLocation();
+      const location = permission.granted ? await gymFinderMapService.getCurrentLocation(true) : null;
 
       if (!mounted) {
         return;
       }
 
       setLocationGranted(permission.granted);
-      setCurrentLocation(location);
+      if (location) {
+        setCurrentLocation(location);
+        setSearchCenter(location);
+      }
+      setLocationReady(true);
       if (!permission.granted) {
+        setGyms([]);
+        setSelectedGymId(undefined);
         setMapsStatus(t("gymFinder.locationDenied", { defaultValue: permission.message }));
       }
     }
@@ -99,14 +106,31 @@ export function GymFinderScreen() {
   }, [t]);
 
   useEffect(() => {
+    if (query.trim().length < 3 || query.trim() === committedQuery.trim()) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const next = await gymFinderMapService.getLocationSuggestions(query);
+      if (!cancelled) {
+        setSuggestions(next);
+        setShowSuggestions(true);
+      }
+    }, 350);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query, committedQuery]);
+
+  useEffect(() => {
     let mounted = true;
 
     async function searchGyms() {
+      if (!locationReady || (!locationGranted && !committedQuery)) return;
       setLoadingResults(true);
       const result = await gymFinderMapService.searchGymsNearLocation({
-        query,
+        query: committedQuery,
         category: selectedCategory,
-        origin: currentLocation
+        origin: searchCenter
       });
 
       if (!mounted) {
@@ -115,9 +139,11 @@ export function GymFinderScreen() {
 
       setGyms(result.gyms);
       setRouteCoordinates([]);
+      setRoutePreview(undefined);
+      setSearchCenter(result.searchCenter);
       if (result.gyms.length) {
         setSelectedGymId((current) => result.gyms.some((gym) => gym.id === current) ? current : result.gyms[0].id);
-        setTimeout(() => fitMapToGyms(result.gyms, currentLocation), 120);
+        setTimeout(() => fitMapToGyms(result.gyms, result.searchCenter), 120);
       } else {
         setSelectedGymId(undefined);
         setMapsStatus(t("gymFinder.noGymsSub", { defaultValue: "Try a nearby area, studio name, or training type." }));
@@ -134,7 +160,7 @@ export function GymFinderScreen() {
     return () => {
       mounted = false;
     };
-  }, [currentLocation, query, selectedCategory, t]);
+  }, [committedQuery, locationGranted, locationReady, searchCenter.latitude, searchCenter.longitude, selectedCategory, t]);
 
   if (!fontsLoaded) {
     return <AppScreen scroll={false} contentStyle={styles.loading}><Text style={styles.loadingText}>{t("common.loading", { defaultValue: "Loading gyms..." })}</Text></AppScreen>;
@@ -169,11 +195,44 @@ export function GymFinderScreen() {
   async function resetSearch() {
     HapticService.selection();
     setQuery("");
+    setCommittedQuery("");
+    setSuggestions([]);
     setSelectedCategory("All");
     setRouteCoordinates([]);
     const location = await gymFinderMapService.getCurrentLocation();
-    setCurrentLocation(location);
-    setMapsStatus(t("gymFinder.filtersReset", { defaultValue: "Showing all nearby training options." }));
+    if (location) {
+      setCurrentLocation(location);
+      setSearchCenter(location);
+      setLocationGranted(true);
+      setMapsStatus(t("gymFinder.filtersReset", { defaultValue: "Showing all nearby training options." }));
+    } else {
+      setMapsStatus("Location is unavailable. Search for a city, postcode, or address.");
+    }
+  }
+
+  function chooseSuggestion(suggestion: LocationSuggestion) {
+    HapticService.selection();
+    setQuery(suggestion.label);
+    setCommittedQuery(suggestion.label);
+    setSearchCenter(suggestion.coordinates);
+    setSuggestions([]);
+    setShowSuggestions(false);
+    mapRef.current?.fitToCoordinates([suggestion.coordinates], { bottomPadding: 220 });
+  }
+
+  function submitSearch() {
+    const trimmed = query.trim();
+    if (trimmed.length < 3) {
+      setMapsStatus("Enter at least 3 characters to search a city, postcode, address, or gym.");
+      return;
+    }
+    const firstSuggestion = suggestions[0];
+    if (firstSuggestion) {
+      chooseSuggestion(firstSuggestion);
+      return;
+    }
+    setCommittedQuery(trimmed);
+    setShowSuggestions(false);
   }
 
   function selectGym(gym: GymWithStatus, expandSheet = true) {
@@ -191,25 +250,41 @@ export function GymFinderScreen() {
     setSelectedGymId(gym.id);
     toggleSheet(false);
 
-    const route = await gymFinderMapService.getRoutePreview(currentLocation, gym.coordinates, travelMode);
+    const origin = locationGranted ? currentLocation : searchCenter;
+    const route = await gymFinderMapService.getRoutePreview(origin, gym.coordinates, travelMode);
     setRouteCoordinates(route.coordinates);
-    fitMapToCoordinates([currentLocation, gym.coordinates]);
+    setRoutePreview(route);
+    fitMapToCoordinates([origin, gym.coordinates]);
 
     const routeStatus = route.source === "geoapify"
       ? t("gymFinder.routeReady", { defaultValue: `Showing in-app route to ${getLocalizedGymName(t, gym)}.` })
       : t("gymFinder.routeApproximate", { defaultValue: route.message ?? "Showing approximate in-app route preview." });
 
+    setMapsStatus(routeStatus);
+  }
+
+  async function openNavigation(kind: "apple" | "google" | "waze" | "system") {
+    if (!selectedGym) return;
+    const destination = `${selectedGym.coordinates.latitude},${selectedGym.coordinates.longitude}`;
+    const label = encodeURIComponent(selectedGym.name);
+    const googleMode = travelMode === "DRIVE" ? "driving" : travelMode === "BICYCLE" ? "bicycling" : travelMode === "TRANSIT" ? "transit" : "walking";
+    const appleMode = travelMode === "DRIVE" ? "d" : travelMode === "BICYCLE" ? "b" : travelMode === "TRANSIT" ? "r" : "w";
+    const url = kind === "apple"
+      ? `http://maps.apple.com/?daddr=${destination}&q=${label}&dirflg=${appleMode}`
+      : kind === "google"
+        ? Platform.OS === "ios"
+          ? `comgooglemaps://?daddr=${destination}&directionsmode=${googleMode}`
+          : travelMode === "TRANSIT"
+            ? `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=transit`
+            : `google.navigation:q=${destination}&mode=${travelMode === "DRIVE" ? "d" : travelMode === "BICYCLE" ? "b" : "w"}`
+        : kind === "waze"
+          ? `waze://?ll=${destination}&navigate=yes`
+          : Platform.OS === "android" ? `geo:0,0?q=${destination}(${label})` : buildDirectionsUrl(selectedGym, Platform.OS, travelMode);
     try {
-      const directionsUrl = buildDirectionsUrl(gym, Platform.OS, travelMode);
-      const canOpen = await Linking.canOpenURL(directionsUrl);
-      if (canOpen) {
-        await Linking.openURL(directionsUrl);
-        setMapsStatus(t("gymFinder.openingDirections", { defaultValue: `Opening directions to ${getLocalizedGymName(t, gym)}.` }));
-      } else {
-        setMapsStatus(`${routeStatus} ${t("gymFinder.mapsFailed", { defaultValue: "Could not open maps from this preview runtime." })}`);
-      }
+      await Linking.openURL(url);
+      setNavigationChooserVisible(false);
     } catch {
-      setMapsStatus(`${routeStatus} ${t("gymFinder.mapsFailed", { defaultValue: "Could not open maps from this preview runtime." })}`);
+      setMapsStatus("That navigation app could not be opened. Choose another option.");
     }
   }
 
@@ -289,11 +364,26 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
               value={query}
               onChangeText={setQuery}
               returnKeyType="search"
+              onSubmitEditing={submitSearch}
+              onFocus={() => setShowSuggestions(true)}
             />
             <Pressable accessibilityRole="button" onPress={resetSearch} style={({ pressed }) => [styles.locateButton, pressed && styles.pressed]}>
               <LocateFixed color="#6B38D4" size={18} strokeWidth={2.5} />
             </Pressable>
           </BlurView>
+          {showSuggestions && suggestions.length ? (
+            <BlurView intensity={32} tint="light" style={styles.suggestionsCard}>
+              {suggestions.map((suggestion) => (
+                <Pressable key={suggestion.id} onPress={() => chooseSuggestion(suggestion)} style={({ pressed }) => [styles.suggestionRow, pressed && styles.pressed]}>
+                  <View style={styles.suggestionIcon}><MaterialIcons name="place" size={18} color="#6B38D4" /></View>
+                  <View style={styles.suggestionTextWrap}>
+                    <Text numberOfLines={1} style={styles.suggestionTitle}>{suggestion.label}</Text>
+                    {suggestion.subtitle ? <Text numberOfLines={1} style={styles.suggestionSubtitle}>{suggestion.subtitle}</Text> : null}
+                  </View>
+                </Pressable>
+              ))}
+            </BlurView>
+          ) : null}
           </Reanimated.View>
 
           <Reanimated.View entering={FadeInUp.delay(160).duration(420)} style={styles.categoryRow}>
@@ -325,6 +415,7 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
             <Text style={styles.statusToastText}>{mapsStatus}</Text>
           </BlurView>
         ) : null}
+        <View pointerEvents="none" style={styles.mapAttribution}><Text style={styles.mapAttributionText}>Powered by Geoapify · © OpenStreetMap contributors</Text></View>
       </View>
 
       <Animated.View style={[styles.bottomSheet, { transform: [{ translateY: sheetTransform }] }]}>
@@ -335,8 +426,8 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
               <View style={styles.sheetTitleWrap}>
                 <Text style={styles.sheetTitle}>{t("gymFinder.nearby", { defaultValue: "Nearby options" })}</Text>
                 <Text style={styles.sheetSubtitle}>
-                  {query.trim()
-                    ? t("gymFinder.searchingNear", { query, defaultValue: `Searching near ${query}` })
+                  {committedQuery.trim()
+                    ? t("gymFinder.searchingNear", { query: committedQuery, defaultValue: `Searching near ${committedQuery}` })
                     : selectedCategory === "All"
                       ? t("gymFinder.allTrainingOptions", { defaultValue: "All training options" })
                       : getLocalizedGymCategory(t, selectedCategory)}
@@ -379,6 +470,19 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
                 })}
               </View>
             </View>
+            {routePreview && selectedGym ? (
+              <View style={styles.routeSummary}>
+                <View style={styles.routeSummaryText}>
+                  <Text style={styles.routeSummaryTitle}>{getLocalizedGymName(t, selectedGym)}</Text>
+                  <Text style={styles.routeSummaryMeta}>{formatRouteMeta(routePreview)}</Text>
+                  {routePreview.source === "local" ? <Text style={styles.routeWarning}>{routePreview.message}</Text> : null}
+                </View>
+                <Pressable accessibilityRole="button" onPress={() => setNavigationChooserVisible(true)} style={({ pressed }) => [styles.startNavigationButton, pressed && styles.pressed]}>
+                  <Navigation color="#FFFFFF" size={16} strokeWidth={2.5} />
+                  <Text style={styles.startNavigationText}>Start navigation</Text>
+                </Pressable>
+              </View>
+            ) : null}
             {gyms.length ? (
               gyms.map((gym, index) => (
                 <GymCard
@@ -386,7 +490,6 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
                   gym={gym}
                   index={index}
                   language={i18n.language}
-                  imageUrl={gymImages[index % gymImages.length]}
                   selected={selectedGym?.id === gym.id}
                   onSelect={() => selectGym(gym, false)}
                   onDirections={() => previewDirections(gym)}
@@ -417,6 +520,13 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
           </Pressable>
         ))}
       </View>
+
+      <NavigationChooser
+        visible={navigationChooserVisible}
+        travelMode={travelMode}
+        onClose={() => setNavigationChooserVisible(false)}
+        onChoose={openNavigation}
+      />
     </AppScreen>
   );
 }
@@ -425,7 +535,6 @@ function GymCard({
   gym,
   index,
   language,
-  imageUrl,
   selected,
   onSelect,
   onDirections
@@ -433,33 +542,25 @@ function GymCard({
   gym: GymWithStatus;
   index: number;
   language: string;
-  imageUrl: string;
   selected: boolean;
   onSelect: () => void;
   onDirections: () => void;
 }) {
   const { t } = useTranslation();
-  const [imageFailed, setImageFailed] = useState(false);
-
   return (
     <Reanimated.View entering={FadeInUp.delay(220 + index * 80).duration(420)}>
     <BlurView intensity={24} tint="light" style={[styles.gymCard, selected && styles.gymCardSelected]}>
       <Pressable accessibilityRole="button" onPress={onSelect} style={({ pressed }) => [styles.gymCardContent, pressed && styles.pressed]}>
         <View style={styles.gymImageContainer}>
-          {imageFailed ? (
-            <LinearGradient colors={["#EEE7FF", "#E7F7F1"]} style={StyleSheet.absoluteFill} />
-          ) : (
-            <Image source={{ uri: imageUrl }} onError={() => setImageFailed(true)} style={styles.gymImage} />
-          )}
+          <LinearGradient colors={getCategoryColors(gym.category)} style={StyleSheet.absoluteFill} />
+          <MaterialIcons name={getCategoryIcon(gym.category)} size={34} color="#FFFFFF" />
+          <Text style={styles.categoryArtworkLabel}>{gym.category}</Text>
         </View>
 
         <View style={styles.gymInfo}>
           <View style={styles.gymHeader}>
             <Text numberOfLines={2} style={styles.gymName}>{getLocalizedGymName(t, gym)}</Text>
-            <View style={styles.gymRating}>
-              <Star color="#F59E0B" fill="#F59E0B" size={12} strokeWidth={2.3} />
-              <Text style={styles.gymRatingNumber}>{formatLocalizedNumber(gym.rating, language, { maximumFractionDigits: 1 })}</Text>
-            </View>
+            {typeof gym.rating === "number" ? <View style={styles.gymRating}><MaterialIcons name="star" size={13} color="#F59E0B" /><Text style={styles.gymRatingNumber}>{formatLocalizedNumber(gym.rating, language, { maximumFractionDigits: 1 })}</Text></View> : null}
           </View>
           <Text style={styles.gymDistance}>
             {t("gymFinder.distanceAway", { distance: `${formatLocalizedNumber(gym.distanceMiles, language, { maximumFractionDigits: 1 })} mi`, defaultValue: `${gym.distanceMiles.toFixed(1)} mi away` })} - {getLocalizedGymNeighborhood(t, gym)}
@@ -468,11 +569,7 @@ function GymCard({
           <Text numberOfLines={2} style={styles.gymBestFor}>{getLocalizedGymBestFor(t, gym)}</Text>
 
           <View style={styles.gymFooter}>
-            <View style={[styles.gymHours, gym.openNow ? styles.gymHoursOpen : styles.gymHoursClosed]}>
-              <Text style={[styles.gymHoursText, gym.openNow ? styles.gymHoursTextOpen : styles.gymHoursTextClosed]}>
-                {gym.openNow ? getLocalizedGymStatus(t, gym, language) : t("gymFinder.closed", { defaultValue: "Closed" })}
-              </Text>
-            </View>
+            {gym.statusLabel ? <View style={[styles.gymHours, gym.openNow === false ? styles.gymHoursClosed : styles.gymHoursOpen]}><Text numberOfLines={1} style={[styles.gymHoursText, gym.openNow === false ? styles.gymHoursTextClosed : styles.gymHoursTextOpen]}>{gym.statusLabel}</Text></View> : <Text style={styles.detailsUnavailable}>Hours not available</Text>}
             <Pressable accessibilityRole="button" onPress={onDirections} style={({ pressed }) => [styles.gymDirectionsButton, pressed && styles.pressed]}>
               <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gymDirectionsGradient}>
                 <Text style={styles.gymDirectionsText}>{t("gymFinder.directions", { defaultValue: "Directions" })}</Text>
@@ -480,11 +577,61 @@ function GymCard({
               </LinearGradient>
             </Pressable>
           </View>
+          {gym.isPreview ? <Text style={styles.previewLabel}>Preview location</Text> : null}
         </View>
       </Pressable>
     </BlurView>
     </Reanimated.View>
   );
+}
+
+function NavigationChooser({ visible, travelMode, onClose, onChoose }: { visible: boolean; travelMode: TravelMode; onClose: () => void; onChoose: (kind: "apple" | "google" | "waze" | "system") => void }) {
+  const allOptions: Array<{ id: "apple" | "google" | "waze" | "system"; label: string; icon: keyof typeof MaterialIcons.glyphMap; probe?: string }> = Platform.OS === "ios"
+    ? [{ id: "apple", label: "Apple Maps", icon: "map" }, { id: "google", label: "Google Maps", icon: "map", probe: "comgooglemaps://" }, ...(travelMode === "DRIVE" ? [{ id: "waze" as const, label: "Waze", icon: "directions-car" as const, probe: "waze://" }] : [])]
+    : [{ id: "google", label: "Google Maps", icon: "map", probe: "google.navigation:q=0,0" }, ...(travelMode === "DRIVE" ? [{ id: "waze" as const, label: "Waze", icon: "directions-car" as const, probe: "waze://" }] : []), { id: "system", label: "Choose another map", icon: "open-in-new" }];
+  const [options, setOptions] = useState(allOptions.filter((option) => !option.probe));
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    Promise.all(allOptions.map(async (option) => !option.probe || await Linking.canOpenURL(option.probe))).then((supported) => {
+      if (active) setOptions(allOptions.filter((_, index) => supported[index]));
+    }).catch(() => { if (active) setOptions(allOptions.filter((option) => !option.probe)); });
+    return () => { active = false; };
+  }, [visible, travelMode]);
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Pressable style={styles.modalBackdrop} onPress={onClose}>
+      <Pressable style={styles.mapChooser} onPress={(event) => event.stopPropagation()}>
+        <View style={styles.chooserHandle} />
+        <Text style={styles.chooserTitle}>Open navigation with</Text>
+        <Text style={styles.chooserSubtitle}>Your destination and route mode will be added automatically.</Text>
+        {options.map((option) => <Pressable key={option.id} onPress={() => onChoose(option.id)} style={({ pressed }) => [styles.mapOption, pressed && styles.pressed]}>
+          <View style={styles.mapOptionIcon}><MaterialIcons name={option.icon} size={22} color="#6B38D4" /></View>
+          <Text style={styles.mapOptionText}>{option.label}</Text><MaterialIcons name="chevron-right" size={22} color="#817B88" />
+        </Pressable>)}
+        <Pressable onPress={onClose} style={styles.cancelChooser}><Text style={styles.cancelChooserText}>Cancel</Text></Pressable>
+      </Pressable>
+    </Pressable>
+  </Modal>;
+}
+
+function formatRouteMeta(route: RoutePreviewResult) {
+  if (!route.distanceMeters && !route.durationSeconds) return route.message ?? "Route preview";
+  const distance = route.distanceMeters ? route.distanceMeters >= 1000 ? `${(route.distanceMeters / 1000).toFixed(1)} km` : `${Math.round(route.distanceMeters)} m` : undefined;
+  const duration = route.durationSeconds ? `${Math.max(1, Math.round(route.durationSeconds / 60))} min` : undefined;
+  return [duration, distance, route.mode === "TRANSIT" ? "Public transport" : undefined].filter(Boolean).join(" · ");
+}
+
+function getCategoryColors(category: GymWithStatus["category"]): readonly [string, string] {
+  if (category === "Studio") return ["#A855F7", "#6B38D4"];
+  if (category === "Outdoor") return ["#34D399", "#047857"];
+  if (category === "Recovery") return ["#38BDF8", "#2563EB"];
+  return ["#FF8A34", "#E85D04"];
+}
+function getCategoryIcon(category: GymWithStatus["category"]): keyof typeof MaterialIcons.glyphMap {
+  if (category === "Studio") return "self-improvement";
+  if (category === "Outdoor") return "park";
+  if (category === "Recovery") return "spa";
+  return "fitness-center";
 }
 
 function getLocalizedGymCategory(t: ReturnType<typeof useTranslation>["t"], category: GymCategory) {
@@ -501,15 +648,6 @@ function getLocalizedGymBestFor(t: ReturnType<typeof useTranslation>["t"], gym: 
 
 function getLocalizedGymNeighborhood(t: ReturnType<typeof useTranslation>["t"], gym: GymWithStatus) {
   return t(`gymFinder.locations.${gym.id}.neighborhood`, { defaultValue: gym.neighborhood });
-}
-
-function getLocalizedGymStatus(t: ReturnType<typeof useTranslation>["t"], gym: GymWithStatus, language: string) {
-  const time = new Date();
-  time.setHours(gym.openNow ? gym.closeHour : gym.openHour, 0, 0, 0);
-
-  return gym.openNow
-    ? t("gymFinder.openUntil", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) })
-    : t("gymFinder.opensAt", { time: formatLocalizedTime(time, language, { hour: "numeric", minute: "2-digit" }) });
 }
 
 const styles = StyleSheet.create({
@@ -616,6 +754,25 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     padding: 0
   },
+  suggestionsCard: {
+    overflow: "hidden",
+    marginTop: -6,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.82)",
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.96)",
+    shadowColor: "#1A1A2E",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 8
+  },
+  suggestionRow: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 14, paddingVertical: 8 },
+  suggestionIcon: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 17, backgroundColor: "#EEE7FF" },
+  suggestionTextWrap: { flex: 1, minWidth: 0 },
+  suggestionTitle: { color: "#1A1A2E", fontSize: 14, fontWeight: "900" },
+  suggestionSubtitle: { color: "#817B88", marginTop: 2, fontSize: 11, fontWeight: "700" },
   locateButton: {
     width: 34,
     height: 34,
@@ -702,6 +859,8 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: "center"
   },
+  mapAttribution: { position: "absolute", right: 8, bottom: 92, zIndex: 7, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.88)" },
+  mapAttributionText: { color: "#494454", fontSize: 8, fontWeight: "700" },
   bottomSheet: {
     position: "absolute",
     right: 0,
@@ -763,6 +922,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8
   },
+  routeSummary: { marginBottom: 12, padding: 14, gap: 12, borderWidth: 1, borderColor: "rgba(107,56,212,0.2)", borderRadius: 18, backgroundColor: "#F7F3FF" },
+  routeSummaryText: { gap: 2 },
+  routeSummaryTitle: { color: "#1A1A2E", fontSize: 15, fontWeight: "900" },
+  routeSummaryMeta: { color: "#6B38D4", fontSize: 13, fontWeight: "900" },
+  routeWarning: { color: "#92400E", fontSize: 11, fontWeight: "700" },
+  startNavigationButton: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 14, backgroundColor: "#6B38D4" },
+  startNavigationText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
   travelModePill: {
     minHeight: 34,
     flex: 1,
@@ -898,12 +1064,12 @@ const styles = StyleSheet.create({
     height: 98,
     overflow: "hidden",
     borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
     backgroundColor: "#E2E8F0"
   },
-  gymImage: {
-    width: "100%",
-    height: "100%"
-  },
+  categoryArtworkLabel: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", textTransform: "uppercase" },
   gymInfo: {
     flex: 1,
     minWidth: 0
@@ -990,6 +1156,8 @@ const styles = StyleSheet.create({
   gymHoursTextClosed: {
     color: "#DC2626"
   },
+  detailsUnavailable: { flexShrink: 1, color: "#817B88", fontSize: 10, fontWeight: "800" },
+  previewLabel: { color: "#92400E", marginTop: 7, fontSize: 9, fontWeight: "900", textTransform: "uppercase" },
   gymDirectionsButton: {
     overflow: "hidden",
     borderRadius: 14
@@ -1032,6 +1200,16 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: "center"
   },
+  modalBackdrop: { flex: 1, justifyContent: "flex-end", padding: 16, backgroundColor: "rgba(26,26,46,0.45)" },
+  mapChooser: { padding: 18, paddingBottom: 24, borderRadius: 28, backgroundColor: "#FFFCFA", shadowColor: "#000", shadowOffset: { width: 0, height: -8 }, shadowOpacity: 0.16, shadowRadius: 24, elevation: 14 },
+  chooserHandle: { width: 48, height: 5, alignSelf: "center", marginBottom: 16, borderRadius: 3, backgroundColor: "#D7D0DD" },
+  chooserTitle: { color: "#1A1A2E", fontSize: 21, fontWeight: "900" },
+  chooserSubtitle: { color: "#817B88", marginTop: 3, marginBottom: 14, fontSize: 12, fontWeight: "700", lineHeight: 17 },
+  mapOption: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: "#EEE7FF", borderRadius: 17, backgroundColor: "#FFFFFF" },
+  mapOptionIcon: { width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "#EEE7FF" },
+  mapOptionText: { flex: 1, color: "#1A1A2E", fontSize: 15, fontWeight: "900" },
+  cancelChooser: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 4, borderRadius: 15, backgroundColor: "#F3EEF8" },
+  cancelChooserText: { color: "#6B38D4", fontSize: 14, fontWeight: "900" },
   pressed: {
     opacity: 0.84,
     transform: [{ scale: 0.985 }]

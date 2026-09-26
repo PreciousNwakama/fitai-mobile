@@ -137,13 +137,10 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
       })}
 
       {routeCoordinates.length > 1 ? (
-        <Polyline
-          coordinates={routeCoordinates}
-          strokeColor="#3B82F6"
-          strokeWidth={5}
-          lineCap="round"
-          lineJoin="round"
-        />
+        <>
+          <Polyline coordinates={routeCoordinates} strokeColor="#FFFFFF" strokeWidth={9} lineCap="round" lineJoin="round" />
+          <Polyline coordinates={routeCoordinates} strokeColor="#6B38D4" strokeWidth={5} lineCap="round" lineJoin="round" />
+        </>
       ) : null}
     </MapView>
   );

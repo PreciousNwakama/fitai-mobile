@@ -1,236 +1,110 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-type SearchRequest = {
-  query?: string;
-  category?: "All" | "Gym" | "Studio" | "Outdoor" | "Recovery";
-  origin?: {
-    latitude: number;
-    longitude: number;
-  };
-};
-
+type Coordinate = { latitude: number; longitude: number };
+type SearchRequest = { action?: "places" | "suggest"; query?: string; category?: "All" | "Gym" | "Studio" | "Outdoor" | "Recovery"; origin?: Coordinate };
 type GeoapifyFeature = {
-  properties?: {
-    place_id?: string;
-    name?: string;
-    address_line1?: string;
-    address_line2?: string;
-    formatted?: string;
-    city?: string;
-    suburb?: string;
-    lat?: number;
-    lon?: number;
-    categories?: string[];
-    distance?: number;
+  properties?: Record<string, unknown> & {
+    place_id?: string; name?: string; address_line1?: string; address_line2?: string; formatted?: string; city?: string; suburb?: string;
+    lat?: number; lon?: number; categories?: string[]; result_type?: string; country?: string; postcode?: string;
+    website?: string; phone?: string; opening_hours?: string; opening_hours_raw?: string;
   };
-  geometry?: {
-    coordinates?: [number, number];
-  };
+  geometry?: { coordinates?: [number, number] };
 };
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS"
-};
+const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 
 Deno.serve(async (request) => {
-  if (request.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
-  if (request.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed." }, 405);
-  }
-
-  const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY");
-  if (!geoapifyKey) {
-    return jsonResponse({ gyms: [], mode: "fallback", reason: "GEOAPIFY_API_KEY is not configured." });
-  }
-
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+  const apiKey = Deno.env.get("GEOAPIFY_API_KEY");
+  if (!apiKey) return jsonResponse({ gyms: [], mode: "fallback", reason: "GEOAPIFY_API_KEY is not configured." });
   let body: SearchRequest;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonResponse({ error: "Invalid JSON body." }, 400);
+  try { body = await request.json(); } catch { return jsonResponse({ error: "Invalid JSON body." }, 400); }
+  const query = body.query?.trim() ?? "";
+  if (body.action === "suggest") {
+    if (query.length < 3) return jsonResponse({ suggestions: [], mode: "geoapify" });
+    return suggestLocations(query, apiKey);
   }
+  if (!body.origin) return jsonResponse({ error: "Origin is required." }, 400);
 
-  const origin = body.origin;
-  if (!origin) {
-    return jsonResponse({ error: "Origin is required." }, 400);
-  }
-
-  const searchCenter = await resolveSearchCenter(body.query, origin, geoapifyKey);
-  const categories = getGeoapifyCategories(body.category);
-  const params = new URLSearchParams({
-    categories,
-    filter: `circle:${searchCenter.longitude},${searchCenter.latitude},15000`,
-    bias: `proximity:${searchCenter.longitude},${searchCenter.latitude}`,
-    limit: "30",
-    apiKey: geoapifyKey
-  });
-
-  const response = await fetch(`https://api.geoapify.com/v2/places?${params.toString()}`);
+  const resolved = await resolveSearch(query, body.origin, apiKey);
+  const searchCenter = resolved.center;
+  const params = new URLSearchParams({ categories: getCategories(body.category), filter: `circle:${searchCenter.longitude},${searchCenter.latitude},15000`, bias: `proximity:${searchCenter.longitude},${searchCenter.latitude}`, limit: "40", apiKey });
+  const response = await fetch(`https://api.geoapify.com/v2/places?${params}`);
   const result = await response.json();
-
-  if (!response.ok) {
-    return jsonResponse({
-      gyms: [],
-      mode: "fallback",
-      providerStatus: response.status,
-      providerMessage: result?.message ?? "Geoapify Places request failed."
-    });
+  if (!response.ok) return jsonResponse({ gyms: [], mode: "fallback", providerStatus: response.status, providerMessage: result?.message ?? "Geoapify Places request failed." });
+  let gyms = (result.features ?? []).map((feature: GeoapifyFeature) => normalizePlace(feature, body.origin!)).filter(Boolean);
+  if (query && !resolved.locationMatched) {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    gyms = gyms.filter((gym: Record<string, unknown>) => words.every((word) => `${gym.name} ${gym.address} ${gym.bestFor}`.toLowerCase().includes(word)));
   }
-
-  const gyms = (result.features ?? [])
-    .map((feature: GeoapifyFeature) => normalizePlace(feature, origin))
-    .filter(Boolean)
-    .slice(0, 20);
-
-  return jsonResponse({ gyms, mode: "geoapify" });
+  return jsonResponse({ gyms: gyms.slice(0, 20), searchCenter, mode: "geoapify" });
 });
 
-async function resolveSearchCenter(query = "", origin: NonNullable<SearchRequest["origin"]>, apiKey: string) {
-  const trimmedQuery = query.trim();
-  if (!trimmedQuery) {
-    return origin;
-  }
-
+async function suggestLocations(query: string, apiKey: string) {
+  const params = new URLSearchParams({ text: query, limit: "6", format: "geojson", apiKey });
   try {
-    const params = new URLSearchParams({
-      text: trimmedQuery,
-      limit: "1",
-      apiKey
-    });
-    const response = await fetch(`https://api.geoapify.com/v1/geocode/search?${params.toString()}`);
-    const result = await response.json();
-    const coordinates = result.features?.[0]?.geometry?.coordinates;
-
-    if (Array.isArray(coordinates) && typeof coordinates[0] === "number" && typeof coordinates[1] === "number") {
-      return {
-        latitude: coordinates[1],
-        longitude: coordinates[0]
-      };
-    }
-  } catch {
-    // Keep the user's current area if geocoding fails.
-  }
-
-  return origin;
+    const response = await fetch(`https://api.geoapify.com/v1/geocode/autocomplete?${params}`); const result = await response.json();
+    if (!response.ok) return jsonResponse({ suggestions: [], mode: "fallback", providerStatus: response.status });
+    const suggestions = (result.features ?? []).map((feature: GeoapifyFeature) => {
+      const p = feature.properties ?? {}; const coords = feature.geometry?.coordinates;
+      if (!coords || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1])) return null;
+      const label = String(p.name ?? p.address_line1 ?? p.city ?? p.postcode ?? p.formatted ?? query);
+      const subtitle = String(p.formatted ?? [p.city, p.country].filter(Boolean).join(", "));
+      return { id: String(p.place_id ?? `${coords[1]}-${coords[0]}`), label, subtitle: subtitle === label ? undefined : subtitle, coordinates: { latitude: coords[1], longitude: coords[0] }, resultType: p.result_type };
+    }).filter(Boolean);
+    return jsonResponse({ suggestions, mode: "geoapify" });
+  } catch { return jsonResponse({ suggestions: [], mode: "fallback" }); }
 }
 
-function jsonResponse(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      ...corsHeaders,
-      "Content-Type": "application/json"
-    }
-  });
+async function resolveSearch(query: string, origin: Coordinate, apiKey: string) {
+  if (!query) return { center: origin, locationMatched: false };
+  try {
+    const params = new URLSearchParams({ text: query, limit: "1", format: "geojson", apiKey });
+    const response = await fetch(`https://api.geoapify.com/v1/geocode/search?${params}`); const result = await response.json();
+    const feature = result.features?.[0] as GeoapifyFeature | undefined; const coordinates = feature?.geometry?.coordinates;
+    const locationTypes = new Set(["country", "state", "county", "city", "postcode", "district", "suburb", "street", "amenity", "building"]);
+    if (coordinates && locationTypes.has(String(feature?.properties?.result_type))) return { center: { latitude: coordinates[1], longitude: coordinates[0] }, locationMatched: true };
+  } catch { /* keep current center */ }
+  return { center: origin, locationMatched: false };
 }
 
-function getGeoapifyCategories(category: SearchRequest["category"] = "All") {
-  if (category === "Studio") {
-    return "sport.fitness,leisure.spa";
-  }
-
-  if (category === "Outdoor") {
-    return "leisure.park,sport.sports_centre,tourism.attraction";
-  }
-
-  if (category === "Recovery") {
-    return "leisure.spa,healthcare.physiotherapist,sport.fitness";
-  }
-
+function normalizePlace(feature: GeoapifyFeature, origin: Coordinate) {
+  const p = feature.properties ?? {}; const raw = p as Record<string, unknown>;
+  const coordinates = { latitude: feature.geometry?.coordinates?.[1] ?? p.lat, longitude: feature.geometry?.coordinates?.[0] ?? p.lon };
+  if (!Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude)) return null;
+  const name = String(p.name ?? p.address_line1 ?? "Fitness location");
+  const address = String(p.formatted ?? [p.address_line1, p.address_line2].filter(Boolean).join(", ") ?? "Address unavailable");
+  const openingHours = stringValue(p.opening_hours) ?? stringValue(p.opening_hours_raw);
+  return {
+    id: String(p.place_id ?? `${name}-${coordinates.latitude}-${coordinates.longitude}`), name,
+    category: inferCategory(p.categories ?? [], name), distanceMiles: getDistanceMiles(origin, coordinates as Coordinate), address,
+    neighborhood: String(p.suburb ?? p.city ?? "Nearby"), coordinates, amenities: inferAmenities(p.categories ?? []),
+    bestFor: inferBestFor(p.categories ?? [], name), phone: stringValue(p.phone ?? raw.contact_phone), website: stringValue(p.website ?? raw.contact_website),
+    openingHours, statusLabel: openingHours
+  };
+}
+function stringValue(value: unknown) { return typeof value === "string" && value.trim() ? value.trim() : undefined; }
+function jsonResponse(body: Record<string, unknown>, status = 200) { return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }); }
+function getCategories(category: SearchRequest["category"] = "All") {
+  if (category === "Studio") return "sport.fitness,leisure.spa";
+  if (category === "Outdoor") return "leisure.park,sport.sports_centre";
+  if (category === "Recovery") return "leisure.spa,healthcare.physiotherapist";
   return "sport.fitness,sport.sports_centre";
 }
-
-function normalizePlace(feature: GeoapifyFeature, origin: NonNullable<SearchRequest["origin"]>) {
-  const properties = feature.properties ?? {};
-  const coordinates = {
-    latitude: feature.geometry?.coordinates?.[1] ?? properties.lat,
-    longitude: feature.geometry?.coordinates?.[0] ?? properties.lon
-  };
-
-  if (!coordinates.latitude || !coordinates.longitude) {
-    return null;
-  }
-
-  const name = properties.name ?? properties.address_line1 ?? "Fitness location";
-  const address = properties.formatted
-    ?? [properties.address_line1, properties.address_line2].filter(Boolean).join(", ")
-    ?? "Address unavailable";
-
-  return {
-    id: properties.place_id ?? `${name}-${coordinates.latitude}-${coordinates.longitude}`,
-    name,
-    category: inferCategory(properties.categories ?? [], name),
-    distanceMiles: getDistanceMiles(origin, coordinates),
-    rating: 4.6,
-    reviewCount: 0,
-    address,
-    neighborhood: properties.suburb ?? properties.city ?? "Nearby",
-    openHour: 6,
-    closeHour: 22,
-    priceTier: "$$",
-    coordinates,
-    amenities: ["Fitness", "Training"],
-    bestFor: inferBestFor(properties.categories ?? [], name),
-    openNow: true,
-    statusLabel: "Hours vary"
-  };
-}
-
 function inferCategory(categories: string[], name: string) {
-  const lowerName = name.toLowerCase();
-  const joinedCategories = categories.join(" ");
-
-  if (lowerName.includes("yoga") || lowerName.includes("pilates") || lowerName.includes("studio")) {
-    return "Studio";
-  }
-
-  if (joinedCategories.includes("park") || lowerName.includes("park") || lowerName.includes("trail")) {
-    return "Outdoor";
-  }
-
-  if (lowerName.includes("recovery") || lowerName.includes("spa") || lowerName.includes("physio")) {
-    return "Recovery";
-  }
-
-  return "Gym";
+  const text = `${categories.join(" ")} ${name}`.toLowerCase();
+  if (/yoga|pilates|studio/.test(text)) return "Studio"; if (/park|trail|outdoor/.test(text)) return "Outdoor"; if (/recovery|spa|physio/.test(text)) return "Recovery"; return "Gym";
 }
-
+function inferAmenities(categories: string[]) {
+  const labels = new Set<string>(); const text = categories.join(" ").toLowerCase();
+  if (text.includes("fitness")) labels.add("Fitness"); if (text.includes("swimming")) labels.add("Swimming"); if (text.includes("yoga")) labels.add("Yoga"); if (text.includes("spa")) labels.add("Recovery"); return [...labels];
+}
 function inferBestFor(categories: string[], name: string) {
   const category = inferCategory(categories, name);
-
-  if (category === "Studio") {
-    return "Classes, coaching, and guided movement";
-  }
-
-  if (category === "Outdoor") {
-    return "Outdoor cardio, walking, and conditioning";
-  }
-
-  if (category === "Recovery") {
-    return "Recovery, mobility, and post-workout care";
-  }
-
-  return "Strength training, cardio, and fitness equipment";
+  if (category === "Studio") return "Classes, coaching, and guided movement"; if (category === "Outdoor") return "Outdoor cardio, walking, and conditioning"; if (category === "Recovery") return "Recovery, mobility, and post-workout care"; return "Strength training, cardio, and fitness equipment";
 }
-
-function getDistanceMiles(origin: NonNullable<SearchRequest["origin"]>, destination: NonNullable<SearchRequest["origin"]>) {
-  const earthRadiusMiles = 3958.8;
-  const dLat = toRadians(destination.latitude - origin.latitude);
-  const dLon = toRadians(destination.longitude - origin.longitude);
-  const originLat = toRadians(origin.latitude);
-  const destinationLat = toRadians(destination.latitude);
-  const a = Math.sin(dLat / 2) ** 2
-    + Math.cos(originLat) * Math.cos(destinationLat) * Math.sin(dLon / 2) ** 2;
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return Number((earthRadiusMiles * c).toFixed(1));
-}
-
-function toRadians(value: number) {
-  return (value * Math.PI) / 180;
+function getDistanceMiles(origin: Coordinate, destination: Coordinate) {
+  const toRad = (value: number) => value * Math.PI / 180; const dLat = toRad(destination.latitude - origin.latitude); const dLon = toRad(destination.longitude - origin.longitude);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(origin.latitude)) * Math.cos(toRad(destination.latitude)) * Math.sin(dLon / 2) ** 2;
+  return Number((3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
 }

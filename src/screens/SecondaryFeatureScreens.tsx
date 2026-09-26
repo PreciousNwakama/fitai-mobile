@@ -714,7 +714,8 @@ export function GymFinderScreen() {
   );
   const selectedGym = filteredGyms.find((gym) => gym.id === selectedGymId) ?? filteredGyms[0] ?? gyms[0];
   const openCount = gyms.filter((gym) => gym.openNow).length;
-  const averageRating = gyms.reduce((sum, gym) => sum + gym.rating, 0) / gyms.length;
+  const ratedGyms = gyms.filter((gym) => typeof gym.rating === "number");
+  const averageRating = ratedGyms.length ? ratedGyms.reduce((sum, gym) => sum + (gym.rating ?? 0), 0) / ratedGyms.length : 0;
 
   async function openDirections(gym: GymWithStatus) {
     const url = buildDirectionsUrl(gym, Platform.OS);
@@ -876,8 +877,8 @@ function GymLocationCard({
 
         <View style={styles.gymInfoGrid}>
           <GymFact icon={MapPin} label={`${gym.distanceMiles.toFixed(1)} mi`} />
-          <GymFact icon={Star} label={`${gym.rating} (${gym.reviewCount})`} />
-          <GymFact icon={Clock3} label={gym.statusLabel} />
+          <GymFact icon={Star} label={typeof gym.rating === "number" ? `${gym.rating} (${gym.reviewCount ?? 0})` : "Not available"} />
+          <GymFact icon={Clock3} label={gym.statusLabel ?? "Hours not available"} />
         </View>
 
         <Text style={styles.gymBestFor}>{gym.bestFor}</Text>

@@ -9,7 +9,7 @@ type RouteRequest = {
     latitude: number;
     longitude: number;
   };
-  travelMode?: "WALK" | "DRIVE" | "BICYCLE";
+  travelMode?: "WALK" | "DRIVE" | "BICYCLE" | "TRANSIT";
 };
 
 type GeoapifyRouteFeature = {
@@ -102,6 +102,9 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
 }
 
 function mapTravelMode(mode: RouteRequest["travelMode"]) {
+  if (mode === "TRANSIT") {
+    return "transit";
+  }
   if (mode === "DRIVE") {
     return "drive";
   }

@@ -5,24 +5,28 @@ export type GymLocation = {
   name: string;
   category: Exclude<GymCategory, "All">;
   distanceMiles: number;
-  rating: number;
-  reviewCount: number;
+  rating?: number;
+  reviewCount?: number;
   address: string;
   neighborhood: string;
-  openHour: number;
-  closeHour: number;
-  priceTier: "$" | "$$" | "$$$";
+  openHour?: number;
+  closeHour?: number;
+  priceTier?: "$" | "$$" | "$$$";
   coordinates: {
     latitude: number;
     longitude: number;
   };
   amenities: string[];
   bestFor: string;
+  phone?: string;
+  website?: string;
+  openingHours?: string;
+  isPreview?: boolean;
 };
 
 export type GymWithStatus = GymLocation & {
-  openNow: boolean;
-  statusLabel: string;
+  openNow?: boolean;
+  statusLabel?: string;
 };
 
 export const gymCategories: GymCategory[] = ["All", "Gym", "Studio", "Outdoor", "Recovery"];
@@ -130,14 +134,16 @@ export function getGymLocationsWithStatus(date = new Date()): GymWithStatus[] {
   const hour = date.getHours();
 
   return mockGymLocations.map((gym) => {
-    const openNow = gym.closeHour === 24
-      ? hour >= gym.openHour
-      : hour >= gym.openHour && hour < gym.closeHour;
+    const openHour = gym.openHour ?? 0;
+    const closeHour = gym.closeHour ?? 24;
+    const openNow = closeHour === 24
+      ? hour >= openHour
+      : hour >= openHour && hour < closeHour;
 
     return {
       ...gym,
       openNow,
-      statusLabel: openNow ? `Open until ${formatHour(gym.closeHour)}` : `Opens at ${formatHour(gym.openHour)}`
+      statusLabel: openNow ? `Open until ${formatHour(closeHour)}` : `Opens at ${formatHour(openHour)}`
     };
   });
 }
@@ -167,13 +173,13 @@ export function filterGymLocations(
     .sort((left, right) => left.distanceMiles - right.distanceMiles);
 }
 
-export function buildDirectionsUrl(gym: GymLocation, platform: "android" | "ios" | "web" | "windows" | "macos", travelMode: "WALK" | "DRIVE" | "BICYCLE" = "WALK") {
+export function buildDirectionsUrl(gym: GymLocation, platform: "android" | "ios" | "web" | "windows" | "macos", travelMode: "WALK" | "DRIVE" | "BICYCLE" | "TRANSIT" = "WALK") {
   const label = encodeURIComponent(`${gym.name}, ${gym.address}`);
   const destination = `${gym.coordinates.latitude},${gym.coordinates.longitude}`;
-  const googleTravelMode = travelMode === "DRIVE" ? "driving" : travelMode === "BICYCLE" ? "bicycling" : "walking";
+  const googleTravelMode = travelMode === "DRIVE" ? "driving" : travelMode === "BICYCLE" ? "bicycling" : travelMode === "TRANSIT" ? "transit" : "walking";
 
   if (platform === "ios") {
-    const appleMode = travelMode === "DRIVE" ? "d" : travelMode === "BICYCLE" ? "b" : "w";
+    const appleMode = travelMode === "DRIVE" ? "d" : travelMode === "BICYCLE" ? "b" : travelMode === "TRANSIT" ? "r" : "w";
     return `http://maps.apple.com/?daddr=${destination}&q=${label}&dirflg=${appleMode}`;
   }
 

@@ -106,7 +106,14 @@ async function smokeFoodPhoto(config) {
 async function smokeGymFinder(config) {
   try {
     const origin = { latitude: 37.7858, longitude: -122.4064 };
-    const search = await invokeFunction(config, "gym-finder-search", { query: "gym", category: "Gym", origin });
+    const suggestions = await invokeFunction(config, "gym-finder-search", { action: "suggest", query: "London" });
+    if (!suggestions.ok || !(suggestions.data?.suggestions ?? []).length) {
+      record("Gym Finder autocomplete", "fail", "Geoapify autocomplete did not return a location suggestion.", suggestions.data);
+    } else {
+      record("Gym Finder autocomplete", "pass", `Geoapify autocomplete returned ${suggestions.data.suggestions.length} suggestions.`);
+    }
+
+    const search = await invokeFunction(config, "gym-finder-search", { action: "places", query: "San Francisco", category: "Gym", origin });
     const mode = search.data?.mode;
     if (!search.ok) {
       record("Gym Finder search function", "fail", `gym-finder-search returned HTTP ${search.status}.`, search.data);
@@ -119,7 +126,7 @@ async function smokeGymFinder(config) {
     const route = await invokeFunction(config, "gym-finder-route", {
       origin,
       destination: { latitude: 37.7893, longitude: -122.4018 },
-      travelMode: "WALK"
+      travelMode: "TRANSIT"
     });
     const routeMode = route.data?.mode;
     if (!route.ok) {
@@ -127,7 +134,9 @@ async function smokeGymFinder(config) {
     } else if (strict && routeMode !== "geoapify") {
       record("Gym Finder route function", "fail", `gym-finder-route is reachable but not using Geoapify yet. mode=${routeMode ?? "unknown"}.`, route.data);
     } else {
-      record("Gym Finder route function", routeMode === "geoapify" ? "pass" : "warn", routeMode === "geoapify" ? `Geoapify route returned ${(route.data?.coordinates ?? []).length} coordinates.` : "Gym route is reachable but using fallback/empty mode until GEOAPIFY_API_KEY is configured.", { mode: routeMode, count: (route.data?.coordinates ?? []).length });
+      const hasMetadata = Number.isFinite(route.data?.distanceMeters) && Number.isFinite(route.data?.durationSeconds);
+      const passed = routeMode === "geoapify" && hasMetadata;
+      record("Gym Finder route function", passed ? "pass" : "warn", passed ? `Geoapify transit route returned ${(route.data?.coordinates ?? []).length} coordinates with distance and duration.` : "Gym route is reachable but route metadata or live Geoapify mode is unavailable.", { mode: routeMode, count: (route.data?.coordinates ?? []).length });
     }
   } catch (error) {
     record("Gym Finder functions", "fail", error.message);

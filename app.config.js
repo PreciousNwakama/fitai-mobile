@@ -42,11 +42,26 @@ const bypassAuth =
   dotEnv.EXPO_PUBLIC_BYPASS_AUTH ||
   "false";
 const previewOnboarding = process.env.EXPO_PUBLIC_PREVIEW_ONBOARDING || dotEnv.EXPO_PUBLIC_PREVIEW_ONBOARDING || "false";
+const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY || dotEnv.GOOGLE_MAPS_ANDROID_API_KEY || "";
 
 module.exports = ({ config }) => (
   {
     ...config,
     ...appJson.expo,
+    ios: {
+      ...appJson.expo.ios,
+      infoPlist: {
+        ...appJson.expo.ios.infoPlist,
+        LSApplicationQueriesSchemes: ["comgooglemaps", "waze"]
+      }
+    },
+    android: {
+      ...appJson.expo.android,
+      config: {
+        ...appJson.expo.android.config,
+        googleMaps: { apiKey: googleMapsAndroidApiKey }
+      }
+    },
     extra: {
       ...appJson.expo.extra,
       appEnv,

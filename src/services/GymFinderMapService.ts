@@ -3,274 +3,144 @@ import * as Location from "expo-location";
 import { filterGymLocations, getGymLocationsWithStatus, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import { supabase } from "../lib/supabase";
 
-export type MapCoordinate = {
-  latitude: number;
-  longitude: number;
-};
-
-export type LocationPermissionResult = {
-  granted: boolean;
-  status: Location.PermissionStatus | "unavailable";
-  message: string;
-};
-
-export type GymSearchResult = {
-  gyms: GymWithStatus[];
-  source: "geoapify" | "local";
-  message?: string;
-};
-
+export type MapCoordinate = { latitude: number; longitude: number };
+export type TravelMode = "WALK" | "DRIVE" | "BICYCLE" | "TRANSIT";
+export type LocationSuggestion = { id: string; label: string; subtitle?: string; coordinates: MapCoordinate; resultType?: string };
+export type LocationPermissionResult = { granted: boolean; status: Location.PermissionStatus | "unavailable"; message: string };
+export type GymSearchResult = { gyms: GymWithStatus[]; source: "geoapify" | "local"; searchCenter: MapCoordinate; message?: string };
 export type RoutePreviewResult = {
   coordinates: MapCoordinate[];
+  distanceMeters?: number;
+  durationSeconds?: number;
+  mode: TravelMode;
   source: "geoapify" | "local";
   message?: string;
 };
 
-export type TravelMode = "WALK" | "DRIVE" | "BICYCLE";
+type EdgeGymResponse = { gyms?: Partial<GymWithStatus>[]; searchCenter?: MapCoordinate; mode?: string; reason?: string };
+type EdgeSuggestionResponse = { suggestions?: LocationSuggestion[] };
+type EdgeRouteResponse = { coordinates?: MapCoordinate[]; distanceMeters?: number; durationSeconds?: number };
 
-type EdgeGymResponse = {
-  gyms?: Partial<GymWithStatus>[];
-};
-
-type EdgeRouteResponse = {
-  coordinates?: MapCoordinate[];
-};
-
-const DEFAULT_LOCATION: MapCoordinate = {
-  latitude: 37.7858,
-  longitude: -122.4064
-};
-
-const fallbackMessage = "Using local preview data until live Geoapify Places is connected.";
+const DEFAULT_LOCATION: MapCoordinate = { latitude: 37.7858, longitude: -122.4064 };
+const suggestionCache = new Map<string, LocationSuggestion[]>();
+const searchCache = new Map<string, GymSearchResult>();
 
 class GymFinderMapService {
   async requestLocationPermission(): Promise<LocationPermissionResult> {
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-
+      const existing = await Location.getForegroundPermissionsAsync();
+      const permission = existing.granted ? existing : await Location.requestForegroundPermissionsAsync();
       return {
         granted: permission.granted,
         status: permission.status,
-        message: permission.granted
-          ? "Location permission granted."
-          : "Location permission denied. Peefit will use preview map results."
+        message: permission.granted ? "Location permission granted." : "Location permission denied. Search for a city, postcode, or address instead."
       };
     } catch {
-      return {
-        granted: false,
-        status: "unavailable",
-        message: "Location permissions are unavailable in this runtime. Peefit will use preview map results."
-      };
+      return { granted: false, status: "unavailable", message: "Location is unavailable. Search for a city, postcode, or address instead." };
     }
   }
 
-  async getCurrentLocation(): Promise<MapCoordinate> {
+  async getCurrentLocation(permissionAlreadyGranted = false): Promise<MapCoordinate | null> {
     try {
-      const permission = await this.requestLocationPermission();
-      if (!permission.granted) {
-        return DEFAULT_LOCATION;
+      if (!permissionAlreadyGranted) {
+        const permission = await Location.getForegroundPermissionsAsync();
+        if (!permission.granted) return null;
       }
-
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced
-      });
-
-      return {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude
-      };
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      return { latitude: position.coords.latitude, longitude: position.coords.longitude };
     } catch {
-      return DEFAULT_LOCATION;
-    }
-  }
-
-  async searchGymsNearLocation(options: {
-    query: string;
-    category: GymCategory;
-    origin: MapCoordinate;
-  }): Promise<GymSearchResult> {
-    const geoapifyResult = await this.searchGeoapifyPlaces(options);
-    if (geoapifyResult) {
-      return geoapifyResult;
-    }
-
-    return {
-      gyms: this.searchLocalGyms(options),
-      source: "local",
-      message: fallbackMessage
-    };
-  }
-
-  async getRoutePreview(origin: MapCoordinate, destination: MapCoordinate, travelMode: TravelMode = "WALK"): Promise<RoutePreviewResult> {
-    const geoapifyResult = await this.getGeoapifyRoutePreview(origin, destination, travelMode);
-    if (geoapifyResult) {
-      return geoapifyResult;
-    }
-
-    return {
-      coordinates: buildStraightLineRoute(origin, destination),
-      source: "local",
-      message: "Route preview is approximate until live route data is connected."
-    };
-  }
-
-  private async searchGeoapifyPlaces(options: {
-    query: string;
-    category: GymCategory;
-    origin: MapCoordinate;
-  }): Promise<GymSearchResult | null> {
-    if (!supabase) {
       return null;
     }
+  }
 
+  async getLocationSuggestions(query: string): Promise<LocationSuggestion[]> {
+    const normalized = query.trim().toLowerCase();
+    if (normalized.length < 3 || !supabase) return [];
+    const cached = suggestionCache.get(normalized);
+    if (cached) return cached;
+    try {
+      const { data, error } = await supabase.functions.invoke<EdgeSuggestionResponse>("gym-finder-search", { body: { action: "suggest", query: query.trim() } });
+      if (error) return [];
+      const suggestions = data?.suggestions ?? [];
+      suggestionCache.set(normalized, suggestions);
+      return suggestions;
+    } catch {
+      return [];
+    }
+  }
+
+  async searchGymsNearLocation(options: { query?: string; category: GymCategory; origin: MapCoordinate }): Promise<GymSearchResult> {
+    const cacheKey = `${options.query?.trim().toLowerCase() ?? ""}|${options.category}|${options.origin.latitude.toFixed(3)}|${options.origin.longitude.toFixed(3)}`;
+    const cached = searchCache.get(cacheKey);
+    if (cached) return cached;
+    const live = await this.searchGeoapifyPlaces(options);
+    if (live) {
+      searchCache.set(cacheKey, live);
+      return live;
+    }
+    return {
+      gyms: this.searchLocalGyms({ query: options.query ?? "", category: options.category, origin: options.origin }),
+      source: "local",
+      searchCenter: options.origin,
+      message: "Live gym results are unavailable. Showing clearly labelled preview locations."
+    };
+  }
+
+  async getRoutePreview(origin: MapCoordinate, destination: MapCoordinate, mode: TravelMode = "WALK"): Promise<RoutePreviewResult> {
+    if (supabase) {
+      try {
+        const { data, error } = await supabase.functions.invoke<EdgeRouteResponse>("gym-finder-route", { body: { origin, destination, travelMode: mode } });
+        if (!error && data?.coordinates && data.coordinates.length > 1) {
+          return { coordinates: data.coordinates, distanceMeters: data.distanceMeters, durationSeconds: data.durationSeconds, mode, source: "geoapify" };
+        }
+      } catch { /* use an explicitly approximate fallback */ }
+    }
+    return {
+      coordinates: buildStraightLineRoute(origin, destination), mode, source: "local",
+      message: mode === "TRANSIT" ? "Public transport is unavailable for this route." : "Only an approximate route is available right now."
+    };
+  }
+
+  private async searchGeoapifyPlaces(options: { query?: string; category: GymCategory; origin: MapCoordinate }): Promise<GymSearchResult | null> {
+    if (!supabase) return null;
     try {
       const { data, error } = await supabase.functions.invoke<EdgeGymResponse>("gym-finder-search", {
-        body: {
-          query: options.query,
-          category: options.category,
-          origin: options.origin,
-          includedTypes: ["gym", "fitness_center", "sports_club"]
-        }
+        body: { action: "places", query: options.query ?? "", category: options.category, origin: options.origin }
       });
-
-      if (error || !data?.gyms?.length) {
-        return null;
-      }
-
-      return {
-        gyms: normalizeEdgeGyms(data.gyms, options.origin),
-        source: "geoapify"
-      };
-    } catch {
-      return null;
-    }
+      if (error || data?.mode !== "geoapify") return null;
+      const center = data.searchCenter ?? options.origin;
+      return { gyms: normalizeEdgeGyms(data.gyms ?? [], options.origin), source: "geoapify", searchCenter: center, message: data.reason };
+    } catch { return null; }
   }
 
-  private async getGeoapifyRoutePreview(
-    origin: MapCoordinate,
-    destination: MapCoordinate,
-    travelMode: TravelMode
-  ): Promise<RoutePreviewResult | null> {
-    if (!supabase) {
-      return null;
-    }
-
-    try {
-      const { data, error } = await supabase.functions.invoke<EdgeRouteResponse>("gym-finder-route", {
-        body: {
-          origin,
-          destination,
-          travelMode
-        }
-      });
-
-      if (error || !data?.coordinates || data.coordinates.length < 2) {
-        return null;
-      }
-
-      return {
-        coordinates: data.coordinates,
-        source: "geoapify"
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  private searchLocalGyms(options: {
-    query: string;
-    category: GymCategory;
-    origin: MapCoordinate;
-  }) {
-    return filterGymLocations(getGymLocationsWithStatus(), {
-      query: options.query,
-      category: options.category
-    }).map((gym) => ({
-      ...gym,
-      distanceMiles: getDistanceMiles(options.origin, gym.coordinates)
-    }));
+  private searchLocalGyms(options: { query: string; category: GymCategory; origin: MapCoordinate }) {
+    return filterGymLocations(getGymLocationsWithStatus(), options).map((gym) => ({ ...gym, distanceMiles: getDistanceMiles(options.origin, gym.coordinates), isPreview: true }));
   }
 }
 
 function normalizeEdgeGyms(gyms: Partial<GymWithStatus>[], origin: MapCoordinate): GymWithStatus[] {
-  const now = new Date();
-  const fallbackOpenHour = 6;
-  const fallbackCloseHour = 22;
-
-  return gyms
-    .filter((gym): gym is Partial<GymWithStatus> & { id: string; name: string; coordinates: MapCoordinate } =>
-      Boolean(gym.id && gym.name && gym.coordinates?.latitude && gym.coordinates?.longitude)
-    )
-    .map((gym) => {
-      const openHour = gym.openHour ?? fallbackOpenHour;
-      const closeHour = gym.closeHour ?? fallbackCloseHour;
-      const openNow = typeof gym.openNow === "boolean"
-        ? gym.openNow
-        : isOpenNow(now.getHours(), openHour, closeHour);
-
-      return {
-        id: gym.id,
-        name: gym.name,
-        category: gym.category ?? "Gym",
-        distanceMiles: gym.distanceMiles ?? getDistanceMiles(origin, gym.coordinates),
-        rating: gym.rating ?? 4.7,
-        reviewCount: gym.reviewCount ?? 0,
-        address: gym.address ?? "Address unavailable",
-        neighborhood: gym.neighborhood ?? "Nearby",
-        openHour,
-        closeHour,
-        priceTier: gym.priceTier ?? "$$",
-        coordinates: gym.coordinates,
-        amenities: gym.amenities ?? ["Fitness", "Training"],
-        bestFor: gym.bestFor ?? "Nearby fitness and training",
-        openNow,
-        statusLabel: openNow ? `Open until ${formatHour(closeHour)}` : `Opens at ${formatHour(openHour)}`
-      };
-    })
-    .sort((left, right) => left.distanceMiles - right.distanceMiles);
+  return gyms.filter((gym): gym is Partial<GymWithStatus> & { id: string; name: string; coordinates: MapCoordinate } =>
+    Boolean(gym.id && gym.name && Number.isFinite(gym.coordinates?.latitude) && Number.isFinite(gym.coordinates?.longitude)))
+    .map((gym) => ({
+      id: gym.id, name: gym.name, category: gym.category ?? "Gym",
+      distanceMiles: gym.distanceMiles ?? getDistanceMiles(origin, gym.coordinates),
+      address: gym.address ?? "Address unavailable", neighborhood: gym.neighborhood ?? "Nearby",
+      coordinates: gym.coordinates, amenities: gym.amenities ?? [], bestFor: gym.bestFor ?? "Fitness and training",
+      rating: gym.rating, reviewCount: gym.reviewCount, openHour: gym.openHour, closeHour: gym.closeHour,
+      priceTier: gym.priceTier, openNow: gym.openNow, statusLabel: gym.statusLabel,
+      phone: gym.phone, website: gym.website, openingHours: gym.openingHours, isPreview: false
+    })).sort((a, b) => a.distanceMiles - b.distanceMiles);
 }
 
 function buildStraightLineRoute(origin: MapCoordinate, destination: MapCoordinate) {
-  const midpoint: MapCoordinate = {
-    latitude: (origin.latitude + destination.latitude) / 2 + 0.003,
-    longitude: (origin.longitude + destination.longitude) / 2 - 0.003
-  };
-
-  return [origin, midpoint, destination];
+  return [origin, { latitude: (origin.latitude + destination.latitude) / 2 + 0.003, longitude: (origin.longitude + destination.longitude) / 2 - 0.003 }, destination];
 }
-
 function getDistanceMiles(origin: MapCoordinate, destination: MapCoordinate) {
-  const earthRadiusMiles = 3958.8;
-  const dLat = toRadians(destination.latitude - origin.latitude);
-  const dLon = toRadians(destination.longitude - origin.longitude);
-  const originLat = toRadians(origin.latitude);
-  const destinationLat = toRadians(destination.latitude);
-  const a = Math.sin(dLat / 2) ** 2
-    + Math.cos(originLat) * Math.cos(destinationLat) * Math.sin(dLon / 2) ** 2;
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return Number((earthRadiusMiles * c).toFixed(1));
+  const dLat = toRadians(destination.latitude - origin.latitude); const dLon = toRadians(destination.longitude - origin.longitude);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRadians(origin.latitude)) * Math.cos(toRadians(destination.latitude)) * Math.sin(dLon / 2) ** 2;
+  return Number((3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
 }
-
-function isOpenNow(hour: number, openHour: number, closeHour: number) {
-  return closeHour === 24 ? hour >= openHour : hour >= openHour && hour < closeHour;
-}
-
-function formatHour(hour: number) {
-  if (hour === 0 || hour === 24) {
-    return "12 AM";
-  }
-
-  if (hour === 12) {
-    return "12 PM";
-  }
-
-  return hour > 12 ? `${hour - 12} PM` : `${hour} AM`;
-}
-
-function toRadians(value: number) {
-  return (value * Math.PI) / 180;
-}
+function toRadians(value: number) { return value * Math.PI / 180; }
 
 export const gymFinderMapService = new GymFinderMapService();
 export { DEFAULT_LOCATION as defaultGymFinderLocation };
