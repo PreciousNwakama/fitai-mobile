@@ -5,7 +5,7 @@
     "version": "1.0.2",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "scheme": "fitai",
+    "scheme": "peefit",
     "icon": "./assets/icon-ios-1024.png",
     "description": "A React Native health and fitness companion for food tracking, workouts, progress, coaching, and wellness planning.",
     "assetBundlePatterns": [
@@ -14,7 +14,7 @@
     "ios": {
       "icon": "./assets/icon-ios-1024.png",
       "supportsTablet": true,
-      "bundleIdentifier": "com.fitai.mobile",
+      "bundleIdentifier": "com.peefit.mobile",
       "buildNumber": "1",
       "entitlements": {
         "com.apple.developer.healthkit": true
@@ -40,7 +40,7 @@
         "backgroundImage": "./assets/adaptive-icon-background.png",
         "backgroundColor": "#E8FFF0"
       },
-      "package": "com.fitai.mobile",
+      "package": "com.peefit.mobile",
       "versionCode": 4,
       "permissions": [
         "android.permission.CAMERA",

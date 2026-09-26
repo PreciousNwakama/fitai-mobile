@@ -389,7 +389,7 @@ function BootLoadingScreen() {
 }
 
 const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ["fitai://", "https://peefit.com", "https://www.peefit.com", "http://localhost:8081", "http://localhost:8082", "http://localhost:19006", "http://localhost:3000"],
+  prefixes: ["peefit://", "https://peefit.com", "https://www.peefit.com", "http://localhost:8081", "http://localhost:8082", "http://localhost:19006", "http://localhost:3000"],
   config: {
     screens: {
       Auth: {
