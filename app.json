@@ -103,6 +103,7 @@
         }
       ],
       "expo-sharing",
+      "@sentry/react-native/expo",
       "@react-native-community/datetimepicker",
       [
         "expo-build-properties",

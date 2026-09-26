@@ -37,9 +37,9 @@ export type NotificationPreferences = {
   updatedAt?: string;
 };
 
-const notificationIdsKey = "fitai:notificationIds";
-const notificationPreferencesKey = "fitai:notificationPreferences";
-const notificationChannelId = "fitai-reminders";
+const notificationIdsKey = "peefit:notificationIds";
+const notificationPreferencesKey = "peefit:notificationPreferences";
+const notificationChannelId = "peefit-reminders";
 
 const defaultNotificationPreferences: NotificationPreferences = {
   stepReminderEnabled: true,
@@ -198,7 +198,7 @@ export async function scheduleDailyStepReminder(options: {
         title: "Peefit step recap",
         body,
         data: {
-          fitaiReminder: "dailyStepRecap"
+          peefitReminder: "dailyStepRecap"
         }
       },
       trigger: {
@@ -302,7 +302,7 @@ async function scheduleSimpleReminder({
         title,
         body,
         data: {
-          fitaiReminder: reminderKey
+          peefitReminder: reminderKey
         }
       },
       trigger: {
@@ -621,7 +621,8 @@ export async function clearRemoteNotifications(userId?: string) {
 export async function deliverPendingPushNotifications() {
   if (!supabase) return;
   try {
-    await supabase.functions.invoke("send-push-notifications", { body: {} });
+    const { error } = await supabase.functions.invoke("send-push-notifications", { body: {} });
+    if (error) throw error;
   } catch {
     // Delivery is retried on the next authenticated app open.
   }

@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/react-native";
+import Constants from "expo-constants";
 import type { User } from "@supabase/supabase-js";
 import type { ComponentType } from "react";
 
@@ -24,11 +25,27 @@ export function initializeCrashReporting() {
   Sentry.init({
     dsn,
     enabled: true,
-    environment: __DEV__ ? "development" : "production",
+    environment: process.env.EXPO_PUBLIC_APP_ENV ?? (__DEV__ ? "development" : "production"),
+    release: `peefit-mobile@${Constants.expoConfig?.version ?? "unknown"}`,
+    dist: platformBuildNumber(),
     tracesSampleRate: __DEV__ ? 0.05 : 0.2,
     attachStacktrace: true,
-    sendDefaultPii: false
+    sendDefaultPii: false,
+    beforeSend(event) {
+      if (event.request) {
+        delete event.request.cookies;
+        delete event.request.data;
+        delete event.request.headers;
+      }
+      return event;
+    }
   });
+}
+
+function platformBuildNumber() {
+  return Constants.expoConfig?.android?.versionCode?.toString()
+    ?? Constants.expoConfig?.ios?.buildNumber
+    ?? "development";
 }
 
 export function wrapWithCrashReporting<P extends Record<string, unknown>>(RootComponent: ComponentType<P>) {
