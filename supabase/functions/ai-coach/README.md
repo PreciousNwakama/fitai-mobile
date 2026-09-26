@@ -13,7 +13,7 @@ supabase secrets set OPENAI_API_KEY=your-openai-api-key
 Optional model override:
 
 ```bash
-supabase secrets set OPENAI_MODEL=gpt-5.5
+supabase secrets set OPENAI_MODEL=gpt-6-luna
 ```
 
 Deploy:

@@ -47,7 +47,7 @@ Deno.serve(async (request) => {
   const bodyReport = body.context?.bodyReport ?? {};
   const recentMessages = (body.context?.recentMessages ?? []).slice(-8);
   const openAIKey = Deno.env.get("OPENAI_API_KEY");
-  const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-5.5";
+  const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna";
 
   if (!openAIKey) {
     return jsonResponse({
