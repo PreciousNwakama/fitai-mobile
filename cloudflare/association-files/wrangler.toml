@@ -5,5 +5,7 @@ workers_dev = true
 
 routes = [
   { pattern = "peefit.com/.well-known/assetlinks.json", zone_name = "peefit.com" },
-  { pattern = "www.peefit.com/.well-known/assetlinks.json", zone_name = "peefit.com" }
+  { pattern = "www.peefit.com/.well-known/assetlinks.json", zone_name = "peefit.com" },
+  { pattern = "peefit.com/profile/*", zone_name = "peefit.com" },
+  { pattern = "www.peefit.com/profile/*", zone_name = "peefit.com" }
 ]
