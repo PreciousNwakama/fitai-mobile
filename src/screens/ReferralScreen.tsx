@@ -19,6 +19,7 @@ import {
   LockKeyhole,
   Mail,
   MessageCircle,
+  ScanLine,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -36,6 +37,7 @@ import QRCode from "react-native-qrcode-svg";
 import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { buildProfileUrl } from "../services/ProfileLinkService";
 
 type Tier = "Silver" | "Gold" | "Platinum";
 type ReferralStatus = "Joined" | "Subscribed" | "Pending";
@@ -116,8 +118,7 @@ export function ReferralScreen() {
   const remainingToGold = Math.max(0, referralData.goalCount - referralData.invitedCount);
   const totalXp = useMemo(() => referralData.referralHistory.reduce((sum, item) => sum + item.xpEarned, 0), []);
   const profileCodeLink = useMemo(() => {
-    const profileId = user?.id ?? "fit_user_88";
-    return "https://peefit.com/download";
+    return user?.id ? buildProfileUrl(user.id) : "https://peefit.com";
   }, [user?.id]);
 
   const cardStyle = {
@@ -309,6 +310,7 @@ export function ReferralScreen() {
               <Text style={styles.qrHint}>{t("newFeatures.referral.tapQrToOpen", { defaultValue: "Tap to enlarge or share your profile code." })}</Text>
             </View>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ProfileScanner")} style={({ pressed }) => [styles.qrModalPreviewButton, { marginTop: 12 }, pressed && styles.pressed]}><ScanLine color={rewardColors.secondary} size={19} /><Text style={styles.qrModalPreviewText}>Scan a Peefit profile</Text></Pressable>
 
           <View style={styles.socialGrid}>
             <SocialButton label="WhatsApp" icon={MessageCircle} color="#10B981" onPress={() => void shareInvite("WhatsApp")} />
@@ -372,12 +374,13 @@ export function ReferralScreen() {
                   <Text style={styles.qrModalShareText}>{t("common.share", { defaultValue: "Share" })}</Text>
                 </LinearGradient>
               </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { setQrOpen(false); navigation.navigate("ProfileScanner"); }} style={({ pressed }) => [styles.qrModalPreviewButton, pressed && styles.pressed]}><ScanLine color={rewardColors.secondary} size={18} /><Text style={styles.qrModalPreviewText}>Scan another profile</Text></Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
                   HapticService.selection();
                   setQrOpen(false);
-                  navigation.navigate("UserProfile", { userId: user?.id ?? "fit_user_88" });
+                  if (user?.id) navigation.navigate("UserProfile", { userId: user.id });
                 }}
                 style={({ pressed }) => [styles.qrModalPreviewButton, pressed && styles.pressed]}
               >

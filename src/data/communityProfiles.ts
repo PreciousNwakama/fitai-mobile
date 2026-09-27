@@ -120,24 +120,30 @@ export function getLocalCommunityProfile(id: string, fallbackName?: string) {
 }
 
 export async function loadCommunityProfile(id: string, fallbackName?: string) {
-  const local = getLocalCommunityProfile(id, fallbackName);
-  if (!supabase || !isUuid(id)) return local;
+  if (!supabase || !isUuid(id)) return localProfiles[id] ?? null;
 
   try {
-    const { data, error } = await supabase.rpc("get_public_profile", { profile_id: id });
+    const { data, error } = await supabase.rpc("get_linked_profile", { p_profile_id: id });
     const row = Array.isArray(data) ? data[0] : data;
-    if (error || !row) return local;
-    const name = String(row.full_name ?? local.name);
+    if (error || !row || row.access_status !== "available" || !row.id) return null;
+    const name = String(row.full_name ?? fallbackName ?? "Peefit Member");
+    const handle = row.handle ? String(row.handle) : name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member";
     return {
-      ...local,
       id,
       name,
-      handle: row.handle ? String(row.handle).startsWith("@") ? String(row.handle) : `@${row.handle}` : local.handle,
-      avatar: row.avatar_url ? String(row.avatar_url) : local.avatar,
-      bio: row.bio ? String(row.bio) : local.bio
+      handle: handle.startsWith("@") ? handle : `@${handle}`,
+      avatar: row.avatar_url ? String(row.avatar_url) : undefined,
+      coverImage: row.cover_url ? String(row.cover_url) : undefined,
+      bio: row.bio ? String(row.bio) : "Peefit member",
+      isCreator: Boolean(row.is_creator),
+      isVerified: Boolean(row.is_verified),
+      creatorCategory: row.creator_category ? String(row.creator_category) : undefined,
+      stats: { followers: formatCount(row.follower_count), following: formatCount(row.following_count), posts: formatCount(row.post_count) },
+      creatorStats: undefined,
+      posts: []
     } satisfies CommunityProfile;
   } catch {
-    return local;
+    throw new Error("Profile could not be loaded.");
   }
 }
 
@@ -147,4 +153,11 @@ export function getProfilePosts(profile: CommunityProfile) {
 
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function formatCount(value: unknown) {
+  const count = Number(value ?? 0);
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(count >= 10_000_000 ? 0 : 1)}m`;
+  if (count >= 1_000) return `${(count / 1_000).toFixed(count >= 10_000 ? 0 : 1)}k`;
+  return String(count);
 }

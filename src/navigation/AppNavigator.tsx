@@ -34,6 +34,8 @@ import { DirectMessagesScreen } from "../screens/DirectMessagesScreen";
 import { ChatDetailScreen } from "../screens/ChatDetailScreen";
 import { ProfileConnectionsScreen } from "../screens/ProfileConnectionsScreen";
 import { CommunityProfileScreen } from "../screens/CommunityProfileScreen";
+import { ProfileLinkScreen } from "../screens/ProfileLinkScreen";
+import { ProfileScannerScreen } from "../screens/ProfileScannerScreen";
 import { LiveWorkoutScreen } from "../screens/LiveWorkoutScreen";
 import { ReferralScreen } from "../screens/ReferralScreen";
 import { CalendarScreen } from "../screens/CalendarScreen";
@@ -57,6 +59,7 @@ import { isAuthBypassEnabled } from "../config/preview";
 import { AICoachAssistant } from "../components/AICoachAssistant";
 import { addNavigationBreadcrumb, registerNavigationContainer } from "../services/CrashReportingService";
 import { exerciseService } from "../services/ExerciseService";
+import { consumePendingProfileId } from "../services/ProfileLinkService";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -215,6 +218,7 @@ export function AppNavigator() {
   const routeNameRef = useRef<string | undefined>(undefined);
   const [initialNavigationState, setInitialNavigationState] = useState<InitialState>();
   const [navigationStateReady, setNavigationStateReady] = useState(false);
+  const [navigationContainerReady, setNavigationContainerReady] = useState(false);
   const isLoading = isAuthBypassEnabled ? !navigationStateReady : authLoading || (Boolean(session) && profileLoading) || !navigationStateReady;
   const needsOnboarding = isAuthBypassEnabled ? false : Boolean(session && !profile.onboardingCompleted);
   const needsAuthFlow = isAuthBypassEnabled ? false : !session || recoveringPassword || needsOnboarding;
@@ -275,6 +279,15 @@ export function AppNavigator() {
     }
   }, [isLoading, needsAuthFlow]);
 
+  useEffect(() => {
+    if (isLoading || needsAuthFlow || !session || !navigationContainerReady) return;
+    let active = true;
+    void consumePendingProfileId().then((userId) => {
+      if (active && userId && navigationRef.isReady()) navigationRef.navigate("UserProfile", { userId });
+    });
+    return () => { active = false; };
+  }, [isLoading, navigationContainerReady, navigationRef, needsAuthFlow, session]);
+
   if (isLoading) {
     return <BootLoadingScreen />;
   }
@@ -300,6 +313,7 @@ export function AppNavigator() {
       linking={linking}
       initialState={!needsAuthFlow ? initialNavigationState : undefined}
       onReady={() => {
+        setNavigationContainerReady(true);
         registerNavigationContainer(navigationRef);
         const currentRouteName = navigationRef.getCurrentRoute()?.name;
         routeNameRef.current = currentRouteName;
@@ -356,6 +370,7 @@ export function AppNavigator() {
             <RootStack.Screen name="DirectMessages" component={DirectMessagesScreen} options={modalOptions} />
             <RootStack.Screen name="ChatDetail" component={ChatDetailScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
+            <RootStack.Screen name="ProfileScanner" component={ProfileScannerScreen} options={modalOptions} />
             <RootStack.Screen name="UserProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="CreatorProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />
@@ -368,6 +383,7 @@ export function AppNavigator() {
             <RootStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} options={modalOptions} />
           </>
         )}
+        <RootStack.Screen name="ProfileLink" component={ProfileLinkScreen} options={modalOptions} />
       </RootStack.Navigator>
       {!needsAuthFlow ? <AICoachAssistant /> : null}
     </NavigationContainer>
@@ -438,7 +454,9 @@ const linking: LinkingOptions<RootStackParamList> = {
       DirectMessages: "messages",
       ChatDetail: "messages/:threadId",
       ProfileConnections: "profile-connections/:initialTab",
-      UserProfile: "profile/:userId",
+      ProfileScanner: "profile/scan",
+      ProfileLink: "profile/:userId",
+      UserProfile: "member/:userId",
       CreatorProfile: "creator/:creatorId",
       LiveWorkout: "live-workout/:streamId",
       Referral: "rewards",

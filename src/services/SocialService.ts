@@ -3,14 +3,14 @@ import { supabase } from "../lib/supabase";
 export type FriendRequestStatus = "none" | "pending_sent" | "pending_received" | "accepted" | "declined";
 
 export async function getSocialState(userId: string, targetId: string) {
-  if (!supabase || !userId || !targetId || userId === targetId) return { following: false, friendStatus: "none" as FriendRequestStatus };
+  if (!supabase || !userId || !targetId || userId === targetId) return { following: false, friendStatus: "none" as FriendRequestStatus, friendRequestId: undefined as string | undefined };
   const [{ data: follow }, { data: requests }] = await Promise.all([
     supabase.from("social_follows").select("status").eq("follower_id", userId).eq("following_id", targetId).maybeSingle<{ status: string }>(),
-    supabase.from("friend_requests").select("requester_id,recipient_id,status").or(`and(requester_id.eq.${userId},recipient_id.eq.${targetId}),and(requester_id.eq.${targetId},recipient_id.eq.${userId})`).order("created_at", { ascending: false }).limit(1)
+    supabase.from("friend_requests").select("id,requester_id,recipient_id,status").or(`and(requester_id.eq.${userId},recipient_id.eq.${targetId}),and(requester_id.eq.${targetId},recipient_id.eq.${userId})`).order("created_at", { ascending: false }).limit(1)
   ]);
-  const request = requests?.[0] as { requester_id: string; recipient_id: string; status: string } | undefined;
+  const request = requests?.[0] as { id: string; requester_id: string; recipient_id: string; status: string } | undefined;
   const friendStatus: FriendRequestStatus = request?.status === "accepted" ? "accepted" : request?.status === "pending" ? (request.requester_id === userId ? "pending_sent" : "pending_received") : request?.status === "declined" ? "declined" : "none";
-  return { following: follow?.status === "following", friendStatus };
+  return { following: follow?.status === "following", friendStatus, friendRequestId: request?.id };
 }
 
 export async function toggleFollow(userId: string, targetId: string) {

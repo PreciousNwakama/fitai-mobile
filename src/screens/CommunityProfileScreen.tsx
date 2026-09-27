@@ -18,7 +18,8 @@ import { loadCommunityProfile, type CommunityProfile, type CommunityProfilePost 
 import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { supabase } from "../lib/supabase";
-import { getSocialState, sendFriendRequest, toggleFollow } from "../services/SocialService";
+import { getSocialState, respondFriendRequest, sendFriendRequest, toggleFollow, type FriendRequestStatus } from "../services/SocialService";
+import { buildProfileUrl, isValidProfileId } from "../services/ProfileLinkService";
 
 const colors = {
   background: "#F5F0EB",
@@ -69,7 +70,9 @@ export function CommunityProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<ProfileTab>("feed");
   const [following, setFollowing] = useState(false);
-  const [friendAdded, setFriendAdded] = useState(false);
+  const [friendStatus, setFriendStatus] = useState<FriendRequestStatus>("none");
+  const [friendRequestId, setFriendRequestId] = useState<string>();
+  const [loadError, setLoadError] = useState<string>();
   const [subscribed, setSubscribed] = useState(false);
   const [alertsEnabled, setAlertsEnabled] = useState(true);
   const [liked, setLiked] = useState<string[]>([]);
@@ -79,29 +82,45 @@ export function CommunityProfileScreen() {
   const [qrVisible, setQrVisible] = useState(false);
 
   useEffect(() => {
-    if (!user?.id || !profileId.includes("-")) return;
+    if (!user?.id || !isValidProfileId(profileId)) return;
     let mounted = true;
     void getSocialState(user.id, profileId).then((state) => {
-      if (mounted) { setFollowing(state.following); setFriendAdded(state.friendStatus === "accepted" || state.friendStatus === "pending_sent"); }
+      if (mounted) { setFollowing(state.following); setFriendStatus(state.friendStatus); setFriendRequestId(state.friendRequestId); }
     }).catch(() => undefined);
     return () => { mounted = false; };
   }, [profileId, user?.id]);
 
   const handleFollow = useCallback(async () => {
-    if (!user?.id || !profileId.includes("-")) { setFollowing((value) => !value); return; }
+    if (!user?.id || !isValidProfileId(profileId)) return;
     try { setFollowing(await toggleFollow(user.id, profileId)); } catch { Alert.alert("Could not update follow", "Please try again when you are online."); }
   }, [profileId, user?.id]);
 
   const handleFriendRequest = useCallback(async () => {
-    if (!user?.id || !profileId.includes("-")) { setFriendAdded(true); return; }
-    try { await sendFriendRequest(user.id, profileId); setFriendAdded(true); Alert.alert("Friend request sent", "They will be notified of your request."); } catch { Alert.alert("Could not send request", "Please try again when you are online."); }
-  }, [profileId, user?.id]);
+    if (!user?.id || !isValidProfileId(profileId)) return;
+    try {
+      if (friendStatus === "pending_received" && friendRequestId) {
+        await respondFriendRequest(friendRequestId, user.id, "accepted");
+        setFriendStatus("accepted");
+        Alert.alert("Friend added", "You can now connect as Peefit friends.");
+      } else if (friendStatus === "none" || friendStatus === "declined") {
+        await sendFriendRequest(user.id, profileId);
+        setFriendStatus("pending_sent");
+        Alert.alert("Friend request sent", "They will be notified of your request.");
+      }
+    } catch { Alert.alert("Could not update friendship", "Please try again when you are online."); }
+  }, [friendRequestId, friendStatus, profileId, user?.id]);
 
   const reload = useCallback(async () => {
     setLoading(true);
-    const next = await loadCommunityProfile(profileId, isSelf ? currentProfile.fullName : undefined);
-    setLoadedProfile(next);
-    setLoading(false);
+    setLoadError(undefined);
+    try {
+      const next = await loadCommunityProfile(profileId, isSelf ? currentProfile.fullName : undefined);
+      setLoadedProfile(next);
+      if (!next) setLoadError("This profile is unavailable.");
+    } catch {
+      setLoadedProfile(null);
+      setLoadError("Peefit could not load this profile. Check your connection and try again.");
+    } finally { setLoading(false); }
   }, [currentProfile.fullName, isSelf, profileId]);
 
   useEffect(() => { void reload(); }, [reload]);
@@ -121,7 +140,7 @@ export function CommunityProfileScreen() {
     return { ...loadedProfile, id: profileId, name, handle: currentProfile.handle ? (currentProfile.handle.startsWith("@") ? currentProfile.handle : `@${currentProfile.handle}`) : (loadedProfile.handle === "@peefit_member" ? fallbackHandle : loadedProfile.handle), bio: currentProfile.bio || loadedProfile.bio, avatar: currentProfile.avatarUrl || loadedProfile.avatar };
   }, [currentProfile.avatarUrl, currentProfile.fullName, isSelf, loadedProfile, profileId, user?.user_metadata?.full_name]);
 
-  const creator = Boolean(profile?.isCreator || isCreatorRoute);
+  const creator = Boolean(profile?.isCreator || (isCreatorRoute && !isValidProfileId(profileId)));
   const tabs = creator ? creatorTabs : memberTabs;
   const visiblePosts = useMemo(() => {
     if (!profile) return [];
@@ -141,8 +160,7 @@ export function CommunityProfileScreen() {
 
   const shareProfile = useCallback(async () => {
     if (!profile) return;
-    const username = profile.handle.replace(/^@/, "") || profile.id;
-    await Share.share({ title: `${profile.name} on Peefit`, message: `Connect with ${profile.name} on Peefit: https://peefit.com/download` });
+    await Share.share({ title: `${profile.name} on Peefit`, message: `Connect with ${profile.name} on Peefit: ${buildProfileUrl(profile.id)}` });
   }, [profile]);
 
   const toggleAlerts = useCallback(async (value: boolean) => {
@@ -152,9 +170,11 @@ export function CommunityProfileScreen() {
     if (error) setAlertsEnabled(!value);
   }, [creator, profileId, user]);
 
-  if (!fontsLoaded || loading || !profile) {
-    return <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Loading profile…</Text></View>;
+  if (!fontsLoaded || loading) {
+    return <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Loading profile...</Text></View>;
   }
+
+  if (!profile) return <SafeAreaView style={styles.safeArea}><View style={styles.unavailableCard}><LockKeyhole color={colors.primary} size={36} /><Text style={styles.sectionTitle}>Profile unavailable</Text><Text style={styles.bodyText}>{loadError ?? "This profile cannot be viewed."}</Text><Pressable onPress={goBack} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Back to HUB</Text></Pressable></View></SafeAreaView>;
 
   return <SafeAreaView edges={["top"]} style={styles.safeArea}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
@@ -168,14 +188,14 @@ export function CommunityProfileScreen() {
             <IconButton label="Profile options" onPress={() => void shareProfile()}><MoreHorizontal color={colors.white} size={22} /></IconButton>
           </View>
         </View>
-        {creator && profile.creatorCategory ? <View style={styles.coverBottom}><View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.liveText}>CREATOR · {profile.creatorCategory.toUpperCase()}</Text></View><Text style={styles.coverName}>{profile.name}</Text><View style={styles.rating}><Star color={colors.warning} fill={colors.warning} size={15} /><Text style={styles.ratingText}>4.9 (2.3k)</Text></View></View> : null}
+        {creator && profile.creatorCategory ? <View style={styles.coverBottom}><View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.liveText}>CREATOR - {profile.creatorCategory.toUpperCase()}</Text></View><Text style={styles.coverName}>{profile.name}</Text><View style={styles.rating}><Star color={colors.warning} fill={colors.warning} size={15} /><Text style={styles.ratingText}>4.9 (2.3k)</Text></View></View> : null}
       </Animated.View>
 
       <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.profileCard}>
         <View style={styles.identityRow}><View style={styles.avatarWrap}>{profile.avatar ? <Image source={{ uri: profile.avatar }} style={styles.avatar} /> : <Text style={styles.avatarFallback}>{profile.name.slice(0, 1)}</Text>}</View><View style={styles.identityCopy}><View style={styles.nameRow}><Text numberOfLines={1} style={styles.name}>{profile.name}</Text>{profile.isVerified ? <BadgeCheck color={colors.secondary} size={20} /> : null}</View><View style={styles.handleRow}><Text style={styles.handle}>{profile.handle}</Text>{creator ? <View style={styles.creatorBadge}><Text style={styles.creatorBadgeText}>Creator</Text></View> : null}</View></View></View>
         <Text style={styles.bio}>{profile.bio}</Text>
         <View style={styles.statsRow}>{(creator && profile.creatorStats ? Object.entries(profile.creatorStats).map(([label, value]) => ({ label, value })) : [{ label: "followers", value: profile.stats.followers }, { label: "following", value: profile.stats.following }, { label: "posts", value: profile.stats.posts }]).map((item) => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{item.value}</Text><Text style={styles.statLabel}>{item.label.toUpperCase()}</Text></View>)}</View>
-        {isSelf ? <><View style={styles.actionRow}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title="Edit profile" primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>Show profile QR code</Text></Pressable></> : <View style={styles.actionRow}><ActionButton icon={<UsersRound color={colors.white} size={17} />} title={following ? "Following" : "Follow"} primary onPress={() => void handleFollow()} /><ActionButton icon={<UserPlus color={friendAdded ? colors.success : colors.primary} size={17} />} title={friendAdded ? "Added" : "Add friend"} onPress={() => void handleFriendRequest()} /></View>}
+        {isSelf ? <><View style={styles.actionRow}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title="Edit profile" primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>Show profile QR code</Text></Pressable></> : <View style={styles.actionRow}><ActionButton icon={<UsersRound color={colors.white} size={17} />} title={following ? "Following" : "Follow"} primary onPress={() => void handleFollow()} /><ActionButton icon={<UserPlus color={friendStatus === "accepted" ? colors.success : colors.primary} size={17} />} title={friendStatus === "accepted" ? "Friends" : friendStatus === "pending_sent" ? "Request sent" : friendStatus === "pending_received" ? "Accept friend" : "Add friend"} onPress={() => void handleFriendRequest()} /></View>}
         {!isSelf ? <View style={styles.utilityRow}><ActionButton icon={<MessageCircle color={colors.primary} size={17} />} title="Message" onPress={() => navigation.navigate("ChatDetail", { threadId: profile.id, recipientUserId: profile.id, recipientName: profile.name })} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} />{creator ? <ActionButton icon={<Star color={colors.primary} size={17} />} title={subscribed ? "Subscribed" : "Subscribe"} onPress={() => setSubscribed((value) => !value)} /> : null}</View> : null}
         {creator && !isSelf ? <View style={styles.alertRow}><View><Text style={styles.alertTitle}>Creator alerts</Text><Text style={styles.alertText}>{alertsEnabled ? "Posts, live sessions, and offers are on." : "Alerts are muted."}</Text></View><Switch value={alertsEnabled} onValueChange={(value) => void toggleAlerts(value)} trackColor={{ false: "#DDD7E2", true: colors.secondary }} thumbColor={colors.white} /></View> : null}
       </Animated.View>
@@ -189,7 +209,7 @@ export function CommunityProfileScreen() {
     </ScrollView>
     <PostPreview post={selectedPost} creator={creator} subscribed={subscribed} liked={Boolean(selectedPost && liked.includes(selectedPost.id))} saved={Boolean(selectedPost && saved.includes(selectedPost.id))} onLike={() => selectedPost && setLiked((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onSave={() => selectedPost && setSaved((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onComments={() => { if (selectedPost) setCommentsPost(selectedPost); setSelectedPost(null); }} onRepost={() => Alert.alert("Reposted", "This post was added to your Hub activity.")} onShare={() => selectedPost && void Share.share({ title: selectedPost.title, message: selectedPost.body })} onSubscribe={() => setSubscribed(true)} onClose={() => setSelectedPost(null)} />
     <ProfileCommentsModal post={commentsPost} onClose={() => setCommentsPost(null)} />
-    <Modal transparent visible={qrVisible} animationType="fade" onRequestClose={() => setQrVisible(false)}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={StyleSheet.absoluteFill} /><View style={styles.qrCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Share profile</Text><DrawerCloseButton accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={styles.closeButton} /></View><QRCode value="https://peefit.com/download" size={190} color={colors.primary} backgroundColor="#FFFFFF" /><Text style={styles.qrHandle}>{profile.handle}</Text><Text style={styles.bodyText}>Scan to download Peefit and connect.</Text></View></View></Modal>
+    <Modal transparent visible={qrVisible} animationType="fade" onRequestClose={() => setQrVisible(false)}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={StyleSheet.absoluteFill} /><View style={styles.qrCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Share profile</Text><DrawerCloseButton accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={styles.closeButton} /></View><QRCode value={buildProfileUrl(profile.id)} size={190} color={colors.primary} backgroundColor="#FFFFFF" /><Text style={styles.qrHandle}>{profile.handle}</Text><Text style={styles.bodyText}>Scan to open this verified Peefit profile link.</Text><Pressable onPress={() => { setQrVisible(false); navigation.navigate("ProfileScanner"); }} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Scan a profile</Text></Pressable></View></View></Modal>
   </SafeAreaView>;
 }
 
@@ -247,7 +267,7 @@ function ProfileCommentsModal({ post, onClose }: { post: CommunityProfilePost | 
             </View>)}
           </ScrollView>
           {replyTo ? <View style={styles.replyBanner}><Text style={styles.replyBannerText}>Replying to @{replyTo}</Text><Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => { setReplyTo(null); setDraft(""); }}><Text style={styles.replyCancelText}>Cancel</Text></Pressable></View> : null}
-          <View style={styles.commentInputRow}><TextInput value={draft} onChangeText={setDraft} onSubmitEditing={submit} returnKeyType="send" placeholder={replyTo ? `Reply to @${replyTo}` : "Add a comment…"} placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityRole="button" accessibilityLabel={replyTo ? "Post reply" : "Post comment"} onPress={submit} style={styles.commentSend}><Send color={colors.white} size={17} /></Pressable></View>
+          <View style={styles.commentInputRow}><TextInput value={draft} onChangeText={setDraft} onSubmitEditing={submit} returnKeyType="send" placeholder={replyTo ? `Reply to @${replyTo}` : "Add a comment..."} placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityRole="button" accessibilityLabel={replyTo ? "Post reply" : "Post comment"} onPress={submit} style={styles.commentSend}><Send color={colors.white} size={17} /></Pressable></View>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -264,6 +284,7 @@ function PostPreview({ post, creator, subscribed, liked, saved, onLike, onSave, 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 18, paddingBottom: 30 },
+  unavailableCard: { margin: 24, marginTop: 120, borderRadius: 28, padding: 28, alignItems: "center", backgroundColor: colors.card, gap: 12 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: colors.background },
   loadingText: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 14 },
   coverWrap: { height: 278, marginHorizontal: -18, overflow: "hidden", backgroundColor: colors.primary },

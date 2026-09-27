@@ -45,6 +45,8 @@ export type RootStackParamList = {
   DirectMessages: undefined;
   ChatDetail: { threadId?: string; recipientName?: string; recipientUserId?: string } | undefined;
   ProfileConnections: { initialTab?: "followers" | "following" | "subscribers" } | undefined;
+  ProfileScanner: undefined;
+  ProfileLink: { userId: string };
   UserProfile: { userId?: string } | undefined;
   CreatorProfile: { creatorId?: string } | undefined;
   LiveWorkout: { streamId?: string } | undefined;

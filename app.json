@@ -15,12 +15,16 @@
       "icon": "./assets/icon-ios-1024.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.peefit.mobile",
+      "associatedDomains": [
+        "applinks:peefit.com",
+        "applinks:www.peefit.com"
+      ],
       "buildNumber": "1",
       "entitlements": {
         "com.apple.developer.healthkit": true
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "Peefit uses the camera to scan food barcodes, capture meal photos, and run optional camera-light wellness checks.",
+        "NSCameraUsageDescription": "Peefit uses the camera to scan food barcodes and Peefit profile codes, capture meal photos, and run optional camera-light wellness checks.",
         "NSCalendarsUsageDescription": "Peefit uses calendar access to sync your logged workouts and meals.",
         "NSCalendarsFullAccessUsageDescription": "Peefit uses calendar access to create and update Peefit activity events.",
         "NSHealthShareUsageDescription": "Peefit reads your step count from Apple Health to show daily movement progress.",
@@ -41,6 +45,28 @@
         "backgroundColor": "#E8FFF0"
       },
       "package": "com.peefit.mobile",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "peefit.com",
+              "pathPrefix": "/profile/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.peefit.com",
+              "pathPrefix": "/profile/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "versionCode": 4,
       "permissions": [
         "android.permission.CAMERA",
@@ -64,7 +90,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Peefit to scan food barcodes, capture meal photos, and run optional camera-light wellness checks."
+          "cameraPermission": "Allow Peefit to scan food barcodes and Peefit profile codes, capture meal photos, and run optional camera-light wellness checks."
         }
       ],
       [

@@ -1,0 +1,12 @@
+﻿{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID.com.peefit.mobile"],
+        "components": [
+          { "/": "/profile/*", "comment": "Open canonical Peefit member profiles" }
+        ]
+      }
+    ]
+  }
+}
