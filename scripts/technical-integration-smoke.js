@@ -213,7 +213,9 @@ function checkStaticProductionConfig() {
     ["Gym route Edge Function", "supabase/functions/gym-finder-route/index.ts"],
     ["Push notifications Edge Function", "supabase/functions/send-push-notifications/index.ts"],
     ["Delete account Edge Function", "supabase/functions/delete-account/index.ts"],
-    ["LiveKit session Edge Function", "supabase/functions/livekit-session/index.ts"]
+    ["LiveKit session Edge Function", "supabase/functions/livekit-session/index.ts"],
+    ["RevenueCat webhook Edge Function", "supabase/functions/revenuecat-webhook/index.ts"],
+    ["RevenueCat premium migration", "supabase/migrations/20260928000000_revenuecat_premium.sql"]
   ]) {
     fs.existsSync(path.join(root, file)) ? record(name, "pass", `${file} exists.`) : record(name, "fail", `${file} is missing.`);
   }

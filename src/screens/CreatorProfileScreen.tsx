@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../data/auth";
+import { usePremium } from "../data/premium";
 import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
@@ -140,9 +141,10 @@ export function CreatorProfileScreen() {
   const route = useRoute<RouteProp<RootStackParamList, "CreatorProfile">>();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const premium = usePremium();
   const [activeTab, setActiveTab] = useState<CreatorTab>("feed");
   const [following, setFollowing] = useState(creatorData.isLive ? false : true);
-  const [subscribed, setSubscribed] = useState(false);
+  const subscribed = premium.isPremium;
   const [creatorNotificationsEnabled, setCreatorNotificationsEnabled] = useState(true);
   const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
   const [savedPostIds, setSavedPostIds] = useState<string[]>([]);
@@ -247,7 +249,7 @@ export function CreatorProfileScreen() {
 
   function toggleSubscribe() {
     HapticService.success();
-    setSubscribed((current) => !current);
+    navigation.navigate("Pricing");
   }
 
   async function toggleCreatorNotifications(value: boolean) {

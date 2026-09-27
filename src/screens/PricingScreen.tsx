@@ -1,16 +1,17 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowRight, Bot, CalendarDays, ChartNoAxesCombined, Check, Dumbbell, Infinity, Sparkles, Utensils, X, type LucideIcon } from "lucide-react-native";
+import { ArrowRight, BookOpen, CalendarDays, Check, ExternalLink, Radio, RotateCcw, ShieldCheck, Sparkles, X, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { usePremium } from "../data/premium";
 
-type PlanId = "monthly" | "yearly" | "lifetime";
+type PlanId = "monthly" | "annual";
 
 type Plan = {
   id: PlanId;
@@ -31,63 +32,43 @@ type PremiumFeature = {
 
 const heroImage = "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85";
 
-const plans: Plan[] = [
-  {
-    id: "monthly",
-    name: "Monthly",
-    price: "$14.99",
-    period: "/mo",
-    icon: CalendarDays
-  },
-  {
-    id: "yearly",
-    name: "Yearly",
-    price: "$99.99",
-    period: "/yr",
-    saving: "Save 45% compared to monthly",
-    icon: Sparkles,
-    featured: true
-  },
-  {
-    id: "lifetime",
-    name: "Lifetime",
-    price: "$249.99",
-    period: "once",
-    icon: Infinity
-  }
-];
-
 const premiumFeatures: PremiumFeature[] = [
   {
-    key: "aiCoaching",
-    title: "Personalized AI Coaching",
-    description: "Real-time feedback on your form and workout progress",
-    icon: Bot
+    key: "creatorPosts",
+    title: "Premium Creator Posts",
+    description: "Open premium programs and posts from every Peefit creator",
+    icon: BookOpen
   },
   {
-    key: "analytics",
-    title: "Advanced Analytics",
-    description: "In-depth insights into your body metrics and trends",
-    icon: ChartNoAxesCombined
+    key: "liveSessions",
+    title: "Premium Live Sessions",
+    description: "Join members-only live workouts and creator sessions",
+    icon: Radio
   },
   {
-    key: "mealPlans",
-    title: "Custom Meal Plans",
-    description: "AI-generated nutrition guides tailored to your goals",
-    icon: Utensils
+    key: "allCreators",
+    title: "One Peefit Membership",
+    description: "Use one entitlement across premium creator content",
+    icon: ShieldCheck
   },
   {
-    key: "workouts",
-    title: "Unlimited Workouts",
-    description: "Access to all premium workout routines and programs",
-    icon: Dumbbell
+    key: "restore",
+    title: "Cross-device Restore",
+    description: "Restore access with the same Peefit and store accounts",
+    icon: RotateCcw
   }
 ];
 
 export function PricingScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [selectedPlan, setSelectedPlan] = useState<PlanId>("yearly");
+  const premium = usePremium();
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>("annual");
+
+  const plans: Plan[] = [
+    { id: "monthly", name: "Monthly", price: premium.monthlyPackage?.product.priceString ?? "Store price", period: "/month", icon: CalendarDays },
+    { id: "annual", name: "Annual", price: premium.annualPackage?.product.priceString ?? "Store price", period: "/year", saving: "Best value", icon: Sparkles, featured: true }
+  ];
 
   const selectedPlanDetails = plans.find((plan) => plan.id === selectedPlan) ?? plans[1];
 
@@ -96,24 +77,31 @@ export function PricingScreen() {
     setSelectedPlan(planId);
   }
 
-  function handleSubscribe() {
-    HapticService.success();
-    Alert.alert(
-      t("pricing.paymentTitle", { defaultValue: "Payment flow" }),
-      t("pricing.paymentComingSoon", { defaultValue: `${selectedPlanDetails.name} checkout will be connected before launch.` })
-    );
+  async function handleSubscribe() {
+    try {
+      const result = await premium.purchase(selectedPlan);
+      if (result === "purchased") {
+        HapticService.success();
+        Alert.alert("Peefit Premium activated", "Your premium creator posts and live sessions are now unlocked.");
+      } else if (result === "pending") {
+        Alert.alert("Purchase pending", "Your app store is still processing this purchase. Peefit will unlock Premium automatically after approval.");
+      }
+    } catch (error) {
+      Alert.alert("Purchase could not be completed", error instanceof Error ? error.message : "Please try again.");
+    }
   }
 
-  function showLegalInfo(kind: "terms" | "privacy" | "restore") {
-    const title =
-      kind === "terms"
-        ? t("legal.termsTitle", { defaultValue: "Terms of Service" })
-        : kind === "privacy"
-          ? t("legal.privacyTitle", { defaultValue: "Privacy Policy" })
-          : t("pricing.restorePurchase", { defaultValue: "Restore Purchase" });
-
-    Alert.alert(title, t("pricing.linkComingSoon", { defaultValue: "This will open before store launch." }));
+  async function restorePurchases() {
+    try {
+      const restored = await premium.restore();
+      HapticService.success();
+      Alert.alert(restored ? "Premium restored" : "No active purchase found", restored ? "Your Peefit Premium access is active again." : "No active Peefit Premium purchase was found for this store account.");
+    } catch (error) {
+      Alert.alert("Restore failed", error instanceof Error ? error.message : "Please try again.");
+    }
   }
+
+  const openLegal = (url: string) => void Linking.openURL(url);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -149,6 +137,14 @@ export function PricingScreen() {
           ))}
         </View>
 
+        <View style={styles.subscriptionStatus}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.subscriptionStatusTitle}>{premium.isPremium ? "Peefit Premium is active" : "Subscription status"}</Text>
+            <Text style={styles.subscriptionStatusText}>{statusCopy(premium.status, premium.configured, premium.error)}</Text>
+          </View>
+          {premium.isPremium ? <Check color="#10B981" size={24} strokeWidth={3} /> : null}
+        </View>
+
         <View style={styles.featuresCard}>
           <Text style={styles.featuresTitle}>{t("pricing.whatsIncluded", { defaultValue: "What's Included" })}</Text>
           {premiumFeatures.map((feature, index) => (
@@ -156,10 +152,9 @@ export function PricingScreen() {
           ))}
         </View>
 
-        <Pressable accessibilityRole="button" onPress={handleSubscribe} style={({ pressed }) => [styles.subscribeButton, pressed && styles.subscribeButtonPressed]}>
+        <Pressable accessibilityRole="button" disabled={premium.purchasing || premium.isPremium || !premium.configured} onPress={() => void handleSubscribe()} style={({ pressed }) => [styles.subscribeButton, (premium.purchasing || premium.isPremium || !premium.configured) && styles.subscribeButtonDisabled, pressed && styles.subscribeButtonPressed]}>
           <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.subscribeGradient}>
-            <Text style={styles.subscribeText}>{t("pricing.subscribeNow", { defaultValue: "Subscribe Now" })}</Text>
-            <ArrowRight color="#ffffff" size={19} strokeWidth={2.6} />
+            {premium.purchasing ? <ActivityIndicator color="#FFFFFF" /> : <><Text style={styles.subscribeText}>{premium.isPremium ? "Premium active" : `Choose ${selectedPlanDetails.name}`}</Text><ArrowRight color="#ffffff" size={19} strokeWidth={2.6} /></>}
           </LinearGradient>
         </Pressable>
         <Text style={styles.disclaimer}>
@@ -168,15 +163,16 @@ export function PricingScreen() {
 
         <View style={styles.footer}>
           <View style={styles.footerLinks}>
-            <Pressable accessibilityRole="button" onPress={() => showLegalInfo("terms")} style={({ pressed }) => [pressed && styles.pressed]}>
+            <Pressable accessibilityRole="link" onPress={() => openLegal("https://peefit.com/terms")} style={({ pressed }) => [pressed && styles.pressed]}>
               <Text style={styles.footerLink}>{t("legal.termsTitle", { defaultValue: "Terms of Service" })}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => showLegalInfo("privacy")} style={({ pressed }) => [pressed && styles.pressed]}>
+            <Pressable accessibilityRole="link" onPress={() => openLegal("https://peefit.com/privacy-policy")} style={({ pressed }) => [pressed && styles.pressed]}>
               <Text style={styles.footerLink}>{t("legal.privacyTitle", { defaultValue: "Privacy Policy" })}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => showLegalInfo("restore")} style={({ pressed }) => [pressed && styles.pressed]}>
-              <Text style={styles.footerLink}>{t("pricing.restorePurchase", { defaultValue: "Restore Purchase" })}</Text>
+            <Pressable accessibilityRole="button" disabled={premium.purchasing || !premium.configured} onPress={() => void restorePurchases()} style={({ pressed }) => [styles.footerAction, pressed && styles.pressed]}>
+              <RotateCcw color="#64748B" size={14} /><Text style={styles.footerLink}>{t("pricing.restorePurchase", { defaultValue: "Restore Purchase" })}</Text>
             </Pressable>
+            {premium.isPremium ? <Pressable accessibilityRole="button" onPress={() => void premium.manage().catch((error) => Alert.alert("Subscriptions", error instanceof Error ? error.message : "Subscription management is unavailable."))} style={({ pressed }) => [styles.footerAction, pressed && styles.pressed]}><ExternalLink color="#64748B" size={14} /><Text style={styles.footerLink}>Manage subscription</Text></Pressable> : null}
           </View>
           <View style={styles.footerDivider} />
         </View>
@@ -232,6 +228,18 @@ function FeatureRow({ feature, last }: { feature: PremiumFeature; last: boolean 
       </View>
     </View>
   );
+}
+
+function statusCopy(status: ReturnType<typeof usePremium>["status"], configured: boolean, error?: string) {
+  if (!configured) return "Store products will appear after the RevenueCat key is added to this build.";
+  if (error) return `Using the last known access state. ${error}`;
+  if (status === "active") return "Renews automatically unless cancelled in your store account.";
+  if (status === "cancelled") return "Cancellation is scheduled. Access continues until the current period ends.";
+  if (status === "billing_issue") return "The store reported a billing issue. Update your payment method to keep access.";
+  if (status === "refunded") return "This purchase was refunded and premium access has ended.";
+  if (status === "expired") return "Your previous subscription has expired. Choose a plan to return to Premium.";
+  if (status === "pending") return "The store is still processing this purchase.";
+  return "Choose monthly or annual access. Prices come directly from your device's app store.";
 }
 
 const styles = StyleSheet.create({
@@ -446,6 +454,19 @@ const styles = StyleSheet.create({
     shadowRadius: 30,
     elevation: 4
   },
+  subscriptionStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    marginBottom: 20,
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "rgba(139,92,246,0.14)"
+  },
+  subscriptionStatusTitle: { color: "#0A1E3D", fontSize: 14, fontWeight: "900" },
+  subscriptionStatusText: { color: "#64748B", marginTop: 4, fontSize: 12, fontWeight: "600", lineHeight: 18 },
   featuresTitle: {
     color: "#0A1E3D",
     marginBottom: 14,
@@ -501,6 +522,7 @@ const styles = StyleSheet.create({
   subscribeButtonPressed: {
     transform: [{ scale: 0.965 }]
   },
+  subscribeButtonDisabled: { opacity: 0.58 },
   subscribeGradient: {
     flex: 1,
     flexDirection: "row",
@@ -535,6 +557,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 16
   },
+  footerAction: { flexDirection: "row", alignItems: "center", gap: 5 },
   footerLink: {
     color: "#3B82F6",
     fontSize: 11,

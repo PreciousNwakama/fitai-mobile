@@ -39,6 +39,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
+import { usePremium } from "../data/premium";
 
 type ChannelId = "general" | "workout" | "nutrition" | "live" | "announcements";
 type MessageType = "system" | "creator" | "member";
@@ -231,7 +232,8 @@ export function CommunityChatScreen() {
   const isWide = width >= 900;
   const initialChannel = route.params?.channelId && isChannel(route.params.channelId) ? route.params.channelId : "general";
   const [activeChannel, setActiveChannel] = useState<ChannelId>(initialChannel);
-  const [isSubscribed, setIsSubscribed] = useState(chatData.isSubscribed);
+  const premium = usePremium();
+  const isSubscribed = premium.isPremium;
   const [messages, setMessages] = useState<ChatMessage[]>(chatData.messages);
   const [draft, setDraft] = useState("");
   const [likedIds, setLikedIds] = useState<string[]>([]);
@@ -285,7 +287,7 @@ export function CommunityChatScreen() {
 
   function toggleSubscribe() {
     HapticService.success();
-    setIsSubscribed((current) => !current);
+    navigation.navigate("Pricing");
   }
 
   function toggleReaction(messageId: string) {

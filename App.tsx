@@ -10,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import "./src/i18n";
 import { AuthProvider } from "./src/data/auth";
 import { ProfileProvider } from "./src/data/profile";
+import { PremiumProvider } from "./src/data/premium";
 import { configureLocalNotificationPresentation } from "./src/data/reminders";
 import { AppNavigator } from "./src/navigation";
 import { ErrorBoundary } from "./src/components/ErrorBoundary";
@@ -55,9 +56,11 @@ function AppContent() {
       <StatusBar style={isDark ? "light" : "dark"} />
       <ErrorBoundary>
         <AuthProvider>
-          <ProfileProvider>
-            <AppNavigator />
-          </ProfileProvider>
+          <PremiumProvider>
+            <ProfileProvider>
+              <AppNavigator />
+            </ProfileProvider>
+          </PremiumProvider>
         </AuthProvider>
       </ErrorBoundary>
       <DevBundleStamp />

@@ -3,7 +3,8 @@ import { Image, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { HubPost } from "../hooks/useHubData";
 import { colors, styles } from "../styles";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { recordPremiumPostView } from "../../../data/community";
 
 export function CommunityPostCard({ post, onLike, onSave, onAuthorPress, onComments, onRepost, onShare, avatarUri, onDoubleTap }: { post: HubPost; onLike: () => void; onSave: () => void; onAuthorPress?: () => void; onComments?: () => void; onRepost?: () => void; onShare: () => void; avatarUri?: string; onDoubleTap?: () => void }) {
   const [expanded, setExpanded] = useState(false);
@@ -12,6 +13,7 @@ export function CommunityPostCard({ post, onLike, onSave, onAuthorPress, onComme
   const handleTap = () => { const now = Date.now(); if (now - lastTap.current < 320) onDoubleTap?.(); lastTap.current = now; };
   const bodyLong = post.body.length > 145;
   const handle = post.authorHandle ?? (post.authorId ? `@${post.authorId.replace(/-/g, "_")}` : undefined);
+  useEffect(() => { if (post.isPremium) void recordPremiumPostView(post.id, post.authorId); }, [post.authorId, post.id, post.isPremium]);
   return <Pressable onPress={handleTap}><View style={styles.card}>
     <View style={styles.postHeader}><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.author} profile`} onPress={onAuthorPress} style={styles.avatar}>{avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatarImage} /> : <Text style={styles.avatarText}>{post.author.slice(0, 1)}</Text>}</Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.author} profile`} onPress={onAuthorPress} style={styles.postMeta}><Text style={styles.author}>{post.author}</Text><Text style={styles.time}>{handle ? `${handle} · ${post.time}` : post.time}</Text></Pressable><Text style={styles.category}>{post.category}</Text></View>
     <Text style={styles.postTitle}>{post.title}</Text><Text numberOfLines={bodyLong && !expanded ? 3 : undefined} style={styles.postBody}>{post.body}</Text>{bodyLong ? <Pressable onPress={() => setExpanded((value) => !value)}><Text style={styles.moreText}>{expanded ? "Show less" : "...more"}</Text></Pressable> : null}

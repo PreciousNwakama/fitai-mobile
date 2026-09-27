@@ -35,6 +35,7 @@ export type CommunityPost = {
   imageTall?: boolean;
   repostedFrom?: string;
   audience?: AudienceSelection;
+  isPremium?: boolean;
 };
 
 export type CommunityStory = {
@@ -282,6 +283,7 @@ export async function createCommunityPost(input: {
   body: string;
   imageUris?: string[];
   audience?: AudienceSelection;
+  isPremium?: boolean;
 }) {
   const selectedCategories = normalizePostCategories(input.categories?.length ? input.categories : input.category ? [input.category] : ["Motivation"]);
   const primaryCategory = selectedCategories[0];
@@ -300,6 +302,7 @@ export async function createCommunityPost(input: {
       audience_scope: input.audience?.scope ?? "friends",
       audience_exclusions: input.audience?.excludedFriendIds ?? [],
       audience_allowlist: input.audience?.allowedFriendIds ?? [],
+      is_premium: Boolean(input.isPremium),
       updated_at: new Date().toISOString()
     }).select("id").single();
 
@@ -346,7 +349,8 @@ export async function createCommunityPost(input: {
     liked: false,
     accentColor: getCategoryAccent(primaryCategory),
     imageUrl: input.imageUris?.[0],
-    audience: input.audience ?? { scope: "friends" }
+    audience: input.audience ?? { scope: "friends" },
+    isPremium: Boolean(input.isPremium)
   };
   const nextPosts = [nextPost, ...currentPosts];
 
@@ -401,6 +405,19 @@ export async function repostCommunityPost(postId: string, authorName: string) {
 
   await saveCommunityPosts(nextPosts);
   return nextPosts;
+}
+
+export async function recordPremiumPostView(postId: string, creatorId?: string) {
+  if (!supabase || !isUuid(postId)) return;
+  const user = await getCurrentSupabaseUser();
+  if (!user) return;
+  await supabase.from("premium_content_engagement").upsert({
+    user_id: user.id,
+    creator_id: creatorId && isUuid(creatorId) ? creatorId : null,
+    content_type: "post",
+    content_id: postId,
+    action: "view"
+  }, { onConflict: "user_id,content_type,content_id,action", ignoreDuplicates: true });
 }
 
 export async function toggleCommunityLike(postId: string) {
@@ -642,7 +659,7 @@ async function loadRemoteCommunityPosts() {
 
   const { data: postRows, error: postError } = await supabase
     .from("community_posts")
-    .select("id,user_id,content,media_urls,post_type,category,likes_count,comments_count,created_at,audience_scope,audience_exclusions,audience_allowlist")
+    .select("id,user_id,content,media_urls,post_type,category,likes_count,comments_count,created_at,audience_scope,audience_exclusions,audience_allowlist,is_premium")
     .order("created_at", { ascending: false });
 
   if (postError || !postRows) {
@@ -715,7 +732,8 @@ async function loadRemoteCommunityPosts() {
       avatarUrl: authorProfile?.avatar_url ?? undefined,
       imageUrl: resolvedMedia.imageUrl,
       imageStoragePath: resolvedMedia.imageStoragePath,
-      audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined }
+      audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined },
+      isPremium: Boolean(post.is_premium)
     } satisfies CommunityPost;
   }));
 
@@ -923,4 +941,8 @@ function getCategoryAccent(category: Exclude<CommunityCategory, "All">) {
     case "General":
       return "#cebdff";
   }
+}
+
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }

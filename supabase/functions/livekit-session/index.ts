@@ -3,7 +3,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { AccessToken, RoomServiceClient } from "npm:livekit-server-sdk@2.19.1";
 
 type Action = "create" | "token" | "end";
-type RequestBody = { action?: Action; sessionId?: string; title?: string; description?: string; posterUrl?: string };
+type RequestBody = { action?: Action; sessionId?: string; title?: string; description?: string; posterUrl?: string; isPremium?: boolean };
+
+const sessionColumns = "id,host_id,title,description,status,poster_url,viewer_count,started_at,provider,room_name,connection_state,recording_url,playback_url,failure_code,failure_message,last_connected_at,is_premium";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,7 +42,7 @@ Deno.serve(async (request) => {
     if (profileError) return json({ error: "Creator profile could not be verified." }, 500);
     if (!profile?.is_creator) return json({ error: "Only approved creators can start live sessions." }, 403);
 
-    const { data: existing } = await admin.from("live_sessions").select("id,host_id,title,description,status,poster_url,viewer_count,started_at,provider,room_name,connection_state,recording_url,playback_url,failure_code,failure_message,last_connected_at").eq("host_id", user.id).eq("status", "live").not("room_name", "is", null).order("started_at", { ascending: false }).limit(1).maybeSingle();
+    const { data: existing } = await admin.from("live_sessions").select(sessionColumns).eq("host_id", user.id).eq("status", "live").not("room_name", "is", null).order("started_at", { ascending: false }).limit(1).maybeSingle();
     if (existing?.room_name) {
       return json({ session: existing, credentials: await credentials(apiKey, apiSecret, livekitUrl, existing.room_name, user.id, profile.full_name ?? "Peefit creator", true) });
     }
@@ -59,8 +61,9 @@ Deno.serve(async (request) => {
     const now = new Date().toISOString();
     const { data: session, error } = await admin.from("live_sessions").insert({
       id: sessionId, host_id: user.id, title, description, poster_url: body.posterUrl ?? null,
-      provider: "livekit", room_name: roomName, status: "live", connection_state: "ready", started_at: now
-    }).select("id,host_id,title,description,status,poster_url,viewer_count,started_at,provider,room_name,connection_state,recording_url,playback_url,failure_code,failure_message,last_connected_at").single();
+      provider: "livekit", room_name: roomName, status: "live", connection_state: "ready", started_at: now,
+      is_premium: Boolean(body.isPremium)
+    }).select(sessionColumns).single();
     if (error) {
       await roomService.deleteRoom(roomName).catch(() => undefined);
       return json({ error: "Live session could not be saved." }, 500);
@@ -69,7 +72,7 @@ Deno.serve(async (request) => {
   }
 
   if (!body.sessionId) return json({ error: "Session ID is required." }, 400);
-  const { data: session, error: sessionError } = await admin.from("live_sessions").select("id,host_id,title,description,status,poster_url,viewer_count,started_at,provider,room_name,connection_state,recording_url,playback_url,failure_code,failure_message,last_connected_at").eq("id", body.sessionId).maybeSingle();
+  const { data: session, error: sessionError } = await admin.from("live_sessions").select(sessionColumns).eq("id", body.sessionId).maybeSingle();
   if (sessionError) return json({ error: "Live session could not be loaded." }, 500);
   if (!session || !session.room_name) return json({ error: "Live session was not found." }, 404);
 
@@ -85,6 +88,11 @@ Deno.serve(async (request) => {
   if (body.action !== "token") return json({ error: "Unknown action." }, 400);
   if (session.status !== "live") return json({ error: "This live session has ended." }, 409);
   const isHost = session.host_id === user.id;
+  if (session.is_premium && !isHost) {
+    const { data: premium, error: premiumError } = await admin.rpc("has_active_peefit_premium", { p_user_id: user.id });
+    if (premiumError) return json({ error: "Premium access could not be verified." }, 500);
+    if (!premium) return json({ error: "Peefit Premium is required for this live session.", code: "PREMIUM_REQUIRED" }, 403);
+  }
   const { data: profile } = await admin.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
   await admin.from("live_sessions").update({ last_connected_at: new Date().toISOString(), connection_state: "live", failure_code: null, failure_message: null }).eq("id", session.id);
   return json({ session, credentials: await credentials(apiKey, apiSecret, livekitUrl, session.room_name, user.id, profile?.full_name ?? "Peefit member", isHost) });

@@ -8,15 +8,16 @@ export type LiveSession = {
   posterUrl?: string; viewerCount: number; startedAt?: string; provider: "livekit"; roomName?: string;
   connectionState: LiveConnectionState; recordingUrl?: string; playbackUrl?: string; failureCode?: string;
   failureMessage?: string; lastConnectedAt?: string;
+  isPremium: boolean;
 };
 export type LiveKitCredentials = { serverUrl: string; participantToken: string; role: "host" | "viewer"; expiresInSeconds: number };
 export type LiveSessionAccess = { session: LiveSession; credentials: LiveKitCredentials };
 export type LiveSessionMessage = { id: string; sessionId: string; senderId: string; content: string; createdAt: string };
 
-const sessionColumns = "id,host_id,title,description,status,poster_url,viewer_count,started_at,provider,room_name,connection_state,recording_url,playback_url,failure_code,failure_message,last_connected_at";
+const sessionColumns = "id,host_id,title,description,status,poster_url,viewer_count,started_at,provider,room_name,connection_state,recording_url,playback_url,failure_code,failure_message,last_connected_at,is_premium";
 
-export async function createLiveSession(input: { title: string; description?: string; posterUrl?: string; posterUri?: string }): Promise<LiveSessionAccess> {
-  const access = await invokeLiveKit<LiveSessionAccess & { session: Record<string, unknown> }>({ action: "create", title: input.title, description: input.description, posterUrl: input.posterUrl });
+export async function createLiveSession(input: { title: string; description?: string; posterUrl?: string; posterUri?: string; isPremium?: boolean }): Promise<LiveSessionAccess> {
+  const access = await invokeLiveKit<LiveSessionAccess & { session: Record<string, unknown> }>({ action: "create", title: input.title, description: input.description, posterUrl: input.posterUrl, isPremium: input.isPremium });
   const session = mapSession(access.session);
   if (input.posterUri && supabase) {
     try {
@@ -45,7 +46,7 @@ export async function loadLiveSession(sessionId: string): Promise<LiveSession | 
 }
 export async function loadActiveLiveSessions(limit = 12): Promise<LiveSession[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase.from("live_sessions").select(sessionColumns).eq("status", "live").not("room_name", "is", null).order("started_at", { ascending: false }).limit(limit);
+  const { data, error } = await supabase.rpc("list_live_session_previews", { p_limit: limit });
   if (error) throw error;
   return (data ?? []).map(mapSession);
 }
@@ -65,6 +66,11 @@ export async function joinLiveSession(sessionId: string) {
   if (!supabase || !isUuid(sessionId)) return null;
   const { data, error } = await supabase.rpc("join_live_session", { p_session_id: sessionId });
   if (error) throw error;
+  const { data: session } = await supabase.from("live_sessions").select("host_id,is_premium").eq("id", sessionId).maybeSingle();
+  const { data: auth } = await supabase.auth.getUser();
+  if (session?.is_premium && auth.user) {
+    void supabase.from("premium_content_engagement").upsert({ user_id: auth.user.id, creator_id: session.host_id, content_type: "live_session", content_id: sessionId, action: "join" }, { onConflict: "user_id,content_type,content_id,action", ignoreDuplicates: true });
+  }
   return Number(data ?? 0);
 }
 export async function leaveLiveSession(sessionId: string) {
@@ -115,6 +121,6 @@ async function readFunctionError(error: unknown) {
 export function isUuid(value: string) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
 function optionalString(value: unknown) { return typeof value === "string" && value ? value : undefined; }
 function mapSession(row: Record<string, unknown>): LiveSession {
-  return { id: String(row.id), hostId: String(row.host_id), title: String(row.title), description: optionalString(row.description), status: row.status as LiveSession["status"], posterUrl: optionalString(row.poster_url), viewerCount: Number(row.viewer_count ?? 0), startedAt: optionalString(row.started_at), provider: "livekit", roomName: optionalString(row.room_name), connectionState: (row.connection_state ?? "preparing") as LiveConnectionState, recordingUrl: optionalString(row.recording_url), playbackUrl: optionalString(row.playback_url), failureCode: optionalString(row.failure_code), failureMessage: optionalString(row.failure_message), lastConnectedAt: optionalString(row.last_connected_at) };
+  return { id: String(row.id), hostId: String(row.host_id), title: String(row.title), description: optionalString(row.description), status: row.status as LiveSession["status"], posterUrl: optionalString(row.poster_url), viewerCount: Number(row.viewer_count ?? 0), startedAt: optionalString(row.started_at), provider: "livekit", roomName: optionalString(row.room_name), connectionState: (row.connection_state ?? "preparing") as LiveConnectionState, recordingUrl: optionalString(row.recording_url), playbackUrl: optionalString(row.playback_url), failureCode: optionalString(row.failure_code), failureMessage: optionalString(row.failure_message), lastConnectedAt: optionalString(row.last_connected_at), isPremium: Boolean(row.is_premium) };
 }
 function mapMessage(row: Record<string, unknown>): LiveSessionMessage { return { id: String(row.id), sessionId: String(row.session_id), senderId: String(row.sender_id), content: String(row.content), createdAt: String(row.created_at) }; }
