@@ -1,0 +1,12 @@
+﻿[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.peefit.mobile",
+      "sha256_cert_fingerprints": [
+        "83:7D:46:DF:DA:72:D1:47:B6:8B:4E:D5:3E:D0:52:6A:D9:44:97:23:A4:4E:7D:8A:61:0F:40:B9:45:CE:D4:97"
+      ]
+    }
+  }
+]

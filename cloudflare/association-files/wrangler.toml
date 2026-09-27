@@ -1,0 +1,9 @@
+name = "peefit-association-files"
+main = "src/index.js"
+compatibility_date = "2026-09-27"
+workers_dev = true
+
+routes = [
+  { pattern = "peefit.com/.well-known/assetlinks.json", zone_name = "peefit.com" },
+  { pattern = "www.peefit.com/.well-known/assetlinks.json", zone_name = "peefit.com" }
+]
