@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { BadgeCheck, Bell, Bookmark, ChevronLeft, Edit3, Heart, LockKeyhole, MessageCircle, MoreHorizontal, Play, Radio, Repeat2, Send, Share2, ShoppingBag, Sparkles, Star, UserPlus, UsersRound } from "lucide-react-native";
+import { BadgeCheck, Bell, Bookmark, ChevronLeft, Edit3, Heart, LockKeyhole, MessageCircle, Play, Radio, Repeat2, Send, Share2, ShoppingBag, Sparkles, Star, UserPlus, UsersRound } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -186,7 +186,6 @@ export function CommunityProfileScreen() {
           <IconButton label="Go back" onPress={goBack}><ChevronLeft color={colors.white} size={23} strokeWidth={2.8} /></IconButton>
           <View style={styles.coverActions}>
             <IconButton label="Notifications" onPress={() => navigation.navigate("Notifications")}><Bell color={colors.white} size={19} /></IconButton>
-            <IconButton label="Profile options" onPress={() => void shareProfile()}><MoreHorizontal color={colors.white} size={22} /></IconButton>
           </View>
         </View>
         {creator && profile.creatorCategory ? <View style={styles.coverBottom}><View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.liveText}>CREATOR - {profile.creatorCategory.toUpperCase()}</Text></View><Text style={styles.coverName}>{profile.name}</Text><View style={styles.rating}><Star color={colors.warning} fill={colors.warning} size={15} /><Text style={styles.ratingText}>4.9 (2.3k)</Text></View></View> : null}
