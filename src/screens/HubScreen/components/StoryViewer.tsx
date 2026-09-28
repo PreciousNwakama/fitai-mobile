@@ -1,17 +1,12 @@
-import { LinearGradient } from "expo-linear-gradient";
-import { ChevronLeft, ChevronRight, Play, X } from "lucide-react-native";
+import { useEvent, useEventListener } from "expo";
+import { VideoView, useVideoPlayer } from "expo-video";
+import { ChevronLeft, ChevronRight, Pause, Play, RefreshCw, Volume2, VolumeX, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Modal, PanResponder, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Image, Modal, PanResponder, Pressable, Text, View } from "react-native";
 import type { StoryGroup } from "./StoriesRail";
-import { colors, styles } from "../styles";
+import { styles } from "../styles";
 
-type StoryViewerProps = {
-  groups: StoryGroup[];
-  initialGroupIndex: number;
-  onClose: () => void;
-  onViewed: (storyId: string) => void;
-  onProfile?: (userId: string) => void;
-};
+type StoryViewerProps = { groups: StoryGroup[]; initialGroupIndex: number; onClose: () => void; onViewed: (storyId: string) => void; onProfile?: (userId: string) => void };
 
 export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onProfile }: StoryViewerProps) {
   const [groupIndex, setGroupIndex] = useState(initialGroupIndex);
@@ -19,21 +14,12 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
   const group = groups[groupIndex] ?? null;
   const story = group?.stories[storyIndex] ?? null;
 
-  useEffect(() => {
-    setGroupIndex(initialGroupIndex);
-    setStoryIndex(0);
-  }, [initialGroupIndex]);
-
-  useEffect(() => {
-    if (story) onViewed(story.id);
-  }, [onViewed, story]);
+  useEffect(() => { setGroupIndex(initialGroupIndex); setStoryIndex(0); }, [initialGroupIndex]);
+  useEffect(() => { if (story) onViewed(story.id); }, [onViewed, story]);
 
   const goBack = () => {
     if (!group) return;
-    if (storyIndex > 0) {
-      setStoryIndex((value) => value - 1);
-      return;
-    }
+    if (storyIndex > 0) return setStoryIndex((value) => value - 1);
     if (groupIndex > 0) {
       const previousGroup = groups[groupIndex - 1];
       setGroupIndex((value) => value - 1);
@@ -45,15 +31,8 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
 
   const goForward = () => {
     if (!group) return;
-    if (storyIndex < group.stories.length - 1) {
-      setStoryIndex((value) => value + 1);
-      return;
-    }
-    if (groupIndex < groups.length - 1) {
-      setGroupIndex((value) => value + 1);
-      setStoryIndex(0);
-      return;
-    }
+    if (storyIndex < group.stories.length - 1) return setStoryIndex((value) => value + 1);
+    if (groupIndex < groups.length - 1) { setGroupIndex((value) => value + 1); setStoryIndex(0); return; }
     onClose();
   };
 
@@ -67,14 +46,11 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
     onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
     onPanResponderRelease: (_event, gesture) => {
       if (Math.abs(gesture.dx) < 45) return;
-      // Right advances and left goes back, matching the story rail affordance.
-      if (gesture.dx > 45) goForward();
-      else goBack();
+      if (gesture.dx > 45) goForward(); else goBack();
     }
   }), [groupIndex, storyIndex, group?.stories.length, groups.length]);
 
   if (!group || !story) return null;
-
   return <Modal visible transparent animationType="fade" onRequestClose={onClose}>
     <View style={styles.storyViewer}>
       <View style={styles.storyProgressRow}>{group.stories.map((item, itemIndex) => <View key={item.id} style={styles.storyProgressTrack}><View style={[styles.storyProgressFill, itemIndex <= storyIndex && styles.storyProgressFillActive]} /></View>)}</View>
@@ -86,13 +62,47 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
         <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} style={({ pressed }) => [styles.storyViewerClose, pressed && styles.pressed]}><X color="#fff" size={22} /></Pressable>
       </View>
       <View {...panResponder.panHandlers} style={styles.storyViewerMedia}>
-        {story.mediaType === "image" ? <Image source={{ uri: story.uri }} style={styles.storyViewerImage} resizeMode="cover" /> : <LinearGradient colors={["#211742", "#7A4CE0", "#EF8752"]} style={styles.storyViewerImage}><View style={styles.storyVideoPlaceholder}><View style={styles.storyVideoPlay}><Play color={colors.primary} size={24} fill={colors.primary} /></View><Text style={styles.storyVideoTitle}>Video story</Text><Text style={styles.storyVideoSubtitle}>Playback will be connected when media services are enabled.</Text></View></LinearGradient>}
+        {story.mediaType === "image" ? <Image source={{ uri: story.uri }} style={styles.storyViewerImage} resizeMode="cover" /> : <VideoStoryPlayer key={story.id} uri={story.uri} onFinished={goForward} />}
         <Pressable accessibilityRole="button" accessibilityLabel="Previous story" onPress={goBack} style={styles.storyTapLeft}><ChevronLeft color="transparent" size={24} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Next story" onPress={goForward} style={styles.storyTapRight}><ChevronRight color="transparent" size={24} /></Pressable>
       </View>
       {story.caption ? <View style={styles.storyCaption}><Text style={styles.storyCaptionText}>{story.caption}</Text></View> : null}
     </View>
   </Modal>;
+}
+
+function VideoStoryPlayer({ uri, onFinished }: { uri: string; onFinished: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const player = useVideoPlayer(uri, (instance) => {
+    instance.loop = false;
+    instance.muted = false;
+    instance.staysActiveInBackground = false;
+    instance.timeUpdateEventInterval = 0.25;
+    instance.play();
+  });
+  const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
+  const { muted } = useEvent(player, "mutedChange", { muted: player.muted });
+  const { status } = useEvent(player, "statusChange", { status: player.status });
+
+  useEventListener(player, "timeUpdate", ({ currentTime }) => setProgress(player.duration > 0 ? Math.min(1, currentTime / player.duration) : 0));
+  useEventListener(player, "playToEnd", onFinished);
+  useEventListener(player, "statusChange", ({ status: nextStatus, error: nextError }) => setError(nextStatus === "error" ? nextError?.message ?? "This story could not be played." : null));
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => { if (nextState !== "active") player.pause(); });
+    return () => { subscription.remove(); player.pause(); };
+  }, [player]);
+
+  const retry = () => { setError(null); setProgress(0); player.replace(uri); player.play(); };
+  return <View style={styles.storyVideoContainer}>
+    <VideoView player={player} style={styles.storyViewerImage} nativeControls={false} contentFit="contain" />
+    {status === "loading" ? <View style={styles.storyVideoState}><ActivityIndicator color="#fff" size="large" /><Text style={styles.storyVideoStatusText}>Loading story…</Text></View> : null}
+    {error ? <View style={styles.storyVideoState}><Text style={styles.storyVideoError}>{error}</Text><Pressable accessibilityRole="button" onPress={retry} style={styles.storyVideoRetry}><RefreshCw color="#fff" size={17} /><Text style={styles.storyVideoRetryText}>Retry</Text></Pressable></View> : null}
+    {!error && status === "readyToPlay" ? <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? "Pause video" : "Play video"} onPress={() => isPlaying ? player.pause() : player.play()} style={styles.storyVideoCenterControl}>{isPlaying ? <Pause color="#fff" fill="#fff" size={25} /> : <Play color="#fff" fill="#fff" size={25} />}</Pressable> : null}
+    {!error ? <Pressable accessibilityRole="button" accessibilityLabel={muted ? "Unmute video" : "Mute video"} onPress={() => { player.muted = !player.muted; }} style={styles.storyVideoMute}>{muted ? <VolumeX color="#fff" size={20} /> : <Volume2 color="#fff" size={20} />}</Pressable> : null}
+    <View style={styles.storyVideoProgressTrack}><View style={[styles.storyVideoProgressFill, { width: `${Math.round(progress * 100)}%` }]} /></View>
+  </View>;
 }
 
 function formatStoryAge(createdAt: number) {

@@ -101,7 +101,8 @@ function checkFiles() {
     "supabase/migrations/20260926000000_livekit_live_sessions.sql",
     "supabase/migrations/20260927000000_verified_profile_links.sql",
     "supabase/migrations/20260928000000_revenuecat_premium.sql",
-  "supabase/migrations/20260929000000_chat_location_messages.sql",
+    "supabase/migrations/20260929000000_chat_location_messages.sql",
+    "supabase/migrations/20260930000000_video_stories.sql",
     "supabase/functions/ai-coach/index.ts",
     "supabase/functions/food-photo-recognition/index.ts",
     "supabase/functions/gym-finder-search/index.ts",
@@ -110,6 +111,7 @@ function checkFiles() {
     "supabase/functions/delete-account/index.ts",
     "supabase/functions/livekit-session/index.ts",
     "supabase/functions/revenuecat-webhook/index.ts",
+    "supabase/functions/cleanup-expired-stories/index.ts",
     "plugins/withRevenueCatAndroid.js"
   ];
 
@@ -154,7 +156,7 @@ function checkAppConfig() {
     androidPermissions.has(key) ? pass(`Android permission ${key} is present.`) : fail(`Android permission ${key} is missing.`);
   }
 
-  for (const plugin of ["expo-dev-client", "expo-camera", "expo-image-picker", "expo-notifications", "expo-calendar", "@react-native-voice/voice"]) {
+  for (const plugin of ["expo-dev-client", "expo-camera", "expo-image-picker", "expo-video", "expo-notifications", "expo-calendar", "@react-native-voice/voice"]) {
     plugins.includes(plugin) ? pass(`Plugin ${plugin} is configured.`) : fail(`Plugin ${plugin} is missing.`);
   }
 }

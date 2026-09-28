@@ -74,6 +74,7 @@
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",
     "expo-updates": "~57.0.23",
+    "expo-video": "~57.0.5",
     "expo-web-browser": "~57.0.3",
     "fitai-step-counter": "file:modules/fitai-step-counter",
     "i18next": "^26.3.6",

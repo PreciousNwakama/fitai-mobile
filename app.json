@@ -31,7 +31,7 @@
         "NSHealthUpdateUsageDescription": "Peefit may write wellness activity summaries only when you choose to sync them.",
         "NSLocationWhenInUseUsageDescription": "Peefit uses your location to show nearby gyms, workout studios, and fitness centers on the in-app map.",
         "NSMicrophoneUsageDescription": "Peefit uses the microphone only when you choose voice input for coaching or logging.",
-        "NSPhotoLibraryUsageDescription": "Peefit uses photo access when you choose a meal image for food logging.",
+        "NSPhotoLibraryUsageDescription": "Peefit uses photo access when you choose meal images or story photos and videos.",
         "NSSpeechRecognitionUsageDescription": "Peefit uses speech recognition to transcribe your voice questions when you choose voice input.",
         "NSUserTrackingUsageDescription": "Peefit does not track you across other apps or websites.",
         "ITSAppUsesNonExemptEncryption": false
@@ -86,6 +86,7 @@
       "./plugins/withRevenueCatAndroid",
       "expo-status-bar",
       "expo-font",
+      "expo-video",
       "expo-notifications",
       "expo-calendar",
       [
@@ -115,7 +116,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Peefit to choose meal photos for food logging."
+          "photosPermission": "Allow Peefit to choose meal photos and community story media when you request it."
         }
       ],
       [

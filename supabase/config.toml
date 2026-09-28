@@ -1,2 +1,5 @@
 [functions.revenuecat-webhook]
 verify_jwt = false
+
+[functions.cleanup-expired-stories]
+verify_jwt = false
