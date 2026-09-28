@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, AppState, Image, Modal, PanResponder, Pressable, Text, View } from "react-native";
 import type { StoryGroup } from "./StoriesRail";
 import { styles } from "../styles";
+import { getCommunityMediaSignedUrl } from "../../../data/community";
 
 type StoryViewerProps = { groups: StoryGroup[]; initialGroupIndex: number; onClose: () => void; onViewed: (storyId: string) => void; onProfile?: (userId: string) => void };
 
@@ -13,9 +14,25 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
   const [storyIndex, setStoryIndex] = useState(0);
   const group = groups[groupIndex] ?? null;
   const story = group?.stories[storyIndex] ?? null;
+  const [mediaUri, setMediaUri] = useState("");
+  const [imageLoading, setImageLoading] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
 
   useEffect(() => { setGroupIndex(initialGroupIndex); setStoryIndex(0); }, [initialGroupIndex]);
   useEffect(() => { if (story) onViewed(story.id); }, [onViewed, story]);
+  useEffect(() => {
+    let active = true;
+    if (!story) return;
+    setMediaUri(story.uri);
+    setImageError(null);
+    if (!story.mediaStoragePath) return;
+    setImageLoading(true);
+    void getCommunityMediaSignedUrl(story.mediaStoragePath)
+      .then((uri) => { if (active) setMediaUri(uri); })
+      .catch((error) => { if (active) setImageError(error instanceof Error ? error.message : "Story image could not be opened."); })
+      .finally(() => { if (active) setImageLoading(false); });
+    return () => { active = false; };
+  }, [story?.id, story?.mediaStoragePath, story?.uri]);
 
   const goBack = () => {
     if (!group) return;
@@ -62,7 +79,7 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
         <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} style={({ pressed }) => [styles.storyViewerClose, pressed && styles.pressed]}><X color="#fff" size={22} /></Pressable>
       </View>
       <View {...panResponder.panHandlers} style={styles.storyViewerMedia}>
-        {story.mediaType === "image" ? <Image source={{ uri: story.uri }} style={styles.storyViewerImage} resizeMode="cover" /> : <VideoStoryPlayer key={story.id} uri={story.uri} onFinished={goForward} />}
+        {story.mediaType === "image" ? <><Image source={{ uri: mediaUri }} style={styles.storyViewerImage} resizeMode="contain" onLoadStart={() => setImageLoading(true)} onLoadEnd={() => setImageLoading(false)} onError={() => { setImageLoading(false); setImageError("Story image could not be opened."); }} />{imageLoading ? <View style={styles.storyVideoState}><ActivityIndicator color="#fff" size="large" /><Text style={styles.storyVideoStatusText}>Loading story...</Text></View> : null}{imageError ? <View style={styles.storyVideoState}><Text style={styles.storyVideoError}>{imageError}</Text><Pressable accessibilityRole="button" onPress={() => { if (!story.mediaStoragePath) return; setImageError(null); setImageLoading(true); void getCommunityMediaSignedUrl(story.mediaStoragePath).then(setMediaUri).catch(() => setImageError("Story image could not be opened.")).finally(() => setImageLoading(false)); }} style={styles.storyVideoRetry}><RefreshCw color="#fff" size={17} /><Text style={styles.storyVideoRetryText}>Retry</Text></Pressable></View> : null}</> : <VideoStoryPlayer key={story.id} uri={mediaUri || story.uri} onFinished={goForward} />}
         <Pressable accessibilityRole="button" accessibilityLabel="Previous story" onPress={goBack} style={styles.storyTapLeft}><ChevronLeft color="transparent" size={24} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Next story" onPress={goForward} style={styles.storyTapRight}><ChevronRight color="transparent" size={24} /></Pressable>
       </View>

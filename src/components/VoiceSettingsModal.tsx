@@ -32,6 +32,12 @@ export function VoiceSettingsModal({ visible, settings, languageLabel, onChange,
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <BlurView intensity={36} tint="light" style={StyleSheet.absoluteFill} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.close", { defaultValue: "Close" })}
+          onPress={onClose}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={styles.card}>
           <LinearGradient colors={["rgba(255,255,255,0.96)", "rgba(239,246,255,0.92)"]} style={StyleSheet.absoluteFill} />
           <View style={styles.header}>

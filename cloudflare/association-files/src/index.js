@@ -16,6 +16,7 @@ const PROFILE_PATH = /^\/profile\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89a
 function profileFallback(profileId) {
   const appUrl = `peefit://profile/${profileId}`;
   const downloadUrl = `https://peefit.com/download?profile=${profileId}`;
+  const androidIntentUrl = `intent://profile/${profileId}#Intent;scheme=peefit;package=com.peefit.mobile;S.browser_fallback_url=${encodeURIComponent(downloadUrl)};end`;
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -41,9 +42,17 @@ function profileFallback(profileId) {
     <div class="mark">P</div>
     <h1>Peefit profile</h1>
     <p>Open this member profile securely in the Peefit app. Profile availability depends on the member's privacy settings.</p>
-    <a class="primary" href="${appUrl}">Open in Peefit</a>
+    <a class="primary" id="open-app" href="${appUrl}">Open in Peefit</a>
     <a class="secondary" href="${downloadUrl}">Download Peefit</a>
   </main>
+  <script>
+    const appUrl = ${JSON.stringify(appUrl)};
+    const androidIntentUrl = ${JSON.stringify(androidIntentUrl)};
+    document.getElementById("open-app").addEventListener("click", function (event) {
+      event.preventDefault();
+      window.location.href = /Android/i.test(navigator.userAgent) ? androidIntentUrl : appUrl;
+    });
+  </script>
 </body>
 </html>`;
 

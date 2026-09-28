@@ -900,11 +900,18 @@ async function resolveMediaReference(reference: string | undefined) {
     return { imageStoragePath: objectPath || undefined };
   }
 
-  const { data } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 60 * 60);
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 24 * 60 * 60);
   return {
-    imageUrl: data?.signedUrl,
+    imageUrl: error ? undefined : data?.signedUrl,
     imageStoragePath: objectPath
   };
+}
+
+export async function getCommunityMediaSignedUrl(objectPath: string) {
+  if (!supabase || !objectPath) throw new Error("Story media is unavailable.");
+  const { data, error } = await supabase.storage.from(communityMediaBucket).createSignedUrl(objectPath, 24 * 60 * 60);
+  if (error || !data?.signedUrl) throw new Error(error?.message || "Story media could not be opened.");
+  return data.signedUrl;
 }
 
 function isLocalOnlyPostId(postId: string) {

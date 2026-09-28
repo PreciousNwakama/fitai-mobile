@@ -8,14 +8,14 @@ import { supabase } from "../../../lib/supabase";
 export type HubComment = { id: string; authorName: string; text: string; createdAt: string };
 export type HubPost = { id: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection; commentItems?: HubComment[]; isPremium?: boolean };
 export type HubThread = { id: string; name: string; role: string; message: string; unread: number; group?: boolean };
-export type HubStory = { id: string; userId: string; userName: string; avatar?: string; createdAt: number; mediaType: "image" | "video"; uri: string; caption?: string; viewed?: boolean; audience?: AudienceSelection };
+export type HubStory = { id: string; userId: string; userName: string; avatar?: string; createdAt: number; mediaType: "image" | "video"; uri: string; mediaStoragePath?: string; caption?: string; viewed?: boolean; audience?: AudienceSelection };
 export type HubCreator = { id: string; name: string; category: string; avatar?: string; verified: boolean };
 
 const day = 24 * 60 * 60 * 1000;
 function activeStories(stories: HubStory[]) { return stories.filter((story) => Date.now() - story.createdAt < day); }
 function formatTime(value: string) { const minutes = Math.max(1, Math.round((Date.now() - Date.parse(value)) / 60000)); return minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : `${Math.round(minutes / 1440)}d ago`; }
 function mapPost(post: CommunityPost): HubPost { const authorId = post.userId; return { id: post.id, author: post.authorName, authorId, authorHandle: authorId ? `@${authorId.slice(0, 8)}` : undefined, time: formatTime(post.createdAt), category: post.category, title: post.title, body: post.body, likes: post.likes, comments: post.comments.length, liked: post.liked, saved: post.saved, avatar: post.avatarUrl, media: post.imageUrl ? { type: "image", uri: post.imageUrl } : undefined, audience: post.audience, commentItems: post.comments, isPremium: post.isPremium }; }
-function mapStory(story: CommunityStory, viewedIds: Set<string>): HubStory { return { id: story.id, userId: story.userId, userName: story.userName, avatar: story.avatarUrl, createdAt: Date.parse(story.createdAt), mediaType: story.mediaType, uri: story.mediaUrl, caption: story.caption, viewed: viewedIds.has(story.id), audience: story.audience }; }
+function mapStory(story: CommunityStory, viewedIds: Set<string>): HubStory { return { id: story.id, userId: story.userId, userName: story.userName, avatar: story.avatarUrl, createdAt: Date.parse(story.createdAt), mediaType: story.mediaType, uri: story.mediaUrl, mediaStoragePath: story.mediaStoragePath, caption: story.caption, viewed: viewedIds.has(story.id), audience: story.audience }; }
 
 export function useHubData() {
   const { user } = useAuth();

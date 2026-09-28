@@ -57,6 +57,7 @@ class VoiceService {
   private language = "en";
   private listening = false;
   private speaking = false;
+  private availableVoices: Speech.Voice[] | null = null;
 
   getSettings() {
     return this.settings;
@@ -186,12 +187,14 @@ class VoiceService {
     this.stopSpeaking();
 
     const cleanText = stripMarkdownForSpeech(text);
+    const voice = await this.getPreferredVoice();
     this.speaking = true;
 
     Speech.speak(cleanText, {
       language: this.getLocale(),
       pitch: this.settings.voiceType === "male" ? 0.88 : 1.08,
       rate: this.getSpeedRate(),
+      voice: voice?.identifier,
       onStart: () => {
         this.speaking = true;
         callbacks.onStart?.();
@@ -216,10 +219,38 @@ class VoiceService {
     this.speaking = false;
   }
 
+  private async getPreferredVoice() {
+    try {
+      this.availableVoices ??= await Speech.getAvailableVoicesAsync();
+      const locale = this.getLocale().toLowerCase();
+      const language = locale.split("-")[0];
+      const candidates = this.availableVoices.filter((voice) => {
+        const voiceLanguage = voice.language.toLowerCase();
+        return voiceLanguage === locale || voiceLanguage.split("-")[0] === language;
+      });
+      if (!candidates.length) return undefined;
+
+      const patterns = voiceNamePatterns[this.settings.voiceType];
+      const matchedVoice = candidates.find((voice) => patterns.some((pattern) => pattern.test(`${voice.name} ${voice.identifier}`)));
+      if (matchedVoice) return matchedVoice;
+
+      // Platforms do not expose a gender field. Choosing opposite ends of the
+      // stable locale list still avoids silently reusing the same default voice.
+      return this.settings.voiceType === "male" ? candidates.at(-1) : candidates[0];
+    } catch {
+      return undefined;
+    }
+  }
+
   private pickBestTranscript(event: SpeechResultsEvent) {
     return event.value?.find((value) => value.trim().length > 0)?.trim() ?? "";
   }
 }
+
+const voiceNamePatterns: Record<VoiceType, RegExp[]> = {
+  male: [/\bmale\b/i, /\bman\b/i, /david|daniel|fred|george|james|john|mark|matthew|michael|oliver|thomas/i, /en[-_]us[-_]x[-_](?:iom|tpc|tpt)/i],
+  female: [/\bfemale\b/i, /\bwoman\b/i, /alice|ava|joanna|karen|samantha|susan|victoria|zira/i, /en[-_]us[-_]x[-_](?:sfg|tfc|tfn)/i]
+};
 
 function isVoiceSpeedKey(value: unknown): value is VoiceSpeedKey {
   return value === "slow" || value === "normal" || value === "fast";
