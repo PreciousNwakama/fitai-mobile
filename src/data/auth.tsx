@@ -4,7 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 
-import { getAuthRedirectUrl } from "../lib/authRedirect";
+import { getAuthRedirectUrl, getEmailAuthRedirectUrl } from "../lib/authRedirect";
 import { getEnabledSocialAuthProviders, getSupabaseConfigMessage, isSupabaseConfigured, supabase } from "../lib/supabase";
 import { isAuthBypassEnabled, previewSession } from "../config/preview";
 import { captureApiError, setCrashReportingUser } from "../services/CrashReportingService";
@@ -241,7 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               data: {
                 full_name: fullName
               },
-              emailRedirectTo: getAuthRedirectUrl("auth/verified")
+              emailRedirectTo: getEmailAuthRedirectUrl("auth/verified")
             }
           }),
           20000
@@ -275,7 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: getAuthRedirectUrl("auth/reset-password")
+          redirectTo: getEmailAuthRedirectUrl("auth/reset-password")
         });
         if (error) {
           captureApiError(error, {
@@ -320,7 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           type: "signup",
           email,
           options: {
-            emailRedirectTo: getAuthRedirectUrl("auth/verified")
+            emailRedirectTo: getEmailAuthRedirectUrl("auth/verified")
           }
         });
         if (error) {
