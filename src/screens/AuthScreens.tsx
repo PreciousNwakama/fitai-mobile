@@ -492,7 +492,7 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
 
             <View style={styles.signupSubhead}>
               <Text style={styles.signupSubheadTitle}>{t("auth.checkInbox", { defaultValue: "Check your inbox" })}</Text>
-              <Text style={styles.signupSubheadText}>{t("auth.emailVerificationSubtitle", { defaultValue: "Supabase may require email verification before sign in." })}</Text>
+              <Text style={styles.signupSubheadText}>{t("auth.emailVerificationSubtitle", { defaultValue: "Verify your email address before signing in." })}</Text>
             </View>
 
             <LightAuthMessage message={message} />
@@ -503,7 +503,7 @@ export function EmailVerificationScreen({ navigation, route }: EmailVerification
               </View>
               <View style={styles.lightInfoCopy}>
                 <Text style={styles.lightInfoTitle}>{t("auth.secureVerification", { defaultValue: "Secure verification" })}</Text>
-                <Text style={styles.lightInfoText}>{t("auth.secureVerificationSubtitle", { defaultValue: "Open the email from Supabase, then return to Peefit." })}</Text>
+                <Text style={styles.lightInfoText}>{t("auth.secureVerificationSubtitle", { defaultValue: "Open the verification email, confirm your address, then return to Peefit." })}</Text>
               </View>
             </View>
 
@@ -600,6 +600,10 @@ function LightSocialAuthButtons({ onMessage }: { onMessage: (message: string) =>
   const { t } = useTranslation();
   const auth = useAuth();
   const [providerSubmitting, setProviderSubmitting] = useState<SocialAuthProvider | undefined>();
+  const showGoogle = auth.socialProviders.google;
+  const showApple = auth.socialProviders.apple && Platform.OS === "ios";
+
+  if (!showGoogle && !showApple) return null;
 
   async function submit(provider: SocialAuthProvider) {
     setProviderSubmitting(provider);
@@ -622,18 +626,18 @@ function LightSocialAuthButtons({ onMessage }: { onMessage: (message: string) =>
         <View style={styles.signupDividerLine} />
       </View>
       <View style={styles.signupSocialRow}>
-        <LightSocialButton
+        {showGoogle ? <LightSocialButton
           icon={<Text style={styles.signupGoogleGlyph}>G</Text>}
           label={providerSubmitting === "google" ? t("common.opening", { defaultValue: "Opening..." }) : t("auth.google", { defaultValue: "Google" })}
           disabled={Boolean(providerSubmitting)}
           onPress={() => submit("google")}
-        />
-        <LightSocialButton
+        /> : null}
+        {showApple ? <LightSocialButton
           icon={<Apple color="#1e1e1e" size={19} />}
           label={providerSubmitting === "apple" ? t("common.opening", { defaultValue: "Opening..." }) : t("auth.apple", { defaultValue: "Apple" })}
           disabled={Boolean(providerSubmitting)}
           onPress={() => submit("apple")}
-        />
+        /> : null}
       </View>
     </View>
   );
@@ -672,7 +676,11 @@ function getErrorMessage(t: ReturnType<typeof useTranslation>["t"], error: unkno
   }
 
   if (normalized.includes("rate limit") || message.includes("429")) {
-    return t("auth.rateLimit", { defaultValue: "Supabase email limit reached. Please wait a few minutes before requesting another email." });
+    return t("auth.rateLimit", { defaultValue: "Too many email requests were made. Please wait a few minutes, then try again." });
+  }
+
+  if (normalized.includes("provider is not enabled") || normalized.includes("unsupported provider")) {
+    return t("auth.providerUnavailable", { defaultValue: "This sign-in option is temporarily unavailable. Please continue with email." });
   }
 
   if (normalized.includes("timed out") || normalized.includes("network request failed") || normalized.includes("fetch")) {

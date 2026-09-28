@@ -68,8 +68,26 @@ export const supabase = isSupabaseConfigured
 
 export function getSupabaseConfigMessage() {
   if (isSupabaseConfigured) {
-    return "Supabase is configured.";
+    return "";
   }
 
   return "Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env to enable real authentication.";
+}
+
+export async function getEnabledSocialAuthProviders() {
+  if (!supabaseUrl || !supabaseAnonKey) return { google: false, apple: false };
+
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+      headers: { apikey: supabaseAnonKey }
+    });
+    if (!response.ok) return { google: false, apple: false };
+    const settings = await response.json() as { external?: { google?: boolean; apple?: boolean } };
+    return {
+      google: settings.external?.google === true,
+      apple: settings.external?.apple === true
+    };
+  } catch {
+    return { google: false, apple: false };
+  }
 }

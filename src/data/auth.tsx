@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Platform } from "react-native";
 
 import { getAuthRedirectUrl } from "../lib/authRedirect";
-import { getSupabaseConfigMessage, isSupabaseConfigured, supabase } from "../lib/supabase";
+import { getEnabledSocialAuthProviders, getSupabaseConfigMessage, isSupabaseConfigured, supabase } from "../lib/supabase";
 import { isAuthBypassEnabled, previewSession } from "../config/preview";
 import { captureApiError, setCrashReportingUser } from "../services/CrashReportingService";
 import { trackAppEvent } from "../services/EventTrackingService";
@@ -19,6 +19,7 @@ type AuthContextValue = {
   authNotice?: string;
   isConfigured: boolean;
   configMessage: string;
+  socialProviders: { google: boolean; apple: boolean };
   signIn: (email: string, password: string) => Promise<void>;
   signInWithProvider: (provider: SocialAuthProvider) => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<"authenticated" | "verification">;
@@ -40,6 +41,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(!isAuthBypassEnabled && isSupabaseConfigured);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | undefined>();
+  const [socialProviders, setSocialProviders] = useState({ google: false, apple: false });
+
+  useEffect(() => {
+    let active = true;
+    void getEnabledSocialAuthProviders().then((providers) => {
+      if (active) setSocialProviders(providers);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (isAuthBypassEnabled) {
@@ -137,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authNotice,
       isConfigured: isAuthBypassEnabled || isSupabaseConfigured,
       configMessage: isAuthBypassEnabled ? "UI preview mode is active. Authentication is temporarily bypassed." : getSupabaseConfigMessage(),
+      socialProviders,
       signIn: async (email, password) => {
         if (isAuthBypassEnabled) {
           setSession(previewSession);
@@ -379,7 +390,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthNotice("Your account was deleted successfully. You have been returned to the Peefit home screen.");
       }
     }),
-    [authNotice, loading, recoveringPassword, session]
+    [authNotice, loading, recoveringPassword, session, socialProviders]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
