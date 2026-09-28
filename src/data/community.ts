@@ -56,6 +56,7 @@ export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Work
 
 const communityPostsKey = "fitai:community:posts";
 const communityMediaBucket = "community-media";
+const allowDevelopmentSocialSeeds = __DEV__ && process.env.EXPO_PUBLIC_ENABLE_SOCIAL_SEED_DATA === "true";
 
 const mockCommunityPosts: CommunityPost[] = [
   {
@@ -258,6 +259,7 @@ export async function loadCommunityPosts() {
     return remotePosts;
   }
 
+  if (!allowDevelopmentSocialSeeds) return [];
   const storedPosts = await AsyncStorage.getItem(communityPostsKey);
   if (!storedPosts) {
     return mockCommunityPosts;
@@ -332,6 +334,7 @@ export async function createCommunityPost(input: {
     }
   }
 
+  if (!allowDevelopmentSocialSeeds) throw new Error("Community posting requires an online Peefit account.");
   const currentPosts = await loadCommunityPosts();
   const nextPost: CommunityPost = {
     id: `local-${Date.now()}`,
@@ -388,6 +391,7 @@ export async function repostCommunityPost(postId: string, authorName: string) {
     return loadCommunityPosts();
   }
 
+  if (!allowDevelopmentSocialSeeds) throw new Error("Reposting requires an online Peefit account.");
   const repost: CommunityPost = {
     ...originalPost,
     id: `repost-${Date.now()}`,

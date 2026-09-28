@@ -55,112 +55,8 @@ const inboxTabs: Array<{ id: InboxTab; labelKey: string; icon: typeof MessageCir
   { id: "archived", labelKey: "newFeatures.directMessages.tabs.archived", icon: Archive }
 ];
 
-const threads: DirectMessageThread[] = [
-  {
-    id: "sarah-fit",
-    name: "Sarah Miller",
-    roleKey: "newFeatures.directMessages.roles.hiitCoach",
-    avatar: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=320&q=80",
-    lastMessageKey: "newFeatures.directMessages.messages.sarah",
-    timestamp: "2m",
-    unread: 2,
-    type: "private",
-    online: true,
-    creator: true,
-    verified: true
-  },
-  {
-    id: "david-strength",
-    name: "David Chen",
-    roleKey: "newFeatures.directMessages.roles.strengthTrainer",
-    avatar: "https://images.unsplash.com/photo-1534367507873-d2d7e24c797f?auto=format&fit=crop&w=320&q=80",
-    lastMessageKey: "newFeatures.directMessages.messages.david",
-    timestamp: "18m",
-    unread: 0,
-    type: "private",
-    online: true,
-    creator: true
-  },
-  {
-    id: "elena-flow",
-    name: "Elena Rodriguez",
-    roleKey: "newFeatures.directMessages.roles.mobilityCoach",
-    avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=320&q=80",
-    lastMessageKey: "newFeatures.directMessages.messages.elena",
-    timestamp: "1h",
-    unread: 1,
-    type: "private",
-    creator: true,
-    verified: true
-  },
-  {
-    id: "fitai-general",
-    name: "Peefit Daily Crew",
-    roleKey: "newFeatures.directMessages.roles.communityGroup",
-    avatar: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=320&q=80",
-    lastMessageKey: "newFeatures.directMessages.messages.crew",
-    timestamp: "12m",
-    unread: 8,
-    type: "groups",
-    members: 127
-  },
-  {
-    id: "meal-prep-group",
-    name: "Meal Prep Circle",
-    roleKey: "newFeatures.directMessages.roles.nutritionGroup",
-    avatar: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=320&q=80",
-    lastMessageKey: "newFeatures.directMessages.messages.mealPrep",
-    timestamp: "2h",
-    unread: 0,
-    type: "groups",
-    members: 64
-  },
-  {
-    id: "old-coach-chat",
-    name: "Coach Archive",
-    roleKey: "newFeatures.directMessages.roles.archivedChat",
-    avatar: "https://images.unsplash.com/photo-1549060279-7e168fcee0c2?auto=format&fit=crop&w=320&q=80",
-    lastMessageKey: "newFeatures.directMessages.messages.archive",
-    timestamp: "May 14",
-    unread: 0,
-    type: "archived"
-  }
-];
-
-const followers: SocialAccount[] = [
-  {
-    id: "mia",
-    name: "Mia Carter",
-    subtitleKey: "newFeatures.directMessages.roles.followsYou",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80",
-    verified: true
-  },
-  {
-    id: "noah",
-    name: "Noah James",
-    subtitleKey: "newFeatures.directMessages.roles.mutualGoals",
-    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=240&q=80"
-  }
-];
-
-const following: SocialAccount[] = [
-  {
-    id: "sarah-fit",
-    name: "Sarah Miller",
-    subtitleKey: "newFeatures.directMessages.roles.creatorHiit",
-    avatar: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=240&q=80",
-    creator: true,
-    verified: true
-  },
-  {
-    id: "elena-flow",
-    name: "Elena Rodriguez",
-    subtitleKey: "newFeatures.directMessages.roles.creatorMobility",
-    avatar: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=240&q=80",
-    creator: true,
-    verified: true
-  }
-];
+const followers: SocialAccount[] = [];
+const following: SocialAccount[] = [];
 
 export function DirectMessagesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -187,7 +83,7 @@ export function DirectMessagesScreen() {
 
   const filteredThreads = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    const source = remoteThreads ?? threads;
+    const source = remoteThreads ?? [];
     return source
       .filter((thread) => thread.type === activeTab)
       .filter((thread) => !normalizedQuery || `${thread.name} ${t(thread.roleKey)} ${thread.lastMessage ?? t(thread.lastMessageKey)}`.toLowerCase().includes(normalizedQuery));
@@ -195,11 +91,7 @@ export function DirectMessagesScreen() {
 
   function openNewMessageActions() {
     HapticService.selection();
-    Alert.alert(t("newFeatures.directMessages.newMessageTitle"), t("newFeatures.directMessages.newMessageText"), [
-      { text: t("newFeatures.directMessages.messageSarah"), onPress: () => navigation.navigate("ChatDetail", { threadId: "sarah-fit", recipientName: "Sarah Miller" }) },
-      { text: t("newFeatures.directMessages.createGroup"), onPress: () => navigation.navigate("CommunityChat", { channelId: "general" }) },
-      { text: t("common.cancel"), style: "cancel" }
-    ]);
+    navigation.navigate("ProfileConnections", { initialTab: "following" });
   }
 
   function openThread(thread: DirectMessageThread) {

@@ -90,6 +90,7 @@ export type ChannelPostInput = {
 const channelsKey = "fitai:channels:v1";
 const channelPostsKey = "fitai:channel-posts:v1";
 const channelRequestsKey = "fitai:channel-requests:v1";
+const allowDevelopmentSocialSeeds = __DEV__ && process.env.EXPO_PUBLIC_ENABLE_SOCIAL_SEED_DATA === "true";
 
 const now = () => new Date().toISOString();
 
@@ -351,6 +352,7 @@ export async function loadChannels(currentUserId = "local-user") {
     return remote;
   }
 
+  if (!allowDevelopmentSocialSeeds) return [];
   const stored = await AsyncStorage.getItem(channelsKey);
   if (!stored) {
     await AsyncStorage.setItem(channelsKey, JSON.stringify(mockChannels));
@@ -376,6 +378,7 @@ export async function loadChannelPosts(channelId: string) {
     return remote;
   }
 
+  if (!allowDevelopmentSocialSeeds) return [];
   const stored = await AsyncStorage.getItem(channelPostsKey);
   if (!stored) {
     await AsyncStorage.setItem(channelPostsKey, JSON.stringify(mockPosts));
@@ -391,6 +394,7 @@ export async function loadChannelPosts(channelId: string) {
 }
 
 export async function loadChannelJoinRequests(channelId: string) {
+  if (!allowDevelopmentSocialSeeds) return [];
   const stored = await AsyncStorage.getItem(channelRequestsKey);
   if (!stored) {
     await AsyncStorage.setItem(channelRequestsKey, JSON.stringify(mockRequests));
@@ -455,6 +459,7 @@ export async function createChannel(input: ChannelInput) {
     }
   }
 
+  if (!allowDevelopmentSocialSeeds) throw new Error("Channel creation requires an online Peefit account.");
   const current = await loadRawChannels();
   await AsyncStorage.setItem(channelsKey, JSON.stringify([channel, ...current]));
   return channel;
@@ -619,6 +624,7 @@ export function formatChannelCount(value: number) {
 }
 
 async function loadRawChannels() {
+  if (!allowDevelopmentSocialSeeds) return [];
   const stored = await AsyncStorage.getItem(channelsKey);
   if (!stored) {
     await AsyncStorage.setItem(channelsKey, JSON.stringify(mockChannels));
@@ -634,6 +640,7 @@ async function loadRawChannels() {
 }
 
 async function loadRawPosts() {
+  if (!allowDevelopmentSocialSeeds) return [];
   const stored = await AsyncStorage.getItem(channelPostsKey);
   if (!stored) {
     await AsyncStorage.setItem(channelPostsKey, JSON.stringify(mockPosts));
@@ -649,6 +656,7 @@ async function loadRawPosts() {
 }
 
 async function loadRawRequests() {
+  if (!allowDevelopmentSocialSeeds) return [];
   const stored = await AsyncStorage.getItem(channelRequestsKey);
   if (!stored) {
     await AsyncStorage.setItem(channelRequestsKey, JSON.stringify(mockRequests));
@@ -704,8 +712,8 @@ async function loadRemoteChannels(currentUserId: string) {
     requiresApproval: Boolean(row.requires_approval),
     commentsEnabled: row.comments_enabled !== false,
     reactionsEnabled: row.reactions_enabled !== false,
-    coverImage: String(row.cover_image ?? mockChannels[0].coverImage),
-    avatarImage: String(row.avatar_image ?? mockChannels[0].avatarImage),
+    coverImage: row.cover_image ? String(row.cover_image) : "",
+    avatarImage: row.avatar_image ? String(row.avatar_image) : "",
     memberCount: Number(row.member_count ?? 0),
     postCount: Number(row.post_count ?? 0),
     engagementScore: Number(row.engagement_score ?? 0),

@@ -59,6 +59,7 @@ type ReferralHistoryItem = {
   initials: string;
   badgeKey?: string;
 };
+type ReferralData = { tier: Tier; invitedCount: number; goalCount: number; level: number; progressPercentage: number; inviteLink: string; milestones: Milestone[]; referralHistory: ReferralHistoryItem[] };
 
 const rewardColors = {
   background: "#F5F0EB",
@@ -75,24 +76,20 @@ const rewardColors = {
   border: "rgba(255,255,255,0.65)"
 };
 
-const referralData = {
+const emptyReferralData: ReferralData = {
   tier: "Silver" as Tier,
-  invitedCount: 3,
+  invitedCount: 0,
   goalCount: 10,
-  level: 2,
-  progressPercentage: 30,
-  inviteLink: "peefit.com/download",
+  level: 1,
+  progressPercentage: 0,
+  inviteLink: "https://peefit.com/download",
   milestones: [
-    { id: 1, nameKey: "newFeatures.referral.milestones.xp", descriptionKey: "newFeatures.referral.milestones.xpDesc", icon: Star, isReached: true },
-    { id: 2, nameKey: "newFeatures.referral.milestones.badge", descriptionKey: "newFeatures.referral.milestones.badgeDesc", icon: ShieldCheck, isReached: true },
+    { id: 1, nameKey: "newFeatures.referral.milestones.xp", descriptionKey: "newFeatures.referral.milestones.xpDesc", icon: Star, isReached: false },
+    { id: 2, nameKey: "newFeatures.referral.milestones.badge", descriptionKey: "newFeatures.referral.milestones.badgeDesc", icon: ShieldCheck, isReached: false },
     { id: 3, nameKey: "newFeatures.referral.milestones.discount", descriptionKey: "newFeatures.referral.milestones.discountDesc", icon: BadgePercent, isReached: false },
     { id: 4, nameKey: "newFeatures.referral.milestones.freeMonth", descriptionKey: "newFeatures.referral.milestones.freeMonthDesc", icon: Crown, isReached: false }
   ] satisfies Milestone[],
-  referralHistory: [
-    { id: 1, name: "Mike Thompson", status: "Joined", xpEarned: 50, date: "Oct 20", initials: "MT" },
-    { id: 2, name: "Elena Rodriguez", status: "Subscribed", xpEarned: 150, badgeKey: "newFeatures.referral.history.supporter", date: "Oct 15", initials: "ER" },
-    { id: 3, name: "James Wilson", status: "Pending", xpEarned: 0, date: "Oct 24", initials: "JW" }
-  ] satisfies ReferralHistoryItem[]
+  referralHistory: [] satisfies ReferralHistoryItem[]
 };
 
 const milestoneMarkers = [1, 3, 5, 10, 25];
@@ -114,6 +111,7 @@ export function ReferralScreen() {
   const glowPulse = useRef(new Animated.Value(0)).current;
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const referralData = emptyReferralData;
 
   const remainingToGold = Math.max(0, referralData.goalCount - referralData.invitedCount);
   const totalXp = useMemo(() => referralData.referralHistory.reduce((sum, item) => sum + item.xpEarned, 0), []);
@@ -323,9 +321,9 @@ export function ReferralScreen() {
         <Animated.View style={cardStyle}>
           <SectionHeader title={t("newFeatures.referral.referralHistory")} subtitle={t("newFeatures.referral.referralHistorySubtitle")} />
           <View style={styles.historyCard}>
-            {referralData.referralHistory.map((item, index) => (
+            {referralData.referralHistory.length ? referralData.referralHistory.map((item, index) => (
               <HistoryRow key={item.id} item={item} last={index === referralData.referralHistory.length - 1} />
-            ))}
+            )) : <View style={{ padding: 20 }}><Text style={styles.historyName}>No referrals yet</Text><Text style={styles.historyMeta}>People who join through your invitation will appear here.</Text></View>}
           </View>
         </Animated.View>
 

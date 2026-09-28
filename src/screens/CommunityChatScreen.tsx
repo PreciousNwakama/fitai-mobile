@@ -118,7 +118,7 @@ const colors = {
 };
 
 const chatData = {
-  membersOnline: 127,
+  membersOnline: 0,
   isSubscribed: false,
   channels: [
     { id: "general", nameKey: "newFeatures.communityChat.channels.general", unread: false },
@@ -127,101 +127,7 @@ const chatData = {
     { id: "live", nameKey: "newFeatures.communityChat.channels.live", unread: false },
     { id: "announcements", nameKey: "newFeatures.communityChat.channels.announcements", unread: true }
   ] satisfies Channel[],
-  messages: [
-    {
-      id: "date-1",
-      type: "system",
-      contentKey: "newFeatures.communityChat.dates.aug242024"
-    },
-    {
-      id: "creator-1",
-      type: "creator",
-      user: {
-        name: "Sarah Johnson",
-        avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=160&q=85",
-        isVerified: true
-      },
-      messageKey: "newFeatures.communityChat.messages.creatorOne",
-      timestamp: "09:12 AM",
-      reactions: [{ labelKey: "newFeatures.communityChat.reactions.strong", count: 12 }, { labelKey: "newFeatures.communityChat.reactions.love", count: 8 }]
-    },
-    {
-      id: "member-1",
-      type: "member",
-      user: {
-        name: "Marcus Chen",
-        avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=85"
-      },
-      messageKey: "newFeatures.communityChat.messages.memberOne",
-      timestamp: "09:15 AM",
-      reactions: [{ labelKey: "newFeatures.communityChat.reactions.helpful", count: 5 }],
-      replies: [
-        {
-          id: "reply-1",
-          user: {
-            name: "Elena Rodriguez",
-            avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=160&q=85"
-          },
-          message: "@Marcus yes, it is the updated version with the keto-friendly swaps.",
-          timestamp: "09:18 AM",
-          reactions: [{ labelKey: "newFeatures.communityChat.reactions.fire", count: 4 }]
-        }
-      ]
-    },
-    {
-      id: "creator-2",
-      type: "creator",
-      user: {
-        name: "Sarah Johnson",
-        avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=160&q=85",
-        isVerified: true
-      },
-      messageKey: "newFeatures.communityChat.messages.creatorTwo",
-      timestamp: "09:25 AM",
-      media: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85",
-      reactions: [{ labelKey: "newFeatures.communityChat.reactions.save", count: 23 }, { labelKey: "newFeatures.communityChat.reactions.love", count: 14 }]
-    }
-  ] satisfies ChatMessage[],
-  members: {
-    creator: {
-      name: "Sarah Johnson",
-      handle: "@sarahfitness",
-      avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=160&q=85",
-      isVerified: true,
-      isOnline: true
-    },
-    moderators: [
-      {
-        name: "Jake Dixon",
-        roleKey: "newFeatures.communityChat.memberRoles.coach",
-        avatar: "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?auto=format&fit=crop&w=160&q=85",
-        isOnline: true
-      },
-      {
-        name: "Priya Shah",
-        roleKey: "newFeatures.communityChat.memberRoles.nutrition",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=85",
-        isOnline: false
-      }
-    ],
-    premium: [
-      {
-        name: "Marcus Chen",
-        avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=85",
-        isOnline: true
-      },
-      {
-        name: "Elena Rodriguez",
-        avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=160&q=85",
-        isOnline: true
-      },
-      {
-        name: "Nia Brooks",
-        avatar: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=160&q=85",
-        isOnline: true
-      }
-    ]
-  }
+  messages: [] as ChatMessage[]
 };
 
 const channelIcons: Record<ChannelId, typeof MessageCircle> = {
@@ -243,7 +149,7 @@ export function CommunityChatScreen() {
   const [activeChannel, setActiveChannel] = useState<ChannelId>(initialChannel);
   const premium = usePremium();
   const isSubscribed = premium.isPremium;
-  const [messages, setMessages] = useState<ChatMessage[]>(chatData.messages);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
@@ -343,21 +249,7 @@ export function CommunityChatScreen() {
         return;
       }
     }
-    setMessages((current) => [
-      ...current,
-      {
-        id: `local-${Date.now()}`,
-        type: "member",
-        user: {
-          name: "You",
-          avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=160&q=85"
-        },
-        message: trimmed,
-        timestamp: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-        reactions: []
-      }
-    ]);
-    setDraft("");
+    Alert.alert("Chat unavailable", "This community conversation is no longer available.");
   }
 
   async function sendLocation(location: SharedLocation) {
@@ -450,9 +342,7 @@ export function CommunityChatScreen() {
             {isWide ? (
               <BlurView intensity={18} tint="light" style={styles.rightPanel}>
                 <Text style={styles.panelTitle}>{t("newFeatures.common.members")}</Text>
-                <MemberSection title={t("newFeatures.common.creator")} type="creator" members={[chatData.members.creator]} />
-                <MemberSection title={t("newFeatures.common.moderators")} type="moderators" members={chatData.members.moderators} />
-                <MemberSection title={t("newFeatures.common.premium")} type="premium" members={chatData.members.premium} />
+                <Text style={{ color: colors.textMuted, padding: 18 }}>Member details will appear when people join this conversation.</Text>
               </BlurView>
             ) : null}
           </Animated.View>

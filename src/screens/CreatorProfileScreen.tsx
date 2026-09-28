@@ -14,6 +14,7 @@ import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { loadCreatorActiveLiveSession, type LiveSession } from "../services/LiveSessionService";
+import { loadCommunityProfile } from "../data/communityProfiles";
 
 type CreatorTab = "feed" | "exclusive" | "shop" | "live" | "community";
 type CreatorPostType = "free" | "exclusive" | "vip" | "shop" | "live";
@@ -21,7 +22,7 @@ type CreatorPostType = "free" | "exclusive" | "vip" | "shop" | "live";
 type CreatorPost = {
   id: string;
   type: CreatorPostType;
-  contentKey: string;
+  content: string;
   image: string;
   likes: number;
   comments: number;
@@ -30,7 +31,8 @@ type CreatorPost = {
   locked?: boolean;
 };
 
-type CreatorStatKey = "members" | "premium" | "vip" | "sold";
+type CreatorStatKey = "followers" | "posts";
+type CreatorData = { id: string; name: string; handle: string; avatar: string; coverImage: string; bio: string; stats: Record<CreatorStatKey, number>; isLive: boolean; posts: CreatorPost[] };
 
 const creatorColors = {
   background: "#F6FAFE",
@@ -50,75 +52,19 @@ const creatorColors = {
   danger: "#E5484D"
 };
 
-const creatorData = {
-  id: "1",
-  name: "Sarah Miller",
-  handle: "@sarah_fit",
-  avatar: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?auto=format&fit=crop&w=360&q=85",
-  coverImage: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=85",
-  rating: 4.9,
-  ratingCount: "2.3k",
+const emptyCreatorData: CreatorData = {
+  id: "",
+  name: "Peefit creator",
+  handle: "@peefit",
+  avatar: "",
+  coverImage: "",
+  bio: "",
   stats: {
-    members: 12400,
-    premium: 847,
-    vip: 142,
-    sold: 3200
+    followers: 0,
+    posts: 0
   },
-  isLive: true,
-  posts: [
-    {
-      id: "mobility-flow",
-      type: "free",
-      contentKey: "newFeatures.creatorProfile.posts.mobility",
-      image: "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?auto=format&fit=crop&w=900&q=85",
-      likes: 1200,
-      comments: 48,
-      shares: 31,
-      timestamp: "2h ago"
-    },
-    {
-      id: "vip-glutes",
-      type: "vip",
-      contentKey: "newFeatures.creatorProfile.posts.glutes",
-      image: "https://images.unsplash.com/photo-1517963628607-235ccdd5476c?auto=format&fit=crop&w=900&q=85",
-      likes: 500,
-      comments: 20,
-      shares: 12,
-      timestamp: "5h ago",
-      locked: true
-    },
-    {
-      id: "meal-prep",
-      type: "exclusive",
-      contentKey: "newFeatures.creatorProfile.posts.mealPrep",
-      image: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=85",
-      likes: 942,
-      comments: 64,
-      shares: 45,
-      timestamp: "Yesterday",
-      locked: true
-    },
-    {
-      id: "live-core",
-      type: "live",
-      contentKey: "newFeatures.creatorProfile.posts.core",
-      image: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=900&q=85",
-      likes: 2100,
-      comments: 184,
-      shares: 77,
-      timestamp: "2d ago"
-    },
-    {
-      id: "bands-shop",
-      type: "shop",
-      contentKey: "newFeatures.creatorProfile.posts.bands",
-      image: "https://images.unsplash.com/photo-1576678927484-cc907957088c?auto=format&fit=crop&w=900&q=85",
-      likes: 378,
-      comments: 22,
-      shares: 18,
-      timestamp: "3d ago"
-    }
-  ] satisfies CreatorPost[]
+  isLive: false,
+  posts: [] satisfies CreatorPost[]
 };
 
 const tabs: Array<{ id: CreatorTab; labelKey: string; icon: typeof UsersRound }> = [
@@ -130,10 +76,8 @@ const tabs: Array<{ id: CreatorTab; labelKey: string; icon: typeof UsersRound }>
 ];
 
 const statLabels: Record<CreatorStatKey, string> = {
-  members: "newFeatures.creatorProfile.stats.members",
-  premium: "newFeatures.creatorProfile.stats.premium",
-  vip: "newFeatures.creatorProfile.stats.vip",
-  sold: "newFeatures.creatorProfile.stats.sold"
+  followers: "profile.followers",
+  posts: "profile.posts"
 };
 
 export function CreatorProfileScreen() {
@@ -143,7 +87,7 @@ export function CreatorProfileScreen() {
   const { user } = useAuth();
   const premium = usePremium();
   const [activeTab, setActiveTab] = useState<CreatorTab>("feed");
-  const [following, setFollowing] = useState(creatorData.isLive ? false : true);
+  const [following, setFollowing] = useState(false);
   const subscribed = premium.isPremium;
   const [creatorNotificationsEnabled, setCreatorNotificationsEnabled] = useState(true);
   const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
@@ -151,12 +95,17 @@ export function CreatorProfileScreen() {
   const [selectedPost, setSelectedPost] = useState<CreatorPost | null>(null);
   const [activeLiveSession, setActiveLiveSession] = useState<LiveSession | null>(null);
   const entrance = useRef(new Animated.Value(0)).current;
-  const creator = creatorData;
+  const [creator, setCreator] = useState(emptyCreatorData);
   useEffect(() => {
     let active = true;
     const creatorId = route.params?.creatorId;
     if (!creatorId) return () => { active = false; };
-    void loadCreatorActiveLiveSession(creatorId).then((session) => { if (active) setActiveLiveSession(session); }).catch(() => { if (active) setActiveLiveSession(null); });
+    void Promise.all([loadCreatorActiveLiveSession(creatorId), loadCommunityProfile(creatorId)]).then(([session, profile]) => {
+      if (!active) return;
+      setActiveLiveSession(session);
+      if (profile) setCreator({ id: profile.id, name: profile.name, handle: profile.handle, avatar: profile.avatar ?? "", coverImage: profile.coverImage ?? "", bio: profile.bio, stats: { followers: profile.stats.followerCount ?? 0, posts: profile.stats.postCount ?? profile.posts.length }, isLive: Boolean(session), posts: profile.posts.map((post): CreatorPost => ({ id: post.id, type: post.locked ? "exclusive" : "free", content: [post.title, post.body].filter(Boolean).join("\n\n"), image: post.imageUrl ?? "", likes: post.likes, comments: post.comments, shares: 0, timestamp: post.createdAt, locked: post.locked })) });
+      else setCreator({ ...emptyCreatorData, id: creatorId });
+    }).catch(() => { if (active) { setActiveLiveSession(null); setCreator({ ...emptyCreatorData, id: creatorId }); } });
     return () => { active = false; };
   }, [route.params?.creatorId]);
 
@@ -291,7 +240,7 @@ export function CreatorProfileScreen() {
       title: `${creator.name} on Peefit`,
       message: t("newFeatures.creatorProfile.sharePostMessage", {
         name: creator.name,
-        content: t(post.contentKey),
+        content: post.content,
         suffix: route.params?.creatorId ? t("newFeatures.creatorProfile.sharedCreatorSuffix", { id: route.params.creatorId }) : ""
       })
     });
@@ -336,7 +285,7 @@ export function CreatorProfileScreen() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.banner}>
-          <Image source={{ uri: creator.coverImage }} style={styles.bannerImage} />
+          {creator.coverImage ? <Image source={{ uri: creator.coverImage }} style={styles.bannerImage} /> : null}
           <LinearGradient colors={["rgba(0,5,21,0.08)", "rgba(0,5,21,0.72)"]} style={styles.bannerOverlay} />
           <View style={styles.bannerTopRow}>
             <Pressable accessibilityRole="button" onPress={goBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
@@ -359,17 +308,13 @@ export function CreatorProfileScreen() {
               </BlurView>
             ) : null}
             <Text style={styles.channelName}>{creator.name}</Text>
-            <View style={styles.ratingRow}>
-              <Star color="#FBBF24" fill="#FBBF24" size={15} />
-              <Text style={styles.ratingText}>{creator.rating} ({creator.ratingCount})</Text>
-            </View>
           </View>
         </View>
 
         <Animated.View style={[styles.profileCard, animatedStyle]}>
           <View style={styles.profileHeader}>
             <View style={styles.avatarWrap}>
-              <Image source={{ uri: creator.avatar }} style={styles.avatar} />
+              {creator.avatar ? <Image source={{ uri: creator.avatar }} style={styles.avatar} /> : <View style={styles.avatar}><UsersRound color={creatorColors.textMuted} size={26} /></View>}
             </View>
             <View style={styles.profileIdentity}>
               <View style={styles.nameRow}>
@@ -385,7 +330,7 @@ export function CreatorProfileScreen() {
             </View>
           </View>
 
-          <Text style={styles.bio}>{t("newFeatures.creatorProfile.bio")}</Text>
+          <Text style={styles.bio}>{creator.bio || "This creator has not added a bio yet."}</Text>
 
           <View style={styles.actionRow}>
             <Pressable accessibilityRole="button" onPress={toggleFollow} style={({ pressed }) => [styles.followButton, pressed && styles.buttonPressed]}>
@@ -451,7 +396,7 @@ export function CreatorProfileScreen() {
               liked={likedPostIds.includes(post.id)}
               saved={savedPostIds.includes(post.id)}
               subscribed={subscribed}
-              content={t(post.contentKey)}
+              content={post.content}
               onOpen={() => openPost(post)}
               onLike={() => toggleLike(post.id)}
               onSave={() => toggleSave(post.id)}
@@ -468,7 +413,7 @@ export function CreatorProfileScreen() {
         creatorName={creator.name}
         creatorAvatar={creator.avatar}
         subscribed={subscribed}
-        content={selectedPost ? t(selectedPost.contentKey) : ""}
+        content={selectedPost?.content ?? ""}
         timestamp={selectedPost?.timestamp ?? ""}
         onSubscribe={toggleSubscribe}
         onClose={() => setSelectedPost(null)}

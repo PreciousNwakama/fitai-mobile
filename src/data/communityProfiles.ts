@@ -1,5 +1,7 @@
 import { supabase } from "../lib/supabase";
 
+const allowDevelopmentSocialSeeds = __DEV__ && process.env.EXPO_PUBLIC_ENABLE_SOCIAL_SEED_DATA === "true";
+
 export type CommunityProfilePost = {
   id: string;
   title: string;
@@ -27,6 +29,9 @@ export type CommunityProfile = {
     followers: string;
     following: string;
     posts: string;
+    followerCount?: number;
+    followingCount?: number;
+    postCount?: number;
   };
   creatorStats?: {
     members: string;
@@ -102,6 +107,7 @@ Object.values(localProfiles).forEach((profile) => {
 });
 
 export function getLocalCommunityProfile(id: string, fallbackName?: string) {
+  if (!allowDevelopmentSocialSeeds) return null;
   const existing = localProfiles[id];
   if (existing) return existing;
   const name = fallbackName?.trim() || "Peefit Member";
@@ -114,13 +120,13 @@ export function getLocalCommunityProfile(id: string, fallbackName?: string) {
     bio: "Sharing workouts, food wins, and progress inside the Peefit community.",
     isCreator: false,
     isVerified: false,
-    stats: { followers: "128", following: "94", posts: "0" },
+    stats: { followers: "0", following: "0", posts: "0" },
     posts: []
   } satisfies CommunityProfile;
 }
 
 export async function loadCommunityProfile(id: string, fallbackName?: string) {
-  if (!supabase || !isUuid(id)) return localProfiles[id] ?? null;
+  if (!supabase || !isUuid(id)) return allowDevelopmentSocialSeeds ? localProfiles[id] ?? null : null;
 
   try {
     const { data, error } = await supabase.rpc("get_linked_profile", { p_profile_id: id });
@@ -128,6 +134,11 @@ export async function loadCommunityProfile(id: string, fallbackName?: string) {
     if (error || !row || row.access_status !== "available" || !row.id) return null;
     const name = String(row.full_name ?? fallbackName ?? "Peefit Member");
     const handle = row.handle ? String(row.handle) : name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member";
+    const { data: postRows } = await supabase.from("community_posts").select("id,content,category,created_at,likes_count,comments_count,is_premium").eq("user_id", id).order("created_at", { ascending: false }).limit(50);
+    const posts: CommunityProfilePost[] = (postRows ?? []).map((post) => {
+      const [title, ...body] = String(post.content ?? "").split(/\n\n+/);
+      return { id: String(post.id), title: title || "Community update", body: body.join("\n\n"), category: String(post.category ?? "General"), createdAt: String(post.created_at), likes: Number(post.likes_count ?? 0), comments: Number(post.comments_count ?? 0), locked: Boolean(post.is_premium) };
+    });
     return {
       id,
       name,
@@ -138,9 +149,16 @@ export async function loadCommunityProfile(id: string, fallbackName?: string) {
       isCreator: Boolean(row.is_creator),
       isVerified: Boolean(row.is_verified),
       creatorCategory: row.creator_category ? String(row.creator_category) : undefined,
-      stats: { followers: formatCount(row.follower_count), following: formatCount(row.following_count), posts: formatCount(row.post_count) },
+      stats: {
+        followers: formatCount(row.follower_count),
+        following: formatCount(row.following_count),
+        posts: formatCount(row.post_count),
+        followerCount: Number(row.follower_count ?? 0),
+        followingCount: Number(row.following_count ?? 0),
+        postCount: Number(row.post_count ?? 0)
+      },
       creatorStats: undefined,
-      posts: []
+      posts
     } satisfies CommunityProfile;
   } catch {
     throw new Error("Profile could not be loaded.");

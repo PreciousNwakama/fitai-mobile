@@ -534,7 +534,6 @@ export function ChannelComposerScreen() {
         {mediaUrl ? <Image source={{ uri: mediaUrl }} style={styles.composerImage} /> : null}
         <View style={styles.composerButtons}>
           <ActionPill label="Image" icon={<ImagePlus color={navy} size={16} strokeWidth={2.5} />} onPress={pickImage} secondary />
-          <ActionPill label="Video soon" icon={<Radio color={navy} size={16} strokeWidth={2.5} />} onPress={() => Alert.alert("Coming next", "Video upload is prepared for the media backend pass.")} secondary />
         </View>
         <View style={styles.settingRow}>
           <View style={styles.rowCopy}>
@@ -645,9 +644,6 @@ export function ChannelOwnerDashboardScreen() {
 
         <ToolRow icon={<Plus color={blue} size={18} strokeWidth={2.7} />} title="Post to channel" subtitle="Publish text, image, poll, challenge, or pinned announcement." onPress={() => navigation.navigate("ChannelComposer", { channelId })} />
         <ToolRow icon={<UsersRound color={purple} size={18} strokeWidth={2.7} />} title="Review requests" subtitle="Approve or reject members who applied to join." onPress={() => navigation.navigate("ChannelRequests", { channelId })} />
-        <ToolRow icon={<Eye color="#10B981" size={18} strokeWidth={2.7} />} title="Advanced analytics" subtitle="Ready for channel event and retention data." onPress={() => Alert.alert("Analytics setup", "Connect your channel data source to populate engagement and retention metrics.")} />
-        <ToolRow icon={<Sparkles color="#F59E0B" size={18} strokeWidth={2.7} />} title="Structured programs" subtitle="Educator program publishing placeholder." onPress={() => Alert.alert("Educator tools", "Program publishing unlocks in the next educator milestone pass.")} />
-        <ToolRow icon={<UserMinus color="#EF4444" size={18} strokeWidth={2.7} />} title="Member management" subtitle="Remove members and set moderation rules." onPress={() => Alert.alert("Moderation", "Member management is prepared for the backend membership table.")} />
       </ScrollView>
     </SafeAreaView>
   );
