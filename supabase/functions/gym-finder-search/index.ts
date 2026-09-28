@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 type Coordinate = { latitude: number; longitude: number };
-type SearchRequest = { action?: "places" | "suggest"; query?: string; category?: "All" | "Gym" | "Studio" | "Outdoor" | "Recovery"; origin?: Coordinate };
+type SearchRequest = { action?: "places" | "suggest"; query?: string; category?: "All" | "Gym" | "Studio" | "Outdoor" | "Recovery"; origin?: Coordinate; exactCenter?: boolean };
 type GeoapifyFeature = {
   properties?: Record<string, unknown> & {
     place_id?: string; name?: string; address_line1?: string; address_line2?: string; formatted?: string; city?: string; suburb?: string;
@@ -26,7 +26,7 @@ Deno.serve(async (request) => {
   }
   if (!body.origin) return jsonResponse({ error: "Origin is required." }, 400);
 
-  const resolved = await resolveSearch(query, body.origin, apiKey);
+  const resolved = body.exactCenter ? { center: body.origin, locationMatched: true } : await resolveSearch(query, body.origin, apiKey);
   const searchCenter = resolved.center;
   const params = new URLSearchParams({ categories: getCategories(body.category), filter: `circle:${searchCenter.longitude},${searchCenter.latitude},15000`, bias: `proximity:${searchCenter.longitude},${searchCenter.latitude}`, limit: "40", apiKey });
   let response: Response;
@@ -46,17 +46,26 @@ Deno.serve(async (request) => {
 });
 
 async function suggestLocations(query: string, apiKey: string) {
-  const params = new URLSearchParams({ text: query, limit: "6", format: "geojson", apiKey });
   try {
-    const response = await fetchWithRetry(`https://api.geoapify.com/v1/geocode/autocomplete?${params}`, 10_000); const result = await response.json();
-    if (!response.ok) return jsonResponse({ suggestions: [], mode: "fallback", providerStatus: response.status });
-    const suggestions = (result.features ?? []).map((feature: GeoapifyFeature) => {
+    const cityParams = new URLSearchParams({ text: query, type: "city", limit: "4", format: "geojson", apiKey });
+    const allParams = new URLSearchParams({ text: query, limit: "6", format: "geojson", apiKey });
+    const [cityResponse, allResponse] = await Promise.all([
+      fetchWithRetry(`https://api.geoapify.com/v1/geocode/autocomplete?${cityParams}`, 10_000),
+      fetchWithRetry(`https://api.geoapify.com/v1/geocode/autocomplete?${allParams}`, 10_000)
+    ]);
+    const [cityResult, allResult] = await Promise.all([cityResponse.json(), allResponse.json()]);
+    if (!cityResponse.ok && !allResponse.ok) return jsonResponse({ suggestions: [], mode: "fallback", providerStatus: allResponse.status });
+    const seen = new Set<string>();
+    const suggestions = [...(cityResult.features ?? []), ...(allResult.features ?? [])].map((feature: GeoapifyFeature) => {
       const p = feature.properties ?? {}; const coords = feature.geometry?.coordinates;
       if (!coords || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1])) return null;
-      const label = String(p.name ?? p.address_line1 ?? p.city ?? p.postcode ?? p.formatted ?? query);
+      const id = String(p.place_id ?? `${coords[1]}-${coords[0]}`);
+      if (seen.has(id)) return null;
+      seen.add(id);
+      const label = String(p.city ?? p.name ?? p.address_line1 ?? p.postcode ?? p.formatted ?? query);
       const subtitle = String(p.formatted ?? [p.city, p.country].filter(Boolean).join(", "));
-      return { id: String(p.place_id ?? `${coords[1]}-${coords[0]}`), label, subtitle: subtitle === label ? undefined : subtitle, coordinates: { latitude: coords[1], longitude: coords[0] }, resultType: p.result_type };
-    }).filter(Boolean);
+      return { id, label, subtitle: subtitle === label ? undefined : subtitle, coordinates: { latitude: coords[1], longitude: coords[0] }, resultType: p.result_type };
+    }).filter(Boolean).slice(0, 8);
     return jsonResponse({ suggestions, mode: "geoapify" });
   } catch { return jsonResponse({ suggestions: [], mode: "fallback" }); }
 }

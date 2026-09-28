@@ -10,7 +10,6 @@ import { Bell, ChevronLeft, LocateFixed, Navigation, Search, Settings, SlidersHo
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
@@ -42,7 +41,6 @@ const travelModes: Array<{ id: TravelMode; label: string }> = [
 export function GymFinderScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({
     Manrope: Manrope_400Regular,
     ManropeBold: Manrope_700Bold,
@@ -57,7 +55,7 @@ export function GymFinderScreen() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<GymCategory>("All");
   const [selectedGymId, setSelectedGymId] = useState<string | undefined>(getGymLocationsWithStatus()[0]?.id);
-  const [sheetExpanded, setSheetExpanded] = useState(true);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
   const [sheetVisible, setSheetVisible] = useState(true);
   const [mapsStatus, setMapsStatus] = useState<string>();
   const [currentLocation, setCurrentLocation] = useState<MapCoordinate>(defaultGymFinderLocation);
@@ -70,7 +68,9 @@ export function GymFinderScreen() {
   const [travelMode, setTravelMode] = useState<TravelMode>("WALK");
   const [routePreview, setRoutePreview] = useState<RoutePreviewResult>();
   const [navigationChooserVisible, setNavigationChooserVisible] = useState(false);
-  const sheetAnim = useRef(new Animated.Value(1)).current;
+  const [exactSearchCenter, setExactSearchCenter] = useState(false);
+  const [searchAreaLabel, setSearchAreaLabel] = useState("");
+  const sheetAnim = useRef(new Animated.Value(0)).current;
 
   const selectedGym = gyms.find((gym) => gym.id === selectedGymId) ?? gyms[0];
 
@@ -106,7 +106,7 @@ export function GymFinderScreen() {
   }, [t]);
 
   useEffect(() => {
-    if (query.trim().length < 3 || query.trim() === committedQuery.trim()) {
+    if (query.trim().length < 3 || query.trim() === committedQuery.trim() || (exactSearchCenter && query.trim() === searchAreaLabel.trim())) {
       setSuggestions([]);
       return;
     }
@@ -119,7 +119,7 @@ export function GymFinderScreen() {
       }
     }, 350);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, committedQuery]);
+  }, [query, committedQuery, exactSearchCenter, searchAreaLabel]);
 
   useEffect(() => {
     let mounted = true;
@@ -130,7 +130,8 @@ export function GymFinderScreen() {
       const result = await gymFinderMapService.searchGymsNearLocation({
         query: committedQuery,
         category: selectedCategory,
-        origin: searchCenter
+        origin: searchCenter,
+        exactCenter: exactSearchCenter
       });
 
       if (!mounted) {
@@ -160,7 +161,7 @@ export function GymFinderScreen() {
     return () => {
       mounted = false;
     };
-  }, [committedQuery, locationGranted, locationReady, searchCenter.latitude, searchCenter.longitude, selectedCategory, t]);
+  }, [committedQuery, exactSearchCenter, locationGranted, locationReady, searchCenter.latitude, searchCenter.longitude, selectedCategory, t]);
 
   if (!fontsLoaded) {
     return <AppScreen scroll={false} contentStyle={styles.loading}><Text style={styles.loadingText}>{t("common.loading", { defaultValue: "Loading gyms..." })}</Text></AppScreen>;
@@ -196,6 +197,8 @@ export function GymFinderScreen() {
     HapticService.selection();
     setQuery("");
     setCommittedQuery("");
+    setExactSearchCenter(false);
+    setSearchAreaLabel("");
     setSuggestions([]);
     setSelectedCategory("All");
     setRouteCoordinates([]);
@@ -213,7 +216,9 @@ export function GymFinderScreen() {
   function chooseSuggestion(suggestion: LocationSuggestion) {
     HapticService.selection();
     setQuery(suggestion.label);
-    setCommittedQuery(suggestion.label);
+    setCommittedQuery("");
+    setSearchAreaLabel(suggestion.label);
+    setExactSearchCenter(true);
     setSearchCenter(suggestion.coordinates);
     setSuggestions([]);
     setShowSuggestions(false);
@@ -232,6 +237,8 @@ export function GymFinderScreen() {
       return;
     }
     setCommittedQuery(trimmed);
+    setSearchAreaLabel(trimmed);
+    setExactSearchCenter(false);
     setShowSuggestions(false);
   }
 
@@ -301,21 +308,6 @@ export function GymFinderScreen() {
   function fitMapToGyms(nextGyms: GymWithStatus[], origin: MapCoordinate) {
     const coordinates = [origin, ...nextGyms.slice(0, 8).map((gym) => gym.coordinates)];
     fitMapToCoordinates(coordinates);
-  }
-
-function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profile") {
-    HapticService.selection();
-    if (target === "Today") {
-      navigation.navigate("Main", { screen: "Today" });
-    } else if (target === "Fuel") {
-      navigation.navigate("Main", { screen: "Fuel" });
-    } else if (target === "Move") {
-      navigation.navigate("Main", { screen: "Move" });
-    } else if (target === "Community") {
-      navigation.navigate("Main", { screen: "Community" });
-    } else {
-      navigation.navigate("Main", { screen: "Profile" });
-    }
   }
 
   const sheetTransform = sheetAnim.interpolate({
@@ -426,8 +418,8 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
               <View style={styles.sheetTitleWrap}>
                 <Text style={styles.sheetTitle}>{t("gymFinder.nearby", { defaultValue: "Nearby options" })}</Text>
                 <Text style={styles.sheetSubtitle}>
-                  {committedQuery.trim()
-                    ? t("gymFinder.searchingNear", { query: committedQuery, defaultValue: `Searching near ${committedQuery}` })
+                  {searchAreaLabel.trim()
+                    ? t("gymFinder.searchingNear", { query: searchAreaLabel, defaultValue: `Searching near ${searchAreaLabel}` })
                     : selectedCategory === "All"
                       ? t("gymFinder.allTrainingOptions", { defaultValue: "All training options" })
                       : getLocalizedGymCategory(t, selectedCategory)}
@@ -477,7 +469,7 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
                   <Text style={styles.routeSummaryMeta}>{formatRouteMeta(routePreview)}</Text>
                   {routePreview.source === "local" ? <Text style={styles.routeWarning}>{routePreview.message}</Text> : null}
                 </View>
-                <Pressable accessibilityRole="button" onPress={() => setNavigationChooserVisible(true)} style={({ pressed }) => [styles.startNavigationButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" onPress={() => Platform.OS === "android" ? void openNavigation("system") : setNavigationChooserVisible(true)} style={({ pressed }) => [styles.startNavigationButton, pressed && styles.pressed]}>
                   <Navigation color="#FFFFFF" size={16} strokeWidth={2.5} />
                   <Text style={styles.startNavigationText}>Start navigation</Text>
                 </Pressable>
@@ -505,21 +497,6 @@ function handleTabPress(target: "Today" | "Fuel" | "Move" | "Community" | "Profi
           </ScrollView>
         </BlurView>
       </Animated.View>
-
-      <View style={[styles.bottomNav, { bottom: Math.max(insets.bottom + 16, 40) }]}>
-        {[
-          { label: "Today", icon: "calendar-today" as const, target: "Today" as const },
-          { label: "Fuel", icon: "restaurant" as const, target: "Fuel" as const },
-          { label: "Move", icon: "directions-run" as const, target: "Move" as const },
-          { label: "HUB", icon: "groups" as const, target: "Community" as const },
-          { label: "Me", icon: "person-outline" as const, target: "Profile" as const }
-        ].map((tab) => (
-          <Pressable key={tab.label} accessibilityRole="tab" onPress={() => handleTabPress(tab.target)} style={({ pressed }) => [styles.bottomNavItem, tab.label === "Me" && styles.bottomNavItemActive, pressed && styles.pressed]}>
-            <MaterialIcons name={tab.icon} size={22} color={tab.label === "Me" ? "#6B38D4" : "#817B88"} />
-            <Text style={[styles.bottomNavLabel, tab.label === "Me" && styles.bottomNavLabelActive]}>{tab.label}</Text>
-          </Pressable>
-        ))}
-      </View>
 
       <NavigationChooser
         visible={navigationChooserVisible}

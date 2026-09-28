@@ -69,8 +69,8 @@ class GymFinderMapService {
     }
   }
 
-  async searchGymsNearLocation(options: { query?: string; category: GymCategory; origin: MapCoordinate }): Promise<GymSearchResult> {
-    const cacheKey = `${options.query?.trim().toLowerCase() ?? ""}|${options.category}|${options.origin.latitude.toFixed(3)}|${options.origin.longitude.toFixed(3)}`;
+  async searchGymsNearLocation(options: { query?: string; category: GymCategory; origin: MapCoordinate; exactCenter?: boolean }): Promise<GymSearchResult> {
+    const cacheKey = `${options.query?.trim().toLowerCase() ?? ""}|${options.category}|${options.origin.latitude.toFixed(3)}|${options.origin.longitude.toFixed(3)}|${Boolean(options.exactCenter)}`;
     const cached = searchCache.get(cacheKey);
     if (cached) return cached;
     const live = await this.searchGeoapifyPlaces(options);
@@ -101,11 +101,11 @@ class GymFinderMapService {
     };
   }
 
-  private async searchGeoapifyPlaces(options: { query?: string; category: GymCategory; origin: MapCoordinate }): Promise<GymSearchResult | null> {
+  private async searchGeoapifyPlaces(options: { query?: string; category: GymCategory; origin: MapCoordinate; exactCenter?: boolean }): Promise<GymSearchResult | null> {
     if (!supabase) return null;
     try {
       const { data, error } = await supabase.functions.invoke<EdgeGymResponse>("gym-finder-search", {
-        body: { action: "places", query: options.query ?? "", category: options.category, origin: options.origin }
+        body: { action: "places", query: options.query ?? "", category: options.category, origin: options.origin, exactCenter: options.exactCenter }
       });
       if (error || data?.mode !== "geoapify") return null;
       const center = data.searchCenter ?? options.origin;

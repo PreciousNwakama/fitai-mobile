@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, type ComponentType } from "react";
-import { NativeModules, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { MapPin } from "lucide-react-native";
@@ -194,10 +194,6 @@ function FallbackGymMap({
 }
 
 function getReactNativeMaps(): ReactNativeMapsModule | undefined {
-  if (!hasNativeMapSupport()) {
-    return undefined;
-  }
-
   try {
     const maps = require("react-native-maps") as ReactNativeMapsRequiredModule;
     const MapComponent = maps.default ?? maps;
@@ -214,13 +210,6 @@ function getReactNativeMaps(): ReactNativeMapsModule | undefined {
   } catch {
     return undefined;
   }
-}
-
-function hasNativeMapSupport() {
-  return Object.keys(NativeModules ?? {}).some((moduleName) => {
-    const normalized = moduleName.toLowerCase();
-    return normalized.includes("airmap") || normalized.includes("mapmanager");
-  });
 }
 
 const fallbackPositions: Array<{ top: `${number}%`; left: `${number}%` }> = [
