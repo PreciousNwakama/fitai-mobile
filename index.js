@@ -1,7 +1,9 @@
 import { registerRootComponent } from "expo";
-import { registerGlobals } from "@livekit/react-native";
+import { Platform } from "react-native";
 
 import App from "./App";
 
-registerGlobals();
+if (Platform.OS !== "web") {
+  require("@livekit/react-native").registerGlobals();
+}
 registerRootComponent(App);
