@@ -3,7 +3,8 @@ import { Armchair, Brain, CalendarDays, ChevronLeft, Clock3, Dumbbell, Flame, Fo
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import * as Haptics from "expo-haptics";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,7 +15,7 @@ import {
   View,
   type KeyboardTypeOptions
 } from "react-native";
-import Animated, { FadeInUp } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp, ZoomIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
 import { AppScreen } from "../components";
@@ -50,7 +51,7 @@ type Props = {
     getParent: <T>() => T | undefined;
   };
 };
-type Step = "personal" | "goal" | "activity" | "experience" | "branch" | "coaching" | "preview";
+type Step = "personal" | "goal" | "activity" | "experience" | "preferences_one" | "insight_one" | "preferences_two" | "insight_two" | "coaching" | "preview";
 type GenderChoice = "male" | "female" | "non_binary" | "skip";
 type HeightUnit = "cm" | "ft";
 type WeightUnit = "kg" | "lb";
@@ -58,7 +59,7 @@ type ActivityIcon = typeof Armchair;
 type GoalIcon = typeof Dumbbell;
 type AdaptiveIcon = typeof Sparkles;
 
-const steps: Step[] = ["personal", "goal", "activity", "experience", "branch", "coaching", "preview"];
+const steps: Step[] = ["personal", "goal", "activity", "experience", "preferences_one", "insight_one", "preferences_two", "insight_two", "coaching", "preview"];
 const personalLightColors = {
   background: "#F5F0EB",
   card: "rgba(255,255,255,0.72)",
@@ -172,8 +173,11 @@ export function OnboardingShellScreen({ navigation }: Props) {
   const [activityLevel, setActivityLevel] = useState<ActivityLevelId | undefined>(profile.activityLevel ?? "moderately_active");
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>(profile.personalization?.experienceLevel ?? "beginner");
   const [biggestBarrier, setBiggestBarrier] = useState<BiggestBarrier>(profile.personalization?.biggestBarrier ?? "consistency");
+  const [biggestBarriers, setBiggestBarriers] = useState<BiggestBarrier[]>(profile.personalization?.biggestBarriers ?? [profile.personalization?.biggestBarrier ?? "consistency"]);
   const [preferredWorkoutType, setPreferredWorkoutType] = useState<PreferredWorkoutType>(profile.personalization?.preferredWorkoutType ?? "mixed");
+  const [preferredWorkoutTypes, setPreferredWorkoutTypes] = useState<PreferredWorkoutType[]>(profile.personalization?.preferredWorkoutTypes ?? [profile.personalization?.preferredWorkoutType ?? "mixed"]);
   const [nutritionStyle, setNutritionStyle] = useState<NutritionStyle>(profile.personalization?.nutritionStyle ?? "balanced");
+  const [nutritionStyles, setNutritionStyles] = useState<NutritionStyle[]>(profile.personalization?.nutritionStyles ?? [profile.personalization?.nutritionStyle ?? "balanced"]);
   const [reminderPreference, setReminderPreference] = useState<ReminderPreference>(profile.personalization?.reminderPreference ?? "gentle");
   const [coachTone, setCoachTone] = useState<CoachTone>(profile.personalization?.coachTone ?? "encouraging");
   const [motivationStyle, setMotivationStyle] = useState<MotivationStyle>(profile.personalization?.motivationStyle ?? "gentle");
@@ -205,8 +209,11 @@ export function OnboardingShellScreen({ navigation }: Props) {
       experienceLevel,
       motivationStyle,
       biggestBarrier,
+      biggestBarriers,
       preferredWorkoutType,
+      preferredWorkoutTypes,
       nutritionStyle,
+      nutritionStyles,
       reminderPreference,
       coachTone,
       targetWeightKg,
@@ -253,6 +260,16 @@ export function OnboardingShellScreen({ navigation }: Props) {
 
     if (currentStep === "activity" && !activityLevel) {
       setMessage(t("onboarding.errors.chooseActivity", { defaultValue: "Please choose your activity level." }));
+      return;
+    }
+
+    if (currentStep === "preferences_one" && biggestBarriers.length === 0) {
+      setMessage("Choose at least one thing that usually gets in the way.");
+      return;
+    }
+
+    if (currentStep === "preferences_two" && (preferredWorkoutTypes.length === 0 || nutritionStyles.length === 0)) {
+      setMessage("Choose at least one training place and one eating style.");
       return;
     }
 
@@ -429,25 +446,52 @@ export function OnboardingShellScreen({ navigation }: Props) {
         <ExperienceStep selectedExperience={experienceLevel} onSelectExperience={setExperienceLevel} />
       ) : null}
 
-      {currentStep === "branch" ? (
-        <BranchPersonalizationStep
-          fitnessGoal={fitnessGoal ?? "maintain"}
-          biggestBarrier={biggestBarrier}
-          onBiggestBarrierChange={setBiggestBarrier}
-          preferredWorkoutType={preferredWorkoutType}
-          onPreferredWorkoutTypeChange={setPreferredWorkoutType}
-          nutritionStyle={nutritionStyle}
-          onNutritionStyleChange={setNutritionStyle}
-          targetWeightKg={targetWeightKg}
-          onTargetWeightKgChange={setTargetWeightKg}
-          trainingDaysPerWeek={trainingDaysPerWeek}
-          onTrainingDaysPerWeekChange={setTrainingDaysPerWeek}
-          proteinConfidence={proteinConfidence ?? "medium"}
-          onProteinConfidenceChange={setProteinConfidence}
-          cardioBaseline={cardioBaseline ?? "medium"}
-          onCardioBaselineChange={setCardioBaseline}
+      {currentStep === "preferences_one" ? (
+        <PreferenceQuestionsOne
           mealTiming={mealTiming ?? "flexible"}
           onMealTimingChange={setMealTiming}
+          biggestBarriers={biggestBarriers}
+          onBiggestBarriersChange={(values) => {
+            setBiggestBarriers(values);
+            if (values[0]) setBiggestBarrier(values[0]);
+          }}
+        />
+      ) : null}
+
+      {currentStep === "insight_one" ? (
+        <PersonalizedCheckpoint
+          emoji="🎯"
+          eyebrow="Checkpoint unlocked"
+          title="You are in the right place."
+          body={getBarrierCheckpointCopy(biggestBarriers, mealTiming ?? "flexible")}
+          chips={biggestBarriers.map(getBarrierLabel)}
+          remaining="Just a few small steps left—we are already shaping your plan."
+        />
+      ) : null}
+
+      {currentStep === "preferences_two" ? (
+        <PreferenceQuestionsTwo
+          preferredWorkoutTypes={preferredWorkoutTypes}
+          onPreferredWorkoutTypesChange={(values) => {
+            setPreferredWorkoutTypes(values);
+            if (values[0]) setPreferredWorkoutType(values[0]);
+          }}
+          nutritionStyles={nutritionStyles}
+          onNutritionStylesChange={(values) => {
+            setNutritionStyles(values);
+            if (values[0]) setNutritionStyle(values[0]);
+          }}
+        />
+      ) : null}
+
+      {currentStep === "insight_two" ? (
+        <PersonalizedCheckpoint
+          emoji="⚡"
+          eyebrow="Plan power-up"
+          title="Your routine is taking shape."
+          body={getRoutineCheckpointCopy(preferredWorkoutTypes, nutritionStyles)}
+          chips={[...preferredWorkoutTypes.map(getWorkoutLabel), ...nutritionStyles.map(getNutritionLabel)]}
+          remaining="Almost there. One final coaching choice, then your goals are ready."
         />
       ) : null}
 
@@ -816,6 +860,139 @@ function BranchPersonalizationStep({
   );
 }
 
+function PreferenceQuestionsOne({
+  mealTiming,
+  onMealTimingChange,
+  biggestBarriers,
+  onBiggestBarriersChange
+}: {
+  mealTiming: NonNullable<PersonalizationProfile["mealTiming"]>;
+  onMealTimingChange: (value: NonNullable<PersonalizationProfile["mealTiming"]>) => void;
+  biggestBarriers: BiggestBarrier[];
+  onBiggestBarriersChange: (values: BiggestBarrier[]) => void;
+}) {
+  return (
+    <View style={styles.adaptiveStack}>
+      <QuestionCounter current={1} total={2} />
+      <SegmentedChoice
+        title="When does eating feel easiest to manage? — Choose 1"
+        value={mealTiming}
+        options={[
+          { id: "structured", label: "Structured" },
+          { id: "flexible", label: "Flexible" },
+          { id: "late_evening", label: "Evenings are hard" }
+        ]}
+        onChange={onMealTimingChange}
+      />
+      <MultiSelectQuestion
+        title="What usually gets in the way?"
+        instruction="Choose up to 3"
+        options={barrierOptions}
+        values={biggestBarriers}
+        maximum={3}
+        onChange={onBiggestBarriersChange}
+      />
+    </View>
+  );
+}
+
+function PreferenceQuestionsTwo({
+  preferredWorkoutTypes,
+  onPreferredWorkoutTypesChange,
+  nutritionStyles,
+  onNutritionStylesChange
+}: {
+  preferredWorkoutTypes: PreferredWorkoutType[];
+  onPreferredWorkoutTypesChange: (values: PreferredWorkoutType[]) => void;
+  nutritionStyles: NutritionStyle[];
+  onNutritionStylesChange: (values: NutritionStyle[]) => void;
+}) {
+  return (
+    <View style={styles.adaptiveStack}>
+      <QuestionCounter current={2} total={2} />
+      <MultiSelectQuestion
+        title="Where do you prefer to train this week?"
+        instruction="Choose up to 3"
+        options={workoutOptions}
+        values={preferredWorkoutTypes}
+        maximum={3}
+        onChange={onPreferredWorkoutTypesChange}
+      />
+      <MultiSelectQuestion
+        title="What eating style feels realistic?"
+        instruction="Choose up to 2"
+        options={nutritionOptions}
+        values={nutritionStyles}
+        maximum={2}
+        onChange={onNutritionStylesChange}
+      />
+    </View>
+  );
+}
+
+function QuestionCounter({ current, total }: { current: number; total: number }) {
+  return (
+    <View style={styles.questionCounter}>
+      <Text style={styles.questionCounterText}>Preference page {current} of {total}</Text>
+      <View style={styles.questionCounterTrack}>
+        <View style={[styles.questionCounterFill, { width: `${(current / total) * 100}%` }]} />
+      </View>
+    </View>
+  );
+}
+
+function MultiSelectQuestion<T extends string>({ title, instruction, options, values, maximum, onChange }: {
+  title: string;
+  instruction: string;
+  options: Array<{ id: T; title: string; body: string; Icon: AdaptiveIcon }>;
+  values: T[];
+  maximum: number;
+  onChange: (values: T[]) => void;
+}) {
+  function toggle(value: T) {
+    if (values.includes(value)) {
+      if (values.length > 1) onChange(values.filter((item) => item !== value));
+      return;
+    }
+    if (values.length >= maximum) return;
+    void Haptics.selectionAsync();
+    onChange([...values, value]);
+  }
+
+  return (
+    <View style={styles.adaptiveQuestion}>
+      <View style={styles.questionTitleRow}>
+        <Text style={[styles.adaptiveQuestionTitle, styles.questionTitleFlexible]}>{title}</Text>
+        <Text style={styles.selectionLimit}>{instruction} · {values.length}/{maximum}</Text>
+      </View>
+      {options.map((option) => (
+        <AdaptiveOption key={option.id} Icon={option.Icon} title={option.title} body={option.body} selected={values.includes(option.id)} onPress={() => toggle(option.id)} compact />
+      ))}
+    </View>
+  );
+}
+
+function PersonalizedCheckpoint({ emoji, eyebrow, title, body, chips, remaining }: { emoji: string; eyebrow: string; title: string; body: string; chips: string[]; remaining: string }) {
+  useEffect(() => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, []);
+
+  return (
+    <View style={styles.checkpointWrap}>
+      <Animated.View entering={ZoomIn.springify()} style={styles.checkpointOrb}><Text style={styles.checkpointEmoji}>{emoji}</Text></Animated.View>
+      <Animated.View entering={FadeInUp.delay(120).springify()} style={styles.checkpointCard}>
+        <Text style={styles.checkpointEyebrow}>{eyebrow}</Text>
+        <Text style={styles.checkpointTitle}>{title}</Text>
+        <Text style={styles.checkpointBody}>{body}</Text>
+        <View style={styles.checkpointChips}>
+          {chips.map((chip, index) => <Animated.View key={`${chip}-${index}`} entering={FadeInDown.delay(220 + index * 70)} style={styles.checkpointChip}><Text style={styles.checkpointChipText}>✓ {chip}</Text></Animated.View>)}
+        </View>
+        <Text style={styles.checkpointRemaining}>{remaining}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 function CoachingPreferenceStep({
   reminderPreference,
   onReminderPreferenceChange,
@@ -875,8 +1052,22 @@ function CoachingPreferenceStep({
 function PlanPreviewStep({ input }: { input: PersonalInfoDraftInput & { fitnessGoal: FitnessGoalId; activityLevel: ActivityLevelId; personalization: PersonalizationProfile } }) {
   const plan = buildPlanPreview(input);
 
+  useEffect(() => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, []);
+
   return (
     <View style={styles.adaptiveStack}>
+      <View style={styles.celebrationRow} pointerEvents="none">
+        {["🎉", "✨", "💜", "🌟", "🎊"].map((emoji, index) => (
+          <Animated.Text key={emoji} entering={ZoomIn.delay(index * 90).springify()} style={[styles.celebrationEmoji, index % 2 === 0 && styles.celebrationEmojiRaised]}>{emoji}</Animated.Text>
+        ))}
+      </View>
+      <Animated.View entering={FadeInUp.delay(180).springify()} style={styles.celebrationBanner}>
+        <Text style={styles.celebrationKicker}>PERSONAL PLAN UNLOCKED</Text>
+        <Text style={styles.celebrationTitle}>You did it, {input.fullName.split(/\s+/)[0] || "champion"}!</Text>
+        <Text style={styles.celebrationText}>Your answers are now working together to create goals that feel realistic, supportive, and yours.</Text>
+      </Animated.View>
       <AdaptiveHero Icon={Sparkles} title={`Your ${plan.focusLabel} plan is ready.`} body={plan.summary} />
       <View style={styles.previewGrid}>
         {plan.metrics.map((metric, index) => (
@@ -1198,8 +1389,11 @@ function buildPersonalization(input: {
   experienceLevel: ExperienceLevel;
   motivationStyle: MotivationStyle;
   biggestBarrier: BiggestBarrier;
+  biggestBarriers: BiggestBarrier[];
   preferredWorkoutType: PreferredWorkoutType;
+  preferredWorkoutTypes: PreferredWorkoutType[];
   nutritionStyle: NutritionStyle;
+  nutritionStyles: NutritionStyle[];
   reminderPreference: ReminderPreference;
   coachTone: CoachTone;
   targetWeightKg: string;
@@ -1217,8 +1411,11 @@ function buildPersonalization(input: {
     experienceLevel: input.experienceLevel,
     motivationStyle: input.motivationStyle,
     biggestBarrier: input.biggestBarrier,
+    biggestBarriers: input.biggestBarriers,
     preferredWorkoutType: input.preferredWorkoutType,
+    preferredWorkoutTypes: input.preferredWorkoutTypes,
     nutritionStyle: input.nutritionStyle,
+    nutritionStyles: input.nutritionStyles,
     reminderPreference: input.reminderPreference,
     coachTone: input.coachTone,
     dashboardFocus: getDashboardFocus(input.fitnessGoal, input.experienceLevel, input.biggestBarrier),
@@ -1367,6 +1564,27 @@ function getBarrierLabel(barrier: BiggestBarrier) {
   return barrierOptions.find((option) => option.id === barrier)?.title ?? "consistency";
 }
 
+function getWorkoutLabel(type: PreferredWorkoutType) {
+  return workoutOptions.find((option) => option.id === type)?.title ?? type;
+}
+
+function getNutritionLabel(style: NutritionStyle) {
+  return nutritionOptions.find((option) => option.id === style)?.title ?? style;
+}
+
+function getBarrierCheckpointCopy(barriers: BiggestBarrier[], mealTiming: NonNullable<PersonalizationProfile["mealTiming"]>) {
+  const labels = barriers.map((item) => getBarrierLabel(item).toLowerCase());
+  const challenge = labels.length > 1 ? `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}` : labels[0] ?? "consistency";
+  const timing = mealTiming === "late_evening" ? "extra support for difficult evenings" : mealTiming === "structured" ? "a clear meal rhythm" : "room for flexible days";
+  return `Peefit can respond to ${challenge} with shorter actions, timely coaching, and ${timing}. You will not receive a generic plan.`;
+}
+
+function getRoutineCheckpointCopy(workouts: PreferredWorkoutType[], nutrition: NutritionStyle[]) {
+  const workoutCopy = workouts.map(getWorkoutLabel).join(", ");
+  const nutritionCopy = nutrition.map(getNutritionLabel).join(" and ");
+  return `We will blend ${workoutCopy || "flexible movement"} options with ${nutritionCopy || "balanced"} food guidance, so your weekly plan can work in real life.`;
+}
+
 function toNumber(value: string) {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
@@ -1410,8 +1628,14 @@ function getStepTitle(t: ReturnType<typeof useTranslation>["t"], step: Step) {
       return t("onboarding.activity.title");
     case "experience":
       return t("onboarding.adaptive.experienceTitle", { defaultValue: "How much support do you want?" });
-    case "branch":
-      return t("onboarding.adaptive.branchTitle", { defaultValue: "What should Peefit pay attention to?" });
+    case "preferences_one":
+      return "Let us understand real life.";
+    case "insight_one":
+      return "Your plan just got smarter.";
+    case "preferences_two":
+      return "Build a routine that fits you.";
+    case "insight_two":
+      return "This is becoming your plan.";
     case "coaching":
       return t("onboarding.adaptive.coachingTitle", { defaultValue: "How should your coach guide you?" });
     case "preview":
@@ -1429,8 +1653,14 @@ function getStepSubtitle(t: ReturnType<typeof useTranslation>["t"], step: Step) 
       return t("onboarding.activity.subtitle");
     case "experience":
       return t("onboarding.adaptive.experienceSubtitle", { defaultValue: "This changes the language, metrics, and reminders you see." });
-    case "branch":
-      return t("onboarding.adaptive.branchSubtitle", { defaultValue: "A few smart answers help us shape meals, workouts, and daily insights." });
+    case "preferences_one":
+      return "Two quick questions. Pick every answer that sounds like you, within the limit shown.";
+    case "insight_one":
+      return "Peefit is matching support to the moments that usually feel hardest.";
+    case "preferences_two":
+      return "Two final routine questions. Your choices can change from week to week.";
+    case "insight_two":
+      return "Your training and food guidance will now reflect the choices you made.";
     case "coaching":
       return t("onboarding.adaptive.coachingSubtitle", { defaultValue: "Peefit should feel like a coach that understands your personality." });
     case "preview":
@@ -2206,6 +2436,81 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     textTransform: "uppercase"
   },
+  questionTitleRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12
+  },
+  questionTitleFlexible: {
+    flex: 1
+  },
+  selectionLimit: {
+    color: personalLightColors.primary,
+    fontSize: 11,
+    fontWeight: "900",
+    lineHeight: 15
+  },
+  questionCounter: {
+    gap: 8,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: "rgba(107,56,212,0.08)"
+  },
+  questionCounterText: {
+    color: personalLightColors.primary,
+    fontSize: 12,
+    fontWeight: "900"
+  },
+  questionCounterTrack: {
+    height: 6,
+    overflow: "hidden",
+    borderRadius: 999,
+    backgroundColor: "rgba(107,56,212,0.14)"
+  },
+  questionCounterFill: {
+    height: "100%",
+    borderRadius: 999,
+    backgroundColor: personalLightColors.primary
+  },
+  checkpointWrap: {
+    alignItems: "center",
+    gap: 18,
+    paddingTop: 8
+  },
+  checkpointOrb: {
+    width: 100,
+    height: 100,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 36,
+    backgroundColor: "#EEE6FF",
+    borderWidth: 2,
+    borderColor: "#D9C8FF",
+    shadowColor: personalLightColors.primary,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    elevation: 8
+  },
+  checkpointEmoji: { fontSize: 48 },
+  checkpointCard: {
+    width: "100%",
+    alignItems: "center",
+    gap: 12,
+    padding: 24,
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.14)"
+  },
+  checkpointEyebrow: { color: personalLightColors.primary, fontSize: 11, fontWeight: "900", letterSpacing: 1.2, textTransform: "uppercase" },
+  checkpointTitle: { color: personalLightColors.textPrimary, fontSize: 25, lineHeight: 31, fontWeight: "900", textAlign: "center" },
+  checkpointBody: { color: personalLightColors.textSecondary, fontSize: 14, lineHeight: 22, textAlign: "center" },
+  checkpointChips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
+  checkpointChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: "#F0EAFF" },
+  checkpointChipText: { color: personalLightColors.primary, fontSize: 12, fontWeight: "800" },
+  checkpointRemaining: { marginTop: 4, color: "#006A61", fontSize: 13, lineHeight: 19, fontWeight: "800", textAlign: "center" },
   adaptiveOption: {
     minHeight: 78,
     flexDirection: "row",
@@ -2293,6 +2598,13 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 12
   },
+  celebrationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingHorizontal: 12 },
+  celebrationEmoji: { fontSize: 28 },
+  celebrationEmojiRaised: { transform: [{ translateY: -8 }] },
+  celebrationBanner: { alignItems: "center", gap: 8, padding: 20, borderRadius: 26, backgroundColor: "#F1EAFF", borderWidth: 1, borderColor: "#D9C7FF" },
+  celebrationKicker: { color: personalLightColors.primary, fontSize: 10, fontWeight: "900", letterSpacing: 1.4 },
+  celebrationTitle: { color: personalLightColors.textPrimary, fontSize: 24, lineHeight: 30, fontWeight: "900", textAlign: "center" },
+  celebrationText: { color: personalLightColors.textSecondary, fontSize: 13, lineHeight: 20, textAlign: "center" },
   previewMetric: {
     flexBasis: "47%",
     flexGrow: 1,

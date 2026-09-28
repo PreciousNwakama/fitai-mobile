@@ -23,8 +23,11 @@ export type PersonalizationProfile = {
   experienceLevel: ExperienceLevel;
   motivationStyle: MotivationStyle;
   biggestBarrier: BiggestBarrier;
+  biggestBarriers?: BiggestBarrier[];
   preferredWorkoutType: PreferredWorkoutType;
+  preferredWorkoutTypes?: PreferredWorkoutType[];
   nutritionStyle: NutritionStyle;
+  nutritionStyles?: NutritionStyle[];
   reminderPreference: ReminderPreference;
   coachTone: CoachTone;
   dashboardFocus: DashboardFocus;
@@ -102,8 +105,11 @@ type ProfileRow = {
   experience_level: ExperienceLevel | null;
   motivation_style: MotivationStyle | null;
   biggest_barrier: BiggestBarrier | null;
+  biggest_barriers?: BiggestBarrier[] | null;
   preferred_workout_type: PreferredWorkoutType | null;
+  preferred_workout_types?: PreferredWorkoutType[] | null;
   nutrition_style: NutritionStyle | null;
+  nutrition_styles?: NutritionStyle[] | null;
   reminder_preference: ReminderPreference | null;
   coach_tone: CoachTone | null;
   dashboard_focus: DashboardFocus | null;
@@ -479,8 +485,19 @@ async function upsertProfileRow(payload: Record<string, unknown>) {
     return result;
   }
 
-  const legacyPayload = omitAdaptivePayload(payload);
+  const withoutMultiSelect = omitMultiSelectPayload(payload);
+  const compatibilityResult = await supabase.from("profiles").upsert(withoutMultiSelect);
+  if (!compatibilityResult.error || !hasMissingAdaptiveColumnError(compatibilityResult.error)) {
+    return compatibilityResult;
+  }
+
+  const legacyPayload = omitAdaptivePayload(withoutMultiSelect);
   return supabase.from("profiles").upsert(legacyPayload);
+}
+
+function omitMultiSelectPayload(payload: Record<string, unknown>) {
+  const multiSelectKeys = new Set(["biggest_barriers", "preferred_workout_types", "nutrition_styles"]);
+  return Object.fromEntries(Object.entries(payload).filter(([key]) => !multiSelectKeys.has(key)));
 }
 
 function buildPersonalizationPayload(data: OnboardingProfileInput) {
@@ -494,8 +511,11 @@ function buildPersonalizationPayload(data: OnboardingProfileInput) {
     experience_level: personalization.experienceLevel,
     motivation_style: personalization.motivationStyle,
     biggest_barrier: personalization.biggestBarrier,
+    biggest_barriers: personalization.biggestBarriers ?? [personalization.biggestBarrier],
     preferred_workout_type: personalization.preferredWorkoutType,
+    preferred_workout_types: personalization.preferredWorkoutTypes ?? [personalization.preferredWorkoutType],
     nutrition_style: personalization.nutritionStyle,
+    nutrition_styles: personalization.nutritionStyles ?? [personalization.nutritionStyle],
     reminder_preference: personalization.reminderPreference,
     coach_tone: personalization.coachTone,
     dashboard_focus: personalization.dashboardFocus,
@@ -518,8 +538,11 @@ function mapRowToPersonalization(row: ProfileRow): PersonalizationProfile | unde
     experienceLevel: row.experience_level ?? "beginner",
     motivationStyle: row.motivation_style ?? "gentle",
     biggestBarrier: row.biggest_barrier ?? "consistency",
+    biggestBarriers: row.biggest_barriers?.length ? row.biggest_barriers : [row.biggest_barrier ?? "consistency"],
     preferredWorkoutType: row.preferred_workout_type ?? "mixed",
+    preferredWorkoutTypes: row.preferred_workout_types?.length ? row.preferred_workout_types : [row.preferred_workout_type ?? "mixed"],
     nutritionStyle: row.nutrition_style ?? "balanced",
+    nutritionStyles: row.nutrition_styles?.length ? row.nutrition_styles : [row.nutrition_style ?? "balanced"],
     reminderPreference: row.reminder_preference ?? "gentle",
     coachTone: row.coach_tone ?? "encouraging",
     dashboardFocus: row.dashboard_focus ?? getDashboardFocus(row.fitness_goal),
@@ -590,8 +613,11 @@ function omitAdaptivePayload(payload: Record<string, unknown>) {
     "experience_level",
     "motivation_style",
     "biggest_barrier",
+    "biggest_barriers",
     "preferred_workout_type",
+    "preferred_workout_types",
     "nutrition_style",
+    "nutrition_styles",
     "reminder_preference",
     "coach_tone",
     "dashboard_focus",
