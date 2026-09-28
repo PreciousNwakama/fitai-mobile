@@ -177,7 +177,7 @@ export function DirectMessagesScreen() {
     const load = async () => {
       try {
         const loaded = await loadDirectThreads(user.id);
-        if (mounted) setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId, name: "Peefit member", roleKey: "newFeatures.directMessages.roles.communityMember", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80", lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: "private" as const, online: false })));
+        if (mounted) setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId || undefined, name: thread.title || (thread.threadType === "group" ? "Peefit group" : "Peefit member"), roleKey: thread.threadType === "group" ? "newFeatures.directMessages.roles.communityGroup" : "newFeatures.directMessages.roles.communityMember", avatar: thread.avatarUrl || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80", lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: thread.threadType === "group" ? "groups" as const : thread.threadType === "archived" ? "archived" as const : "private" as const, online: false })));
       } catch { if (mounted) setRemoteThreads([]); }
     };
     void load();
@@ -319,6 +319,7 @@ function formatThreadTime(value: string) {
 }
 
 function getGroupChannelId(threadId: string) {
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(threadId)) return threadId;
   if (threadId === "meal-prep-group") {
     return "nutrition";
   }

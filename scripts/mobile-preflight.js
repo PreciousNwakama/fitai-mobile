@@ -101,6 +101,7 @@ function checkFiles() {
     "supabase/migrations/20260926000000_livekit_live_sessions.sql",
     "supabase/migrations/20260927000000_verified_profile_links.sql",
     "supabase/migrations/20260928000000_revenuecat_premium.sql",
+  "supabase/migrations/20260929000000_chat_location_messages.sql",
     "supabase/functions/ai-coach/index.ts",
     "supabase/functions/food-photo-recognition/index.ts",
     "supabase/functions/gym-finder-search/index.ts",

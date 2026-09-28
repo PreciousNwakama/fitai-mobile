@@ -2,7 +2,7 @@ import { useNavigation, useRoute, type RouteProp } from "@react-navigation/nativ
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { Camera, ChevronLeft, MoreHorizontal, Paperclip, Phone, Send, Video, X } from "lucide-react-native";
+import { Camera, ChevronLeft, MapPin, MoreHorizontal, Paperclip, Phone, Send, Video, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,9 @@ import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
 import { getOrCreateDirectThread, isUuid, loadDirectMessages, markDirectMessagesRead, sendDirectMessage, subscribeToThreadMessages, type DirectMessage } from "../services/MessagingService";
+import { LocationMessageCard } from "../components/chat/LocationMessageCard";
+import { LocationPickerModal } from "../components/chat/LocationPickerModal";
+import type { SharedLocation } from "../services/LocationSharingService";
 
 type ChatMessage = {
   id: string;
@@ -19,6 +22,7 @@ type ChatMessage = {
   text: string;
   timestamp: string;
   attachments?: ChatAttachment[];
+  location?: SharedLocation;
 };
 
 type ChatAttachment = {
@@ -87,6 +91,7 @@ export function ChatDetailScreen() {
   const [muted, setMuted] = useState(false);
   const [callActive, setCallActive] = useState(false);
   const [resolvedThreadId, setResolvedThreadId] = useState<string | null>(null);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
 
   const remoteEnabled = Boolean(user?.id && recipientUserId && isUuid(recipientUserId));
   useEffect(() => {
@@ -209,6 +214,20 @@ export function ChatDetailScreen() {
     setPendingAttachments((current) => current.filter((attachment) => attachment.id !== id));
   }
 
+  async function sendLocation(location: SharedLocation) {
+    if (remoteEnabled && resolvedThreadId && user?.id && recipientUserId) {
+      try {
+        const sent = await sendDirectMessage({ threadId: resolvedThreadId, senderId: user.id, receiverId: recipientUserId, location });
+        if (sent) setMessages((current) => current.some((item) => item.id === sent.id) ? current : [...current, mapRemoteMessage(sent, user.id)]);
+        return;
+      } catch {
+        Alert.alert("Location not sent", "Please check your connection and try again.");
+        throw new Error("Location not sent");
+      }
+    }
+    setMessages((current) => [...current, { id: `location-${Date.now()}`, sender: "me", text: "", location, timestamp: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }]);
+  }
+
   function showThreadOptions() {
     HapticService.selection();
     setMenuOpen((open) => !open);
@@ -306,7 +325,8 @@ export function ChatDetailScreen() {
                       ))}
                     </View>
                   ) : null}
-                  <Text style={[styles.messageText, mine && styles.messageTextMine]}>{message.text}</Text>
+                  {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
+                  {message.text ? <Text style={[styles.messageText, mine && styles.messageTextMine]}>{message.text}</Text> : null}
                   <Text style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.timestamp}</Text>
                 </View>
               </View>
@@ -329,6 +349,9 @@ export function ChatDetailScreen() {
             </Pressable>
             <Pressable accessibilityRole="button" onPress={pickVideo} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Video color="#64748B" size={18} strokeWidth={2.5} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share location" onPress={() => setLocationPickerOpen(true)} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+              <MapPin color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
           </View>
           {pendingAttachments.length ? (
@@ -359,13 +382,14 @@ export function ChatDetailScreen() {
             </Pressable>
           </View>
         </View>
+        <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
-  return { id: message.id, sender: message.senderId === userId ? "me" : "them", text: message.content, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) };
+  return { id: message.id, sender: message.senderId === userId ? "me" : "them", text: message.content, location: message.location, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) };
 }
 
 const styles = StyleSheet.create({

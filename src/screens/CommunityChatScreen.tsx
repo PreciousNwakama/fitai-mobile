@@ -8,6 +8,7 @@ import {
   Crown,
   FilePlus2,
   Heart,
+  MapPin,
   Megaphone,
   MessageCircle,
   MoreHorizontal,
@@ -40,6 +41,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { usePremium } from "../data/premium";
+import { useAuth } from "../data/auth";
+import { isUuid, loadDirectMessages, sendDirectMessage, subscribeToThreadMessages, type DirectMessage } from "../services/MessagingService";
+import { LocationMessageCard } from "../components/chat/LocationMessageCard";
+import { LocationPickerModal } from "../components/chat/LocationPickerModal";
+import type { SharedLocation } from "../services/LocationSharingService";
 
 type ChannelId = "general" | "workout" | "nutrition" | "live" | "announcements";
 type MessageType = "system" | "creator" | "member";
@@ -81,6 +87,8 @@ type ChatMessage = {
   media?: string;
   reactions?: Reaction[];
   replies?: ChatReply[];
+  location?: SharedLocation;
+  senderId?: string;
 };
 
 type Member = {
@@ -228,6 +236,7 @@ export function CommunityChatScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "CommunityChat">>();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
   const initialChannel = route.params?.channelId && isChannel(route.params.channelId) ? route.params.channelId : "general";
@@ -237,6 +246,8 @@ export function CommunityChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>(chatData.messages);
   const [draft, setDraft] = useState("");
   const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const groupThreadId = route.params?.channelId && isUuid(route.params.channelId) ? route.params.channelId : null;
   const entrance = useRef(new Animated.Value(0)).current;
   const scrollRef = useRef<ScrollView>(null);
 
@@ -271,6 +282,17 @@ export function CommunityChatScreen() {
     return () => clearTimeout(timer);
   }, [messages, activeChannel]);
 
+  useEffect(() => {
+    if (!groupThreadId || !user?.id) return;
+    let mounted = true;
+    void loadDirectMessages(groupThreadId).then((rows) => { if (mounted) setMessages(rows.map((row) => mapGroupMessage(row, user.id))); }).catch(() => undefined);
+    const unsubscribe = subscribeToThreadMessages(groupThreadId, (row) => {
+      if (!mounted) return;
+      setMessages((current) => current.some((message) => message.id === row.id) ? current : [...current, mapGroupMessage(row, user.id)]);
+    });
+    return () => { mounted = false; unsubscribe(); };
+  }, [groupThreadId, user?.id]);
+
   function goBack() {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -303,13 +325,24 @@ export function CommunityChatScreen() {
     });
   }
 
-  function sendMessage() {
+  async function sendMessage() {
     const trimmed = draft.trim();
     if (!trimmed) {
       return;
     }
 
     HapticService.selection();
+    if (groupThreadId && user?.id) {
+      try {
+        const sent = await sendDirectMessage({ threadId: groupThreadId, senderId: user.id, content: trimmed });
+        if (sent) setMessages((current) => current.some((message) => message.id === sent.id) ? current : [...current, mapGroupMessage(sent, user.id)]);
+        setDraft("");
+        return;
+      } catch {
+        Alert.alert("Message not sent", "Please check your connection and try again.");
+        return;
+      }
+    }
     setMessages((current) => [
       ...current,
       {
@@ -325,6 +358,20 @@ export function CommunityChatScreen() {
       }
     ]);
     setDraft("");
+  }
+
+  async function sendLocation(location: SharedLocation) {
+    if (groupThreadId && user?.id) {
+      try {
+        const sent = await sendDirectMessage({ threadId: groupThreadId, senderId: user.id, location });
+        if (sent) setMessages((current) => current.some((message) => message.id === sent.id) ? current : [...current, mapGroupMessage(sent, user.id)]);
+        return;
+      } catch {
+        Alert.alert("Location not sent", "Only authorized channel members can share locations here.");
+        throw new Error("Location not sent");
+      }
+    }
+    setMessages((current) => [...current, { id: `location-${Date.now()}`, type: "member", user: { name: "You", avatar: "" }, location, message: "", timestamp: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }]);
   }
 
   function insertComposerToken(token: string) {
@@ -423,6 +470,9 @@ export function CommunityChatScreen() {
                 <Pressable accessibilityRole="button" onPress={() => insertComposerToken("[Attachment]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <FilePlus2 color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Share location" onPress={() => setLocationPickerOpen(true)} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                  <MapPin color={colors.textSecondary} size={18} strokeWidth={2.5} />
+                </Pressable>
               </View>
               <TextInput
                 value={draft}
@@ -445,6 +495,7 @@ export function CommunityChatScreen() {
             </Pressable>
           ) : null}
         </View>
+        <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -512,7 +563,8 @@ function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked:
             <Text style={styles.timestamp}>{message.timestamp}</Text>
           </View>
           <View style={[styles.messageBubble, creator ? styles.creatorBubble : styles.memberBubble]}>
-            <Text style={[styles.messageText, creator && styles.creatorMessageText]}>{message.messageKey ? t(message.messageKey) : message.message}</Text>
+            {message.location ? <LocationMessageCard location={message.location} mine={creator} /> : null}
+            {message.messageKey || message.message ? <Text style={[styles.messageText, creator && styles.creatorMessageText]}>{message.messageKey ? t(message.messageKey) : message.message}</Text> : null}
             {message.media ? <Image source={{ uri: message.media }} style={styles.mediaImage} /> : null}
           </View>
           <ReactionRow reactions={message.reactions ?? []} liked={liked} onReact={onReact} />
@@ -585,6 +637,20 @@ function MemberSection({ title, type, members }: { title: string; type: MemberGr
 
 function isChannel(value: string): value is ChannelId {
   return chatData.channels.some((channel) => channel.id === value);
+}
+
+function mapGroupMessage(message: DirectMessage, userId: string): ChatMessage {
+  const mine = message.senderId === userId;
+  return {
+    id: message.id,
+    type: mine ? "creator" : "member",
+    senderId: message.senderId,
+    user: { name: mine ? "You" : "Peefit member", avatar: "" },
+    message: message.content,
+    location: message.location,
+    timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+    reactions: []
+  };
 }
 
 const styles = StyleSheet.create({

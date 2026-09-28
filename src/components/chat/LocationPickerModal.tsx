@@ -1,0 +1,65 @@
+import { MapPin, Navigation, Search, X } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { HapticService } from "../../services/HapticService";
+import { locationSharingService, type SharedLocation } from "../../services/LocationSharingService";
+import type { LocationSuggestion } from "../../services/GymFinderMapService";
+import { LocationDropMap } from "./LocationDropMap";
+
+export function LocationPickerModal({ visible, onClose, onSend }: { visible: boolean; onClose: () => void; onSend: (location: SharedLocation) => Promise<void> | void }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<LocationSuggestion[]>([]);
+  const [selected, setSelected] = useState<SharedLocation | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!visible || query.trim().length < 3) { setResults([]); return; }
+    const timer = setTimeout(() => void locationSharingService.search(query).then(setResults), 350);
+    return () => clearTimeout(timer);
+  }, [query, visible]);
+
+  async function useCurrent() {
+    setLoading(true);
+    const location = await locationSharingService.current();
+    setLoading(false);
+    if (!location) Alert.alert("Location unavailable", "Allow location access or search for an address, landmark, city, or postcode.");
+    else setSelected(location);
+  }
+
+  function choose(result: LocationSuggestion) {
+    HapticService.selection();
+    setSelected({ ...result.coordinates, label: result.label, address: result.subtitle, precision: "searched" });
+    setQuery(result.label);
+    setResults([]);
+  }
+
+  async function submit() {
+    if (!selected || sending) return;
+    setSending(true);
+    try { await onSend(selected); HapticService.success(); onClose(); setSelected(null); setQuery(""); }
+    finally { setSending(false); }
+  }
+
+  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <View style={styles.backdrop}><View style={styles.sheet}>
+      <View style={styles.handle} />
+      <View style={styles.header}><View><Text style={styles.title}>Share a location</Text><Text style={styles.subtitle}>Send a static pin. Your live movement is never shared.</Text></View><Pressable onPress={onClose} style={styles.close}><X color="#667085" size={20} /></Pressable></View>
+      <Pressable onPress={useCurrent} style={styles.current}><View style={styles.currentIcon}><Navigation color="#FFFFFF" size={19} /></View><View style={styles.currentCopy}><Text style={styles.currentTitle}>Use current location</Text><Text style={styles.currentText}>Permission is requested only when you choose this</Text></View>{loading ? <ActivityIndicator color="#6D36E8" /> : null}</Pressable>
+      <View style={styles.search}><Search color="#7D7488" size={19} /><TextInput value={query} onChangeText={setQuery} placeholder="Search address, landmark, city or postcode" placeholderTextColor="#948B9C" style={styles.input} /></View>
+      {results.length ? <ScrollView keyboardShouldPersistTaps="handled" style={styles.results}>{results.map((result) => <Pressable key={result.id} onPress={() => choose(result)} style={styles.result}><MapPin color="#6D36E8" size={18} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{result.label}</Text>{result.subtitle ? <Text style={styles.resultText}>{result.subtitle}</Text> : null}</View></Pressable>)}</ScrollView> : null}
+      {selected ? <View style={styles.selected}><LocationDropMap location={selected} onDrop={setSelected} /><Text style={styles.selectedTitle}>{selected.label}</Text><Text style={styles.selectedText}>{selected.address || `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)}`}</Text><Text style={styles.dropHint}>Tap anywhere on the map to move the pin.</Text></View> : <View style={styles.empty}><MapPin color="#9B8FB0" size={30} /><Text style={styles.emptyText}>Choose your current location or search for a place.</Text></View>}
+      <Pressable disabled={!selected || sending} onPress={submit} style={[styles.send, (!selected || sending) && styles.disabled]}><Text style={styles.sendText}>{sending ? "Sending..." : "Send location"}</Text></Pressable>
+    </View></View>
+  </Modal>;
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(13,9,22,0.42)" }, sheet: { maxHeight: "88%", padding: 20, paddingBottom: 30, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: "#FBF9FD" }, handle: { width: 46, height: 5, borderRadius: 3, backgroundColor: "#D9D2DF", alignSelf: "center", marginBottom: 18 },
+  header: { flexDirection: "row", gap: 12, alignItems: "flex-start", justifyContent: "space-between" }, title: { color: "#17131D", fontSize: 22, fontWeight: "900" }, subtitle: { color: "#716979", fontSize: 12, marginTop: 4, maxWidth: 290 }, close: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#F0EBF4" },
+  current: { marginTop: 18, flexDirection: "row", alignItems: "center", gap: 12, padding: 13, borderRadius: 20, backgroundColor: "#F0E9FF" }, currentIcon: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#6D36E8" }, currentCopy: { flex: 1 }, currentTitle: { color: "#2C174E", fontWeight: "900", fontSize: 14 }, currentText: { color: "#746986", fontSize: 11, marginTop: 2 },
+  search: { marginTop: 14, minHeight: 52, borderRadius: 18, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 9, borderWidth: 1, borderColor: "#DDD5E4", backgroundColor: "#FFFFFF" }, input: { flex: 1, color: "#25202A", fontSize: 14 }, results: { maxHeight: 190, marginTop: 6, borderRadius: 16, backgroundColor: "#FFFFFF" }, result: { flexDirection: "row", gap: 10, padding: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#EAE4EE" }, resultCopy: { flex: 1 }, resultTitle: { color: "#28212E", fontWeight: "800", fontSize: 13 }, resultText: { color: "#817888", fontSize: 11, marginTop: 2 },
+  selected: { marginTop: 14, padding: 14, borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3DCE8" }, selectedTitle: { color: "#241B2C", fontWeight: "900", fontSize: 14 }, selectedText: { color: "#766D7E", fontSize: 11, marginTop: 3 }, dropHint: { color: "#6D36E8", fontSize: 10, fontWeight: "800", marginTop: 5 }, empty: { minHeight: 125, alignItems: "center", justifyContent: "center", gap: 8 }, emptyText: { color: "#817888", textAlign: "center", fontSize: 12 },
+  send: { marginTop: 14, minHeight: 54, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "#6D36E8" }, disabled: { opacity: 0.42 }, sendText: { color: "#FFFFFF", fontWeight: "900", fontSize: 15 }
+});

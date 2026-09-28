@@ -1,8 +1,12 @@
 import { supabase } from "../lib/supabase";
+import { isSharedLocation, type SharedLocation } from "./LocationSharingService";
 
 export type DirectThread = {
   id: string;
   otherUserId: string;
+  threadType: "private" | "group" | "archived";
+  title?: string;
+  avatarUrl?: string;
   lastMessage?: string;
   lastMessageAt: string;
   unread: number;
@@ -16,6 +20,8 @@ export type DirectMessage = {
   content: string;
   mediaUrl?: string;
   mediaType?: "image" | "video" | "file" | "voice";
+  messageType: "text" | "image" | "video" | "location";
+  location?: SharedLocation;
   createdAt: string;
   readAt?: string;
 };
@@ -42,31 +48,33 @@ export async function getOrCreateDirectThread(userId: string, otherUserId: strin
 
 export async function loadDirectThreads(userId: string): Promise<DirectThread[]> {
   if (!supabase || !userId) return [];
-  const { data: rows, error } = await supabase.from("message_threads").select("id,user1_id,user2_id,last_message_at").or(`user1_id.eq.${userId},user2_id.eq.${userId}`).eq("thread_type", "private").order("last_message_at", { ascending: false });
+  const { data: rows, error } = await supabase.from("message_threads").select("id,user1_id,user2_id,last_message_at,thread_type,title,avatar_url").order("last_message_at", { ascending: false });
   if (error) throw error;
   const threads = await Promise.all((rows ?? []).map(async (row) => {
-    const otherUserId = row.user1_id === userId ? row.user2_id : row.user1_id;
+    const threadType = (row.thread_type as DirectThread["threadType"]) ?? "private";
+    const otherUserId = threadType === "private" ? (row.user1_id === userId ? row.user2_id : row.user1_id) : "";
     const [{ data: latest }, { count: unread }] = await Promise.all([
-      supabase!.from("messages").select("content,created_at").eq("thread_id", row.id).order("created_at", { ascending: false }).limit(1).maybeSingle<{ content: string | null; created_at: string }>(),
-      supabase!.from("messages").select("id", { count: "exact", head: true }).eq("thread_id", row.id).eq("receiver_id", userId).is("read_at", null)
+      supabase!.from("messages").select("content,message_type,created_at").eq("thread_id", row.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle<{ content: string | null; message_type: string | null; created_at: string }>(),
+      threadType === "private" ? supabase!.from("messages").select("id", { count: "exact", head: true }).eq("thread_id", row.id).eq("receiver_id", userId).is("read_at", null) : Promise.resolve({ count: 0 })
     ]);
-    return { id: row.id as string, otherUserId: otherUserId as string, lastMessage: latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: unread ?? 0 };
+    return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: row.title as string | undefined, avatarUrl: row.avatar_url as string | undefined, lastMessage: latest?.message_type === "location" ? "Shared a location" : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: unread ?? 0 };
   }));
   return threads;
 }
 
 export async function loadDirectMessages(threadId: string): Promise<DirectMessage[]> {
   if (!supabase || !threadId) return [];
-  const { data, error } = await supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,created_at,read_at").eq("thread_id", threadId).order("created_at", { ascending: true });
+  const { data, error } = await supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at").eq("thread_id", threadId).is("deleted_at", null).order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []).map(mapMessage);
 }
 
-export async function sendDirectMessage(input: { threadId: string; senderId: string; receiverId: string; content?: string; mediaUrl?: string; mediaType?: DirectMessage["mediaType"] }) {
+export async function sendDirectMessage(input: { threadId: string; senderId: string; receiverId?: string; content?: string; mediaUrl?: string; mediaType?: DirectMessage["mediaType"]; messageType?: DirectMessage["messageType"]; location?: SharedLocation }) {
   if (!supabase) return null;
   const content = input.content?.trim() || null;
-  if (!content && !input.mediaUrl) throw new Error("Message cannot be empty.");
-  const { data, error } = await supabase.from("messages").insert({ thread_id: input.threadId, sender_id: input.senderId, receiver_id: input.receiverId, content, media_url: input.mediaUrl ?? null, media_type: input.mediaType ?? null }).select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,created_at,read_at").single();
+  if (!content && !input.mediaUrl && !input.location) throw new Error("Message cannot be empty.");
+  const messageType = input.location ? "location" : input.messageType ?? (input.mediaType === "video" ? "video" : input.mediaType === "image" ? "image" : "text");
+  const { data, error } = await supabase.from("messages").insert({ thread_id: input.threadId, sender_id: input.senderId, receiver_id: input.receiverId ?? null, content, media_url: input.mediaUrl ?? null, media_type: input.mediaType ?? null, message_type: messageType, location: input.location ?? null }).select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at").single();
   if (error) throw error;
   await supabase.from("message_threads").update({ last_message_at: new Date().toISOString() }).eq("id", input.threadId);
   return mapMessage(data);
@@ -93,5 +101,5 @@ export function subscribeToUserThreads(userId: string, onChange: () => void) {
 }
 
 function mapMessage(row: Record<string, unknown>): DirectMessage {
-  return { id: row.id as string, threadId: row.thread_id as string, senderId: row.sender_id as string, receiverId: row.receiver_id as string | undefined, content: (row.content as string | null) ?? "", mediaUrl: row.media_url as string | undefined, mediaType: row.media_type as DirectMessage["mediaType"], createdAt: row.created_at as string, readAt: row.read_at as string | undefined };
+  return { id: row.id as string, threadId: row.thread_id as string, senderId: row.sender_id as string, receiverId: row.receiver_id as string | undefined, content: (row.content as string | null) ?? "", mediaUrl: row.media_url as string | undefined, mediaType: row.media_type as DirectMessage["mediaType"], messageType: (row.message_type as DirectMessage["messageType"]) ?? "text", location: isSharedLocation(row.location) ? row.location : undefined, createdAt: row.created_at as string, readAt: row.read_at as string | undefined };
 }
