@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Apple, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -127,12 +127,13 @@ export function SignUpScreen({ navigation }: SignUpProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState(auth.configMessage);
   const [submitting, setSubmitting] = useState(false);
+  const submitInFlight = useRef(false);
   const normalizedEmail = email.trim().toLowerCase();
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
   const canSubmit = Boolean(fullName.trim() && isEmailValid && password.length >= 6 && confirmPassword.length >= 6 && !submitting);
 
   async function submit() {
-    if (submitting) {
+    if (submitInFlight.current) {
       return;
     }
 
@@ -156,6 +157,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
       return;
     }
 
+    submitInFlight.current = true;
     setSubmitting(true);
     setMessage("");
 
@@ -171,6 +173,7 @@ export function SignUpScreen({ navigation }: SignUpProps) {
     } catch (error) {
       setMessage(getErrorMessage(t, error));
     } finally {
+      submitInFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -673,6 +676,14 @@ function getErrorMessage(t: ReturnType<typeof useTranslation>["t"], error: unkno
 
   if (normalized.includes("invalid login credentials") || normalized.includes("invalid credentials")) {
     return t("auth.invalidCredentials", { defaultValue: "Invalid email or password. Please check your details and try again." });
+  }
+
+  const cooldownSeconds = message.match(/(?:after|in)\s+(\d+)\s+seconds?/i)?.[1];
+  if (normalized.includes("security purposes") && cooldownSeconds) {
+    return t("auth.emailCooldown", {
+      defaultValue: `Please wait ${cooldownSeconds} seconds before requesting another verification email. Your first request may already be processing.`,
+      seconds: cooldownSeconds
+    });
   }
 
   if (normalized.includes("rate limit") || message.includes("429")) {
