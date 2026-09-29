@@ -61,19 +61,32 @@ export async function getOrCreateDirectThread(userId: string, otherUserId: strin
 
 export async function loadDirectThreads(userId: string): Promise<DirectThread[]> {
   if (!supabase || !userId) return [];
-  const { data: rows, error } = await supabase.from("message_threads").select("id,user1_id,user2_id,last_message_at,thread_type,title,avatar_url").order("last_message_at", { ascending: false });
-  if (error) throw error;
+  const memberFilter = `user1_id.eq.${userId},user2_id.eq.${userId}`;
+  const result = await supabase.from("message_threads").select("id,user1_id,user2_id,last_message_at,thread_type,title,avatar_url").or(memberFilter).order("last_message_at", { ascending: false });
+  let rows: Array<Record<string, unknown>>;
+  if (result.error) {
+    const legacy = await supabase.from("message_threads").select("id,user1_id,user2_id,last_message_at").or(memberFilter).order("last_message_at", { ascending: false });
+    if (legacy.error) throw legacy.error;
+    rows = (legacy.data ?? []).map((row) => ({ ...row, thread_type: "private", title: null, avatar_url: null }));
+  } else rows = (result.data ?? []) as Array<Record<string, unknown>>;
   const threads = await Promise.all((rows ?? []).map(async (row) => {
     const threadType = (row.thread_type as DirectThread["threadType"]) ?? "private";
     const otherUserId = threadType === "private" ? (row.user1_id === userId ? row.user2_id : row.user1_id) : "";
     const [{ data: latest }, { count: unread }, liveProfile] = await Promise.all([
-      supabase!.from("messages").select("content,message_type,created_at").eq("thread_id", row.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle<{ content: string | null; message_type: string | null; created_at: string }>(),
+      loadLatestThreadMessage(row.id as string),
       threadType === "private" ? supabase!.from("messages").select("id", { count: "exact", head: true }).eq("thread_id", row.id).eq("receiver_id", userId).is("read_at", null) : Promise.resolve({ count: 0 }),
       threadType === "private" ? loadPublicChatProfile(otherUserId as string) : Promise.resolve(null)
     ]);
     return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: liveProfile?.name ?? row.title as string | undefined, avatarUrl: liveProfile?.avatarUrl ?? row.avatar_url as string | undefined, handle: liveProfile?.handle, lastMessage: latest?.message_type === "location" ? "Shared a location" : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: unread ?? 0 };
   }));
   return threads;
+}
+
+async function loadLatestThreadMessage(threadId: string) {
+  const rich = await supabase!.from("messages").select("content,message_type,created_at").eq("thread_id", threadId).is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle<{ content: string | null; message_type: string | null; created_at: string }>();
+  if (!rich.error) return rich;
+  const legacy = await supabase!.from("messages").select("content,created_at").eq("thread_id", threadId).order("created_at", { ascending: false }).limit(1).maybeSingle<{ content: string | null; created_at: string }>();
+  return { ...legacy, data: legacy.data ? { ...legacy.data, message_type: "text" } : null };
 }
 
 export async function loadDirectMessages(threadId: string): Promise<DirectMessage[]> {
@@ -126,7 +139,7 @@ export function subscribeToThreadMessages(threadId: string, onMessage: (message:
 export function subscribeToUserThreads(userId: string, onChange: () => void) {
   if (!supabase || !userId) return () => undefined;
   const client = supabase;
-  const channel = client.channel(`thread-list:${userId}`).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user1_id=eq.${userId}` }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user2_id=eq.${userId}` }, onChange).subscribe();
+  const channel = client.channel(`thread-list:${userId}`).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user1_id=eq.${userId}` }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user2_id=eq.${userId}` }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, onChange).subscribe();
   return () => { void client.removeChannel(channel); };
 }
 

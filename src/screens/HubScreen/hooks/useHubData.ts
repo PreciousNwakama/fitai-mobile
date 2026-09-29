@@ -5,10 +5,11 @@ import { addCommunityComment, createCommunityPost, createCommunityStory, getView
 import type { AudienceSelection } from "../../../data/privacy";
 import { supabase } from "../../../lib/supabase";
 import type { SharedLocation } from "../../../services/LocationSharingService";
+import { loadDirectThreads } from "../../../services/MessagingService";
 
 export type HubComment = { id: string; authorName: string; text: string; createdAt: string };
 export type HubPost = { id: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection; commentItems?: HubComment[]; isPremium?: boolean; location?: SharedLocation };
-export type HubThread = { id: string; name: string; role: string; message: string; unread: number; group?: boolean };
+export type HubThread = { id: string; name: string; role: string; message: string; unread: number; group?: boolean; avatar?: string; otherUserId?: string };
 export type HubStory = { id: string; userId: string; userName: string; avatar?: string; createdAt: number; mediaType: "image" | "video"; uri: string; mediaStoragePath?: string; caption?: string; viewed?: boolean; audience?: AudienceSelection };
 export type HubCreator = { id: string; name: string; category: string; avatar?: string; verified: boolean };
 
@@ -59,19 +60,10 @@ export function useHubData() {
 }
 
 async function loadHubThreads(userId?: string): Promise<HubThread[]> {
-  if (!supabase || !userId) return [];
-  const { data, error } = await supabase.from("messages").select("thread_id,sender_id,receiver_id,content,created_at,read_at").or(`sender_id.eq.${userId},receiver_id.eq.${userId}`).order("created_at", { ascending: false }).limit(100);
-  if (error || !data) return [];
-  const latest = new Map<string, typeof data[number]>();
-  data.forEach((message) => { if (!latest.has(String(message.thread_id))) latest.set(String(message.thread_id), message); });
-  const otherIds = Array.from(new Set(Array.from(latest.values()).map((message) => String(message.sender_id === userId ? message.receiver_id : message.sender_id)).filter(Boolean)));
-  const { data: profiles } = otherIds.length ? await supabase.from("profiles").select("id,full_name,is_creator,creator_category").in("id", otherIds) : { data: [] };
-  const profileMap = new Map((profiles ?? []).map((profile) => [String(profile.id), profile]));
-  return Array.from(latest.entries()).map(([threadId, message]) => {
-    const otherId = String(message.sender_id === userId ? message.receiver_id : message.sender_id);
-    const profile = profileMap.get(otherId);
-    return { id: threadId, name: String(profile?.full_name ?? "Peefit member"), role: profile?.is_creator ? String(profile.creator_category ?? "Creator") : "Member", message: String(message.content ?? "Shared an attachment"), unread: message.receiver_id === userId && !message.read_at ? 1 : 0 };
-  });
+  if (!userId) return [];
+  try {
+    return (await loadDirectThreads(userId)).map((thread) => ({ id: thread.id, name: thread.title || (thread.threadType === "group" ? "Peefit group" : "Peefit member"), role: thread.threadType === "group" ? "Group chat" : thread.handle || "Member", message: thread.lastMessage || "No messages yet", unread: thread.unread, group: thread.threadType === "group", avatar: thread.avatarUrl, otherUserId: thread.otherUserId || undefined }));
+  } catch { return []; }
 }
 
 async function loadHubCreators(): Promise<HubCreator[]> {

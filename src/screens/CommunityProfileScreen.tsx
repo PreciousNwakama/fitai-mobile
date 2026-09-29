@@ -16,6 +16,7 @@ import QRCode from "react-native-qrcode-svg";
 import { useAuth } from "../data/auth";
 import { loadCommunityProfile, type CommunityProfile, type CommunityProfilePost } from "../data/communityProfiles";
 import { useProfile } from "../data/profile";
+import { getFruitEmoji } from "../utils/avatar";
 import { usePremium } from "../data/premium";
 import type { RootStackParamList } from "../navigation";
 import { supabase } from "../lib/supabase";
@@ -139,7 +140,7 @@ export function CommunityProfileScreen() {
     const name = currentProfile.fullName || user?.user_metadata?.full_name || loadedProfile.name;
     const fallbackHandle = `@${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member"}`;
     return { ...loadedProfile, id: profileId, name, handle: currentProfile.handle ? (currentProfile.handle.startsWith("@") ? currentProfile.handle : `@${currentProfile.handle}`) : (loadedProfile.handle === "@peefit_member" ? fallbackHandle : loadedProfile.handle), bio: currentProfile.bio || loadedProfile.bio, avatar: currentProfile.avatarUrl || loadedProfile.avatar };
-  }, [currentProfile.avatarUrl, currentProfile.fullName, isSelf, loadedProfile, profileId, user?.user_metadata?.full_name]);
+  }, [currentProfile.avatarUrl, currentProfile.bio, currentProfile.fullName, currentProfile.handle, isSelf, loadedProfile, profileId, user?.user_metadata?.full_name]);
 
   const creator = Boolean(profile?.isCreator || (isCreatorRoute && !isValidProfileId(profileId)));
   const tabs = creator ? creatorTabs : memberTabs;
@@ -192,7 +193,7 @@ export function CommunityProfileScreen() {
       </Animated.View>
 
       <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.profileCard}>
-        <View style={styles.identityRow}><View style={styles.avatarWrap}>{profile.avatar ? <Image source={{ uri: profile.avatar }} style={styles.avatar} /> : <Text style={styles.avatarFallback}>{profile.name.slice(0, 1)}</Text>}</View><View style={styles.identityCopy}><View style={styles.nameRow}><Text numberOfLines={1} style={styles.name}>{profile.name}</Text>{profile.isVerified ? <BadgeCheck color={colors.secondary} size={20} /> : null}</View><View style={styles.handleRow}><Text style={styles.handle}>{profile.handle}</Text>{creator ? <View style={styles.creatorBadge}><Text style={styles.creatorBadgeText}>Creator</Text></View> : null}</View></View></View>
+        <View style={styles.identityRow}><View style={styles.avatarWrap}>{profile.avatar ? <Image source={{ uri: profile.avatar }} style={styles.avatar} /> : <Text style={[styles.avatarFallback, { fontSize: 42 }]}>{getFruitEmoji(profile.name || profile.handle)}</Text>}</View><View style={styles.identityCopy}><View style={styles.nameRow}><Text numberOfLines={1} style={styles.name}>{profile.name}</Text>{profile.isVerified ? <BadgeCheck color={colors.secondary} size={20} /> : null}</View><View style={styles.handleRow}><Text style={styles.handle}>{profile.handle}</Text>{creator ? <View style={styles.creatorBadge}><Text style={styles.creatorBadgeText}>Creator</Text></View> : null}</View></View></View>
         <Text style={styles.bio}>{profile.bio}</Text>
         <View style={styles.statsRow}>{(creator && profile.creatorStats ? Object.entries(profile.creatorStats).map(([label, value]) => ({ label, value })) : [{ label: "followers", value: profile.stats.followers }, { label: "following", value: profile.stats.following }, { label: "posts", value: profile.stats.posts }]).map((item) => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{item.value}</Text><Text style={styles.statLabel}>{item.label.toUpperCase()}</Text></View>)}</View>
         {isSelf ? <><View style={styles.actionRow}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title="Edit profile" primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>Show profile QR code</Text></Pressable></> : <View style={styles.actionRow}><ActionButton icon={<UsersRound color={colors.white} size={17} />} title={following ? "Following" : "Follow"} primary onPress={() => void handleFollow()} /><ActionButton icon={<UserPlus color={friendStatus === "accepted" ? colors.success : colors.primary} size={17} />} title={friendStatus === "accepted" ? "Friends" : friendStatus === "pending_sent" ? "Request sent" : friendStatus === "pending_received" ? "Accept friend" : "Add friend"} onPress={() => void handleFriendRequest()} /></View>}

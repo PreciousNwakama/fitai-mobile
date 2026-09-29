@@ -1,4 +1,4 @@
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   Archive,
@@ -11,7 +11,7 @@ import {
   UsersRound,
   Video
 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -68,19 +68,23 @@ export function DirectMessagesScreen() {
   const [socialList, setSocialList] = useState<"followers" | "following" | null>(null);
   const [remoteThreads, setRemoteThreads] = useState<DirectMessageThread[] | null>(null);
 
+  const refreshThreads = useCallback(async () => {
+    if (!user?.id) { setRemoteThreads([]); return; }
+    try {
+      const loaded = await loadDirectThreads(user.id);
+      setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId || undefined, name: thread.title || (thread.threadType === "group" ? "Peefit group" : "Peefit member"), roleKey: thread.threadType === "group" ? "newFeatures.directMessages.roles.communityGroup" : "newFeatures.directMessages.roles.communityMember", avatar: thread.avatarUrl, lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: thread.threadType === "group" ? "groups" as const : thread.threadType === "archived" ? "archived" as const : "private" as const, online: false })));
+    } catch { setRemoteThreads([]); }
+  }, [user?.id]);
+
   useEffect(() => {
     if (!user?.id) { setRemoteThreads(null); return; }
     let mounted = true;
-    const load = async () => {
-      try {
-        const loaded = await loadDirectThreads(user.id);
-        if (mounted) setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId || undefined, name: thread.title || (thread.threadType === "group" ? "Peefit group" : "Peefit member"), roleKey: thread.threadType === "group" ? "newFeatures.directMessages.roles.communityGroup" : "newFeatures.directMessages.roles.communityMember", avatar: thread.avatarUrl, lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: thread.threadType === "group" ? "groups" as const : thread.threadType === "archived" ? "archived" as const : "private" as const, online: false })));
-      } catch { if (mounted) setRemoteThreads([]); }
-    };
-    void load();
-    const unsubscribe = subscribeToUserThreads(user.id, () => { void load(); });
+    void refreshThreads();
+    const unsubscribe = subscribeToUserThreads(user.id, () => { if (mounted) void refreshThreads(); });
     return () => { mounted = false; unsubscribe(); };
-  }, [user?.id]);
+  }, [refreshThreads, user?.id]);
+
+  useFocusEffect(useCallback(() => { void refreshThreads(); return undefined; }, [refreshThreads]));
 
   const filteredThreads = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -179,6 +183,7 @@ export function DirectMessagesScreen() {
               )}
             </Pressable>
           ))}
+          {remoteThreads !== null && !filteredThreads.length ? <View style={styles.emptyThreads}><MessageCircle color="#94A3B8" size={28} /><Text style={styles.emptyThreadsTitle}>No {activeTab === "private" ? "private chats" : activeTab} yet</Text><Text style={styles.emptyThreadsText}>{activeTab === "private" ? "Start a conversation from a member profile. Your chat history will appear here." : "Conversations in this section will appear here."}</Text></View> : null}
         </View>
 
         <SocialStats
@@ -421,6 +426,9 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     elevation: 4
   },
+  emptyThreads: { minHeight: 170, alignItems: "center", justifyContent: "center", padding: 24 },
+  emptyThreadsTitle: { marginTop: 10, color: "#0A1E3D", fontSize: 15, fontWeight: "900" },
+  emptyThreadsText: { marginTop: 5, maxWidth: 280, color: "#64748B", textAlign: "center", fontSize: 12, fontWeight: "600", lineHeight: 18 },
   threadRow: {
     minHeight: 78,
     flexDirection: "row",
