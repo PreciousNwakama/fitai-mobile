@@ -1,4 +1,4 @@
-﻿import { useNavigation } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { ChevronLeft, QrCode, RefreshCw, ShieldCheck } from "lucide-react-native";
@@ -25,7 +25,7 @@ export function ProfileScannerScreen() {
       Alert.alert("Not a Peefit profile code", "Scan a QR code containing a valid peefit.com profile link.", [{ text: "Try again", onPress: reset }]);
       return;
     }
-    navigation.replace("UserProfile", { userId });
+    navigation.replace("ProfileLink", { userId });
   };
   const reset = () => { lockRef.current = false; setLocked(false); };
   const back = () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Profile" });

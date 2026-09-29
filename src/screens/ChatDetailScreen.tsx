@@ -6,7 +6,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Notifications from "expo-notifications";
 import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, RotateCcw, Send, Share2, Trash2, Video, X } from "lucide-react-native";
+import { Bell, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, Play, RotateCcw, Send, Share2, Trash2, Video, X } from "lucide-react-native";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -387,6 +387,8 @@ export function ChatDetailScreen() {
                         <Pressable key={attachment.id} onPress={() => attachment.uri && setActiveMedia(attachment)} style={styles.messageAttachment}>
                           {attachment.type === "image" && attachment.uri ? (
                             <Image source={{ uri: attachment.uri }} style={styles.messageAttachmentImage} />
+                          ) : attachment.type === "video" && attachment.uri ? (
+                            <ChatVideoPreview uri={attachment.uri} />
                           ) : (
                             <View style={styles.messageAttachmentFile}>
                               {attachment.type === "video" ? <Video color={mine ? "#FFFFFF" : "#64748B"} size={18} strokeWidth={2.6} /> : <Paperclip color={mine ? "#FFFFFF" : "#64748B"} size={18} strokeWidth={2.6} />}
@@ -477,6 +479,14 @@ async function uploadMessageMedia(userId: string, threadId: string, attachment: 
   if (error) throw error;
   const { data } = await supabase.storage.from("message_media").createSignedUrl(path, 60 * 60 * 24 * 7);
   return data?.signedUrl || path;
+}
+
+function ChatVideoPreview({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, (instance) => {
+    instance.loop = false;
+    instance.muted = true;
+  });
+  return <View style={styles.messageAttachmentVideo}><VideoView player={player} nativeControls={false} contentFit="cover" pointerEvents="none" style={StyleSheet.absoluteFill} /><View style={styles.messageVideoPlay}><Play color="#FFFFFF" fill="#FFFFFF" size={24} /></View></View>;
 }
 
 function MediaViewer({ attachment, onClose }: { attachment: ChatAttachment | null; onClose: () => void }) {
@@ -718,6 +728,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "rgba(255,255,255,0.12)"
   },
+  messageAttachmentVideo: { width: 190, height: 230, backgroundColor: "#151225" },
+  messageVideoPlay: { position: "absolute", left: "50%", top: "50%", width: 52, height: 52, marginLeft: -26, marginTop: -26, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.48)" },
   messageAttachmentFile: {
     minWidth: 150,
     flexDirection: "row",

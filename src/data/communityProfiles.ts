@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { getCommunityMediaSignedUrl } from "./community";
 
 const allowDevelopmentSocialSeeds = __DEV__ && process.env.EXPO_PUBLIC_ENABLE_SOCIAL_SEED_DATA === "true";
 
@@ -134,11 +135,14 @@ export async function loadCommunityProfile(id: string, fallbackName?: string) {
     if (error || !row || row.access_status !== "available" || !row.id) return null;
     const name = String(row.full_name ?? fallbackName ?? "Peefit Member");
     const handle = row.handle ? String(row.handle) : name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member";
-    const { data: postRows } = await supabase.from("community_posts").select("id,content,category,created_at,likes_count,comments_count,is_premium").eq("user_id", id).order("created_at", { ascending: false }).limit(50);
-    const posts: CommunityProfilePost[] = (postRows ?? []).map((post) => {
-      const [title, ...body] = String(post.content ?? "").split(/\n\n+/);
-      return { id: String(post.id), title: title || "Community update", body: body.join("\n\n"), category: String(post.category ?? "General"), createdAt: String(post.created_at), likes: Number(post.likes_count ?? 0), comments: Number(post.comments_count ?? 0), locked: Boolean(post.is_premium) };
-    });
+    const { data: postRows } = await supabase.from("community_posts").select("id,content,category,created_at,likes_count,comments_count,is_premium,media_urls").eq("user_id", id).order("created_at", { ascending: false }).limit(50);
+    const posts: CommunityProfilePost[] = await Promise.all((postRows ?? []).map(async (post) => {
+      const content = parsePostContent(String(post.content ?? ""));
+      const mediaReference = getFirstMediaReference(post.media_urls);
+      const storagePrefix = "storage://community-media/";
+      const imageUrl = mediaReference?.startsWith(storagePrefix) ? await getCommunityMediaSignedUrl(mediaReference.slice(storagePrefix.length)).catch(() => undefined) : mediaReference;
+      return { id: String(post.id), title: content.title, body: content.body, category: String(post.category ?? "General"), createdAt: String(post.created_at), likes: Number(post.likes_count ?? 0), comments: Number(post.comments_count ?? 0), locked: Boolean(post.is_premium), imageUrl, mediaType: mediaReference ? detectMediaType(mediaReference) : undefined };
+    }));
     return {
       id,
       name,
@@ -171,6 +175,25 @@ export function getProfilePosts(profile: CommunityProfile) {
 
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function parsePostContent(value: string) {
+  const normalized = value.trim();
+  if (normalized.startsWith("__peefit_body_v2__\n")) return { title: "", body: normalized.slice("__peefit_body_v2__\n".length).trim() };
+  const [title, ...body] = normalized.split(/\n\n+/);
+  return body.length ? { title, body: body.join("\n\n") } : { title: "", body: title };
+}
+
+function getFirstMediaReference(value: unknown) {
+  if (Array.isArray(value)) return value.find((item): item is string => typeof item === "string" && Boolean(item.trim()));
+  if (typeof value === "string") {
+    try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.find((item): item is string => typeof item === "string" && Boolean(item.trim())) : value; } catch { return value; }
+  }
+  return undefined;
+}
+
+function detectMediaType(reference: string): "image" | "video" {
+  return /\.(mp4|mov|m4v|webm)(?:$|[?#])/i.test(reference) ? "video" : "image";
 }
 
 function formatCount(value: unknown) {

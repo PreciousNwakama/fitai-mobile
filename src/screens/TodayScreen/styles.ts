@@ -65,7 +65,7 @@ export const styles = StyleSheet.create({
   weightValue: { color: colors.textPrimary, fontFamily: "Manrope", fontSize: 33, fontWeight: "800", marginTop: 4 },
   weightValueRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   weightEditButton: { width: 28, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#EFE8FF", marginTop: 7 },
-  weightEditRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 42 },
+  weightEditRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 54 },
   weightInput: { minWidth: 92, height: 40, borderWidth: 1, borderColor: "#C8B8F5", borderRadius: 11, paddingHorizontal: 10, color: colors.textPrimary, fontFamily: "Manrope", fontSize: 24, fontWeight: "800", backgroundColor: "rgba(255,255,255,0.75)" },
   weightSave: { width: 28, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
   weightCancel: { width: 28, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#EEE9F0" },
