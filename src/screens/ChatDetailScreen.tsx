@@ -6,7 +6,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Notifications from "expo-notifications";
 import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, Play, RotateCcw, Send, Share2, Trash2, Video, X } from "lucide-react-native";
+import { Bell, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, RotateCcw, Send, Share2, Trash2, Video, X } from "lucide-react-native";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -22,6 +22,7 @@ import { LocationPickerModal } from "../components/chat/LocationPickerModal";
 import type { SharedLocation } from "../services/LocationSharingService";
 import { supabase } from "../lib/supabase";
 import { getFruitEmoji } from "../utils/avatar";
+import { VideoThumbnailPreview } from "../components/VideoThumbnailPreview";
 
 type ChatMessage = {
   id: string;
@@ -482,17 +483,13 @@ async function uploadMessageMedia(userId: string, threadId: string, attachment: 
 }
 
 function ChatVideoPreview({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, (instance) => {
-    instance.loop = false;
-    instance.muted = true;
-  });
-  return <View style={styles.messageAttachmentVideo}><VideoView player={player} nativeControls={false} contentFit="cover" pointerEvents="none" style={StyleSheet.absoluteFill} /><View style={styles.messageVideoPlay}><Play color="#FFFFFF" fill="#FFFFFF" size={24} /></View></View>;
+  return <VideoThumbnailPreview uri={uri} style={styles.messageAttachmentVideo} />;
 }
 
 function MediaViewer({ attachment, onClose }: { attachment: ChatAttachment | null; onClose: () => void }) {
   const player = useVideoPlayer(attachment?.type === "video" && attachment.uri ? attachment.uri : null, (instance) => { instance.loop = false; });
   useEffect(() => { if (attachment?.type === "video") player.play(); else player.pause(); }, [attachment?.uri]);
-  return <Modal visible={Boolean(attachment)} animationType="fade" transparent onRequestClose={onClose}><View style={styles.mediaBackdrop}><Pressable onPress={onClose} style={styles.mediaClose}><X color="#FFFFFF" size={26} /></Pressable>{attachment?.type === "video" ? <VideoView player={player} nativeControls style={styles.mediaFull} /> : attachment?.uri ? <Image source={{ uri: attachment.uri }} resizeMode="contain" style={styles.mediaFull} /> : null}</View></Modal>;
+  return <Modal visible={Boolean(attachment)} animationType="fade" onRequestClose={onClose}><View style={styles.mediaBackdrop}><Pressable onPress={onClose} style={styles.mediaClose}><X color="#FFFFFF" size={26} /></Pressable>{attachment?.type === "video" ? <VideoView player={player} nativeControls contentFit="contain" surfaceType="textureView" style={styles.mediaFull} /> : attachment?.uri ? <Image source={{ uri: attachment.uri }} resizeMode="contain" style={styles.mediaFull} /> : null}</View></Modal>;
 }
 
 function MessageActions({ message, mine, onClose, onAction }: { message: ChatMessage | null; mine: boolean; onClose: () => void; onAction: (action: "copy" | "reply" | "delete" | "recall" | "remind" | "forward" | "translate" | "select") => void }) {
@@ -729,7 +726,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.12)"
   },
   messageAttachmentVideo: { width: 190, height: 230, backgroundColor: "#151225" },
-  messageVideoPlay: { position: "absolute", left: "50%", top: "50%", width: 52, height: 52, marginLeft: -26, marginTop: -26, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.48)" },
   messageAttachmentFile: {
     minWidth: 150,
     flexDirection: "row",

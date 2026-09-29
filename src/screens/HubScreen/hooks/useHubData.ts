@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../data/auth";
 import { loadChannels, type Channel } from "../../../data/channels";
 import { addCommunityComment, createCommunityPost, createCommunityStory, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, toggleCommunityLike, toggleCommunitySave, type CommunityPost, type CommunityStory } from "../../../data/community";
@@ -37,6 +37,7 @@ export function useHubData() {
   const [creators, setCreators] = useState<HubCreator[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -54,8 +55,9 @@ export function useHubData() {
   useEffect(() => {
     if (!supabase || !user) return;
     const client = supabase;
-    const channel = client.channel(`hub-community:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => { void refresh(); }).on("postgres_changes", { event: "*", schema: "public", table: "community_stories" }, () => { void refresh(); }).on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => { void refresh(); }).on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => { void refresh(); }).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => { void refresh(); }).subscribe();
-    return () => { void client.removeChannel(channel); };
+    const scheduleRefresh = () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); refreshTimer.current = setTimeout(() => { void refresh(); }, 350); };
+    const channel = client.channel(`hub-community:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_stories" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh).subscribe();
+    return () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); void client.removeChannel(channel); };
   }, [refresh, user]);
   const likePost = useCallback(async (id: string) => setPosts((await toggleCommunityLike(id)).map(mapPost)), []);
   const savePost = useCallback(async (id: string) => setPosts((await toggleCommunitySave(id)).map(mapPost)), []);

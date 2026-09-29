@@ -1,11 +1,12 @@
-import { Bookmark, Heart, MapPin, MessageCircle, Navigation, Repeat2, Send } from "lucide-react-native";
-import { Image, Pressable, Text, View } from "react-native";
+import { Bookmark, Heart, MapPin, MessageCircle, Navigation, Repeat2, Send, X } from "lucide-react-native";
+import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
 import type { HubPost } from "../hooks/useHubData";
 import { colors, styles } from "../styles";
 import { useEffect, useRef, useState } from "react";
 import { recordPremiumPostView } from "../../../data/community";
+import { VideoThumbnailPreview } from "../../../components/VideoThumbnailPreview";
 
 export function CommunityPostCard({ post, onLike, onSave, onAuthorPress, onComments, onRepost, onShare, onLocationPress, avatarUri, onDoubleTap }: { post: HubPost; onLike: () => void; onSave: () => void; onAuthorPress?: () => void; onComments?: () => void; onRepost?: () => void; onShare: () => void; onLocationPress?: () => void; avatarUri?: string; onDoubleTap?: () => void }) {
   const [expanded, setExpanded] = useState(false);
@@ -31,9 +32,16 @@ export function CommunityPostCard({ post, onLike, onSave, onAuthorPress, onComme
 }
 
 function PlayablePostVideo({ uri }: { uri: string }) {
+  const [visible, setVisible] = useState(false);
+  return <><Pressable accessibilityRole="button" accessibilityLabel="Play video" onPress={(event) => { event.stopPropagation(); setVisible(true); }}><VideoThumbnailPreview uri={uri} label="Play video" style={styles.postMedia} /></Pressable>{visible ? <FeedVideoViewer uri={uri} onClose={() => setVisible(false)} /> : null}</>;
+}
+
+function FeedVideoViewer({ uri, onClose }: { uri: string; onClose: () => void }) {
   const player = useVideoPlayer(uri, (instance) => {
     instance.loop = false;
   });
-
-  return <VideoView player={player} nativeControls contentFit="cover" style={styles.postMedia} />;
+  useEffect(() => { player.play(); return () => player.pause(); }, [player]);
+  return <Modal visible animationType="fade" onRequestClose={onClose}><View style={videoStyles.viewer}><Pressable accessibilityRole="button" accessibilityLabel="Close video" onPress={onClose} style={videoStyles.close}><X color="#FFFFFF" size={27} /></Pressable><VideoView player={player} nativeControls contentFit="contain" surfaceType="textureView" style={videoStyles.fullVideo} /></View></Modal>;
 }
+
+const videoStyles = StyleSheet.create({ viewer: { flex: 1, justifyContent: "center", backgroundColor: "#050507" }, fullVideo: { width: "100%", height: "78%" }, close: { position: "absolute", zIndex: 2, top: 52, right: 18, width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.58)" } });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../../../data/auth";
 import { useProfile, type UserProfile } from "../../../data/profile";
@@ -30,11 +30,12 @@ export function useTodayData(selectedDate: Date = new Date()) {
   const { user } = useAuth();
   const { profile } = useProfile();
   const [data, setData] = useState<TodayData | null>(null);
+  const hasData = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
 
   const refresh = useCallback(async () => {
-    setLoading(true);
+    if (!hasData.current) setLoading(true);
     setError(undefined);
 
     try {
@@ -46,9 +47,10 @@ export function useTodayData(selectedDate: Date = new Date()) {
         now: selectedDate
       });
       setData(mapServiceData(next, profile));
+      hasData.current = true;
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Could not load your dashboard.");
-      setData(null);
+      if (!hasData.current) setData(null);
     } finally {
       setLoading(false);
     }

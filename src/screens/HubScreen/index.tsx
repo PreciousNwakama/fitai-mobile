@@ -100,7 +100,7 @@ export function HubScreen() {
     catch (reason) { setLiveError(reason instanceof Error ? reason.message : "Live sessions could not be loaded."); }
     finally { setLiveLoading(false); }
   }, []);
-  useFocusEffect(useCallback(() => { pruneStories(); void refresh(); void refreshLiveSessions(); }, [pruneStories, refresh, refreshLiveSessions]));
+  useFocusEffect(useCallback(() => { pruneStories(); void refreshLiveSessions(); }, [pruneStories, refreshLiveSessions]));
   useEffect(() => {
     let mounted = true;
     if (!supabase || !user?.id) { setCreatorApproved(false); return; }

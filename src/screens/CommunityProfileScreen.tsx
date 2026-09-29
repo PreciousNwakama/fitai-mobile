@@ -1,5 +1,5 @@
 import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
-import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
@@ -23,6 +23,7 @@ import type { RootStackParamList } from "../navigation";
 import { supabase } from "../lib/supabase";
 import { getSocialState, respondFriendRequest, sendFriendRequest, toggleFollow, type FriendRequestStatus } from "../services/SocialService";
 import { buildProfileUrl, isValidProfileId } from "../services/ProfileLinkService";
+import { VideoThumbnailPreview } from "../components/VideoThumbnailPreview";
 
 const colors = {
   background: "#F5F0EB",
@@ -132,7 +133,6 @@ export function CommunityProfileScreen() {
   }, [currentProfile.fullName, isSelf, profileId]);
 
   useEffect(() => { void reload(); }, [reload]);
-  useFocusEffect(useCallback(() => { void reload(); return undefined; }, [reload]));
 
   useEffect(() => {
     if (!loadedProfile) return;
@@ -235,8 +235,7 @@ function ProfilePostTile({ post, onOpen, index }: { post: CommunityProfilePost; 
 }
 
 function ProfileVideoTile({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, (instance) => { instance.loop = false; instance.muted = true; });
-  return <VideoView player={player} nativeControls={false} contentFit="cover" pointerEvents="none" style={styles.postTileImage} />;
+  return <VideoThumbnailPreview uri={uri} style={styles.postTileImage} />;
 }
 
 type ProfileComment = { id: string; name: string; text: string; likes: number; liked: boolean; replyTo?: string };
@@ -358,9 +357,9 @@ const styles = StyleSheet.create({
   feedHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 9 },
   sectionTitle: { color: colors.text, fontFamily: "ManropeExtraBold", fontSize: 20 },
   feedCount: { color: colors.quiet, fontFamily: "BeVietnamProBold", fontSize: 11 },
-  postGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-start", gap: 2 },
-  postTileWrap: { width: "33%", marginBottom: 0 },
-  postTile: { width: "100%", aspectRatio: 1, borderRadius: 2, overflow: "hidden", backgroundColor: colors.primarySoft },
+  postGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 2 },
+  postTileWrap: { width: "33.1%", marginBottom: 0 },
+  postTile: { width: "100%", aspectRatio: 0.75, borderRadius: 2, overflow: "hidden", backgroundColor: colors.primarySoft },
   postTileImage: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
   postTileOverlay: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 6, paddingVertical: 5, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "rgba(26,26,46,0.48)" },
   tileMetric: { flexDirection: "row", alignItems: "center", gap: 3 },
