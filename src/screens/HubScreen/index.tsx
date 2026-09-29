@@ -37,7 +37,20 @@ type HubTab = "feed" | "chat" | "channels" | "live" | "creators";
 const hubTabs: Array<{ id: HubTab; label: string; icon: typeof UsersRound }> = [
   { id: "feed", label: "Feed", icon: UsersRound }, { id: "chat", label: "Chats", icon: MessageCircle }, { id: "channels", label: "Channels", icon: BookOpen }, { id: "live", label: "Live", icon: Radio }, { id: "creators", label: "Creators", icon: Video }
 ];
-const categories = ["All", "Recipes", "Workouts", "Nutrition", "Motivation"];
+const categories = ["General", "Recipes", "Workouts", "Nutrition", "Motivation"] as const;
+const categoryHashtags: Record<(typeof categories)[number], string[]> = {
+  General: [],
+  Recipes: ["recipe", "recipes", "cooking"],
+  Workouts: ["workout", "workouts", "fitness", "gym", "training"],
+  Nutrition: ["nutrition", "food", "meal", "meals"],
+  Motivation: ["motivation", "progress", "mindset"]
+};
+
+function postMatchesHashtagFilter(body: string, filter: (typeof categories)[number]) {
+  if (filter === "General") return true;
+  const hashtags = new Set(Array.from(body.toLowerCase().matchAll(/#([\p{L}\p{N}_-]+)/gu), (match) => match[1]));
+  return categoryHashtags[filter].some((tag) => hashtags.has(tag));
+}
 
 function PulsingLiveIcon({ color }: { color: string }) {
   const scale = useSharedValue(1);
@@ -62,7 +75,7 @@ export function HubScreen() {
   const { settings: privacySettings } = usePrivacySettings(profile.id);
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<HubTab>("feed");
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState<(typeof categories)[number]>("General");
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerMediaType, setComposerMediaType] = useState<"image" | "video" | undefined>();
   const [postMenu, setPostMenu] = useState<HubPost | null>(null);
@@ -75,7 +88,7 @@ export function HubScreen() {
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string>();
   const [creatorApproved, setCreatorApproved] = useState(false);
-  const filteredPosts = useMemo(() => category === "All" ? posts : posts.filter((post) => post.category === category), [category, posts]);
+  const filteredPosts = useMemo(() => posts.filter((post) => postMatchesHashtagFilter(post.body, category)), [category, posts]);
   const storyUser = { id: profile.id ?? "current-user", name: profile.fullName || "You", avatar: profile.avatarUrl };
   const openAuthorProfile = useCallback((post: HubPost) => {
     if (post.authorId) navigation.navigate("UserProfile", { userId: post.authorId });
