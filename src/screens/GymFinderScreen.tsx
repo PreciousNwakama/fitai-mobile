@@ -1,6 +1,6 @@
 import { DrawerResizeButton, DrawerCloseButton } from "../components/DrawerControls";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
@@ -45,6 +45,7 @@ const travelModes: Array<{ id: TravelMode; label: string }> = [
 export function GymFinderScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const route = useRoute<RouteProp<RootStackParamList, "GymFinder">>();
   const { user } = useAuth();
   const [fontsLoaded] = useFonts({
     Manrope: Manrope_400Regular,
@@ -72,6 +73,7 @@ export function GymFinderScreen() {
   const [loadingResults, setLoadingResults] = useState(false);
   const [travelMode, setTravelMode] = useState<TravelMode>("WALK");
   const [routePreview, setRoutePreview] = useState<RoutePreviewResult>();
+  const [routeSummaries, setRouteSummaries] = useState<Record<string, RoutePreviewResult>>({});
   const [routeLoading, setRouteLoading] = useState(false);
   const [navigationChooserVisible, setNavigationChooserVisible] = useState(false);
   const [exactSearchCenter, setExactSearchCenter] = useState(false);
@@ -86,11 +88,25 @@ export function GymFinderScreen() {
   const selectedGym = gyms.find((gym) => gym.id === selectedGymId) ?? gyms[0];
 
   useEffect(() => {
+    const shared = route.params?.location;
+    if (!shared) return;
+    const center = { latitude: shared.latitude, longitude: shared.longitude };
+    setQuery(shared.label ?? shared.address ?? "Shared location");
+    setSearchAreaLabel(shared.label ?? "Shared location");
+    setCommittedQuery("");
+    setExactSearchCenter(true);
+    setSearchCenter(center);
+    setLocationReady(true);
+    mapRef.current?.fitToCoordinates([center], { bottomPadding: 220 });
+    navigation.setParams({ location: undefined });
+  }, [navigation, route.params?.location]);
+
+  useEffect(() => {
     if (!shareVisible || !user?.id) return;
     let active = true;
     Promise.all([loadDirectThreads(user.id), loadChannels(user.id)]).then(([threads, channels]) => {
       if (!active) return;
-      setShareThreads(threads.filter((thread) => thread.threadType === "private" && Boolean(thread.otherUserId)));
+      setShareThreads(threads.filter((thread) => thread.threadType === "group" || (thread.threadType === "private" && Boolean(thread.otherUserId))));
       setShareChannels(channels.filter((channel) => channel.isJoined || channel.isOwner));
     }).catch(() => { if (active) { setShareThreads([]); setShareChannels([]); } });
     return () => { active = false; };
@@ -160,7 +176,7 @@ export function GymFinderScreen() {
         return;
       }
 
-      setGyms(result.gyms);
+      if (result.gyms.length) setGyms(result.gyms);
       setRouteCoordinates([]);
       setRoutePreview(undefined);
       setSearchCenter(result.searchCenter);
@@ -174,6 +190,8 @@ export function GymFinderScreen() {
 
       if (result.message) {
         setMapsStatus(t("gymFinder.previewData", { defaultValue: result.message }));
+      } else if (result.gyms.length) {
+        setMapsStatus(undefined);
       }
       setLoadingResults(false);
     }
@@ -184,6 +202,16 @@ export function GymFinderScreen() {
       mounted = false;
     };
   }, [committedQuery, exactSearchCenter, locationGranted, locationReady, searchCenter.latitude, searchCenter.longitude, selectedCategory, t]);
+
+  useEffect(() => {
+    if (!gyms.length) { setRouteSummaries({}); return; }
+    let active = true;
+    const origin = locationGranted ? currentLocation : searchCenter;
+    void Promise.all(gyms.map(async (gym) => [gym.id, await gymFinderMapService.getRoutePreview(origin, gym.coordinates, travelMode)] as const)).then((entries) => {
+      if (active) setRouteSummaries(Object.fromEntries(entries));
+    });
+    return () => { active = false; };
+  }, [currentLocation.latitude, currentLocation.longitude, gyms, locationGranted, searchCenter.latitude, searchCenter.longitude, travelMode]);
 
   if (!fontsLoaded) {
     return <AppScreen scroll={false} contentStyle={styles.loading}><Text style={styles.loadingText}>{t("common.loading", { defaultValue: "Loading gyms..." })}</Text></AppScreen>;
@@ -319,42 +347,28 @@ export function GymFinderScreen() {
     setShareVisible(true);
   }
 
-  async function shareToThread(thread: DirectThread) {
+  async function shareToTargets(targets: string[], note: string) {
     const content = getShareContent();
-    if (!content || !user?.id) return;
-    setSharingTarget(`thread:${thread.id}`);
+    if (!content || !user?.id || !targets.length) return;
+    setSharingTarget("selected");
     try {
-      await sendDirectMessage({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, location: content.location });
+      await Promise.all(targets.map(async (target) => {
+        const [kind, id] = target.split(":");
+        if (kind === "thread") {
+          const thread = shareThreads.find((item) => item.id === id);
+          if (thread) await sendDirectMessage({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId || undefined, content: note, location: content.location });
+        } else if (kind === "channel") {
+          const channel = shareChannels.find((item) => item.id === id);
+          if (channel) await createChannelPost({ channelId: channel.id, authorId: user.id, authorName: String(user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "Peefit member"), type: "text", content: `${note ? `${note}\n\n` : ""}${content.message}` });
+        } else if (kind === "hub") {
+          await createCommunityPost({ authorName: String(user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "Peefit member"), categories: ["Motivation"], body: note || `Meetup at ${selectedGym?.name ?? "this location"}`, location: content.location, audience: { scope: "friends" } });
+        }
+      }));
       setShareVisible(false);
-      Alert.alert("Location sent", `Shared ${selectedGym?.name ?? "the location"} in your Peefit chat.`);
-    } catch { Alert.alert("Location not sent", "Please check your connection and try again."); }
-    finally { setSharingTarget(undefined); }
-  }
-
-  async function shareToChannel(channel: Channel) {
-    const content = getShareContent();
-    if (!content || !user?.id) return;
-    setSharingTarget(`channel:${channel.id}`);
-    try {
-      await createChannelPost({ channelId: channel.id, authorId: user.id, authorName: String(user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "Peefit member"), type: "text", content: `Meet me at ${content.message}` });
-      setShareVisible(false);
-      Alert.alert("Shared to channel", `${selectedGym?.name ?? "Location"} was posted in ${channel.title}.`);
+      Alert.alert("Location shared", `Sent to ${targets.length} ${targets.length === 1 ? "destination" : "destinations"}.`);
     } catch { Alert.alert("Location not shared", "Please check your connection and try again."); }
     finally { setSharingTarget(undefined); }
   }
-
-  async function shareToHub() {
-    const content = getShareContent();
-    if (!content) return;
-    setSharingTarget("hub");
-    try {
-      await createCommunityPost({ authorName: String(user?.user_metadata?.full_name ?? user?.email?.split("@")[0] ?? "Peefit member"), categories: ["Motivation"], title: `Meetup at ${selectedGym?.name ?? "this location"}`, body: content.message, audience: { scope: "friends" } });
-      setShareVisible(false);
-      Alert.alert("Posted to HUB", "Your friends can now open the shared map location.");
-    } catch { Alert.alert("Location not posted", "Please check your connection and try again."); }
-    finally { setSharingTarget(undefined); }
-  }
-
   async function openNavigation(kind: "apple" | "google" | "waze" | "system") {
     if (!selectedGym) return;
     const destination = `${selectedGym.coordinates.latitude},${selectedGym.coordinates.longitude}`;
@@ -492,7 +506,7 @@ export function GymFinderScreen() {
             <Text style={styles.statusToastText}>{mapsStatus}</Text>
           </BlurView>
         ) : null}
-        <View pointerEvents="none" style={styles.mapAttribution}><Text style={styles.mapAttributionText}>Powered by Geoapify · © OpenStreetMap contributors</Text></View>
+        <View pointerEvents="none" style={styles.mapAttribution}><Text style={styles.mapAttributionText}>Powered by Geoapify Â· Â© OpenStreetMap contributors</Text></View>
       </View>
 
       <Animated.View style={[styles.bottomSheet, { transform: [{ translateY: sheetTransform }] }]}>
@@ -548,7 +562,7 @@ export function GymFinderScreen() {
               <View style={styles.routeSummary}>
                 <View style={styles.routeSummaryText}>
                   <Text style={styles.routeSummaryTitle}>{getLocalizedGymName(t, selectedGym)}</Text>
-                  <Text style={styles.routeSummaryMeta}>{routeLoading ? `Updating ${getTravelModeLabel(travelMode).toLowerCase()} route…` : formatRouteMeta(routePreview)}</Text>
+                  <Text style={styles.routeSummaryMeta}>{routeLoading ? `Updating ${getTravelModeLabel(travelMode).toLowerCase()} routeâ€¦` : formatRouteMeta(routePreview)}</Text>
                   {routePreview.source === "local" ? <Text style={styles.routeWarning}>{routePreview.message}</Text> : null}
                 </View>
                 <View style={styles.routeActions}>
@@ -571,6 +585,7 @@ export function GymFinderScreen() {
                   index={index}
                   language={i18n.language}
                   selected={selectedGym?.id === gym.id}
+                  routeSummary={routeSummaries[gym.id]}
                   onSelect={() => selectGym(gym, false)}
                   onDirections={() => previewDirections(gym)}
                 />
@@ -592,7 +607,7 @@ export function GymFinderScreen() {
         onClose={() => setNavigationChooserVisible(false)}
         onChoose={openNavigation}
       />
-      <LocationShareSheet visible={shareVisible} gym={selectedGym} threads={shareThreads} channels={shareChannels} busyTarget={sharingTarget} onClose={() => setShareVisible(false)} onThread={shareToThread} onChannel={shareToChannel} onHub={shareToHub} onExternal={() => { const content = getShareContent(); if (content && selectedGym) void Share.share({ title: selectedGym.name, message: content.message, url: content.mapUrl }); }} />
+      <LocationShareSheet visible={shareVisible} gym={selectedGym} threads={shareThreads} channels={shareChannels} busy={Boolean(sharingTarget)} onClose={() => setShareVisible(false)} onSend={shareToTargets} onExternal={() => { const content = getShareContent(); if (content && selectedGym) void Share.share({ title: selectedGym.name, message: content.message, url: content.mapUrl }); }} />
     </AppScreen>
   );
 }
@@ -602,6 +617,7 @@ function GymCard({
   index,
   language,
   selected,
+  routeSummary,
   onSelect,
   onDirections
 }: {
@@ -609,6 +625,7 @@ function GymCard({
   index: number;
   language: string;
   selected: boolean;
+  routeSummary?: RoutePreviewResult;
   onSelect: () => void;
   onDirections: () => void;
 }) {
@@ -635,7 +652,7 @@ function GymCard({
           <Text numberOfLines={2} style={styles.gymBestFor}>{getLocalizedGymBestFor(t, gym)}</Text>
 
           <View style={styles.gymFooter}>
-            {gym.statusLabel ? <View style={[styles.gymHours, gym.openNow === false ? styles.gymHoursClosed : styles.gymHoursOpen]}><Text numberOfLines={1} style={[styles.gymHoursText, gym.openNow === false ? styles.gymHoursTextClosed : styles.gymHoursTextOpen]}>{gym.statusLabel}</Text></View> : <Text style={styles.detailsUnavailable}>Hours not available</Text>}
+            <Text style={styles.detailsUnavailable}>{routeSummary ? `${getTravelModeLabel(routeSummary.mode)} Â· ${formatRouteMeta(routeSummary)}` : "Calculating routeâ€¦"}</Text>
             <Pressable accessibilityRole="button" onPress={onDirections} style={({ pressed }) => [styles.gymDirectionsButton, pressed && styles.pressed]}>
               <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gymDirectionsGradient}>
                 <Text style={styles.gymDirectionsText}>{t("gymFinder.directions", { defaultValue: "Directions" })}</Text>
@@ -680,35 +697,42 @@ function NavigationChooser({ visible, travelMode, onClose, onChoose }: { visible
   </Modal>;
 }
 
-function LocationShareSheet({ visible, gym, threads, channels, busyTarget, onClose, onThread, onChannel, onHub, onExternal }: { visible: boolean; gym?: GymWithStatus; threads: DirectThread[]; channels: Channel[]; busyTarget?: string; onClose: () => void; onThread: (thread: DirectThread) => void; onChannel: (channel: Channel) => void; onHub: () => void; onExternal: () => void }) {
+function LocationShareSheet({ visible, gym, threads, channels, busy, onClose, onSend, onExternal }: { visible: boolean; gym?: GymWithStatus; threads: DirectThread[]; channels: Channel[]; busy: boolean; onClose: () => void; onSend: (targets: string[], note: string) => void; onExternal: () => void }) {
+  const [query, setQuery] = useState("");
+  const [note, setNote] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  useEffect(() => { if (!visible) { setQuery(""); setNote(""); setSelected([]); } }, [visible]);
+  const needle = query.trim().toLowerCase();
+  const candidates = [
+    { id: "hub", name: "Post to HUB", meta: "Share with your Peefit community", icon: "groups" as const },
+    ...threads.map((thread) => ({ id: `thread:${thread.id}`, name: thread.title || "Peefit friend", meta: thread.threadType === "group" ? "Group chat" : thread.handle || "Private chat", icon: thread.threadType === "group" ? "group" as const : "person" as const })),
+    ...channels.map((channel) => ({ id: `channel:${channel.id}`, name: channel.title, meta: `${channel.handle} · Channel`, icon: "campaign" as const }))
+  ].filter((item) => !needle || `${item.name} ${item.meta}`.toLowerCase().includes(needle));
+  const toggle = (id: string) => setSelected((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <Pressable style={styles.modalBackdrop} onPress={onClose}>
       <Pressable style={styles.locationShareSheet} onPress={(event) => event.stopPropagation()}>
         <View style={styles.chooserHandle} />
-        <Text style={styles.chooserTitle}>Share this location</Text>
-        <Text style={styles.chooserSubtitle}>{gym?.name} · Send a map card with the exact destination.</Text>
-        <ScrollView showsVerticalScrollIndicator={false} style={styles.shareTargetList}>
-          <Text style={styles.shareSectionLabel}>PEEFIT</Text>
-          <Pressable disabled={Boolean(busyTarget)} onPress={onHub} style={({ pressed }) => [styles.mapOption, pressed && styles.pressed]}><View style={styles.mapOptionIcon}><MaterialIcons name="groups" size={21} color="#6B38D4" /></View><View style={styles.shareTargetCopy}><Text style={styles.mapOptionText}>Post to HUB</Text><Text style={styles.shareTargetMeta}>Visible to your Peefit friends</Text></View><MaterialIcons name="chevron-right" size={22} color="#817B88" /></Pressable>
-          {threads.length ? <Text style={styles.shareSectionLabel}>FRIENDS</Text> : null}
-          {threads.slice(0, 6).map((thread) => <Pressable disabled={Boolean(busyTarget)} key={thread.id} onPress={() => onThread(thread)} style={({ pressed }) => [styles.mapOption, pressed && styles.pressed]}><View style={styles.mapOptionIcon}><MaterialIcons name="person" size={21} color="#6B38D4" /></View><View style={styles.shareTargetCopy}><Text numberOfLines={1} style={styles.mapOptionText}>{thread.title || "Peefit friend"}</Text><Text style={styles.shareTargetMeta}>{busyTarget === `thread:${thread.id}` ? "Sending…" : "Send map card in chat"}</Text></View><MaterialIcons name="send" size={18} color="#817B88" /></Pressable>)}
-          {channels.length ? <Text style={styles.shareSectionLabel}>CHANNELS</Text> : null}
-          {channels.slice(0, 6).map((channel) => <Pressable disabled={Boolean(busyTarget)} key={channel.id} onPress={() => onChannel(channel)} style={({ pressed }) => [styles.mapOption, pressed && styles.pressed]}><View style={styles.mapOptionIcon}><MaterialIcons name="campaign" size={21} color="#6B38D4" /></View><View style={styles.shareTargetCopy}><Text numberOfLines={1} style={styles.mapOptionText}>{channel.title}</Text><Text style={styles.shareTargetMeta}>{busyTarget === `channel:${channel.id}` ? "Sharing…" : "Post map link to channel"}</Text></View><MaterialIcons name="send" size={18} color="#817B88" /></Pressable>)}
-          <Text style={styles.shareSectionLabel}>MORE</Text>
-          <Pressable disabled={Boolean(busyTarget)} onPress={onExternal} style={({ pressed }) => [styles.mapOption, pressed && styles.pressed]}><View style={styles.mapOptionIcon}><Share2 color="#6B38D4" size={20} strokeWidth={2.5} /></View><View style={styles.shareTargetCopy}><Text style={styles.mapOptionText}>Other apps</Text><Text style={styles.shareTargetMeta}>Use your phone’s share menu</Text></View><MaterialIcons name="open-in-new" size={18} color="#817B88" /></Pressable>
+        <Text style={styles.chooserTitle}>Send location</Text>
+        <Text style={styles.chooserSubtitle}>{gym?.name} · Choose one or more friends, groups, or channels.</Text>
+        <View style={styles.shareSearch}><Search color="#817B88" size={18} /><TextInput value={query} onChangeText={setQuery} placeholder="Search people, groups, channels" placeholderTextColor="#948D9D" style={styles.shareSearchInput} /></View>
+        <ScrollView showsVerticalScrollIndicator={false} style={styles.shareTargetList} keyboardShouldPersistTaps="handled">
+          {candidates.map((item) => { const checked = selected.includes(item.id); return <Pressable key={item.id} disabled={busy} onPress={() => toggle(item.id)} style={({ pressed }) => [styles.mapOption, checked && styles.shareTargetSelected, pressed && styles.pressed]}><View style={styles.mapOptionIcon}><MaterialIcons name={item.icon} size={21} color="#6B38D4" /></View><View style={styles.shareTargetCopy}><Text numberOfLines={1} style={styles.mapOptionText}>{item.name}</Text><Text numberOfLines={1} style={styles.shareTargetMeta}>{item.meta}</Text></View><MaterialIcons name={checked ? "check-circle" : "radio-button-unchecked"} size={22} color={checked ? "#6B38D4" : "#A39CAA"} /></Pressable>; })}
+          {!candidates.length ? <Text style={styles.shareEmpty}>No matching Peefit destinations.</Text> : null}
         </ScrollView>
+        {selected.length ? <><TextInput value={note} onChangeText={setNote} multiline placeholder="Add a message (optional)" placeholderTextColor="#948D9D" style={styles.shareNoteInput} /><Pressable disabled={busy} onPress={() => onSend(selected, note.trim())} style={[styles.shareSendButton, busy && styles.buttonDisabled]}><Text style={styles.shareSendText}>{busy ? "Sending…" : `Send to ${selected.length}`}</Text></Pressable></> : null}
+        <Pressable disabled={busy} onPress={onExternal} style={styles.externalShareButton}><Share2 color="#6B38D4" size={18} /><Text style={styles.externalShareText}>Other apps</Text></Pressable>
         <Pressable onPress={onClose} style={styles.cancelChooser}><Text style={styles.cancelChooserText}>Cancel</Text></Pressable>
       </Pressable>
     </Pressable>
   </Modal>;
 }
-
 function formatRouteMeta(route: RoutePreviewResult) {
   if (!route.distanceMeters && !route.durationSeconds) return route.message ?? "Route preview";
   const distance = route.distanceMeters ? route.distanceMeters >= 1000 ? `${(route.distanceMeters / 1000).toFixed(1)} km` : `${Math.round(route.distanceMeters)} m` : undefined;
   const totalMinutes = route.durationSeconds ? Math.max(1, Math.round(route.durationSeconds / 60)) : undefined;
   const duration = totalMinutes ? totalMinutes >= 60 ? `${Math.floor(totalMinutes / 60)} hr${Math.floor(totalMinutes / 60) === 1 ? "" : "s"} ${totalMinutes % 60 ? `${totalMinutes % 60} min` : ""}`.trim() : `${totalMinutes} min` : undefined;
-  return [duration, distance, route.mode === "TRANSIT" ? "Public transport" : undefined].filter(Boolean).join(" · ");
+  return [duration, distance, route.mode === "TRANSIT" ? "Public transport" : undefined].filter(Boolean).join(" Â· ");
 }
 
 function getTravelModeLabel(mode: TravelMode) {
@@ -1302,6 +1326,15 @@ const styles = StyleSheet.create({
   mapChooser: { padding: 18, paddingBottom: 24, borderRadius: 28, backgroundColor: "#FFFCFA", shadowColor: "#000", shadowOffset: { width: 0, height: -8 }, shadowOpacity: 0.16, shadowRadius: 24, elevation: 14 },
   locationShareSheet: { maxHeight: "82%", padding: 18, paddingBottom: 20, borderRadius: 28, backgroundColor: "#FFFCFA", shadowColor: "#000", shadowOffset: { width: 0, height: -8 }, shadowOpacity: 0.16, shadowRadius: 24, elevation: 14 },
   shareTargetList: { marginTop: 12 },
+  shareSearch: { minHeight: 48, marginTop: 14, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 9, borderWidth: 1, borderColor: "#DED7E7", borderRadius: 16, backgroundColor: "#FFFFFF" },
+  shareSearchInput: { flex: 1, color: "#1A1A2E", fontSize: 14, fontFamily: "BeVietnamPro", paddingVertical: 8 },
+  shareTargetSelected: { borderColor: "#A98BEA", backgroundColor: "#F4EEFF" },
+  shareEmpty: { paddingVertical: 24, textAlign: "center", color: "#817B88", fontFamily: "BeVietnamPro" },
+  shareNoteInput: { minHeight: 64, maxHeight: 110, marginTop: 12, padding: 13, color: "#1A1A2E", fontFamily: "BeVietnamPro", textAlignVertical: "top", borderWidth: 1, borderColor: "#DED7E7", borderRadius: 16, backgroundColor: "#FFFFFF" },
+  shareSendButton: { minHeight: 50, marginTop: 10, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: "#6B38D4" },
+  shareSendText: { color: "#FFFFFF", fontSize: 15, fontFamily: "ManropeExtraBold" },
+  externalShareButton: { minHeight: 44, marginTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  externalShareText: { color: "#6B38D4", fontSize: 13, fontFamily: "BeVietnamProBold" },
   shareSectionLabel: { marginTop: 10, marginBottom: 7, color: "#817B88", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
   shareTargetCopy: { flex: 1, minWidth: 0 },
   shareTargetMeta: { marginTop: 2, color: "#817B88", fontSize: 10, fontWeight: "700" },

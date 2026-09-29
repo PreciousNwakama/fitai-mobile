@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
+import type { SharedLocation } from "../services/LocationSharingService";
 
 export type AuthStackParamList = {
   Welcome: undefined;
@@ -32,7 +33,7 @@ export type RootStackParamList = {
   BodyReport: undefined;
   BloodPressureCamera: undefined;
   Calendar: undefined;
-  GymFinder: undefined;
+  GymFinder: { location?: SharedLocation } | undefined;
   Progress: undefined;
   Community: undefined;
   CommunityChat: { channelId?: string } | undefined;

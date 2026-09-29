@@ -4,6 +4,7 @@ import * as FileSystem from "expo-file-system/legacy";
 
 import { supabase } from "../lib/supabase";
 import type { AudienceSelection } from "./privacy";
+import { isSharedLocation, type SharedLocation } from "../services/LocationSharingService";
 
 export type CommunityCategory = "All" | "Recipes" | "Workouts" | "Nutrition" | "Motivation" | "General";
 
@@ -17,6 +18,7 @@ export type CommunityComment = {
 export type CommunityPost = {
   id: string;
   userId?: string;
+  authorHandle?: string;
   authorName: string;
   authorInitials: string;
   category: Exclude<CommunityCategory, "All">;
@@ -36,6 +38,7 @@ export type CommunityPost = {
   repostedFrom?: string;
   audience?: AudienceSelection;
   isPremium?: boolean;
+  location?: SharedLocation;
 };
 
 export type CommunityStory = {
@@ -281,11 +284,12 @@ export async function createCommunityPost(input: {
   authorName: string;
   category?: Exclude<CommunityCategory, "All">;
   categories?: Array<Exclude<CommunityCategory, "All">>;
-  title: string;
+  title?: string;
   body: string;
   imageUris?: string[];
   audience?: AudienceSelection;
   isPremium?: boolean;
+  location?: SharedLocation;
 }) {
   const selectedCategories = normalizePostCategories(input.categories?.length ? input.categories : input.category ? [input.category] : ["Motivation"]);
   const primaryCategory = selectedCategories[0];
@@ -295,7 +299,8 @@ export async function createCommunityPost(input: {
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
     const { data: insertedPost, error } = await supabase.from("community_posts").insert({
       user_id: user.id,
-      content: `${input.title.trim()}\n\n${input.body.trim()}`,
+      content: `__peefit_body_v2__\n${input.body.trim()}`,
+      location: input.location ?? null,
       media_urls: mediaUrls.length ? mediaUrls.slice(0, 5) : null,
       category: toDbCategory(primaryCategory),
       post_type: toDbPostType(primaryCategory),
@@ -343,7 +348,7 @@ export async function createCommunityPost(input: {
     authorInitials: buildInitials(input.authorName),
     category: primaryCategory,
     categories: selectedCategories,
-    title: input.title,
+    title: input.title ?? "",
     body: input.body,
     createdAt: new Date().toISOString(),
     likes: 0,
@@ -354,6 +359,7 @@ export async function createCommunityPost(input: {
     imageUrl: input.imageUris?.[0],
     audience: input.audience ?? { scope: "friends" },
     isPremium: Boolean(input.isPremium)
+    ,location: input.location
   };
   const nextPosts = [nextPost, ...currentPosts];
 
@@ -712,7 +718,7 @@ async function loadRemoteCommunityPosts() {
 
   const { data: postRows, error: postError } = await supabase
     .from("community_posts")
-    .select("id,user_id,content,media_urls,post_type,category,likes_count,comments_count,created_at,audience_scope,audience_exclusions,audience_allowlist,is_premium")
+    .select("id,user_id,content,media_urls,post_type,category,likes_count,comments_count,created_at,audience_scope,audience_exclusions,audience_allowlist,is_premium,location")
     .order("created_at", { ascending: false });
 
   if (postError || !postRows) {
@@ -735,11 +741,12 @@ async function loadRemoteCommunityPosts() {
   const missingAuthorIds = commentAuthorIds.filter((id) => !authorIds.includes(id));
   const commentProfileRows = await loadPublicProfiles(missingAuthorIds);
 
-  const profiles = new Map<string, { full_name?: string | null; avatar_url?: string | null }>();
+  const profiles = new Map<string, { full_name?: string | null; avatar_url?: string | null; handle?: string | null }>();
   [...(profileRows ?? []), ...(commentProfileRows ?? [])].forEach((profile) => {
     profiles.set(profile.id as string, {
       full_name: profile.full_name as string | null,
-      avatar_url: profile.avatar_url as string | null
+      avatar_url: profile.avatar_url as string | null,
+      handle: profile.handle as string | null
     });
   });
 
@@ -771,6 +778,7 @@ async function loadRemoteCommunityPosts() {
       id: post.id as string,
       userId: post.user_id as string,
       authorName,
+      authorHandle: authorProfile?.handle ?? undefined,
       authorInitials: buildInitials(authorName),
       category,
       categories: [category],
@@ -787,6 +795,7 @@ async function loadRemoteCommunityPosts() {
       imageStoragePath: resolvedMedia.imageStoragePath,
       audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined },
       isPremium: Boolean(post.is_premium)
+      ,location: isSharedLocation(post.location) ? post.location : undefined
     } satisfies CommunityPost;
   }));
 
@@ -831,12 +840,10 @@ async function refreshRemotePostCounts(postId: string) {
 }
 
 function splitPostContent(content: string) {
-  const [firstLine, ...rest] = content.split(/\n+/).map((part) => part.trim()).filter(Boolean);
-
-  return {
-    title: firstLine || "Community update",
-    body: rest.join("\n") || firstLine || ""
-  };
+  const normalized = content.trim();
+  if (normalized.startsWith("__peefit_body_v2__\n")) return { title: "", body: normalized.slice("__peefit_body_v2__\n".length).trim() };
+  const [legacyTitle, ...legacyBody] = normalized.split(/\n+/).map((part) => part.trim()).filter(Boolean);
+  return { title: "", body: legacyBody.join("\n") || legacyTitle || "" };
 }
 
 function toDbCategory(category: Exclude<CommunityCategory, "All">) {

@@ -201,7 +201,7 @@ class VoiceService {
 
     Speech.speak(cleanText, {
       language: this.getLocale(),
-      pitch: this.settings.voiceType === "male" ? 0.74 : 1.06,
+      pitch: this.settings.voiceType === "male" ? 0.62 : 1.06,
       rate: this.getSpeedRate(),
       voice: voice?.identifier,
       onStart: () => {
@@ -239,14 +239,16 @@ class VoiceService {
       });
       if (!candidates.length) return undefined;
 
-      const patterns = voiceNamePatterns[this.settings.voiceType];
-      const matchedVoice = candidates.find((voice) => patterns.some((pattern) => pattern.test(`${voice.name} ${voice.identifier}`)));
-      if (matchedVoice) return matchedVoice;
-
-      // Native engines do not expose a reliable gender field. For a requested
-      // male voice, an unknown/default identifier is worse than using the
-      // engine default with Peefit's lower pitch fallback.
-      return this.settings.voiceType === "male" ? undefined : candidates[0];
+      const wanted = voiceNamePatterns[this.settings.voiceType];
+      const rejected = voiceNamePatterns[this.settings.voiceType === "male" ? "female" : "male"];
+      const ranked = candidates.map((voice, index) => {
+        const label = `${voice.name} ${voice.identifier}`;
+        const positive = wanted.reduce((score, pattern) => score + (pattern.test(label) ? 10 : 0), 0);
+        const negative = rejected.reduce((score, pattern) => score + (pattern.test(label) ? 20 : 0), 0);
+        const networkBonus = /network|enhanced|premium/i.test(label) ? 2 : 0;
+        return { voice, score: positive - negative + networkBonus + index / 1000 };
+      }).sort((a, b) => b.score - a.score);
+      return ranked[0]?.voice;
     } catch {
       return undefined;
     }

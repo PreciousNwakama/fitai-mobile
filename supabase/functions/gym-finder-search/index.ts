@@ -38,6 +38,9 @@ Deno.serve(async (request) => {
   const result = await response.json();
   if (!response.ok) return jsonResponse({ gyms: [], mode: "fallback", providerStatus: response.status, providerMessage: result?.message ?? "Geoapify Places request failed." });
   let gyms = (result.features ?? []).map((feature: GeoapifyFeature) => normalizePlace(feature, body.origin!)).filter(Boolean);
+  if (body.category && body.category !== "All") {
+    gyms = gyms.filter((gym: Record<string, unknown>) => gym.category === body.category);
+  }
   if (query && !resolved.locationMatched) {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     gyms = gyms.filter((gym: Record<string, unknown>) => words.every((word) => `${gym.name} ${gym.address} ${gym.bestFor}`.toLowerCase().includes(word)));
@@ -104,10 +107,12 @@ function normalizePlace(feature: GeoapifyFeature, origin: Coordinate) {
 function stringValue(value: unknown) { return typeof value === "string" && value.trim() ? value.trim() : undefined; }
 function jsonResponse(body: Record<string, unknown>, status = 200) { return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }); }
 function getCategories(category: SearchRequest["category"] = "All") {
-  if (category === "Studio") return "sport.fitness,sport.yoga,sport.pilates";
-  if (category === "Outdoor") return "leisure.park,sport.sports_centre";
-  if (category === "Recovery") return "service.beauty.spa,service.beauty.massage,leisure.spa,leisure.spa.sauna";
-  return "sport.fitness,sport.sports_centre";
+  // Query stable Geoapify parent categories and classify locally. Some former
+  // leaf categories are provider-version dependent and caused valid requests
+  // to fail when members switched filters.
+  if (category === "Outdoor") return "leisure,sport";
+  if (category === "Recovery") return "commercial.health_and_beauty,healthcare,leisure";
+  return "sport,leisure";
 }
 function inferCategory(categories: string[], name: string) {
   const text = `${categories.join(" ")} ${name}`.toLowerCase();

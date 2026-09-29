@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 
-import type { GymCategory, GymWithStatus } from "../data/gymFinder";
+import { getGymLocationsWithStatus, type GymCategory, type GymWithStatus } from "../data/gymFinder";
 import { supabase } from "../lib/supabase";
 
 export type MapCoordinate = { latitude: number; longitude: number };
@@ -79,11 +79,12 @@ class GymFinderMapService {
       searchCache.set(cacheKey, live);
       return live;
     }
+    const local = getGymLocationsWithStatus().filter((gym) => options.category === "All" || gym.category === options.category);
     return {
-      gyms: [],
+      gyms: local.map((gym) => ({ ...gym, distanceMiles: getDistanceMiles(options.origin, gym.coordinates), isPreview: true })).sort((a, b) => a.distanceMiles - b.distanceMiles),
       source: "local",
       searchCenter: options.origin,
-      message: "Live results are temporarily unavailable. Pull to retry or search another nearby area."
+      message: "Showing cached nearby places while live results reconnect."
     };
   }
 
@@ -96,8 +97,10 @@ class GymFinderMapService {
         }
       } catch { /* use an explicitly approximate fallback */ }
     }
+    const distanceMeters = getDistanceMiles(origin, destination) * 1609.344;
+    const speedKph = mode === "DRIVE" ? 32 : mode === "BICYCLE" ? 15 : mode === "TRANSIT" ? 24 : 4.8;
     return {
-      coordinates: buildStraightLineRoute(origin, destination), mode, source: "local",
+      coordinates: buildStraightLineRoute(origin, destination), distanceMeters, durationSeconds: Math.max(60, Math.round(distanceMeters / 1000 / speedKph * 3600)), mode, source: "local",
       message: mode === "TRANSIT" ? "Public transport is unavailable for this route." : "Only an approximate route is available right now."
     };
   }
