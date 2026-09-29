@@ -112,7 +112,7 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
         </View>
       </Marker>
 
-      {gyms.map((gym) => {
+      {gyms.filter((gym) => routeCoordinates.length < 2 || selectedGym?.id === gym.id).map((gym) => {
         const selected = selectedGym?.id === gym.id;
 
         return (
@@ -122,14 +122,14 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
             onPress={() => onSelectGym(gym)}
             anchor={{ x: 0.5, y: 1 }}
           >
-            <View style={styles.markerWrap}>
+            <View style={[styles.markerWrap, !selected && styles.markerWrapMuted]}>
               {selected ? (
                 <BlurView intensity={22} tint="light" style={styles.markerTooltip}>
                   <Text numberOfLines={1} style={styles.markerTooltipText}>{getGymName(gym)}</Text>
                 </BlurView>
               ) : null}
-              <LinearGradient colors={selected ? ["#6B38D4", "#A855F7"] : ["#1A1A2E", "#494454"]} style={styles.markerPin}>
-                <MapPin color="#ffffff" fill="#ffffff" size={17} strokeWidth={2.5} />
+              <LinearGradient colors={selected ? ["#6B38D4", "#8B5CF6"] : ["#5F5A69", "#817B88"]} style={[styles.markerPin, selected && styles.markerPinSelected]}>
+                <MapPin color="#ffffff" fill="#ffffff" size={selected ? 18 : 14} strokeWidth={2.2} />
               </LinearGradient>
             </View>
           </Marker>
@@ -225,6 +225,14 @@ const fallbackPositions: Array<{ top: `${number}%`; left: `${number}%` }> = [
 
 const lightMapStyle = [
   {
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#6B6772" }]
+  },
+  {
+    elementType: "labels.text.stroke",
+    stylers: [{ color: "#FAF8F5" }, { weight: 2 }]
+  },
+  {
     featureType: "poi",
     stylers: [{ visibility: "off" }]
   },
@@ -239,7 +247,12 @@ const lightMapStyle = [
   {
     featureType: "road",
     elementType: "geometry",
-    stylers: [{ color: "#FFFDFC" }]
+    stylers: [{ color: "#FFFFFF" }, { lightness: 12 }]
+  },
+  {
+    featureType: "road",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#77727E" }]
   },
   {
     featureType: "landscape",
@@ -279,6 +292,7 @@ const styles = StyleSheet.create({
   markerWrap: {
     alignItems: "center"
   },
+  markerWrapMuted: { transform: [{ scale: 0.78 }], opacity: 0.72 },
   markerTooltip: {
     maxWidth: 136,
     overflow: "hidden",
@@ -310,6 +324,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 5
   },
+  markerPinSelected: { width: 42, height: 42, borderRadius: 21 },
   fallbackRoadPrimary: {
     position: "absolute",
     top: "42%",

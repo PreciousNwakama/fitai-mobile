@@ -100,9 +100,9 @@ function normalizePlace(feature: GeoapifyFeature, origin: Coordinate) {
 function stringValue(value: unknown) { return typeof value === "string" && value.trim() ? value.trim() : undefined; }
 function jsonResponse(body: Record<string, unknown>, status = 200) { return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }); }
 function getCategories(category: SearchRequest["category"] = "All") {
-  if (category === "Studio") return "sport.fitness,leisure.spa";
+  if (category === "Studio") return "sport.fitness,sport.yoga,sport.pilates";
   if (category === "Outdoor") return "leisure.park,sport.sports_centre";
-  if (category === "Recovery") return "leisure.spa,healthcare.physiotherapist";
+  if (category === "Recovery") return "service.beauty.spa,service.beauty.massage,leisure.spa,leisure.spa.sauna";
   return "sport.fitness,sport.sports_centre";
 }
 function inferCategory(categories: string[], name: string) {

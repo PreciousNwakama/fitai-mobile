@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 
-import { filterGymLocations, getGymLocationsWithStatus, type GymCategory, type GymWithStatus } from "../data/gymFinder";
+import type { GymCategory, GymWithStatus } from "../data/gymFinder";
 import { supabase } from "../lib/supabase";
 
 export type MapCoordinate = { latitude: number; longitude: number };
@@ -46,7 +46,7 @@ class GymFinderMapService {
         const permission = await Location.getForegroundPermissionsAsync();
         if (!permission.granted) return null;
       }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const position = await Location.getCurrentPositionAsync({ accuracy: permissionAlreadyGranted ? Location.Accuracy.High : Location.Accuracy.Balanced });
       return { latitude: position.coords.latitude, longitude: position.coords.longitude };
     } catch {
       return null;
@@ -79,10 +79,10 @@ class GymFinderMapService {
       return live;
     }
     return {
-      gyms: this.searchLocalGyms({ query: options.query ?? "", category: options.category, origin: options.origin }),
+      gyms: [],
       source: "local",
       searchCenter: options.origin,
-      message: "Live gym results are unavailable. Showing clearly labelled preview locations."
+      message: "Live results are temporarily unavailable. Pull to retry or search another nearby area."
     };
   }
 
@@ -113,9 +113,6 @@ class GymFinderMapService {
     } catch { return null; }
   }
 
-  private searchLocalGyms(options: { query: string; category: GymCategory; origin: MapCoordinate }) {
-    return filterGymLocations(getGymLocationsWithStatus(), options).map((gym) => ({ ...gym, distanceMiles: getDistanceMiles(options.origin, gym.coordinates), isPreview: true }));
-  }
 }
 
 function normalizeEdgeGyms(gyms: Partial<GymWithStatus>[], origin: MapCoordinate): GymWithStatus[] {
