@@ -574,7 +574,7 @@ export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
       userName: profile?.full_name ?? "Peefit Member",
       avatarUrl: profile?.avatar_url ?? undefined,
       mediaType: (story.media_type as "image" | "video") ?? "image",
-      mediaUrl: resolved.imageUrl ?? (story.media_url as string),
+      mediaUrl: resolved.imageUrl ?? (String(story.media_url).startsWith("storage://") ? "" : story.media_url as string),
       mediaStoragePath: resolved.imageStoragePath,
       caption: (story.caption as string | null) ?? undefined,
       createdAt: story.created_at as string,
@@ -909,8 +909,8 @@ async function resolveMediaReference(reference: string | undefined) {
 
 export async function getCommunityMediaSignedUrl(objectPath: string) {
   if (!supabase || !objectPath) throw new Error("Story media is unavailable.");
-  const { data, error } = await supabase.storage.from(communityMediaBucket).createSignedUrl(objectPath, 24 * 60 * 60);
-  if (error || !data?.signedUrl) throw new Error(error?.message || "Story media could not be opened.");
+  const { data, error } = await supabase.functions.invoke<{ signedUrl?: string; error?: string }>("community-media-sign", { body: { objectPath } });
+  if (error || !data?.signedUrl) throw new Error(data?.error || "Story media could not be opened.");
   return data.signedUrl;
 }
 

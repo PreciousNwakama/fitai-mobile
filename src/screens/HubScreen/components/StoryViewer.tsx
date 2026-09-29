@@ -23,12 +23,12 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
   useEffect(() => {
     let active = true;
     if (!story) return;
-    setMediaUri(story.uri);
+    setMediaUri(story.mediaStoragePath ? "" : story.uri);
     setImageError(null);
     if (!story.mediaStoragePath) return;
     setImageLoading(true);
     void getCommunityMediaSignedUrl(story.mediaStoragePath)
-      .then((uri) => { if (active) setMediaUri(uri); })
+      .then((uri) => { if (active) { setImageError(null); setMediaUri(uri); } })
       .catch((error) => { if (active) setImageError(error instanceof Error ? error.message : "Story image could not be opened."); })
       .finally(() => { if (active) setImageLoading(false); });
     return () => { active = false; };
@@ -79,7 +79,7 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
         <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} style={({ pressed }) => [styles.storyViewerClose, pressed && styles.pressed]}><X color="#fff" size={22} /></Pressable>
       </View>
       <View {...panResponder.panHandlers} style={styles.storyViewerMedia}>
-        {story.mediaType === "image" ? <><Image source={{ uri: mediaUri }} style={styles.storyViewerImage} resizeMode="contain" onLoadStart={() => setImageLoading(true)} onLoadEnd={() => setImageLoading(false)} onError={() => { setImageLoading(false); setImageError("Story image could not be opened."); }} />{imageLoading ? <View style={styles.storyVideoState}><ActivityIndicator color="#fff" size="large" /><Text style={styles.storyVideoStatusText}>Loading story...</Text></View> : null}{imageError ? <View style={styles.storyVideoState}><Text style={styles.storyVideoError}>{imageError}</Text><Pressable accessibilityRole="button" onPress={() => { if (!story.mediaStoragePath) return; setImageError(null); setImageLoading(true); void getCommunityMediaSignedUrl(story.mediaStoragePath).then(setMediaUri).catch(() => setImageError("Story image could not be opened.")).finally(() => setImageLoading(false)); }} style={styles.storyVideoRetry}><RefreshCw color="#fff" size={17} /><Text style={styles.storyVideoRetryText}>Retry</Text></Pressable></View> : null}</> : <VideoStoryPlayer key={story.id} uri={mediaUri || story.uri} onFinished={goForward} />}
+        {story.mediaType === "image" ? <>{mediaUri ? <Image source={{ uri: mediaUri }} style={styles.storyViewerImage} resizeMode="contain" onLoadStart={() => setImageLoading(true)} onLoadEnd={() => setImageLoading(false)} onError={() => { setImageLoading(false); setImageError("Story image could not be opened."); }} /> : null}{imageLoading ? <View style={styles.storyVideoState}><ActivityIndicator color="#fff" size="large" /><Text style={styles.storyVideoStatusText}>Loading story...</Text></View> : null}{imageError ? <View style={styles.storyVideoState}><Text style={styles.storyVideoError}>{imageError}</Text><Pressable accessibilityRole="button" onPress={() => { if (!story.mediaStoragePath) return; setImageError(null); setImageLoading(true); void getCommunityMediaSignedUrl(story.mediaStoragePath).then((uri) => { setImageError(null); setMediaUri(uri); }).catch(() => setImageError("Story image could not be opened.")).finally(() => setImageLoading(false)); }} style={styles.storyVideoRetry}><RefreshCw color="#fff" size={17} /><Text style={styles.storyVideoRetryText}>Retry</Text></Pressable></View> : null}</> : mediaUri ? <VideoStoryPlayer key={`${story.id}:${mediaUri}`} uri={mediaUri} onFinished={goForward} /> : <View style={styles.storyVideoState}><ActivityIndicator color="#fff" size="large" /><Text style={styles.storyVideoStatusText}>Loading story...</Text></View>}
         <Pressable accessibilityRole="button" accessibilityLabel="Previous story" onPress={goBack} style={styles.storyTapLeft}><ChevronLeft color="transparent" size={24} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Next story" onPress={goForward} style={styles.storyTapRight}><ChevronRight color="transparent" size={24} /></Pressable>
       </View>
