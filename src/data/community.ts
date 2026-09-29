@@ -287,6 +287,7 @@ export async function createCommunityPost(input: {
   title?: string;
   body: string;
   imageUris?: string[];
+  mediaType?: "image" | "video";
   audience?: AudienceSelection;
   isPremium?: boolean;
   location?: SharedLocation;
@@ -295,7 +296,7 @@ export async function createCommunityPost(input: {
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
-    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id);
+    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType);
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
     const { data: insertedPost, error } = await supabase.from("community_posts").insert({
       user_id: user.id,
@@ -332,11 +333,16 @@ export async function createCommunityPost(input: {
         const { error: assetError } = await supabase.from("community_media_assets").insert(assets);
         if (assetError) {
           await supabase.from("community_posts").delete().eq("id", insertedPost.id);
+          await supabase.storage.from(communityMediaBucket).remove(assets.map((asset) => asset.object_path));
           throw assetError;
         }
       }
       return loadCommunityPosts();
     }
+
+    const uploadedPaths = mediaUploads.map((upload) => upload.objectPath).filter((path): path is string => Boolean(path));
+    if (uploadedPaths.length) await supabase.storage.from(communityMediaBucket).remove(uploadedPaths);
+    throw new Error(error.message || "Peefit could not publish this post.");
   }
 
   if (!allowDevelopmentSocialSeeds) throw new Error("Community posting requires an online Peefit account.");
@@ -925,7 +931,7 @@ function isLocalOnlyPostId(postId: string) {
   return postId.startsWith("local-") || postId.startsWith("repost-") || mockCommunityPosts.some((post) => post.id === postId);
 }
 
-async function uploadCommunityImages(imageUris: string[], userId: string): Promise<Array<{ reference: string; objectPath?: string }>> {
+async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video"): Promise<Array<{ reference: string; objectPath?: string }>> {
   if (!supabase || !imageUris.length) {
     return imageUris.map((reference) => ({ reference }));
   }
@@ -939,9 +945,9 @@ async function uploadCommunityImages(imageUris: string[], userId: string): Promi
     }
 
     try {
-      const extension = getFileExtension(uri);
+      const extension = getFileExtension(uri, mediaType);
       const contentType = getImageContentType(extension);
-      const filePath = `${userId}/${Date.now()}-${index}.${extension}`;
+      const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${index}.${extension}`;
       const fileBody = decode(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }));
       const { error } = await supabase.storage.from(communityMediaBucket).upload(filePath, fileBody, {
         contentType,
@@ -949,8 +955,7 @@ async function uploadCommunityImages(imageUris: string[], userId: string): Promi
       });
 
       if (error) {
-        uploads.push({ reference: uri });
-        continue;
+        throw error;
       }
 
       uploads.push({
@@ -958,14 +963,16 @@ async function uploadCommunityImages(imageUris: string[], userId: string): Promi
         objectPath: filePath
       });
     } catch {
-      uploads.push({ reference: uri });
+      const uploadedPaths = uploads.map((upload) => upload.objectPath).filter((path): path is string => Boolean(path));
+      if (uploadedPaths.length) await supabase.storage.from(communityMediaBucket).remove(uploadedPaths);
+      throw new Error("Your media could not be uploaded. Check your connection and try posting again.");
     }
   }
 
   return uploads;
 }
 
-function getFileExtension(uri: string) {
+function getFileExtension(uri: string, mediaType?: "image" | "video") {
   const cleanUri = uri.split("?")[0] ?? uri;
   const extension = cleanUri.split(".").pop()?.toLowerCase();
 
@@ -973,7 +980,7 @@ function getFileExtension(uri: string) {
     return extension;
   }
 
-  return "jpg";
+  return mediaType === "video" ? "mp4" : "jpg";
 }
 
 function getImageContentType(extension: string) {
