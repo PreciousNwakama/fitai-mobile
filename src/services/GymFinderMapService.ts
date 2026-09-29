@@ -53,16 +53,17 @@ class GymFinderMapService {
     }
   }
 
-  async getLocationSuggestions(query: string): Promise<LocationSuggestion[]> {
+  async getLocationSuggestions(query: string, origin?: MapCoordinate): Promise<LocationSuggestion[]> {
     const normalized = query.trim().toLowerCase();
     if (normalized.length < 3 || !supabase) return [];
-    const cached = suggestionCache.get(normalized);
+    const cacheKey = `${normalized}|${origin ? `${origin.latitude.toFixed(2)},${origin.longitude.toFixed(2)}` : "global"}`;
+    const cached = suggestionCache.get(cacheKey);
     if (cached) return cached;
     try {
-      const { data, error } = await supabase.functions.invoke<EdgeSuggestionResponse>("gym-finder-search", { body: { action: "suggest", query: query.trim() } });
+      const { data, error } = await supabase.functions.invoke<EdgeSuggestionResponse>("gym-finder-search", { body: { action: "suggest", query: query.trim(), origin } });
       if (error) return [];
       const suggestions = data?.suggestions ?? [];
-      suggestionCache.set(normalized, suggestions);
+      suggestionCache.set(cacheKey, suggestions);
       return suggestions;
     } catch {
       return [];

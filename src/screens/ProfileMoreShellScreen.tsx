@@ -65,16 +65,16 @@ export function ProfileMoreShellScreen() {
   const [mediaComposerExpanded, setMediaComposerExpanded] = useState(true);
 
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "Peefit Member";
-  const accountEmail = profile.email || auth.user?.email || t("profile.noEmail", { defaultValue: "No email connected" });
+  const accountHandle = profile.handle?.startsWith("@") ? profile.handle : profile.handle ? `@${profile.handle}` : `@${(accountName || "peefit_member").toLowerCase().replace(/[^a-z0-9_]+/g, "_")}`;
   const goalText = profile.fitnessGoal
-    ? localizeWorkoutGoal(i18n.language, profile.fitnessGoal)
+    ? profile.fitnessGoal === "maintain" ? t("profile.maintainWeight", { defaultValue: "Maintain weight" }) : localizeWorkoutGoal(i18n.language, profile.fitnessGoal)
     : profile.onboardingSkipped
       ? t("profile.profileSkipped", { defaultValue: "Profile Skipped" })
       : t("profile.setYourGoal", { defaultValue: "Set Your Goal" });
   const weight = profile.weightKg ? round(profile.weightKg) : undefined;
   const height = profile.heightCm ? round(profile.heightCm) : undefined;
   const goalWeight = weight ? Math.max(40, weight - (profile.fitnessGoal === "lose_fat" ? 4 : 0)) : undefined;
-  const fruitEmoji = getFruitEmoji(accountName || accountEmail);
+  const fruitEmoji = getFruitEmoji(accountName || accountHandle);
 
   useEffect(() => {
     if (!uploadingAvatar && profile.avatarUrl) {
@@ -266,7 +266,7 @@ export function ProfileMoreShellScreen() {
             </View>
           </Pressable>
           <Text style={styles.profileName}>{accountName}</Text>
-          <Text style={styles.profileEmail}>{accountEmail}</Text>
+          <Text style={styles.profileEmail}>{accountHandle}</Text>
           <View style={styles.goalBadge}>
             <View style={styles.goalDot} />
             <Text style={styles.goalText}>{goalText}</Text>

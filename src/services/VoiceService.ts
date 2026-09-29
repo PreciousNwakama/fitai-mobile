@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Voice, { type SpeechErrorEvent, type SpeechResultsEvent } from "@react-native-voice/voice";
 import * as Speech from "expo-speech";
-import { Platform } from "react-native";
+import { NativeModules, Platform } from "react-native";
 
 export type VoiceType = "female" | "male";
 export type VoiceSpeedKey = "slow" | "normal" | "fast";
@@ -120,7 +120,16 @@ class VoiceService {
       throw new Error("Voice input is available in an iOS or Android development build.");
     }
 
-    const available = await Voice.isAvailable();
+    const nativeRecognizer = NativeModules.Voice ?? NativeModules.RCTVoice;
+    if (!nativeRecognizer || typeof Voice?.isAvailable !== "function") {
+      throw new Error("Voice input needs the latest Peefit device build. You can still type your question here.");
+    }
+    let available = false;
+    try {
+      available = Boolean(await Voice.isAvailable());
+    } catch {
+      throw new Error("Voice input is not installed in this Peefit build. Update or reinstall the latest device build, then try again.");
+    }
     if (!available) {
       throw new Error("Speech recognition is not available on this device.");
     }
@@ -162,19 +171,19 @@ class VoiceService {
     }
 
     try {
-      await Voice.stop();
+      if (NativeModules.Voice || NativeModules.RCTVoice) await Voice.stop();
     } finally {
       this.listening = false;
-      Voice.removeAllListeners();
+      Voice?.removeAllListeners?.();
     }
   }
 
   async destroyListening() {
     try {
-      await Voice.destroy();
+      if (NativeModules.Voice || NativeModules.RCTVoice) await Voice.destroy();
     } finally {
       this.listening = false;
-      Voice.removeAllListeners();
+      Voice?.removeAllListeners?.();
     }
   }
 
@@ -192,7 +201,7 @@ class VoiceService {
 
     Speech.speak(cleanText, {
       language: this.getLocale(),
-      pitch: this.settings.voiceType === "male" ? 0.88 : 1.08,
+      pitch: this.settings.voiceType === "male" ? 0.74 : 1.06,
       rate: this.getSpeedRate(),
       voice: voice?.identifier,
       onStart: () => {
@@ -234,9 +243,10 @@ class VoiceService {
       const matchedVoice = candidates.find((voice) => patterns.some((pattern) => pattern.test(`${voice.name} ${voice.identifier}`)));
       if (matchedVoice) return matchedVoice;
 
-      // Platforms do not expose a gender field. Choosing opposite ends of the
-      // stable locale list still avoids silently reusing the same default voice.
-      return this.settings.voiceType === "male" ? candidates.at(-1) : candidates[0];
+      // Native engines do not expose a reliable gender field. For a requested
+      // male voice, an unknown/default identifier is worse than using the
+      // engine default with Peefit's lower pitch fallback.
+      return this.settings.voiceType === "male" ? undefined : candidates[0];
     } catch {
       return undefined;
     }
@@ -248,7 +258,7 @@ class VoiceService {
 }
 
 const voiceNamePatterns: Record<VoiceType, RegExp[]> = {
-  male: [/\bmale\b/i, /\bman\b/i, /david|daniel|fred|george|james|john|mark|matthew|michael|oliver|thomas/i, /en[-_]us[-_]x[-_](?:iom|tpc|tpt)/i],
+  male: [/\bmale\b/i, /\bman\b/i, /#male|male[_-]/i, /aaron|alex|arthur|brian|charles|david|daniel|fred|george|guy|james|john|mark|matthew|michael|oliver|thomas/i, /en[-_]us[-_]x[-_](?:iom|tpc|tpt)/i],
   female: [/\bfemale\b/i, /\bwoman\b/i, /alice|ava|joanna|karen|samantha|susan|victoria|zira/i, /en[-_]us[-_]x[-_](?:sfg|tfc|tfn)/i]
 };
 

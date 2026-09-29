@@ -20,6 +20,7 @@ import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
 import { loadDirectThreads, subscribeToUserThreads } from "../services/MessagingService";
+import { getFruitEmoji } from "../utils/avatar";
 
 type InboxTab = "private" | "groups" | "archived";
 
@@ -27,7 +28,7 @@ type DirectMessageThread = {
   id: string;
   name: string;
   roleKey: string;
-  avatar: string;
+  avatar?: string;
   lastMessageKey: string;
   lastMessage?: string;
   timestamp: string;
@@ -73,7 +74,7 @@ export function DirectMessagesScreen() {
     const load = async () => {
       try {
         const loaded = await loadDirectThreads(user.id);
-        if (mounted) setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId || undefined, name: thread.title || (thread.threadType === "group" ? "Peefit group" : "Peefit member"), roleKey: thread.threadType === "group" ? "newFeatures.directMessages.roles.communityGroup" : "newFeatures.directMessages.roles.communityMember", avatar: thread.avatarUrl || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80", lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: thread.threadType === "group" ? "groups" as const : thread.threadType === "archived" ? "archived" as const : "private" as const, online: false })));
+        if (mounted) setRemoteThreads(loaded.map((thread) => ({ id: thread.id, otherUserId: thread.otherUserId || undefined, name: thread.title || (thread.threadType === "group" ? "Peefit group" : "Peefit member"), roleKey: thread.threadType === "group" ? "newFeatures.directMessages.roles.communityGroup" : "newFeatures.directMessages.roles.communityMember", avatar: thread.avatarUrl, lastMessageKey: "newFeatures.directMessages.messages.noMessages", lastMessage: thread.lastMessage, timestamp: formatThreadTime(thread.lastMessageAt), unread: thread.unread, type: thread.threadType === "group" ? "groups" as const : thread.threadType === "archived" ? "archived" as const : "private" as const, online: false })));
       } catch { if (mounted) setRemoteThreads([]); }
     };
     void load();
@@ -154,7 +155,7 @@ export function DirectMessagesScreen() {
           {filteredThreads.map((thread) => (
             <Pressable key={thread.id} accessibilityRole="button" onPress={() => openThread(thread)} style={({ pressed }) => [styles.threadRow, pressed && styles.pressed]}>
               <View style={styles.avatarWrap}>
-                <Image source={{ uri: thread.avatar }} style={styles.avatar} />
+                {thread.avatar ? <Image source={{ uri: thread.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(thread.name)}</Text></View>}
                 {thread.online ? <View style={styles.onlineDot} /> : null}
               </View>
               <View style={styles.threadCopy}>
@@ -437,6 +438,8 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 18
   },
+  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#EEE7FF" },
+  avatarEmoji: { fontSize: 25 },
   onlineDot: {
     position: "absolute",
     right: -1,

@@ -16,8 +16,8 @@ export const locationSharingService = {
     return coordinate ? { ...coordinate, label: "Current location", precision: "precise" } : null;
   },
 
-  search(query: string): Promise<LocationSuggestion[]> {
-    return gymFinderMapService.getLocationSuggestions(query);
+  search(query: string, origin?: MapCoordinate): Promise<LocationSuggestion[]> {
+    return gymFinderMapService.getLocationSuggestions(query, origin);
   },
 
   async openDirections(location: SharedLocation, provider: "apple" | "google" | "waze" | "system" = "system") {

@@ -22,7 +22,7 @@ Deno.serve(async (request) => {
   const query = body.query?.trim() ?? "";
   if (body.action === "suggest") {
     if (query.length < 3) return jsonResponse({ suggestions: [], mode: "geoapify" });
-    return suggestLocations(query, apiKey);
+    return suggestLocations(query, apiKey, body.origin);
   }
   if (!body.origin) return jsonResponse({ error: "Origin is required." }, 400);
 
@@ -45,10 +45,14 @@ Deno.serve(async (request) => {
   return jsonResponse({ gyms: gyms.slice(0, 20), searchCenter, mode: "geoapify" });
 });
 
-async function suggestLocations(query: string, apiKey: string) {
+async function suggestLocations(query: string, apiKey: string, origin?: Coordinate) {
   try {
     const cityParams = new URLSearchParams({ text: query, type: "city", limit: "4", format: "geojson", apiKey });
     const allParams = new URLSearchParams({ text: query, limit: "6", format: "geojson", apiKey });
+    if (origin) {
+      cityParams.set("bias", `proximity:${origin.longitude},${origin.latitude}`);
+      allParams.set("bias", `proximity:${origin.longitude},${origin.latitude}`);
+    }
     const [cityResponse, allResponse] = await Promise.all([
       fetchWithRetry(`https://api.geoapify.com/v1/geocode/autocomplete?${cityParams}`, 10_000),
       fetchWithRetry(`https://api.geoapify.com/v1/geocode/autocomplete?${allParams}`, 10_000)

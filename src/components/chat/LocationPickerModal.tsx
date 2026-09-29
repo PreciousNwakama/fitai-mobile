@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Tex
 import { HapticService } from "../../services/HapticService";
 import { locationSharingService, type SharedLocation } from "../../services/LocationSharingService";
 import type { LocationSuggestion } from "../../services/GymFinderMapService";
+import type { MapCoordinate } from "../../services/GymFinderMapService";
 import { LocationDropMap } from "./LocationDropMap";
 
 export function LocationPickerModal({ visible, onClose, onSend }: { visible: boolean; onClose: () => void; onSend: (location: SharedLocation) => Promise<void> | void }) {
@@ -13,19 +14,27 @@ export function LocationPickerModal({ visible, onClose, onSend }: { visible: boo
   const [selected, setSelected] = useState<SharedLocation | null>(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [searchOrigin, setSearchOrigin] = useState<MapCoordinate | undefined>();
+
+  useEffect(() => {
+    if (!visible) return;
+    void locationSharingService.current().then((location) => {
+      if (location) setSearchOrigin(location);
+    });
+  }, [visible]);
 
   useEffect(() => {
     if (!visible || query.trim().length < 3) { setResults([]); return; }
-    const timer = setTimeout(() => void locationSharingService.search(query).then(setResults), 350);
+    const timer = setTimeout(() => void locationSharingService.search(query, searchOrigin).then(setResults), 350);
     return () => clearTimeout(timer);
-  }, [query, visible]);
+  }, [query, searchOrigin, visible]);
 
   async function useCurrent() {
     setLoading(true);
     const location = await locationSharingService.current();
     setLoading(false);
     if (!location) Alert.alert("Location unavailable", "Allow location access or search for an address, landmark, city, or postcode.");
-    else setSelected(location);
+    else { setSearchOrigin(location); setSelected(location); }
   }
 
   function choose(result: LocationSuggestion) {

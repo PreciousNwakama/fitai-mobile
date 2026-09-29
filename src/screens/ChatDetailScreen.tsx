@@ -1,20 +1,27 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
+import * as Clipboard from "expo-clipboard";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Notifications from "expo-notifications";
+import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
-import { Camera, ChevronLeft, MapPin, MoreHorizontal, Paperclip, Phone, Send, Video, X } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Bell, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, RotateCcw, Send, Share2, Trash2, Video, X } from "lucide-react-native";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
-import { getOrCreateDirectThread, isUuid, loadDirectMessages, markDirectMessagesRead, sendDirectMessage, subscribeToThreadMessages, type DirectMessage } from "../services/MessagingService";
+import { deleteDirectMessage, getOrCreateDirectThread, isUuid, loadDirectMessages, loadDirectThreads, loadPublicChatProfile, markDirectMessagesRead, recallDirectMessage, sendDirectMessage, subscribeToThreadMessages, type DirectMessage } from "../services/MessagingService";
 import { LocationMessageCard } from "../components/chat/LocationMessageCard";
 import { LocationPickerModal } from "../components/chat/LocationPickerModal";
 import type { SharedLocation } from "../services/LocationSharingService";
+import { supabase } from "../lib/supabase";
+import { getFruitEmoji } from "../utils/avatar";
 
 type ChatMessage = {
   id: string;
@@ -23,6 +30,9 @@ type ChatMessage = {
   timestamp: string;
   attachments?: ChatAttachment[];
   location?: SharedLocation;
+  createdAt?: string;
+  recalled?: boolean;
+  replyToId?: string;
 };
 
 type ChatAttachment = {
@@ -79,11 +89,12 @@ export function ChatDetailScreen() {
   const threadId = route.params?.threadId ?? "sarah-fit";
   const recipientUserId = route.params?.recipientUserId;
   const profile = profileLookup[threadId];
-  const recipient = profile ? { ...profile, role: getRecipientRole(t, threadId, profile.role) } : {
+  const fallbackRecipient: { name: string; role: string; avatar?: string } = profile ? { ...profile, role: getRecipientRole(t, threadId, profile.role) } : {
     name: route.params?.recipientName ?? t("newFeatures.chatDetail.defaultName"),
     role: t("newFeatures.chatDetail.defaultRole"),
-    avatar: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=320&q=80"
+    avatar: undefined
   };
+  const [recipient, setRecipient] = useState(fallbackRecipient);
   const [messages, setMessages] = useState<ChatMessage[]>(() => getStarterMessages(t));
   const [draft, setDraft] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
@@ -92,6 +103,17 @@ export function ChatDetailScreen() {
   const [callActive, setCallActive] = useState(false);
   const [resolvedThreadId, setResolvedThreadId] = useState<string | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [activeMedia, setActiveMedia] = useState<ChatAttachment | null>(null);
+  const [activeMessage, setActiveMessage] = useState<ChatMessage | null>(null);
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!recipientUserId) return;
+    void loadPublicChatProfile(recipientUserId).then((live) => {
+      if (live) setRecipient({ name: live.name, role: live.handle || t("newFeatures.chatDetail.defaultRole"), avatar: live.avatarUrl || fallbackRecipient.avatar });
+    });
+  }, [recipientUserId]);
 
   const remoteEnabled = Boolean(user?.id && recipientUserId && isUuid(recipientUserId));
   useEffect(() => {
@@ -121,11 +143,22 @@ export function ChatDetailScreen() {
     }
 
     HapticService.selection();
-    if (remoteEnabled && resolvedThreadId && user?.id && recipientUserId && !pendingAttachments.length) {
+    if (remoteEnabled && resolvedThreadId && user?.id && recipientUserId) {
       try {
-        const sent = await sendDirectMessage({ threadId: resolvedThreadId, senderId: user.id, receiverId: recipientUserId, content: text });
-        if (sent) setMessages((current) => current.some((item) => item.id === sent.id) ? current : [...current, mapRemoteMessage(sent, user.id)]);
+        if (pendingAttachments.length) {
+          for (const attachment of pendingAttachments) {
+            if (!attachment.uri) continue;
+            const mediaUrl = await uploadMessageMedia(user.id, resolvedThreadId, attachment);
+            const sent = await sendDirectMessage({ threadId: resolvedThreadId, senderId: user.id, receiverId: recipientUserId, content: text, mediaUrl, mediaType: attachment.type, replyToId: replyingTo?.id });
+            if (sent) setMessages((current) => current.some((item) => item.id === sent.id) ? current : [...current, mapRemoteMessage(sent, user.id)]);
+          }
+        } else {
+          const sent = await sendDirectMessage({ threadId: resolvedThreadId, senderId: user.id, receiverId: recipientUserId, content: text, replyToId: replyingTo?.id });
+          if (sent) setMessages((current) => current.some((item) => item.id === sent.id) ? current : [...current, mapRemoteMessage(sent, user.id)]);
+        }
         setDraft("");
+        setPendingAttachments([]);
+        setReplyingTo(null);
         return;
       } catch {
         Alert.alert(t("newFeatures.chatDetail.sendFailed", { defaultValue: "Message not sent" }), t("newFeatures.chatDetail.sendFailedText", { defaultValue: "Please try again when you are online." }));
@@ -142,6 +175,44 @@ export function ChatDetailScreen() {
     setMessages((current) => [...current, nextMessage]);
     setDraft("");
     setPendingAttachments([]);
+  }
+
+  async function runMessageAction(action: "copy" | "reply" | "delete" | "recall" | "remind" | "forward" | "translate" | "select") {
+    const message = activeMessage;
+    if (!message) return;
+    setActiveMessage(null);
+    if (action === "copy") await Clipboard.setStringAsync(message.text);
+    if (action === "reply") setReplyingTo(message);
+    if (action === "select") setSelectedIds([message.id]);
+    if (action === "delete") {
+      await deleteDirectMessage(message.id);
+      setMessages((items) => items.filter((item) => item.id !== message.id));
+    }
+    if (action === "recall") {
+      const recalled = await recallDirectMessage(message.id);
+      if (!recalled) Alert.alert("Recall expired", "Messages can only be recalled during the first two minutes.");
+      else setMessages((items) => items.map((item) => item.id === message.id ? { ...item, text: "Message recalled", attachments: undefined, location: undefined, recalled: true } : item));
+    }
+    if (action === "remind") {
+      Alert.alert("Remind me", "Choose when Peefit should notify you", [{ text: "In 15 minutes", onPress: () => void scheduleMessageReminder(message, recipient.name, 900) }, { text: "In 1 hour", onPress: () => void scheduleMessageReminder(message, recipient.name, 3600) }, { text: "Tomorrow", onPress: () => void scheduleMessageReminder(message, recipient.name, 86400) }, { text: "Cancel", style: "cancel" }]);
+    }
+    if (action === "forward" && user?.id) {
+      const threads = (await loadDirectThreads(user.id)).filter((item) => item.threadType === "private" && item.id !== resolvedThreadId).slice(0, 4);
+      if (!threads.length) return Alert.alert("No other conversations", "Start another conversation before forwarding this message.");
+      Alert.alert("Forward message", "Choose a conversation", [...threads.map((thread) => ({ text: thread.title || thread.handle || "Peefit member", onPress: () => void sendDirectMessage({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: message.text, mediaUrl: message.attachments?.[0]?.uri, mediaType: message.attachments?.[0]?.type, location: message.location }) })), { text: "Cancel", style: "cancel" }]);
+    }
+    if (action === "translate") {
+      const languages = ["English", "Chinese", "Spanish", "French"];
+      Alert.alert("Translate to", "Choose your preferred language", [...languages.map((language) => ({ text: language, onPress: () => void translateMessage(message, language, setMessages) })), { text: "Cancel", style: "cancel" }]);
+    }
+  }
+
+  async function forwardSelected() {
+    if (!user?.id || !selectedIds.length) return;
+    const selected = messages.filter((item) => selectedIds.includes(item.id));
+    const threads = (await loadDirectThreads(user.id)).filter((item) => item.threadType === "private" && item.id !== resolvedThreadId).slice(0, 4);
+    if (!threads.length) return Alert.alert("No other conversations", "Start another conversation before forwarding messages.");
+    Alert.alert("Forward messages", "Choose a conversation", [...threads.map((thread) => ({ text: thread.title || "Peefit member", onPress: () => void Promise.all(selected.map((item) => sendDirectMessage({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: item.text, mediaUrl: item.attachments?.[0]?.uri, mediaType: item.attachments?.[0]?.type, location: item.location }))).then(() => setSelectedIds([])) })), { text: "Cancel", style: "cancel" }]);
   }
 
   function addAttachment(attachment: Omit<ChatAttachment, "id">) {
@@ -247,7 +318,7 @@ export function ChatDetailScreen() {
             <ChevronLeft color="#64748B" size={24} strokeWidth={2.6} />
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("CreatorProfile", { creatorId: threadId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
-            <Image source={{ uri: recipient.avatar }} style={styles.avatar} />
+            {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
             <View style={styles.recipientCopy}>
               <Text style={styles.recipientName} numberOfLines={1}>{recipient.name}</Text>
               <Text style={styles.recipientRole}>{recipient.role} - {t("newFeatures.chatDetail.online")}</Text>
@@ -308,11 +379,12 @@ export function ChatDetailScreen() {
             const mine = message.sender === "me";
             return (
               <View key={message.id} style={[styles.messageRow, mine && styles.messageRowMine]}>
-                <View style={[styles.messageBubble, mine && styles.messageBubbleMine]}>
+                <Pressable onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => setActiveMessage(message)} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
+                  {message.replyToId ? <Text style={[styles.replyLabel, mine && styles.messageTextMine]}>Reply to a message</Text> : null}
                   {message.attachments?.length ? (
                     <View style={styles.messageAttachmentGrid}>
                       {message.attachments.map((attachment) => (
-                        <View key={attachment.id} style={styles.messageAttachment}>
+                        <Pressable key={attachment.id} onPress={() => attachment.uri && setActiveMedia(attachment)} style={styles.messageAttachment}>
                           {attachment.type === "image" && attachment.uri ? (
                             <Image source={{ uri: attachment.uri }} style={styles.messageAttachmentImage} />
                           ) : (
@@ -321,14 +393,14 @@ export function ChatDetailScreen() {
                               <Text style={[styles.messageAttachmentText, mine && styles.messageAttachmentTextMine]}>{attachment.label}</Text>
                             </View>
                           )}
-                        </View>
+                        </Pressable>
                       ))}
                     </View>
                   ) : null}
                   {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
                   {message.text ? <Text style={[styles.messageText, mine && styles.messageTextMine]}>{message.text}</Text> : null}
                   <Text style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.timestamp}</Text>
-                </View>
+                </Pressable>
               </View>
             );
           }) : (
@@ -340,6 +412,8 @@ export function ChatDetailScreen() {
         </ScrollView>
 
         <View style={styles.composerWrap}>
+          {selectedIds.length ? <View style={styles.selectionBar}><Text style={styles.selectionText}>{selectedIds.length} selected</Text><Pressable onPress={() => void forwardSelected()} style={styles.selectionAction}><Share2 color="#FFFFFF" size={17} /><Text style={styles.selectionActionText}>Forward</Text></Pressable><Pressable onPress={() => setSelectedIds([])}><X color="#64748B" size={20} /></Pressable></View> : null}
+          {replyingTo ? <View style={styles.replyBar}><View style={{ flex: 1 }}><Text style={styles.replyTitle}>Replying</Text><Text numberOfLines={1} style={styles.replyText}>{replyingTo.text || "Attachment"}</Text></View><Pressable onPress={() => setReplyingTo(null)}><X color="#64748B" size={18} /></Pressable></View> : null}
           <View style={styles.composerActions}>
             <Pressable accessibilityRole="button" onPress={capturePhoto} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Camera color="#64748B" size={18} strokeWidth={2.5} />
@@ -383,13 +457,51 @@ export function ChatDetailScreen() {
           </View>
         </View>
         <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
+        <MediaViewer attachment={activeMedia} onClose={() => setActiveMedia(null)} />
+        <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
-  return { id: message.id, sender: message.senderId === userId ? "me" : "them", text: message.content, location: message.location, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) };
+  return { id: message.id, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? "Message recalled" : message.content, attachments: message.mediaUrl && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, label: message.mediaType === "video" ? "Video" : "Attachment" }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), createdAt: message.createdAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId };
+}
+
+async function uploadMessageMedia(userId: string, threadId: string, attachment: ChatAttachment) {
+  if (!supabase || !attachment.uri) throw new Error("Media upload is unavailable.");
+  const extension = attachment.type === "video" ? "mp4" : "jpg";
+  const path = `${userId}/${threadId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+  const base64 = await FileSystem.readAsStringAsync(attachment.uri, { encoding: FileSystem.EncodingType.Base64 });
+  const { error } = await supabase.storage.from("message_media").upload(path, decode(base64), { contentType: attachment.type === "video" ? "video/mp4" : "image/jpeg" });
+  if (error) throw error;
+  const { data } = await supabase.storage.from("message_media").createSignedUrl(path, 60 * 60 * 24 * 7);
+  return data?.signedUrl || path;
+}
+
+function MediaViewer({ attachment, onClose }: { attachment: ChatAttachment | null; onClose: () => void }) {
+  const player = useVideoPlayer(attachment?.type === "video" && attachment.uri ? attachment.uri : null, (instance) => { instance.loop = false; });
+  useEffect(() => { if (attachment?.type === "video") player.play(); else player.pause(); }, [attachment?.uri]);
+  return <Modal visible={Boolean(attachment)} animationType="fade" transparent onRequestClose={onClose}><View style={styles.mediaBackdrop}><Pressable onPress={onClose} style={styles.mediaClose}><X color="#FFFFFF" size={26} /></Pressable>{attachment?.type === "video" ? <VideoView player={player} nativeControls style={styles.mediaFull} /> : attachment?.uri ? <Image source={{ uri: attachment.uri }} resizeMode="contain" style={styles.mediaFull} /> : null}</View></Modal>;
+}
+
+function MessageActions({ message, mine, onClose, onAction }: { message: ChatMessage | null; mine: boolean; onClose: () => void; onAction: (action: "copy" | "reply" | "delete" | "recall" | "remind" | "forward" | "translate" | "select") => void }) {
+  const actions = [{ key: "copy" as const, label: "Copy", icon: Copy }, { key: "forward" as const, label: "Forward", icon: Share2 }, { key: "reply" as const, label: "Quote", icon: CornerUpLeft }, { key: "remind" as const, label: "Reminder", icon: Bell }, { key: "translate" as const, label: "Translate", icon: Languages }, { key: "select" as const, label: "Select", icon: CheckSquare }, ...(mine ? [{ key: "recall" as const, label: "Recall", icon: RotateCcw }, { key: "delete" as const, label: "Delete", icon: Trash2 }] : [])];
+  return <Modal visible={Boolean(message)} transparent animationType="fade" onRequestClose={onClose}><Pressable onPress={onClose} style={styles.actionBackdrop}><View style={styles.actionCard}>{actions.map(({ key, label, icon: Icon }) => <Pressable key={key} onPress={() => void onAction(key)} style={styles.actionItem}><Icon color={key === "delete" ? "#EF4444" : "#475569"} size={22} /><Text style={[styles.actionText, key === "delete" && { color: "#EF4444" }]}>{label}</Text></Pressable>)}</View></Pressable></Modal>;
+}
+
+async function translateMessage(message: ChatMessage, language: string, setMessages: Dispatch<SetStateAction<ChatMessage[]>>) {
+  if (!supabase || !message.text) return;
+  const { data, error } = await supabase.functions.invoke<{ translation?: string }>("translate-message", { body: { text: message.text, targetLanguage: language } });
+  if (error || !data?.translation) return Alert.alert("Translation unavailable", "Please check your connection and try again.");
+  setMessages((items) => items.map((item) => item.id === message.id ? { ...item, text: `${message.text}\n\n${language}: ${data.translation}` } : item));
+}
+
+async function scheduleMessageReminder(message: ChatMessage, senderName: string, seconds: number) {
+  const permission = await Notifications.requestPermissionsAsync();
+  if (!permission.granted) return Alert.alert("Notifications are off", "Enable notifications to set message reminders.");
+  await Notifications.scheduleNotificationAsync({ content: { title: `Message from ${senderName}`, body: message.text || "Open this saved message in Peefit.", sound: "default" }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds } });
+  Alert.alert("Reminder set", "Peefit will notify you at the selected time.");
 }
 
 const styles = StyleSheet.create({
@@ -431,6 +543,8 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 16
   },
+  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#EEE7FF" },
+  avatarEmoji: { fontSize: 23 },
   recipientCopy: {
     flex: 1,
     minWidth: 0
@@ -589,6 +703,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 7,
     backgroundColor: "#0A1E3D"
   },
+  messageBubbleSelected: { borderWidth: 3, borderColor: "#8B5CF6" },
   messageAttachmentGrid: {
     gap: 8,
     marginBottom: 8
@@ -630,6 +745,7 @@ const styles = StyleSheet.create({
   messageTextMine: {
     color: "#FFFFFF"
   },
+  replyLabel: { marginBottom: 7, paddingBottom: 7, borderBottomWidth: 1, borderBottomColor: "rgba(148,163,184,0.28)", color: "#64748B", fontSize: 10, fontWeight: "900" },
   messageTime: {
     color: "#94A3B8",
     marginTop: 6,
@@ -669,6 +785,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(10,30,61,0.04)"
   },
+  replyBar: { width: "100%", maxWidth: 428, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, padding: 10, borderLeftWidth: 3, borderLeftColor: "#8B5CF6", borderRadius: 10, backgroundColor: "#F1EDFF" },
+  replyTitle: { color: "#6D36E8", fontSize: 11, fontWeight: "900" },
+  replyText: { color: "#64748B", marginTop: 2, fontSize: 11 },
+  selectionBar: { width: "100%", maxWidth: 428, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8, padding: 10, borderRadius: 14, backgroundColor: "#F1EDFF" },
+  selectionText: { flex: 1, color: "#4C1D95", fontSize: 12, fontWeight: "900" },
+  selectionAction: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: "#6D36E8" },
+  selectionActionText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   composerActions: {
     width: "100%",
     maxWidth: 428,
@@ -770,5 +893,12 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     transform: [{ scale: 0.95 }]
-  }
+  },
+  mediaBackdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(5,8,18,0.96)" },
+  mediaFull: { width: "100%", height: "78%" },
+  mediaClose: { position: "absolute", zIndex: 2, top: 54, right: 22, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
+  actionBackdrop: { flex: 1, justifyContent: "center", padding: 28, backgroundColor: "rgba(5,8,18,0.45)" },
+  actionCard: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, padding: 16, borderRadius: 24, backgroundColor: "#FFFFFF" },
+  actionItem: { width: 72, minHeight: 72, alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 16, backgroundColor: "#F5F7FA" },
+  actionText: { color: "#475569", fontSize: 11, fontWeight: "800" }
 });
