@@ -22,10 +22,11 @@ type GymFinderMapViewProps = {
   selectedGym?: GymWithStatus;
   onSelectGym: (gym: GymWithStatus) => void;
   getGymName: (gym: GymWithStatus) => string;
+  onMapPress?: () => void;
 };
 
 export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewProps>(function GymFinderMapView(
-  { gyms, routeCoordinates, selectedGym, onSelectGym, getGymName },
+  { gyms, routeCoordinates, selectedGym, onSelectGym, getGymName, onMapPress },
   ref
 ) {
   useImperativeHandle(ref, () => ({
@@ -38,7 +39,7 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
   }));
 
   return (
-    <View style={styles.webMapFallback}>
+    <Pressable style={styles.webMapFallback} onPress={onMapPress}>
       <View style={styles.previewCanvas}>
         {gyms.slice(0, 6).map((gym, index) => {
           const selected = selectedGym?.id === gym.id;
@@ -63,7 +64,7 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
         })}
         {routeCoordinates.length > 1 ? <View style={styles.previewRoute} /> : null}
       </View>
-    </View>
+    </Pressable>
   );
 });
 

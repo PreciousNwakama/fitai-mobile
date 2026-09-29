@@ -33,6 +33,7 @@ type NotificationTone = "ai" | "success" | "warning" | "purple" | "friend";
 
 type PeefitNotification = {
   id: string;
+  type?: string;
   tone: NotificationTone;
   icon: LucideIcon;
   title: string;
@@ -43,6 +44,7 @@ type PeefitNotification = {
   badge?: string;
   actionLabel?: string;
   imageUrl?: string;
+  actorId?: string;
 };
 
 type ReminderPreference = {
@@ -74,7 +76,7 @@ function mapRemoteNotification(notification: RemoteNotification): PeefitNotifica
   const minutes = Math.max(1, Math.round((Date.now() - created.getTime()) / 60000));
   const time = minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : "Yesterday";
   const tone: NotificationTone = notification.type === "like" ? "friend" : notification.type === "comment" ? "ai" : notification.type === "follow" ? "purple" : "success";
-  return { id: notification.id, tone, icon, title: notification.title, message: notification.message, time, section: dayLabel, read: Boolean(notification.readAt) };
+  return { id: notification.id, type: notification.type, tone, icon, title: notification.title, message: notification.message, time, section: dayLabel, read: Boolean(notification.readAt), actorId: notification.actorId, actionLabel: notification.type === "friend_request" ? "View request" : notification.type === "follow" ? "View profile" : undefined };
 }
 
 export function NotificationsScreen() {
@@ -225,6 +227,13 @@ export function NotificationsScreen() {
     void markRemoteNotificationRead(user?.id, id).catch(() => undefined);
   }
 
+  function openNotification(notification: PeefitNotification) {
+    markAsRead(notification.id);
+    if (notification.actorId && (notification.type === "friend_request" || notification.type === "follow")) {
+      navigation.navigate("UserProfile", { userId: notification.actorId });
+    }
+  }
+
   function clearAll() {
     HapticService.impactLight();
     setNotifications([]);
@@ -305,14 +314,14 @@ export function NotificationsScreen() {
               title={t("notifications.today", { defaultValue: "Today" })}
               notifications={todayNotifications}
               followed={followed}
-              onMarkRead={markAsRead}
+              onOpen={openNotification}
               onFollowBack={followBack}
             />
             <NotificationSection
               title={t("notifications.yesterday", { defaultValue: "Yesterday" })}
               notifications={yesterdayNotifications}
               followed={followed}
-              onMarkRead={markAsRead}
+              onOpen={openNotification}
               onFollowBack={followBack}
             />
           </>
@@ -382,13 +391,13 @@ function NotificationSection({
   title,
   notifications,
   followed,
-  onMarkRead,
+  onOpen,
   onFollowBack
 }: {
   title: string;
   notifications: PeefitNotification[];
   followed: boolean;
-  onMarkRead: (id: string) => void;
+  onOpen: (notification: PeefitNotification) => void;
   onFollowBack: () => void;
 }) {
   if (!notifications.length) {
@@ -399,7 +408,7 @@ function NotificationSection({
     <View style={styles.notificationSection}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {notifications.map((notification) => (
-        <NotificationCard key={notification.id} notification={notification} followed={followed} onPress={() => onMarkRead(notification.id)} onFollowBack={onFollowBack} />
+        <NotificationCard key={notification.id} notification={notification} followed={followed} onPress={() => onOpen(notification)} onFollowBack={onFollowBack} />
       ))}
     </View>
   );
@@ -437,9 +446,9 @@ function NotificationCard({
         <Text style={styles.notificationMessage}>{notification.message}</Text>
         {notification.badge ? <Text style={styles.notificationBadge}>{notification.badge}</Text> : null}
         {notification.actionLabel ? (
-          <Pressable accessibilityRole="button" disabled={followed} onPress={onFollowBack} style={({ pressed }) => [styles.followButton, followed && styles.followButtonDone, pressed && !followed && styles.pressed]}>
-            {followed ? <Check color="#ffffff" size={13} strokeWidth={3} /> : null}
-            <Text style={styles.followButtonText}>{followed ? "Following" : notification.actionLabel}</Text>
+          <Pressable accessibilityRole="button" disabled={!notification.actorId && followed} onPress={notification.actorId ? onPress : onFollowBack} style={({ pressed }) => [styles.followButton, !notification.actorId && followed && styles.followButtonDone, pressed && styles.pressed]}>
+            {!notification.actorId && followed ? <Check color="#ffffff" size={13} strokeWidth={3} /> : null}
+            <Text style={styles.followButtonText}>{!notification.actorId && followed ? "Following" : notification.actionLabel}</Text>
           </Pressable>
         ) : null}
       </View>

@@ -8,7 +8,7 @@ import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-font
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { Bell, ChevronLeft, LocateFixed, Navigation, Search, Settings, Share2, SlidersHorizontal } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Animated, Dimensions, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Animated, Dimensions, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MaterialIcons } from "@expo/vector-icons";
 import Reanimated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -426,6 +426,7 @@ export function GymFinderScreen() {
           selectedGym={selectedGym}
           onSelectGym={selectGym}
           getGymName={(gym) => getLocalizedGymName(t, gym)}
+          onMapPress={() => { if (sheetVisible) hideSheet(); }}
         />
 
         <Reanimated.View entering={FadeInDown.duration(450)} style={styles.topControls}>
@@ -506,7 +507,7 @@ export function GymFinderScreen() {
             <Text style={styles.statusToastText}>{mapsStatus}</Text>
           </BlurView>
         ) : null}
-        <View pointerEvents="none" style={styles.mapAttribution}><Text style={styles.mapAttributionText}>Powered by Geoapify Â· Â© OpenStreetMap contributors</Text></View>
+        <View pointerEvents="none" style={styles.mapAttribution}><Text style={styles.mapAttributionText}>Powered by Geoapify / OpenStreetMap contributors</Text></View>
       </View>
 
       <Animated.View style={[styles.bottomSheet, { transform: [{ translateY: sheetTransform }] }]}>
@@ -562,7 +563,7 @@ export function GymFinderScreen() {
               <View style={styles.routeSummary}>
                 <View style={styles.routeSummaryText}>
                   <Text style={styles.routeSummaryTitle}>{getLocalizedGymName(t, selectedGym)}</Text>
-                  <Text style={styles.routeSummaryMeta}>{routeLoading ? `Updating ${getTravelModeLabel(travelMode).toLowerCase()} routeâ€¦` : formatRouteMeta(routePreview)}</Text>
+                  <Text style={styles.routeSummaryMeta}>{routeLoading ? `Updating ${getTravelModeLabel(travelMode).toLowerCase()} route...` : formatRouteMeta(routePreview)}</Text>
                   {routePreview.source === "local" ? <Text style={styles.routeWarning}>{routePreview.message}</Text> : null}
                 </View>
                 <View style={styles.routeActions}>
@@ -652,7 +653,7 @@ function GymCard({
           <Text numberOfLines={2} style={styles.gymBestFor}>{getLocalizedGymBestFor(t, gym)}</Text>
 
           <View style={styles.gymFooter}>
-            <Text style={styles.detailsUnavailable}>{routeSummary ? `${getTravelModeLabel(routeSummary.mode)} Â· ${formatRouteMeta(routeSummary)}` : "Calculating routeâ€¦"}</Text>
+            <Text style={styles.detailsUnavailable}>{routeSummary ? formatRouteMeta(routeSummary) : "Calculating route..."}</Text>
             <Pressable accessibilityRole="button" onPress={onDirections} style={({ pressed }) => [styles.gymDirectionsButton, pressed && styles.pressed]}>
               <LinearGradient colors={["#6B38D4", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gymDirectionsGradient}>
                 <Text style={styles.gymDirectionsText}>{t("gymFinder.directions", { defaultValue: "Directions" })}</Text>
@@ -706,25 +707,27 @@ function LocationShareSheet({ visible, gym, threads, channels, busy, onClose, on
   const candidates = [
     { id: "hub", name: "Post to HUB", meta: "Share with your Peefit community", icon: "groups" as const },
     ...threads.map((thread) => ({ id: `thread:${thread.id}`, name: thread.title || "Peefit friend", meta: thread.threadType === "group" ? "Group chat" : thread.handle || "Private chat", icon: thread.threadType === "group" ? "group" as const : "person" as const })),
-    ...channels.map((channel) => ({ id: `channel:${channel.id}`, name: channel.title, meta: `${channel.handle} · Channel`, icon: "campaign" as const }))
+    ...channels.map((channel) => ({ id: `channel:${channel.id}`, name: channel.title, meta: `${channel.handle} | Channel`, icon: "campaign" as const }))
   ].filter((item) => !needle || `${item.name} ${item.meta}`.toLowerCase().includes(needle));
   const toggle = (id: string) => setSelected((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 20}>
     <Pressable style={styles.modalBackdrop} onPress={onClose}>
       <Pressable style={styles.locationShareSheet} onPress={(event) => event.stopPropagation()}>
         <View style={styles.chooserHandle} />
         <Text style={styles.chooserTitle}>Send location</Text>
-        <Text style={styles.chooserSubtitle}>{gym?.name} · Choose one or more friends, groups, or channels.</Text>
+        <Text style={styles.chooserSubtitle}>{gym?.name} | Choose one or more friends, groups, or channels.</Text>
         <View style={styles.shareSearch}><Search color="#817B88" size={18} /><TextInput value={query} onChangeText={setQuery} placeholder="Search people, groups, channels" placeholderTextColor="#948D9D" style={styles.shareSearchInput} /></View>
         <ScrollView showsVerticalScrollIndicator={false} style={styles.shareTargetList} keyboardShouldPersistTaps="handled">
           {candidates.map((item) => { const checked = selected.includes(item.id); return <Pressable key={item.id} disabled={busy} onPress={() => toggle(item.id)} style={({ pressed }) => [styles.mapOption, checked && styles.shareTargetSelected, pressed && styles.pressed]}><View style={styles.mapOptionIcon}><MaterialIcons name={item.icon} size={21} color="#6B38D4" /></View><View style={styles.shareTargetCopy}><Text numberOfLines={1} style={styles.mapOptionText}>{item.name}</Text><Text numberOfLines={1} style={styles.shareTargetMeta}>{item.meta}</Text></View><MaterialIcons name={checked ? "check-circle" : "radio-button-unchecked"} size={22} color={checked ? "#6B38D4" : "#A39CAA"} /></Pressable>; })}
           {!candidates.length ? <Text style={styles.shareEmpty}>No matching Peefit destinations.</Text> : null}
         </ScrollView>
-        {selected.length ? <><TextInput value={note} onChangeText={setNote} multiline placeholder="Add a message (optional)" placeholderTextColor="#948D9D" style={styles.shareNoteInput} /><Pressable disabled={busy} onPress={() => onSend(selected, note.trim())} style={[styles.shareSendButton, busy && styles.buttonDisabled]}><Text style={styles.shareSendText}>{busy ? "Sending…" : `Send to ${selected.length}`}</Text></Pressable></> : null}
+        {selected.length ? <><TextInput value={note} onChangeText={setNote} multiline placeholder="Add a message (optional)" placeholderTextColor="#948D9D" style={styles.shareNoteInput} /><Pressable disabled={busy} onPress={() => onSend(selected, note.trim())} style={[styles.shareSendButton, busy && styles.buttonDisabled]}><Text style={styles.shareSendText}>{busy ? "Sending..." : `Send to ${selected.length}`}</Text></Pressable></> : null}
         <Pressable disabled={busy} onPress={onExternal} style={styles.externalShareButton}><Share2 color="#6B38D4" size={18} /><Text style={styles.externalShareText}>Other apps</Text></Pressable>
         <Pressable onPress={onClose} style={styles.cancelChooser}><Text style={styles.cancelChooserText}>Cancel</Text></Pressable>
       </Pressable>
     </Pressable>
+    </KeyboardAvoidingView>
   </Modal>;
 }
 function formatRouteMeta(route: RoutePreviewResult) {
@@ -732,7 +735,7 @@ function formatRouteMeta(route: RoutePreviewResult) {
   const distance = route.distanceMeters ? route.distanceMeters >= 1000 ? `${(route.distanceMeters / 1000).toFixed(1)} km` : `${Math.round(route.distanceMeters)} m` : undefined;
   const totalMinutes = route.durationSeconds ? Math.max(1, Math.round(route.durationSeconds / 60)) : undefined;
   const duration = totalMinutes ? totalMinutes >= 60 ? `${Math.floor(totalMinutes / 60)} hr${Math.floor(totalMinutes / 60) === 1 ? "" : "s"} ${totalMinutes % 60 ? `${totalMinutes % 60} min` : ""}`.trim() : `${totalMinutes} min` : undefined;
-  return [duration, distance, route.mode === "TRANSIT" ? "Public transport" : undefined].filter(Boolean).join(" Â· ");
+  return [duration, distance].filter(Boolean).join(" | ");
 }
 
 function getTravelModeLabel(mode: TravelMode) {

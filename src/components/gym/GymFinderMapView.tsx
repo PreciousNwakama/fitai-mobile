@@ -23,6 +23,7 @@ type GymFinderMapViewProps = {
   selectedGym?: GymWithStatus;
   onSelectGym: (gym: GymWithStatus) => void;
   getGymName: (gym: GymWithStatus) => string;
+  onMapPress?: () => void;
 };
 
 const initialRegion: Region = {
@@ -48,7 +49,8 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
     routeCoordinates,
     selectedGym,
     onSelectGym,
-    getGymName
+    getGymName,
+    onMapPress
   },
   ref
 ) {
@@ -104,6 +106,7 @@ export const GymFinderMapView = forwardRef<GymFinderMapHandle, GymFinderMapViewP
       showsMyLocationButton={false}
       toolbarEnabled={false}
       customMapStyle={lightMapStyle}
+      onPress={onMapPress}
     >
       <Marker coordinate={currentLocation} anchor={{ x: 0.5, y: 0.5 }}>
         <View style={styles.userLocationMarker}>
