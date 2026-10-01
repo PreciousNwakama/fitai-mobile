@@ -10,9 +10,15 @@ export type CommunityCategory = "All" | "Recipes" | "Workouts" | "Nutrition" | "
 
 export type CommunityComment = {
   id: string;
+  userId?: string;
   authorName: string;
+  authorHandle?: string;
+  avatarUrl?: string;
   text: string;
   createdAt: string;
+  parentCommentId?: string;
+  likes?: number;
+  liked?: boolean;
 };
 
 export type CommunityPost = {
@@ -555,14 +561,22 @@ export async function toggleCommunitySave(postId: string) {
   return nextPosts;
 }
 
-export async function addCommunityComment(postId: string, authorName: string, text: string) {
+export async function addCommunityComment(postId: string, authorName: string, text: string, parentCommentId?: string) {
   const user = await getCurrentSupabaseUser();
   if (supabase && user && !isLocalOnlyPostId(postId)) {
-    const { error } = await supabase.from("community_comments").insert({
+    const payload = {
       post_id: postId,
       user_id: user.id,
-      content: text.trim()
-    });
+      content: text.trim(),
+      ...(parentCommentId ? { parent_comment_id: parentCommentId } : {})
+    };
+    let { error } = await supabase.from("community_comments").insert(payload);
+
+    // Older deployments can still accept ordinary comments while the new
+    // threaded-comment migration is being rolled out.
+    if (error && parentCommentId && /parent_comment_id/i.test(error.message)) {
+      ({ error } = await supabase.from("community_comments").insert({ post_id: postId, user_id: user.id, content: text.trim() }));
+    }
 
     if (error) throw error;
     await refreshRemotePostCounts(postId);
@@ -591,6 +605,20 @@ export async function addCommunityComment(postId: string, authorName: string, te
 
   await saveCommunityPosts(nextPosts);
   return nextPosts;
+}
+
+export async function toggleCommunityCommentLike(commentId: string) {
+  const user = await getCurrentSupabaseUser();
+  if (!supabase || !user) return;
+  const { data, error } = await supabase.from("community_comment_likes").select("comment_id").eq("comment_id", commentId).eq("user_id", user.id).maybeSingle();
+  if (error) throw error;
+  if (data) {
+    const { error: deleteError } = await supabase.from("community_comment_likes").delete().eq("comment_id", commentId).eq("user_id", user.id);
+    if (deleteError) throw deleteError;
+  } else {
+    const { error: insertError } = await supabase.from("community_comment_likes").insert({ comment_id: commentId, user_id: user.id });
+    if (insertError) throw insertError;
+  }
 }
 
 const viewedStoriesKey = "fitai:community:viewed-stories";
@@ -786,10 +814,16 @@ async function loadRemoteCommunityPosts() {
   const postIds = postRows.map((post) => post.id as string);
   const authorIds = Array.from(new Set(postRows.map((post) => post.user_id as string).filter(Boolean)));
 
-  const [{ data: commentRows }, { data: likedRows }, { data: savedRows }] = await Promise.all([
-    supabase.from("community_comments").select("id,post_id,user_id,content,created_at").in("post_id", postIds).order("created_at", { ascending: true }),
+  let commentResult = await supabase.from("community_comments").select("id,post_id,user_id,content,created_at,parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true });
+  if (commentResult.error && /parent_comment_id/i.test(commentResult.error.message)) {
+    commentResult = await supabase.from("community_comments").select("id,post_id,user_id,content,created_at").in("post_id", postIds).order("created_at", { ascending: true }) as typeof commentResult;
+  }
+  const commentRows = commentResult.data ?? [];
+  const commentIds = commentRows.map((comment) => comment.id as string);
+  const [{ data: likedRows }, { data: savedRows }, commentLikesResult] = await Promise.all([
     supabase.from("community_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds),
-    supabase.from("user_saves").select("content_id").eq("user_id", user.id).eq("content_type", "post").in("content_id", postIds)
+    supabase.from("user_saves").select("content_id").eq("user_id", user.id).eq("content_type", "post").in("content_id", postIds),
+    commentIds.length ? supabase.from("community_comment_likes").select("comment_id,user_id").in("comment_id", commentIds) : Promise.resolve({ data: [] as Array<{ comment_id: string; user_id: string }>, error: null })
   ]);
   const profileRows = await loadPublicProfiles(authorIds);
 
@@ -808,6 +842,7 @@ async function loadRemoteCommunityPosts() {
 
   const likedPostIds = new Set((likedRows ?? []).map((like) => like.post_id as string));
   const savedPostIds = new Set((savedRows ?? []).map((save) => save.content_id as string));
+  const commentLikes = commentLikesResult.error ? [] : (commentLikesResult.data ?? []);
 
   const remotePosts = await Promise.all(postRows.map(async (post) => {
     const authorProfile = profiles.get(post.user_id as string);
@@ -821,9 +856,15 @@ async function loadRemoteCommunityPosts() {
 
         return {
           id: comment.id as string,
+          userId: comment.user_id as string,
           authorName: commentAuthor?.full_name ?? "Peefit Member",
+          authorHandle: commentAuthor?.handle ?? undefined,
+          avatarUrl: commentAuthor?.avatar_url ?? undefined,
           text: (comment.content as string | null) ?? "",
-          createdAt: (comment.created_at as string | null) ?? new Date().toISOString()
+          createdAt: (comment.created_at as string | null) ?? new Date().toISOString(),
+          parentCommentId: (comment as { parent_comment_id?: string | null }).parent_comment_id ?? undefined,
+          likes: commentLikes.filter((like) => like.comment_id === comment.id).length,
+          liked: commentLikes.some((like) => like.comment_id === comment.id && like.user_id === user.id)
         };
       });
 

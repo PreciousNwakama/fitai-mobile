@@ -23,6 +23,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
 import { VideoFeedViewer } from "./components/VideoFeedViewer";
+import { CommentsSheet } from "./components/CommentsSheet";
 import { StoriesRail, type StoryGroup } from "./components/StoriesRail";
 import { HubCreateSheet, type HubCreateType } from "./components/HubCreateSheet";
 import { StoryComposerSheet, type StoryDraft } from "./components/StoryComposerSheet";
@@ -72,7 +73,7 @@ export function HubScreen() {
   const isFocused = useIsFocused();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const { t } = useTranslation();
-  const { posts, stories, markStoryViewed, pruneStories, threads, channels, creators, refreshing, refresh, unreadChats, unreadChannels, likePost, savePost, deletePost, repostPost, addComment, createPost, createStory, error } = useHubData();
+  const { posts, stories, markStoryViewed, pruneStories, threads, channels, creators, refreshing, refresh, unreadChats, unreadChannels, likePost, savePost, deletePost, repostPost, addComment, likeComment, createPost, createStory, error } = useHubData();
   const { profile } = useProfile();
   const { user } = useAuth();
   const premium = usePremium();
@@ -201,7 +202,7 @@ export function HubScreen() {
     <PrivacyComposerSheet visible={composerOpen} initialMediaType={composerMediaType} canPublishPremium={creatorApproved} defaultAudience={privacySettings.defaultPostAudience} onClose={() => { setComposerOpen(false); setComposerMediaType(undefined); }} onPost={async ({ body, audience, isPremium, mediaUris, mediaType }) => { await createPost({ body, audience, isPremium, mediaUris, mediaType, authorName: profile.fullName || "You" }); setComposerOpen(false); setComposerMediaType(undefined); }} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) void savePost(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
     <VideoFeedViewer visible={Boolean(videoPostId)} posts={videoPosts} initialPostId={videoPostId} pausedByOverlay={Boolean(commentsPost)} onClose={() => setVideoPostId(null)} onLike={(post) => void likePost(post.id)} onComments={setCommentsPost} onRepost={(post) => void repostPost(post.id, profile.fullName || "You")} onShare={sharePost} onSave={(post) => void savePost(post.id)} onAuthorPress={(post) => { setVideoPostId(null); requestAnimationFrame(() => openAuthorProfile(post)); }} />
-    <CommentsSheetV2 post={commentsPost} onClose={() => setCommentsPost(null)} onAddComment={(text) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You") : Promise.resolve()} />
+    <CommentsSheet post={commentsPost} currentUser={{ id: user?.id, name: profile.fullName || "You", avatar: profile.avatarUrl }} onClose={() => setCommentsPost(null)} onAddComment={(text, parentId) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You", parentId) : Promise.resolve()} onLikeComment={likeComment} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
     <LiveSessionComposerSheet visible={liveComposerOpen} onClose={() => setLiveComposerOpen(false)} onStart={startLiveSession} />
     <StoryComposerSheet visible={storyComposerOpen} defaultAudience={privacySettings.defaultStoryAudience} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
@@ -222,44 +223,6 @@ function CreatorsPanel({ creators, onOpen, onMessages }: { creators: HubCreator[
 function Sheet({ visible, onClose, children, expanded = false, onToggle, sheetStyle }: { visible: boolean; onClose: () => void; children: React.ReactNode; expanded?: boolean; onToggle?: () => void; sheetStyle?: any }) { return <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24} style={styles.overlay}><Pressable style={{ flex: 1 }} onPress={onClose} /><View style={[styles.sheet, sheetStyle]}><View style={styles.grabber} /><View style={styles.row}><View style={{ flex: 1 }} />{onToggle ? <DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse comments" : "Expand comments"} onPress={onToggle} style={styles.sheetExpand} /> : null}<DrawerCloseButton accessibilityLabel="Close drawer" onPress={onClose} style={styles.iconButton} /></View>{children}</View></KeyboardAvoidingView></Modal>; }
 function MoreSheet({ visible, onClose, active, onSelect }: any) { return <Sheet visible={visible} onClose={onClose}><Text style={styles.sheetTitle}>Hub spaces</Text><Text style={styles.sheetText}>Jump between the parts of your community.</Text>{["Feed", "Motivation", "Saved", "My posts"].map((item) => <Pressable key={item} onPress={() => onSelect(item)} style={styles.sheetRow}><Sparkles color={colors.primary} size={19} /><Text style={styles.sheetRowText}>{item}</Text>{active === "feed" && item === "Feed" ? <Text style={styles.smallButtonText}>Active</Text> : null}<ChevronRight color="#A39CAA" size={17} /></Pressable>)}</Sheet>; }
 function PostSheet({ post, onClose, onSave, onCreator }: any) { return <Sheet visible={Boolean(post)} onClose={onClose}><Text style={styles.sheetTitle}>Post actions</Text><Text style={styles.sheetText}>{post?.title}</Text><Pressable onPress={onCreator} style={styles.sheetRow}><UsersRound color={colors.primary} size={20} /><Text style={styles.sheetRowText}>View creator</Text><ChevronRight color="#A39CAA" size={17} /></Pressable><Pressable onPress={onSave} style={styles.sheetRow}><BookOpen color={colors.secondary} size={20} /><Text style={styles.sheetRowText}>{post?.saved ? "Remove saved post" : "Save post"}</Text><ChevronRight color="#A39CAA" size={17} /></Pressable><Pressable onPress={onClose} style={styles.sheetRow}><Share2 color={colors.orange} size={20} /><Text style={styles.sheetRowText}>Share externally</Text><ChevronRight color="#A39CAA" size={17} /></Pressable></Sheet>; }
-type HubComment = { id: string; name: string; text: string; likes: number; liked: boolean; createdAt?: number; replies: Array<{ id: string; name: string; text: string; createdAt?: number }> };
-function CommentsSheetV2({ post, onClose, onAddComment }: { post: HubPost | null; onClose: () => void; onAddComment?: (text: string) => Promise<void> }) {
-  const [expanded, setExpanded] = useState(true);
-  const [draft, setDraft] = useState("");
-  const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
-  const [comments, setComments] = useState<HubComment[]>([]);
-  useEffect(() => {
-    setComments((post?.commentItems ?? []).map((comment) => ({ id: comment.id, name: comment.authorName, text: comment.text, likes: 0, liked: false, replies: [] })));
-    setDraft(""); setReplyTo(null); setEditingId(null);
-  }, [post?.id, post?.commentItems]);
-  const submit = async () => {
-    const text = draft.trim();
-    if (!text) return;
-    if (editingId) {
-      setComments((current) => current.map((comment) => comment.id === editingId ? { ...comment, text } : comment));
-      setEditingId(null);
-    } else if (replyTo) {
-      setComments((current) => current.map((comment) => comment.id === replyTo ? { ...comment, replies: [...comment.replies, { id: String(Date.now()), name: "You", text }] } : comment));
-    } else {
-      if (onAddComment) {
-        try { await onAddComment(text); } catch { return; }
-      }
-      setComments((current) => [...current, { id: String(Date.now()), name: "You", text, likes: 0, liked: false, createdAt: Date.now(), replies: [] }]);
-    }
-    setDraft(""); setReplyTo(null);
-  };
-  return <Sheet visible={Boolean(post)} onClose={onClose} expanded={expanded} onToggle={() => setExpanded((value) => !value)} sheetStyle={{ minHeight: expanded ? "84%" : "58%", paddingBottom: 18 }}>
-    <Text style={styles.sheetTitle}>Comments</Text>
-    <Text style={styles.sheetText}>{post?.comments ?? 0} people joined the conversation</Text>
-    <ScrollView style={{ flex: 1, marginTop: 8 }} contentContainerStyle={{ paddingBottom: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
-      {comments.map((comment) => { const remaining = comment.createdAt ? Math.max(0, 120 - Math.floor((now - comment.createdAt) / 1000)) : 0; const canEdit = comment.name === "You" && remaining > 0; return <View key={comment.id} style={styles.commentRow}><View style={[styles.avatar, { width: 34, height: 34, borderRadius: 17 }]}><Text style={[styles.avatarText, { fontSize: 12 }]}>{comment.name[0]}</Text></View><View style={{ flex: 1 }}><Text style={styles.commentName}>{comment.name}</Text><Text style={styles.commentBody}>{comment.text}</Text><View style={{ flexDirection: "row", gap: 15, marginTop: 7 }}><Pressable onPress={() => setComments((current) => current.map((item) => item.id === comment.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))} style={styles.commentAction}><Heart color={comment.liked ? "#F87171" : colors.muted} fill={comment.liked ? "#F87171" : "transparent"} size={14} /><Text style={styles.commentActionText}>{comment.likes}</Text></Pressable><Pressable onPress={() => { setReplyTo(comment.id); setEditingId(null); setDraft(`@${comment.name} `); }}><Text style={styles.commentActionText}>Reply</Text></Pressable>{canEdit ? <><Pressable onPress={() => { setEditingId(comment.id); setReplyTo(null); setDraft(comment.text); }}><Text style={styles.commentActionText}>Edit</Text></Pressable><Pressable onPress={() => setComments((current) => current.filter((item) => item.id !== comment.id))}><Text style={[styles.commentActionText, { color: "#F87171" }]}>Delete</Text></Pressable><Text style={styles.commentTimer}>{remaining}s</Text></> : null}</View>{comment.replies.map((reply) => <View key={reply.id} style={styles.replyRow}><View style={styles.replyRail} /><View style={[styles.avatar, { width: 27, height: 27, borderRadius: 14, backgroundColor: "#E8F7F3" }]}><Text style={[styles.avatarText, { fontSize: 10, color: colors.secondary }]}>{reply.name[0]}</Text></View><View style={{ flex: 1 }}><Text style={styles.commentName}>{reply.name}</Text><Text style={styles.commentBody}>{reply.text}</Text></View></View>)}</View></View>; })}
-    </ScrollView>
-    <View style={styles.commentComposer}><TextInput value={draft} onChangeText={setDraft} placeholder={replyTo ? "Write a reply..." : "Add a comment..."} placeholderTextColor="#948D9D" style={[styles.input, { flex: 1, marginTop: 0, minHeight: 48 }]} returnKeyType="send" blurOnSubmit onSubmitEditing={submit} /><Pressable accessibilityRole="button" accessibilityLabel="Send comment" onPress={submit} style={styles.commentSend}><Send color="#fff" size={17} /></Pressable></View>
-  </Sheet>;
-}
 function GuidanceSheet({ visible, onClose }: any) { return <Sheet visible={visible} onClose={onClose}><Text style={styles.sheetTitle}>Share your motivation</Text><Text style={styles.sheetText}>Send a little encouragement to someone in the Peefit community today.</Text><PressScale onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Got it</Text></PressScale></Sheet>; }
 function FloatingNav({ active, onNavigate, bottom }: { active: string; onNavigate: (tab: string) => void; bottom: number }) { const items = [{ label: "Today", icon: "today" }, { label: "Fuel", icon: "restaurant" }, { label: "Move", icon: "directions-run" }, { label: "HUB", icon: "groups" }, { label: "Me", icon: "person-outline" }]; return <BlurView intensity={30} tint="light" style={[styles.bottomNav, { bottom }]}>{items.map((item) => <Pressable key={item.label} accessibilityRole="tab" accessibilityState={{ selected: active === item.label }} onPress={() => onNavigate(item.label)} style={({ pressed }) => [styles.navItem, active === item.label && styles.navActive, pressed && { transform: [{ scale: 0.95 }] }]}><MaterialIcons name={item.icon as never} size={22} color={active === item.label ? colors.primary : "#737080"} /><Text style={[styles.navText, active === item.label && styles.navTextActive]}>{item.label}</Text></Pressable>)}</BlurView>; }
 
