@@ -2,6 +2,25 @@ import { supabase } from "../lib/supabase";
 
 export type FriendRequestStatus = "none" | "pending_sent" | "pending_received" | "accepted" | "declined";
 
+export type SocialConnection = { id: string; name: string; handle?: string; avatarUrl?: string; isCreator: boolean; isVerified: boolean };
+
+export async function loadSocialConnections(userId: string) {
+  if (!supabase || !userId) return { followers: [] as SocialConnection[], following: [] as SocialConnection[], subscribers: [] as SocialConnection[] };
+  const [{ data: followerRows, error: followerError }, { data: followingRows, error: followingError }] = await Promise.all([
+    supabase.from("social_follows").select("follower_id").eq("following_id", userId).eq("status", "following").order("created_at", { ascending: false }),
+    supabase.from("social_follows").select("following_id").eq("follower_id", userId).eq("status", "following").order("created_at", { ascending: false })
+  ]);
+  if (followerError) throw followerError;
+  if (followingError) throw followingError;
+  const loadProfiles = async (ids: string[]) => Promise.all(ids.map(async (id) => {
+    const { data } = await supabase!.rpc("get_public_profile", { profile_id: id });
+    const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
+    return { id, name: String(row?.full_name ?? "Peefit member"), handle: row?.handle ? String(row.handle) : undefined, avatarUrl: row?.avatar_url ? String(row.avatar_url) : undefined, isCreator: Boolean(row?.is_creator), isVerified: Boolean(row?.is_verified) } satisfies SocialConnection;
+  }));
+  const [followers, following] = await Promise.all([loadProfiles((followerRows ?? []).map((row) => String(row.follower_id))), loadProfiles((followingRows ?? []).map((row) => String(row.following_id)))]);
+  return { followers, following, subscribers: [] as SocialConnection[] };
+}
+
 export async function getSocialState(userId: string, targetId: string) {
   if (!supabase || !userId || !targetId || userId === targetId) return { following: false, friendStatus: "none" as FriendRequestStatus, friendRequestId: undefined as string | undefined };
   const [{ data: follow }, { data: requests }] = await Promise.all([

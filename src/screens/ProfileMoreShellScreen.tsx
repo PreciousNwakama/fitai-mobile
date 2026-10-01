@@ -20,6 +20,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { AppScreen } from "../components";
 import { EducationInfoButton, type EducationTerm } from "../components/education";
 import { useAuth } from "../data/auth";
+import { loadSocialConnections } from "../services/SocialService";
 import { useProfile } from "../data/profile";
 import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
@@ -63,6 +64,7 @@ export function ProfileMoreShellScreen() {
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [mediaComposer, setMediaComposer] = useState<{ type: "reel" | "story" | "highlight"; assets: Array<{ uri: string; type?: string }> } | null>(null);
   const [mediaComposerExpanded, setMediaComposerExpanded] = useState(true);
+  const [connectionCounts, setConnectionCounts] = useState({ followers: 0, following: 0, subscribers: 0 });
 
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "Peefit Member";
   const accountHandle = profile.handle?.startsWith("@") ? profile.handle : profile.handle ? `@${profile.handle}` : `@${(accountName || "peefit_member").toLowerCase().replace(/[^a-z0-9_]+/g, "_")}`;
@@ -86,8 +88,9 @@ export function ProfileMoreShellScreen() {
     useCallback(() => {
       void refreshProfile({ silent: true });
       void checkHealthConnection();
+      if (auth.user?.id) void loadSocialConnections(auth.user.id).then((connections) => setConnectionCounts({ followers: connections.followers.length, following: connections.following.length, subscribers: connections.subscribers.length })).catch(() => undefined);
       return undefined;
-    }, [refreshProfile])
+    }, [auth.user?.id, refreshProfile])
   );
 
   async function checkHealthConnection() {
@@ -285,19 +288,19 @@ export function ProfileMoreShellScreen() {
         <Animated.View entering={FadeInUp.delay(150).duration(500)} style={styles.socialStatsRow}>
           <ProfileSocialStat
             label={t("newFeatures.directMessages.followers", { defaultValue: "Followers" })}
-            value="1.2k"
+            value={String(connectionCounts.followers)}
             onPress={() => navigation.navigate("ProfileConnections", { initialTab: "followers" })}
           />
           <View style={styles.socialDivider} />
           <ProfileSocialStat
             label={t("newFeatures.profileConnections.following", { defaultValue: "Following" })}
-            value="312"
+            value={String(connectionCounts.following)}
             onPress={() => navigation.navigate("ProfileConnections", { initialTab: "following" })}
           />
           <View style={styles.socialDivider} />
           <ProfileSocialStat
             label={t("newFeatures.profileConnections.subscribers", { defaultValue: "Subscribers" })}
-            value="86"
+            value={String(connectionCounts.subscribers)}
             onPress={() => navigation.navigate("ProfileConnections", { initialTab: "subscribers" })}
           />
         </Animated.View>

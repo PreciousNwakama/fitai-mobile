@@ -4,11 +4,14 @@ import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Notifications from "expo-notifications";
+import * as Speech from "expo-speech";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, RotateCcw, Send, Share2, Trash2, Video, X } from "lucide-react-native";
+import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -106,8 +109,11 @@ export function ChatDetailScreen() {
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [activeMedia, setActiveMedia] = useState<ChatAttachment | null>(null);
   const [activeMessage, setActiveMessage] = useState<ChatMessage | null>(null);
+  const [actionY, setActionY] = useState(200);
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [reminderMessage, setReminderMessage] = useState<ChatMessage | null>(null);
+  const [reminderAt, setReminderAt] = useState(() => new Date(Date.now() + 60 * 60 * 1000));
 
   useEffect(() => {
     if (!recipientUserId) return;
@@ -171,14 +177,16 @@ export function ChatDetailScreen() {
       sender: "me",
       text: text || t("newFeatures.chatDetail.attachmentMessage", { defaultValue: "Sent an attachment" }),
       attachments: pendingAttachments,
-      timestamp: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      timestamp: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+      replyToId: replyingTo?.id
     };
     setMessages((current) => [...current, nextMessage]);
     setDraft("");
     setPendingAttachments([]);
+    setReplyingTo(null);
   }
 
-  async function runMessageAction(action: "copy" | "reply" | "delete" | "recall" | "remind" | "forward" | "translate" | "select") {
+  async function runMessageAction(action: MessageAction) {
     const message = activeMessage;
     if (!message) return;
     setActiveMessage(null);
@@ -194,9 +202,10 @@ export function ChatDetailScreen() {
       if (!recalled) Alert.alert("Recall expired", "Messages can only be recalled during the first two minutes.");
       else setMessages((items) => items.map((item) => item.id === message.id ? { ...item, text: "Message recalled", attachments: undefined, location: undefined, recalled: true } : item));
     }
-    if (action === "remind") {
-      Alert.alert("Remind me", "Choose when Peefit should notify you", [{ text: "In 15 minutes", onPress: () => void scheduleMessageReminder(message, recipient.name, 900) }, { text: "In 1 hour", onPress: () => void scheduleMessageReminder(message, recipient.name, 3600) }, { text: "Tomorrow", onPress: () => void scheduleMessageReminder(message, recipient.name, 86400) }, { text: "Cancel", style: "cancel" }]);
-    }
+    if (action === "remind") { setReminderAt(new Date(Date.now() + 60 * 60 * 1000)); setReminderMessage(message); }
+    if (action === "favorite") { await AsyncStorage.setItem(`favorite-message:${message.id}`, JSON.stringify(message)); Alert.alert("Added to Favorites", "This message is saved on this device."); }
+    if (action === "search") { const matches = messages.filter((item) => item.text.toLowerCase().includes(message.text.trim().toLowerCase())).length; Alert.alert("Search messages", `${matches} matching message${matches === 1 ? "" : "s"} found in this conversation.`); }
+    if (action === "read") Speech.speak(message.text);
     if (action === "forward" && user?.id) {
       const threads = (await loadDirectThreads(user.id)).filter((item) => item.threadType === "private" && item.id !== resolvedThreadId).slice(0, 4);
       if (!threads.length) return Alert.alert("No other conversations", "Start another conversation before forwarding this message.");
@@ -380,8 +389,8 @@ export function ChatDetailScreen() {
             const mine = message.sender === "me";
             return (
               <View key={message.id} style={[styles.messageRow, mine && styles.messageRowMine]}>
-                <Pressable onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => setActiveMessage(message)} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
-                  {message.replyToId ? <Text style={[styles.replyLabel, mine && styles.messageTextMine]}>Reply to a message</Text> : null}
+                <Pressable onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={(event) => { setActionY(event.nativeEvent.pageY); setActiveMessage(message); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
+                  {message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{messages.find((item) => item.id === message.replyToId)?.text || "Original message"}</Text></View> : null}
                   {message.attachments?.length ? (
                     <View style={styles.messageAttachmentGrid}>
                       {message.attachments.map((attachment) => (
@@ -461,7 +470,8 @@ export function ChatDetailScreen() {
         </View>
         <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
         <MediaViewer attachment={activeMedia} onClose={() => setActiveMedia(null)} />
-        <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
+        <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} anchorY={actionY} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
+        <ReminderPicker message={reminderMessage} value={reminderAt} onChange={setReminderAt} onClose={() => setReminderMessage(null)} onSet={() => { if (reminderMessage) void scheduleMessageReminderAt(reminderMessage, recipient.name, reminderAt); setReminderMessage(null); }} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -492,9 +502,17 @@ function MediaViewer({ attachment, onClose }: { attachment: ChatAttachment | nul
   return <Modal visible={Boolean(attachment)} animationType="fade" onRequestClose={onClose}><View style={styles.mediaBackdrop}><Pressable onPress={onClose} style={styles.mediaClose}><X color="#FFFFFF" size={26} /></Pressable>{attachment?.type === "video" ? <VideoView player={player} nativeControls contentFit="contain" surfaceType="textureView" style={styles.mediaFull} /> : attachment?.uri ? <Image source={{ uri: attachment.uri }} resizeMode="contain" style={styles.mediaFull} /> : null}</View></Modal>;
 }
 
-function MessageActions({ message, mine, onClose, onAction }: { message: ChatMessage | null; mine: boolean; onClose: () => void; onAction: (action: "copy" | "reply" | "delete" | "recall" | "remind" | "forward" | "translate" | "select") => void }) {
-  const actions = [{ key: "copy" as const, label: "Copy", icon: Copy }, { key: "forward" as const, label: "Forward", icon: Share2 }, { key: "reply" as const, label: "Quote", icon: CornerUpLeft }, { key: "remind" as const, label: "Reminder", icon: Bell }, { key: "translate" as const, label: "Translate", icon: Languages }, { key: "select" as const, label: "Select", icon: CheckSquare }, ...(mine ? [{ key: "recall" as const, label: "Recall", icon: RotateCcw }, { key: "delete" as const, label: "Delete", icon: Trash2 }] : [])];
-  return <Modal visible={Boolean(message)} transparent animationType="fade" onRequestClose={onClose}><Pressable onPress={onClose} style={styles.actionBackdrop}><View style={styles.actionCard}>{actions.map(({ key, label, icon: Icon }) => <Pressable key={key} onPress={() => void onAction(key)} style={styles.actionItem}><Icon color={key === "delete" ? "#EF4444" : "#475569"} size={22} /><Text style={[styles.actionText, key === "delete" && { color: "#EF4444" }]}>{label}</Text></Pressable>)}</View></Pressable></Modal>;
+type MessageAction = "copy" | "forward" | "favorite" | "delete" | "select" | "reply" | "remind" | "translate" | "search" | "read" | "recall";
+function MessageActions({ message, mine, anchorY, onClose, onAction }: { message: ChatMessage | null; mine: boolean; anchorY: number; onClose: () => void; onAction: (action: MessageAction) => void }) {
+  const { height } = useWindowDimensions();
+  const actions = [{ key: "copy" as const, label: "Copy", icon: Copy }, { key: "forward" as const, label: "Forward", icon: Share2 }, { key: "favorite" as const, label: "Favorite", icon: Box }, ...(mine ? [{ key: "delete" as const, label: "Delete", icon: Trash2 }] : []), { key: "select" as const, label: "Select", icon: CheckSquare }, { key: "reply" as const, label: "Quote", icon: CornerUpLeft }, { key: "remind" as const, label: "Reminder", icon: Bell }, { key: "translate" as const, label: "Translate", icon: Languages }, { key: "search" as const, label: "Search", icon: Search }, { key: "read" as const, label: "Read", icon: Volume2 }, ...(mine ? [{ key: "recall" as const, label: "Recall", icon: RotateCcw }] : [])];
+  const top = Math.max(72, Math.min(anchorY - 170, height - 270));
+  return <Modal visible={Boolean(message)} transparent animationType="fade" onRequestClose={onClose}><Pressable onPress={onClose} style={styles.actionBackdrop}><View style={[styles.actionCard, { top }]}>{actions.map(({ key, label, icon: Icon }) => <Pressable key={key} onPress={() => void onAction(key)} style={styles.actionItem}><Icon color={key === "delete" ? "#FF8A8A" : "#F4F4F5"} size={18} /><Text style={[styles.actionText, key === "delete" && { color: "#FF8A8A" }]}>{label}</Text></Pressable>)}</View></Pressable></Modal>;
+}
+
+function ReminderPicker({ message, value, onChange, onClose, onSet }: { message: ChatMessage | null; value: Date; onChange: (date: Date) => void; onClose: () => void; onSet: () => void }) {
+  const quick = [{ label: "1 hour later", ms: 3600000 }, { label: "1 day later", ms: 86400000 }, { label: "1 week later", ms: 604800000 }, { label: "1 month later", ms: 2592000000 }];
+  return <Modal transparent visible={Boolean(message)} animationType="slide" onRequestClose={onClose}><View style={styles.reminderBackdrop}><Pressable style={StyleSheet.absoluteFill} onPress={onClose} /><View style={styles.reminderCard}><Text style={styles.reminderTitle}>Set reminder time</Text><View style={styles.pickers}><DateTimePicker value={value} mode="date" display="spinner" minimumDate={new Date()} onChange={(_, date) => date && onChange(new Date(date.getFullYear(), date.getMonth(), date.getDate(), value.getHours(), value.getMinutes()))} style={styles.datePicker} /><DateTimePicker value={value} mode="time" display="spinner" onChange={(_, date) => date && onChange(new Date(value.getFullYear(), value.getMonth(), value.getDate(), date.getHours(), date.getMinutes()))} style={styles.timePicker} /></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>{quick.map((item) => <Pressable key={item.label} onPress={() => onChange(new Date(Date.now() + item.ms))} style={styles.quickButton}><Text style={styles.quickText}>{item.label}</Text></Pressable>)}</ScrollView><Text style={styles.reminderSelection}>{value.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text><View style={styles.reminderActions}><Pressable onPress={onClose} style={styles.reminderCancel}><Text style={styles.reminderCancelText}>Cancel</Text></Pressable><Pressable onPress={onSet} style={styles.reminderSet}><Text style={styles.reminderSetText}>Set</Text></Pressable></View></View></View></Modal>;
 }
 
 async function translateMessage(message: ChatMessage, language: string, setMessages: Dispatch<SetStateAction<ChatMessage[]>>) {
@@ -504,9 +522,10 @@ async function translateMessage(message: ChatMessage, language: string, setMessa
   setMessages((items) => items.map((item) => item.id === message.id ? { ...item, text: `${message.text}\n\n${language}: ${data.translation}` } : item));
 }
 
-async function scheduleMessageReminder(message: ChatMessage, senderName: string, seconds: number) {
+async function scheduleMessageReminderAt(message: ChatMessage, senderName: string, date: Date) {
   const permission = await Notifications.requestPermissionsAsync();
   if (!permission.granted) return Alert.alert("Notifications are off", "Enable notifications to set message reminders.");
+  const seconds = Math.max(1, Math.round((date.getTime() - Date.now()) / 1000));
   await Notifications.scheduleNotificationAsync({ content: { title: `Message from ${senderName}`, body: message.text || "Open this saved message in Peefit.", sound: "default" }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds } });
   Alert.alert("Reminder set", "Peefit will notify you at the selected time.");
 }
@@ -753,7 +772,9 @@ const styles = StyleSheet.create({
   messageTextMine: {
     color: "#FFFFFF"
   },
-  replyLabel: { marginBottom: 7, paddingBottom: 7, borderBottomWidth: 1, borderBottomColor: "rgba(148,163,184,0.28)", color: "#64748B", fontSize: 10, fontWeight: "900" },
+  quotedMessage: { marginBottom: 7, paddingHorizontal: 8, paddingVertical: 6, borderLeftWidth: 3, borderLeftColor: "#8B5CF6", borderRadius: 7, backgroundColor: "rgba(139,92,246,.09)" },
+  replyLabel: { color: "#64748B", fontSize: 10, fontWeight: "800", lineHeight: 14 },
+  replyLabelMine: { color: "rgba(255,255,255,.75)" },
   messageTime: {
     color: "#94A3B8",
     marginTop: 6,
@@ -905,8 +926,23 @@ const styles = StyleSheet.create({
   mediaBackdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(5,8,18,0.96)" },
   mediaFull: { width: "100%", height: "78%" },
   mediaClose: { position: "absolute", zIndex: 2, top: 54, right: 22, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
-  actionBackdrop: { flex: 1, justifyContent: "center", padding: 28, backgroundColor: "rgba(5,8,18,0.45)" },
-  actionCard: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, padding: 16, borderRadius: 24, backgroundColor: "#FFFFFF" },
-  actionItem: { width: 72, minHeight: 72, alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 16, backgroundColor: "#F5F7FA" },
-  actionText: { color: "#475569", fontSize: 11, fontWeight: "800" }
+  actionBackdrop: { flex: 1, backgroundColor: "rgba(5,8,18,0.3)" },
+  actionCard: { position: "absolute", alignSelf: "center", width: 326, flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingVertical: 10, borderRadius: 10, backgroundColor: "#3A3A3C", shadowColor: "#000", shadowOpacity: .28, shadowRadius: 12, elevation: 12 },
+  actionItem: { width: "20%", minHeight: 62, alignItems: "center", justifyContent: "center", gap: 6 },
+  actionText: { color: "#F4F4F5", fontSize: 10, fontWeight: "700" },
+  reminderBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5,8,18,.58)" },
+  reminderCard: { paddingHorizontal: 18, paddingTop: 22, paddingBottom: Platform.OS === "ios" ? 34 : 22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: "#FFFFFF" },
+  reminderTitle: { color: "#0A1E3D", fontSize: 21, fontWeight: "900" },
+  pickers: { flexDirection: "row", alignItems: "center", height: 174, marginTop: 12, overflow: "hidden", borderRadius: 18, backgroundColor: "#F0F4F8" },
+  datePicker: { flex: 1, height: 170 },
+  timePicker: { width: 145, height: 170 },
+  quickRow: { gap: 8, paddingVertical: 14 },
+  quickButton: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 11, backgroundColor: "#E8EDF4" },
+  quickText: { color: "#0A1E3D", fontSize: 11, fontWeight: "800" },
+  reminderSelection: { color: "#64748B", fontSize: 12, fontWeight: "700", textAlign: "center", marginBottom: 14 },
+  reminderActions: { flexDirection: "row", gap: 10 },
+  reminderCancel: { flex: 1, minHeight: 50, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: "#E8EDF4" },
+  reminderCancelText: { color: "#475569", fontSize: 14, fontWeight: "900" },
+  reminderSet: { flex: 1, minHeight: 50, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: "#10B981" },
+  reminderSetText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" }
 });
