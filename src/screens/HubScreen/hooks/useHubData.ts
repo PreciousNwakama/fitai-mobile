@@ -38,6 +38,8 @@ export function useHubData() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingLikes = useRef(new Set<string>());
+  const pendingSaves = useRef(new Set<string>());
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -59,8 +61,22 @@ export function useHubData() {
     const channel = client.channel(`hub-community:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_stories" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh).subscribe();
     return () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); void client.removeChannel(channel); };
   }, [refresh, user]);
-  const likePost = useCallback(async (id: string) => setPosts((await toggleCommunityLike(id)).map(mapPost)), []);
-  const savePost = useCallback(async (id: string) => setPosts((await toggleCommunitySave(id)).map(mapPost)), []);
+  const likePost = useCallback(async (id: string) => {
+    if (pendingLikes.current.has(id)) return;
+    pendingLikes.current.add(id);
+    setPosts((current) => current.map((post) => post.id === id ? { ...post, liked: !post.liked, likes: Math.max(0, post.likes + (post.liked ? -1 : 1)) } : post));
+    try { setPosts((await toggleCommunityLike(id)).map(mapPost)); }
+    catch { void refresh(); }
+    finally { pendingLikes.current.delete(id); }
+  }, [refresh]);
+  const savePost = useCallback(async (id: string) => {
+    if (pendingSaves.current.has(id)) return;
+    pendingSaves.current.add(id);
+    setPosts((current) => current.map((post) => post.id === id ? { ...post, saved: !post.saved } : post));
+    try { setPosts((await toggleCommunitySave(id)).map(mapPost)); }
+    catch { void refresh(); }
+    finally { pendingSaves.current.delete(id); }
+  }, [refresh]);
   const repostPost = useCallback(async (id: string, authorName: string) => setPosts((await repostCommunityPost(id, authorName)).map(mapPost)), []);
   const addComment = useCallback(async (id: string, text: string, authorName: string) => setPosts((await addCommunityComment(id, authorName, text)).map(mapPost)), []);
   const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; mediaUris?: string[]; mediaType?: "image" | "video" }) => { const body = input.body.trim(); setPosts((await createCommunityPost({ authorName: input.authorName, body, category: inferCategory(body), imageUris: input.mediaUris, mediaType: input.mediaType, audience: input.audience, isPremium: input.isPremium })).map(mapPost)); }, []);

@@ -1,5 +1,7 @@
-import { Bookmark, Heart, MapPin, MessageCircle, Navigation, Repeat2, Send } from "lucide-react-native";
-import { Image, Pressable, Text, View } from "react-native";
+import { useEvent } from "expo";
+import { VideoView, useVideoPlayer } from "expo-video";
+import { Bookmark, Heart, MapPin, MessageCircle, Navigation, Repeat2, Send, Volume2, VolumeX } from "lucide-react-native";
+import { ActivityIndicator, AppState, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { HubPost } from "../hooks/useHubData";
 import { colors, styles } from "../styles";
@@ -7,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { recordPremiumPostView } from "../../../data/community";
 import { VideoThumbnailPreview } from "../../../components/VideoThumbnailPreview";
 
-export function CommunityPostCard({ post, onLike, onSave, onAuthorPress, onComments, onRepost, onShare, onLocationPress, onVideoPress, avatarUri, onDoubleTap }: { post: HubPost; onLike: () => void; onSave: () => void; onAuthorPress?: () => void; onComments?: () => void; onRepost?: () => void; onShare: () => void; onLocationPress?: () => void; onVideoPress?: (postId: string) => void; avatarUri?: string; onDoubleTap?: () => void }) {
+export function CommunityPostCard({ post, onLike, onSave, onAuthorPress, onComments, onRepost, onShare, onLocationPress, onVideoPress, inlineVideoActive = false, inlineVideoMuted = true, onInlineVideoMutedChange, avatarUri, onDoubleTap }: { post: HubPost; onLike: () => void; onSave: () => void; onAuthorPress?: () => void; onComments?: () => void; onRepost?: () => void; onShare: () => void; onLocationPress?: () => void; onVideoPress?: (postId: string) => void; inlineVideoActive?: boolean; inlineVideoMuted?: boolean; onInlineVideoMutedChange?: (muted: boolean) => void; avatarUri?: string; onDoubleTap?: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const lastTap = useRef(0);
   const handleTap = () => { const now = Date.now(); if (now - lastTap.current < 320) onDoubleTap?.(); lastTap.current = now; };
@@ -19,13 +21,27 @@ export function CommunityPostCard({ post, onLike, onSave, onAuthorPress, onComme
     {post.body ? <Text numberOfLines={bodyLong && !expanded ? 3 : undefined} style={styles.postBody}>{post.body}</Text> : null}{bodyLong ? <Pressable onPress={() => setExpanded((value) => !value)}><Text style={styles.moreText}>{expanded ? "Show less" : "...more"}</Text></Pressable> : null}
     {post.location ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.location.label ?? "shared location"} in Gym Finder`} onPress={onLocationPress} style={{ marginTop: 12, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#DCCFF8", backgroundColor: "#F5F0FF" }}><LinearGradient colors={["#EEE5FF", "#E8F7F3"]} style={{ height: 92, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}><MapPin color="#fff" size={23} fill="#fff" /></View></LinearGradient><View style={{ padding: 13, flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><Text numberOfLines={1} style={styles.author}>{post.location.label ?? "Shared location"}</Text><Text numberOfLines={2} style={styles.sectionSub}>{post.location.address ?? `${post.location.latitude.toFixed(5)}, ${post.location.longitude.toFixed(5)}`}</Text></View><Navigation color={colors.primary} size={19} /></View></Pressable> : null}
     {post.media?.type === "image" ? <Image source={{ uri: post.media.uri }} style={styles.postMedia} resizeMode="cover" /> : null}
-    {post.media?.type === "video" ? <Pressable accessibilityRole="button" accessibilityLabel="Play video" onPress={(event) => { event.stopPropagation(); onVideoPress?.(post.id); }}><VideoThumbnailPreview uri={post.media.uri} label="Play video" style={styles.postMedia} /></Pressable> : null}
+    {post.media?.type === "video" ? <InlineFeedVideo uri={post.media.uri} active={inlineVideoActive} muted={inlineVideoMuted} onMutedChange={(value) => onInlineVideoMutedChange?.(value)} onExpand={() => onVideoPress?.(post.id)} /> : null}
     <View style={styles.postActions}>
-      <Pressable onPress={onLike} style={styles.postAction}><Heart color={post.liked ? "#F87171" : colors.muted} fill={post.liked ? "#F87171" : "transparent"} size={18} /><Text style={styles.postActionText}>{post.likes}</Text></Pressable>
-      <Pressable onPress={onComments} style={styles.postAction}><MessageCircle color={colors.muted} size={18} /><Text style={styles.postActionText}>{post.comments}</Text></Pressable>
-      <Pressable onPress={onRepost} style={styles.postAction}><Repeat2 color={colors.muted} size={18} /><Text style={styles.postActionText}>Repost</Text></Pressable>
-      <Pressable onPress={onSave} style={[styles.postAction, { marginLeft: "auto" as any }]}><Bookmark color={post.saved ? colors.primary : colors.muted} fill={post.saved ? colors.primary : "transparent"} size={18} /></Pressable>
-      <Pressable onPress={onShare} style={styles.postAction}><Send color={colors.muted} size={17} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={post.liked ? "Unlike post" : "Like post"} hitSlop={6} onPress={onLike} style={styles.postAction}><Heart color={post.liked ? "#F87171" : colors.text} fill={post.liked ? "#F87171" : "transparent"} size={27} /><Text style={styles.postActionText}>{post.likes}</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open comments" hitSlop={6} onPress={onComments} style={styles.postAction}><MessageCircle color={colors.text} size={27} /><Text style={styles.postActionText}>{post.comments}</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Repost" hitSlop={6} onPress={onRepost} style={styles.postAction}><Repeat2 color={colors.text} size={27} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={post.saved ? "Remove saved post" : "Save post"} hitSlop={6} onPress={onSave} style={[styles.postAction, { marginLeft: "auto" as any }]}><Bookmark color={post.saved ? colors.primary : colors.text} fill={post.saved ? colors.primary : "transparent"} size={27} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Share post" hitSlop={6} onPress={onShare} style={styles.postAction}><Send color={colors.text} size={26} /></Pressable>
     </View>
   </View></Pressable>;
 }
+
+function InlineFeedVideo({ uri, active, muted, onMutedChange, onExpand }: { uri: string; active: boolean; muted: boolean; onMutedChange: (muted: boolean) => void; onExpand: () => void }) {
+  return <View style={styles.postMedia}>{active ? <InlinePlayer uri={uri} muted={muted} /> : <VideoThumbnailPreview uri={uri} style={StyleSheet.absoluteFill} />}<Pressable accessibilityRole="button" accessibilityLabel="Expand video" onPress={(event) => { event.stopPropagation(); onExpand(); }} style={StyleSheet.absoluteFill} /><Pressable accessibilityRole="button" accessibilityLabel={muted ? "Unmute video" : "Mute video"} hitSlop={8} onPress={(event) => { event.stopPropagation(); onMutedChange(!muted); }} style={inlineStyles.sound}>{muted ? <VolumeX color="#fff" size={21} /> : <Volume2 color="#fff" size={21} />}</Pressable></View>;
+}
+
+function InlinePlayer({ uri, muted }: { uri: string; muted: boolean }) {
+  const player = useVideoPlayer(uri, (instance) => { instance.loop = true; instance.muted = muted; instance.staysActiveInBackground = false; instance.play(); });
+  const { status } = useEvent(player, "statusChange", { status: player.status });
+  useEffect(() => { player.muted = muted; }, [muted, player]);
+  useEffect(() => { const subscription = AppState.addEventListener("change", (state) => { if (state !== "active") player.pause(); else player.play(); }); return () => subscription.remove(); }, [player]);
+  return <View style={StyleSheet.absoluteFill}><VideoView player={player} nativeControls={false} contentFit="cover" surfaceType="textureView" style={StyleSheet.absoluteFill} />{status === "loading" ? <View style={inlineStyles.loading}><ActivityIndicator color="#fff" /></View> : null}</View>;
+}
+
+const inlineStyles = StyleSheet.create({ sound: { position: "absolute", right: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.58)" }, loading: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.2)" } });
