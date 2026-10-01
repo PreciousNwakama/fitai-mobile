@@ -40,7 +40,7 @@ function FeedVideoViewer({ uri, onClose }: { uri: string; onClose: () => void })
   const player = useVideoPlayer(uri, (instance) => {
     instance.loop = false;
   });
-  useEffect(() => { player.play(); return () => player.pause(); }, [player]);
+  useEffect(() => { player.play(); }, [player]);
   return <Modal visible animationType="fade" onRequestClose={onClose}><View style={videoStyles.viewer}><Pressable accessibilityRole="button" accessibilityLabel="Close video" onPress={onClose} style={videoStyles.close}><X color="#FFFFFF" size={27} /></Pressable><VideoView player={player} nativeControls contentFit="contain" surfaceType="textureView" style={videoStyles.fullVideo} /></View></Modal>;
 }
 

@@ -488,7 +488,7 @@ function ChatVideoPreview({ uri }: { uri: string }) {
 
 function MediaViewer({ attachment, onClose }: { attachment: ChatAttachment | null; onClose: () => void }) {
   const player = useVideoPlayer(attachment?.type === "video" && attachment.uri ? attachment.uri : null, (instance) => { instance.loop = false; });
-  useEffect(() => { if (attachment?.type === "video") player.play(); else player.pause(); }, [attachment?.uri]);
+  useEffect(() => { if (attachment?.type === "video") player.play(); }, [attachment?.type, attachment?.uri, player]);
   return <Modal visible={Boolean(attachment)} animationType="fade" onRequestClose={onClose}><View style={styles.mediaBackdrop}><Pressable onPress={onClose} style={styles.mediaClose}><X color="#FFFFFF" size={26} /></Pressable>{attachment?.type === "video" ? <VideoView player={player} nativeControls contentFit="contain" surfaceType="textureView" style={styles.mediaFull} /> : attachment?.uri ? <Image source={{ uri: attachment.uri }} resizeMode="contain" style={styles.mediaFull} /> : null}</View></Modal>;
 }
 
