@@ -793,6 +793,7 @@
     "signInToAdd": "캘린더 이벤트를 추가하려면 로그인하세요."
   },
   "community": {
+    "videoViewer": {"close":"Close video feed","openProfile":"Open profile","like":"Like video","unlike":"Unlike video","comments":"Open comments","repost":"Repost video","share":"Share video","save":"Save video","unsave":"Remove saved video","mute":"Mute video","unmute":"Unmute video","caughtUp":"You\u0027re caught up","caughtUpHint":"Replay this video or swipe down to go back.","loading":"Loading video…","playbackError":"This video could not be played.","retry":"Try again","play":"Play video","pause":"Pause video","replay":"Replay video","more":"more"},
     "title": "커뮤니티",
     "subtitle": "Peefit 가족과의 대화에 참여하세요.",
     "recipes": "조리법",

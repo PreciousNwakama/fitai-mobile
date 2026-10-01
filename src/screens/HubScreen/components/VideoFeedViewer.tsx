@@ -1,0 +1,131 @@
+import { useEvent, useEventListener } from "expo";
+import { VideoView, useVideoPlayer } from "expo-video";
+import { Bookmark, Heart, MessageCircle, Pause, Play, RefreshCw, Repeat2, Send, Volume2, VolumeX, X } from "lucide-react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, AppState, FlatList, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListRenderItemInfo } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
+import type { HubPost } from "../hooks/useHubData";
+import { VideoThumbnailPreview } from "../../../components/VideoThumbnailPreview";
+
+type VideoFeedViewerProps = {
+  visible: boolean;
+  posts: HubPost[];
+  initialPostId: string | null;
+  pausedByOverlay?: boolean;
+  onClose: () => void;
+  onLike: (post: HubPost) => void;
+  onComments: (post: HubPost) => void;
+  onRepost: (post: HubPost) => void;
+  onShare: (post: HubPost) => Promise<void> | void;
+  onSave: (post: HubPost) => void;
+  onAuthorPress: (post: HubPost) => void;
+};
+
+export function VideoFeedViewer(props: VideoFeedViewerProps) {
+  const { t } = useTranslation();
+  const { visible, posts, initialPostId, pausedByOverlay = false, onClose } = props;
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const listRef = useRef<FlatList<HubPost>>(null);
+  const closingRef = useRef(false);
+  const initialIndex = useMemo(() => Math.max(0, posts.findIndex((post) => post.id === initialPostId)), [initialPostId, posts]);
+  const [activeIndex, setActiveIndex] = useState(initialIndex);
+  const [muted, setMuted] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const playbackPaused = pausedByOverlay || sharing;
+
+  useEffect(() => {
+    if (!visible) { closingRef.current = false; return; }
+    setActiveIndex(initialIndex);
+    requestAnimationFrame(() => listRef.current?.scrollToIndex({ index: initialIndex, animated: false }));
+  }, [initialIndex, visible]);
+
+  const close = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    onClose();
+  }, [onClose]);
+  const advance = useCallback((index: number) => {
+    if (playbackPaused || index !== activeIndex) return;
+    if (index < posts.length - 1) listRef.current?.scrollToIndex({ index: index + 1, animated: true });
+  }, [activeIndex, playbackPaused, posts.length]);
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 80, minimumViewTime: 80 }).current;
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: Array<{ index: number | null; isViewable: boolean }> }) => {
+    const item = viewableItems.find((candidate) => candidate.isViewable && candidate.index != null);
+    if (item?.index != null) setActiveIndex(item.index);
+  }).current;
+  const labels = useMemo(() => ({ close: t("community.videoViewer.close"), openProfile: t("community.videoViewer.openProfile", { name: "" }), like: t("community.videoViewer.like"), unlike: t("community.videoViewer.unlike"), comments: t("community.videoViewer.comments"), repost: t("community.videoViewer.repost"), share: t("community.videoViewer.share"), save: t("community.videoViewer.save"), unsave: t("community.videoViewer.unsave"), mute: t("community.videoViewer.mute"), unmute: t("community.videoViewer.unmute"), caughtUp: t("community.videoViewer.caughtUp"), caughtUpHint: t("community.videoViewer.caughtUpHint"), loading: t("community.videoViewer.loading"), playbackError: t("community.videoViewer.playbackError"), retry: t("community.videoViewer.retry"), play: t("community.videoViewer.play"), pause: t("community.videoViewer.pause"), replay: t("community.videoViewer.replay"), more: t("community.videoViewer.more") }), [t]);
+  const renderItem = useCallback(({ item, index }: ListRenderItemInfo<HubPost>) => <VideoPage post={item} index={index} height={height} active={visible && index === activeIndex} muted={muted} pausedByOverlay={playbackPaused} isLast={index === posts.length - 1} labels={labels} onMutedChange={setMuted} onFinished={() => advance(index)} onLike={() => props.onLike(item)} onComments={() => props.onComments(item)} onRepost={() => props.onRepost(item)} onShare={() => { setSharing(true); void Promise.resolve(props.onShare(item)).finally(() => setSharing(false)); }} onSave={() => props.onSave(item)} onAuthorPress={() => props.onAuthorPress(item)} />, [activeIndex, advance, height, labels, muted, playbackPaused, posts.length, props, visible]);
+
+  if (!visible || !posts.length) return null;
+  return <Modal visible animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={close}>
+    <View style={s.root}>
+      <FlatList ref={listRef} data={posts} renderItem={renderItem} keyExtractor={(item) => item.id} pagingEnabled decelerationRate="fast" showsVerticalScrollIndicator={false} initialScrollIndex={initialIndex} initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })} viewabilityConfig={viewabilityConfig} onViewableItemsChanged={onViewableItemsChanged} extraData={{ activeIndex, muted, playbackPaused }} />
+      <Pressable accessibilityRole="button" accessibilityLabel={labels.close} onPress={close} hitSlop={10} style={[s.close, { top: insets.top + 12 }]}><X color="#fff" size={27} /></Pressable>
+    </View>
+  </Modal>;
+}
+
+type Labels = Record<"close" | "openProfile" | "like" | "unlike" | "comments" | "repost" | "share" | "save" | "unsave" | "mute" | "unmute" | "caughtUp" | "caughtUpHint" | "loading" | "playbackError" | "retry" | "play" | "pause" | "replay" | "more", string>;
+type VideoPageProps = { post: HubPost; index: number; height: number; active: boolean; muted: boolean; pausedByOverlay: boolean; isLast: boolean; labels: Labels; onMutedChange: (muted: boolean) => void; onFinished: () => void; onLike: () => void; onComments: () => void; onRepost: () => void; onShare: () => void; onSave: () => void; onAuthorPress: () => void };
+
+const VideoPage = memo(function VideoPage({ post, height, active, muted, pausedByOverlay, isLast, labels, onMutedChange, onFinished, onLike, onComments, onRepost, onShare, onSave, onAuthorPress }: VideoPageProps) {
+  const uri = post.media?.type === "video" ? post.media.uri : "";
+  const insets = useSafeAreaInsets();
+  const [finished, setFinished] = useState(false);
+  return <View style={[s.page, { height }]}>
+    {active ? <ActiveVideo key={uri} uri={uri} muted={muted} paused={pausedByOverlay} labels={labels} onFinished={() => { setFinished(isLast); onFinished(); }} onReplay={() => setFinished(false)} /> : <VideoThumbnailPreview uri={uri} style={StyleSheet.absoluteFill} />}
+    <View pointerEvents="box-none" style={[s.overlay, { paddingTop: insets.top + 78, paddingBottom: Math.max(insets.bottom + 24, 36) }]}>
+      <View style={s.bottomRow}>
+        <View style={s.details}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${labels.openProfile} ${post.author}`} onPress={onAuthorPress} style={s.authorRow}>{post.avatar ? <Image source={{ uri: post.avatar }} style={s.avatar} /> : <View style={[s.avatar, s.avatarFallback]}><Text style={s.avatarText}>{post.author.slice(0, 1)}</Text></View>}<View style={{ flex: 1 }}><Text numberOfLines={1} style={s.author}>{post.author}</Text>{post.authorHandle ? <Text numberOfLines={1} style={s.handle}>{post.authorHandle}</Text> : null}</View></Pressable>
+          {post.body ? <ExpandableCaption text={post.body} moreLabel={labels.more} /> : null}
+          {finished ? <View style={s.caughtUp}><Text style={s.caughtUpTitle}>{labels.caughtUp}</Text><Text style={s.caughtUpText}>{labels.caughtUpHint}</Text></View> : null}
+        </View>
+        <View style={s.rail}>
+          <RailButton label={post.liked ? labels.unlike : labels.like} onPress={onLike} icon={<Heart color={post.liked ? "#FF4D67" : "#fff"} fill={post.liked ? "#FF4D67" : "transparent"} size={31} />} count={post.likes} />
+          <RailButton label={labels.comments} onPress={onComments} icon={<MessageCircle color="#fff" size={30} />} count={post.comments} />
+          <RailButton label={labels.repost} onPress={onRepost} icon={<Repeat2 color="#fff" size={30} />} />
+          <RailButton label={labels.share} onPress={onShare} icon={<Send color="#fff" size={29} />} />
+          <RailButton label={post.saved ? labels.unsave : labels.save} onPress={onSave} icon={<Bookmark color="#fff" fill={post.saved ? "#fff" : "transparent"} size={29} />} />
+          <RailButton label={muted ? labels.unmute : labels.mute} onPress={() => onMutedChange(!muted)} icon={muted ? <VolumeX color="#fff" size={27} /> : <Volume2 color="#fff" size={27} />} />
+        </View>
+      </View>
+    </View>
+  </View>;
+});
+
+function ActiveVideo({ uri, muted, paused, labels, onFinished, onReplay }: { uri: string; muted: boolean; paused: boolean; labels: Labels; onFinished: () => void; onReplay: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [ended, setEnded] = useState(false);
+  const player = useVideoPlayer(uri, (instance) => { instance.loop = false; instance.muted = muted; instance.staysActiveInBackground = false; instance.timeUpdateEventInterval = 0.2; instance.play(); });
+  const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
+  const { status } = useEvent(player, "statusChange", { status: player.status });
+  useEventListener(player, "timeUpdate", ({ currentTime }) => setProgress(player.duration > 0 ? Math.min(1, currentTime / player.duration) : 0));
+  useEventListener(player, "statusChange", ({ status: next, error: nextError }) => setError(next === "error" ? nextError?.message ?? labels.playbackError : null));
+  useEventListener(player, "playToEnd", () => { setEnded(true); setProgress(1); onFinished(); });
+  useEffect(() => { player.muted = muted; }, [muted, player]);
+  useEffect(() => { if (paused) player.pause(); else if (!ended && !error) player.play(); }, [ended, error, paused, player]);
+  useEffect(() => { const subscription = AppState.addEventListener("change", (state) => { if (state !== "active") player.pause(); }); return () => subscription.remove(); }, [player]);
+  const replay = () => { setEnded(false); setError(null); setProgress(0); onReplay(); player.currentTime = 0; player.play(); };
+  const retry = () => { setEnded(false); setError(null); setProgress(0); player.replace(uri); player.muted = muted; player.play(); };
+  return <View style={StyleSheet.absoluteFill}>
+    <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? labels.pause : labels.play} onPress={() => { if (ended) replay(); else if (isPlaying) player.pause(); else player.play(); }} style={StyleSheet.absoluteFill}>
+      <VideoView player={player} style={StyleSheet.absoluteFill} nativeControls={false} contentFit="cover" surfaceType="textureView" />
+    </Pressable>
+    {status === "loading" ? <View style={s.state}><ActivityIndicator color="#fff" size="large" /><Text style={s.stateText}>{labels.loading}</Text></View> : null}
+    {error ? <View style={s.state}><Text style={s.errorText}>{error}</Text><Pressable accessibilityRole="button" accessibilityLabel={labels.retry} onPress={retry} style={s.retry}><RefreshCw color="#fff" size={18} /><Text style={s.retryText}>{labels.retry}</Text></Pressable></View> : null}
+    {!error && !isPlaying && status === "readyToPlay" ? <Pressable accessibilityRole="button" accessibilityLabel={ended ? labels.replay : labels.play} onPress={ended ? replay : () => player.play()} style={s.centerControl}>{ended ? <RefreshCw color="#fff" size={32} /> : <Play color="#fff" fill="#fff" size={32} />}</Pressable> : null}
+    <View style={s.progressTrack}><View style={[s.progressFill, { width: `${Math.round(progress * 100)}%` }]} /></View>
+  </View>;
+}
+
+function RailButton({ label, onPress, icon, count }: { label: string; onPress: () => void; icon: React.ReactNode; count?: number }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.railButton}>{icon}{count != null ? <Text style={s.railCount}>{compact(count)}</Text> : null}</Pressable>; }
+function ExpandableCaption({ text, moreLabel }: { text: string; moreLabel: string }) { const [expanded, setExpanded] = useState(false); const long = text.length > 110; return <Pressable onPress={() => long && setExpanded((value) => !value)}><Text numberOfLines={long && !expanded ? 2 : undefined} style={s.caption}>{text}{long && !expanded ? `  ${moreLabel}` : ""}</Text></Pressable>; }
+function compact(value: number) { return value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1).replace(".0", "")}M` : value >= 1_000 ? `${(value / 1_000).toFixed(1).replace(".0", "")}K` : String(value); }
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: "#050507" }, page: { width: "100%", backgroundColor: "#050507" }, close: { position: "absolute", zIndex: 20, top: 50, left: 18, width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.48)" }, overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "flex-end", paddingHorizontal: 16 }, bottomRow: { flexDirection: "row", alignItems: "flex-end" }, details: { flex: 1, paddingRight: 12 }, authorRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 }, avatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: "#fff" }, avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#6D35DF" }, avatarText: { color: "#fff", fontSize: 17, fontWeight: "900" }, author: { color: "#fff", fontSize: 15, fontWeight: "900" }, handle: { color: "rgba(255,255,255,0.78)", fontSize: 12, marginTop: 2 }, caption: { color: "#fff", fontSize: 14, lineHeight: 20, textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 4 }, rail: { width: 56, alignItems: "center", gap: 18, paddingBottom: 2 }, railButton: { minWidth: 50, minHeight: 46, alignItems: "center", justifyContent: "center" }, railCount: { color: "#fff", fontSize: 12, fontWeight: "800", marginTop: 3, textShadowColor: "#000", textShadowRadius: 4 }, state: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", gap: 13, paddingHorizontal: 32, backgroundColor: "rgba(0,0,0,0.5)" }, stateText: { color: "#fff", fontSize: 13, fontWeight: "700" }, errorText: { color: "#fff", textAlign: "center", fontSize: 14, lineHeight: 20 }, retry: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, minHeight: 44, borderRadius: 22, backgroundColor: "#6D35DF" }, retryText: { color: "#fff", fontWeight: "800" }, centerControl: { position: "absolute", alignSelf: "center", top: "46%", width: 66, height: 66, borderRadius: 33, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.5)" }, progressTrack: { position: "absolute", left: 0, right: 0, bottom: 0, height: 3, backgroundColor: "rgba(255,255,255,0.28)" }, progressFill: { height: "100%", backgroundColor: "#fff" }, caughtUp: { marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.5)" }, caughtUpTitle: { color: "#fff", fontWeight: "900", fontSize: 14 }, caughtUpText: { color: "rgba(255,255,255,0.8)", marginTop: 3, fontSize: 11 }
+});

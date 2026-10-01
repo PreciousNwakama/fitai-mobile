@@ -793,6 +793,7 @@
     "signInToAdd": "登录以添加日历事件。"
   },
   "community": {
+    "videoViewer": {"close":"Close video feed","openProfile":"Open profile","like":"Like video","unlike":"Unlike video","comments":"Open comments","repost":"Repost video","share":"Share video","save":"Save video","unsave":"Remove saved video","mute":"Mute video","unmute":"Unmute video","caughtUp":"You\u0027re caught up","caughtUpHint":"Replay this video or swipe down to go back.","loading":"Loading video…","playbackError":"This video could not be played.","retry":"Try again","play":"Play video","pause":"Pause video","replay":"Replay video","more":"more"},
     "title": "社区",
     "subtitle": "加入 Peefit 家庭的交流。",
     "recipes": "食谱",
