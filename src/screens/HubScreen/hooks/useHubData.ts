@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../data/auth";
 import { loadChannels, type Channel } from "../../../data/channels";
-import { addCommunityComment, createCommunityPost, createCommunityStory, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, toggleCommunityLike, toggleCommunitySave, type CommunityPost, type CommunityStory } from "../../../data/community";
+import { addCommunityComment, createCommunityPost, createCommunityStory, deleteCommunityPost, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, toggleCommunityLike, toggleCommunitySave, type CommunityPost, type CommunityStory } from "../../../data/community";
 import type { AudienceSelection } from "../../../data/privacy";
 import { supabase } from "../../../lib/supabase";
 import type { SharedLocation } from "../../../services/LocationSharingService";
@@ -40,6 +40,7 @@ export function useHubData() {
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingLikes = useRef(new Set<string>());
   const pendingSaves = useRef(new Set<string>());
+  const pendingDeletes = useRef(new Set<string>());
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -77,13 +78,21 @@ export function useHubData() {
     catch { void refresh(); }
     finally { pendingSaves.current.delete(id); }
   }, [refresh]);
+  const deletePost = useCallback(async (id: string) => {
+    if (pendingDeletes.current.has(id)) return;
+    pendingDeletes.current.add(id);
+    setPosts((current) => current.filter((post) => post.id !== id));
+    try { setPosts((await deleteCommunityPost(id)).map(mapPost)); }
+    catch (error) { void refresh(); throw error; }
+    finally { pendingDeletes.current.delete(id); }
+  }, [refresh]);
   const repostPost = useCallback(async (id: string, authorName: string) => setPosts((await repostCommunityPost(id, authorName)).map(mapPost)), []);
   const addComment = useCallback(async (id: string, text: string, authorName: string) => setPosts((await addCommunityComment(id, authorName, text)).map(mapPost)), []);
   const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; mediaUris?: string[]; mediaType?: "image" | "video" }) => { const body = input.body.trim(); setPosts((await createCommunityPost({ authorName: input.authorName, body, category: inferCategory(body), imageUris: input.mediaUris, mediaType: input.mediaType, audience: input.audience, isPremium: input.isPremium })).map(mapPost)); }, []);
   const createStory = useCallback(async (input: { mediaType: "image" | "video"; uri: string; caption?: string; audience?: AudienceSelection; fileSize?: number; durationMs?: number; mimeType?: string; onProgress?: (progress: number) => void }) => { const result = await createCommunityStory(input); if (result) { const viewed = new Set(await getViewedCommunityStoryIds(user?.id)); setStories(result.map((story) => mapStory(story, viewed))); } }, [user?.id]);
   const markStoryViewed = useCallback((storyId: string) => { setStories((current) => current.map((story) => story.id === storyId ? { ...story, viewed: true } : story)); void markCommunityStoryViewed(storyId, user?.id); }, [user?.id]);
   const pruneStories = useCallback(() => setStories((current) => activeStories(current)), []);
-  return { posts, setPosts, stories, addStory: createStory, createPost, createStory, likePost, savePost, addComment, repostPost, markStoryViewed, pruneStories, threads, channels, creators, refreshing, refresh, error, unreadChats: threads.reduce((total, thread) => total + thread.unread, 0), unreadChannels: 0 };
+  return { posts, setPosts, stories, addStory: createStory, createPost, createStory, likePost, savePost, deletePost, addComment, repostPost, markStoryViewed, pruneStories, threads, channels, creators, refreshing, refresh, error, unreadChats: threads.reduce((total, thread) => total + thread.unread, 0), unreadChannels: 0 };
 }
 
 async function loadHubThreads(userId?: string): Promise<HubThread[]> {

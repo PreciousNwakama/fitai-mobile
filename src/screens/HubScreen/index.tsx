@@ -13,6 +13,7 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform,
 import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
+import { useTranslation } from "react-i18next";
 import { useProfile } from "../../data/profile";
 import { useAuth } from "../../data/auth";
 import { usePremium } from "../../data/premium";
@@ -70,7 +71,8 @@ export function HubScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const isFocused = useIsFocused();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
-  const { posts, stories, markStoryViewed, pruneStories, threads, channels, creators, refreshing, refresh, unreadChats, unreadChannels, likePost, savePost, repostPost, addComment, createPost, createStory, error } = useHubData();
+  const { t } = useTranslation();
+  const { posts, stories, markStoryViewed, pruneStories, threads, channels, creators, refreshing, refresh, unreadChats, unreadChannels, likePost, savePost, deletePost, repostPost, addComment, createPost, createStory, error } = useHubData();
   const { profile } = useProfile();
   const { user } = useAuth();
   const premium = usePremium();
@@ -104,6 +106,12 @@ export function HubScreen() {
   const sharePost = useCallback(async (post: HubPost) => {
     await Share.share({ title: post.location?.label ?? "Peefit post", message: post.location ? `${post.body}\n\n${post.location.label ?? "Location"}\n${post.location.address ?? ""}\nhttps://www.google.com/maps/search/?api=1&query=${post.location.latitude},${post.location.longitude}`.trim() : post.body });
   }, []);
+  const confirmDeletePost = useCallback((post: HubPost) => {
+    Alert.alert(t("community.deletePost"), t("community.deletePostConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.delete"), style: "destructive", onPress: () => { void deletePost(post.id).catch(() => Alert.alert(t("community.deletePost"), t("common.error"))); } }
+    ]);
+  }, [deletePost, t]);
   const updateInlineVideo = useCallback(() => {
     if (!isFocused || videoPostId || activeTab !== "feed") { setInlineVideoId(null); return; }
     const { y: scrollY, height: viewportHeight } = feedViewport.current;
@@ -180,7 +188,7 @@ export function HubScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <PressScale key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{item}</Text></PressScale>)}</ScrollView>
         <Animated.View entering={FadeInUp.delay(220).duration(500)} style={styles.card}><View style={styles.composer}><View style={styles.avatar}><Text style={styles.avatarText}>O</Text></View><TextInput placeholder="Share something with the community..." placeholderTextColor="#8D8796" style={styles.composerInput} onFocus={() => setComposerOpen(true)} /><PressScale onPress={() => { setComposerMediaType("image"); setComposerOpen(true); }} style={styles.quickAction}><ImagePlus color={colors.primary} size={20} /><Text style={styles.quickActionText}>Photo</Text></PressScale><PressScale onPress={() => { setComposerMediaType("video"); setComposerOpen(true); }} style={styles.quickAction}><Video color={colors.secondary} size={20} /><Text style={styles.quickActionText}>Video</Text></PressScale></View></Animated.View>
         {error ? <View style={styles.card}><Text style={styles.sectionTitle}>Community unavailable</Text><Text style={styles.sectionSub}>{error}</Text></View> : null}
-        {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} onLayout={post.media?.type === "video" ? (event) => registerPostLayout(post.id, event) : undefined} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} inlineVideoActive={!videoPostId && !commentsPost && inlineVideoId === post.id} inlineVideoMuted={inlineVideoMuted} onInlineVideoMutedChange={setInlineVideoMuted} onLike={() => void likePost(post.id)} onDoubleTap={() => void likePost(post.id)} onSave={() => void savePost(post.id)} onAuthorPress={() => openAuthorProfile(post)} onComments={() => setCommentsPost(post)} onRepost={() => void repostPost(post.id, profile.fullName || "You")} onLocationPress={() => post.location && navigation.navigate("GymFinder", { location: post.location })} onVideoPress={setVideoPostId} onShare={() => void sharePost(post)} /></Animated.View>) : !error ? <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View> : null}
+        {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} onLayout={post.media?.type === "video" ? (event) => registerPostLayout(post.id, event) : undefined} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} inlineVideoActive={!videoPostId && !commentsPost && inlineVideoId === post.id} inlineVideoMuted={inlineVideoMuted} onInlineVideoMutedChange={setInlineVideoMuted} onLike={() => void likePost(post.id)} onDoubleTap={() => void likePost(post.id)} onSave={() => void savePost(post.id)} onDelete={post.authorId === user?.id ? () => confirmDeletePost(post) : undefined} onAuthorPress={() => openAuthorProfile(post)} onComments={() => setCommentsPost(post)} onRepost={() => void repostPost(post.id, profile.fullName || "You")} onLocationPress={() => post.location && navigation.navigate("GymFinder", { location: post.location })} onVideoPress={setVideoPostId} onShare={() => void sharePost(post)} /></Animated.View>) : !error ? <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View> : null}
         <View style={styles.endFeed}><View style={styles.endLine} /><Text style={styles.endFeedText}>You are all caught up</Text><Text style={styles.endFeedSub}>Pull down to refresh the community feed</Text></View>
       </> : null}
 

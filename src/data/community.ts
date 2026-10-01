@@ -280,6 +280,56 @@ export async function saveCommunityPosts(posts: CommunityPost[]) {
   await AsyncStorage.setItem(communityPostsKey, JSON.stringify(posts));
 }
 
+export async function deleteCommunityPost(postId: string) {
+  const user = await getCurrentSupabaseUser();
+  if (supabase && user && !isLocalOnlyPostId(postId)) {
+    const { data: assets, error: assetsError } = await supabase
+      .from("community_media_assets")
+      .select("object_path,bucket_id")
+      .eq("content_type", "post")
+      .eq("content_id", postId)
+      .eq("owner_id", user.id);
+    if (assetsError) throw assetsError;
+
+    const { data: deleted, error } = await supabase
+      .from("community_posts")
+      .delete()
+      .eq("id", postId)
+      .eq("user_id", user.id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!deleted) throw new Error("This post could not be deleted or does not belong to you.");
+
+    const assetsByBucket = new Map<string, string[]>();
+    for (const asset of assets ?? []) {
+      const bucket = String(asset.bucket_id ?? communityMediaBucket);
+      const paths = assetsByBucket.get(bucket) ?? [];
+      paths.push(String(asset.object_path));
+      assetsByBucket.set(bucket, paths);
+    }
+    await Promise.all(Array.from(assetsByBucket, ([bucket, paths]) => supabase!.storage.from(bucket).remove(paths)));
+    if (assets?.length) {
+      const { error: cleanupError } = await supabase
+        .from("community_media_assets")
+        .delete()
+        .eq("content_type", "post")
+        .eq("content_id", postId)
+        .eq("owner_id", user.id);
+      if (cleanupError) console.warn("Post media metadata cleanup failed", cleanupError.message);
+    }
+    return loadCommunityPosts();
+  }
+
+  if (!allowDevelopmentSocialSeeds) throw new Error("Deleting posts requires an online Peefit account.");
+  const currentPosts = await loadCommunityPosts();
+  const post = currentPosts.find((item) => item.id === postId);
+  if (!post || (post.userId && user?.id && post.userId !== user.id)) throw new Error("This post could not be deleted or does not belong to you.");
+  const nextPosts = currentPosts.filter((item) => item.id !== postId);
+  await saveCommunityPosts(nextPosts);
+  return nextPosts;
+}
+
 export async function createCommunityPost(input: {
   authorName: string;
   category?: Exclude<CommunityCategory, "All">;

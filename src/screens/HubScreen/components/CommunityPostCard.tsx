@@ -1,6 +1,6 @@
 import { useEvent } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
-import { Bookmark, Heart, MapPin, MessageCircle, Navigation, Repeat2, Send, Volume2, VolumeX } from "lucide-react-native";
+import { Bookmark, Heart, MapPin, MessageCircle, Navigation, Repeat2, Send, Trash2, Volume2, VolumeX } from "lucide-react-native";
 import { ActivityIndicator, AppState, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { HubPost } from "../hooks/useHubData";
@@ -8,16 +8,18 @@ import { colors, styles } from "../styles";
 import { useEffect, useRef, useState } from "react";
 import { recordPremiumPostView } from "../../../data/community";
 import { VideoThumbnailPreview } from "../../../components/VideoThumbnailPreview";
+import { useTranslation } from "react-i18next";
 
-export function CommunityPostCard({ post, onLike, onSave, onAuthorPress, onComments, onRepost, onShare, onLocationPress, onVideoPress, inlineVideoActive = false, inlineVideoMuted = true, onInlineVideoMutedChange, avatarUri, onDoubleTap }: { post: HubPost; onLike: () => void; onSave: () => void; onAuthorPress?: () => void; onComments?: () => void; onRepost?: () => void; onShare: () => void; onLocationPress?: () => void; onVideoPress?: (postId: string) => void; inlineVideoActive?: boolean; inlineVideoMuted?: boolean; onInlineVideoMutedChange?: (muted: boolean) => void; avatarUri?: string; onDoubleTap?: () => void }) {
+export function CommunityPostCard({ post, onLike, onSave, onDelete, onAuthorPress, onComments, onRepost, onShare, onLocationPress, onVideoPress, inlineVideoActive = false, inlineVideoMuted = true, onInlineVideoMutedChange, avatarUri, onDoubleTap }: { post: HubPost; onLike: () => void; onSave: () => void; onDelete?: () => void; onAuthorPress?: () => void; onComments?: () => void; onRepost?: () => void; onShare: () => void; onLocationPress?: () => void; onVideoPress?: (postId: string) => void; inlineVideoActive?: boolean; inlineVideoMuted?: boolean; onInlineVideoMutedChange?: (muted: boolean) => void; avatarUri?: string; onDoubleTap?: () => void }) {
   const [expanded, setExpanded] = useState(false);
+  const { t } = useTranslation();
   const lastTap = useRef(0);
   const handleTap = () => { const now = Date.now(); if (now - lastTap.current < 320) onDoubleTap?.(); lastTap.current = now; };
   const bodyLong = post.body.length > 145;
   const handle = post.authorHandle;
   useEffect(() => { if (post.isPremium) void recordPremiumPostView(post.id, post.authorId); }, [post.authorId, post.id, post.isPremium]);
   return <Pressable onPress={handleTap}><View style={styles.card}>
-    <View style={styles.postHeader}><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.author} profile`} onPress={onAuthorPress} style={styles.avatar}>{avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatarImage} /> : <Text style={styles.avatarText}>{post.author.slice(0, 1)}</Text>}</Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.author} profile`} onPress={onAuthorPress} style={styles.postMeta}><Text style={styles.author}>{post.author}</Text><Text style={styles.time}>{handle ? `${handle} | ${post.time}` : post.time}</Text></Pressable></View>
+    <View style={styles.postHeader}><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.author} profile`} onPress={onAuthorPress} style={styles.avatar}>{avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatarImage} /> : <Text style={styles.avatarText}>{post.author.slice(0, 1)}</Text>}</Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.author} profile`} onPress={onAuthorPress} style={styles.postMeta}><Text style={styles.author}>{post.author}</Text><Text style={styles.time}>{handle ? `${handle} | ${post.time}` : post.time}</Text></Pressable>{onDelete ? <Pressable accessibilityRole="button" accessibilityLabel={t("community.deletePost")} hitSlop={8} onPress={(event) => { event.stopPropagation(); onDelete(); }} style={inlineStyles.deleteButton}><Trash2 color="#D14343" size={21} /></Pressable> : null}</View>
     {post.body ? <Text numberOfLines={bodyLong && !expanded ? 3 : undefined} style={styles.postBody}>{post.body}</Text> : null}{bodyLong ? <Pressable onPress={() => setExpanded((value) => !value)}><Text style={styles.moreText}>{expanded ? "Show less" : "...more"}</Text></Pressable> : null}
     {post.location ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${post.location.label ?? "shared location"} in Gym Finder`} onPress={onLocationPress} style={{ marginTop: 12, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#DCCFF8", backgroundColor: "#F5F0FF" }}><LinearGradient colors={["#EEE5FF", "#E8F7F3"]} style={{ height: 92, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}><MapPin color="#fff" size={23} fill="#fff" /></View></LinearGradient><View style={{ padding: 13, flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><Text numberOfLines={1} style={styles.author}>{post.location.label ?? "Shared location"}</Text><Text numberOfLines={2} style={styles.sectionSub}>{post.location.address ?? `${post.location.latitude.toFixed(5)}, ${post.location.longitude.toFixed(5)}`}</Text></View><Navigation color={colors.primary} size={19} /></View></Pressable> : null}
     {post.media?.type === "image" ? <Image source={{ uri: post.media.uri }} style={styles.postMedia} resizeMode="cover" /> : null}
@@ -44,4 +46,4 @@ function InlinePlayer({ uri, muted }: { uri: string; muted: boolean }) {
   return <View style={StyleSheet.absoluteFill}><VideoView player={player} nativeControls={false} contentFit="cover" surfaceType="textureView" style={StyleSheet.absoluteFill} />{status === "loading" ? <View style={inlineStyles.loading}><ActivityIndicator color="#fff" /></View> : null}</View>;
 }
 
-const inlineStyles = StyleSheet.create({ sound: { position: "absolute", right: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.58)" }, loading: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.2)" } });
+const inlineStyles = StyleSheet.create({ deleteButton: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "#FFF1F1" }, sound: { position: "absolute", right: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.58)" }, loading: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.2)" } });
