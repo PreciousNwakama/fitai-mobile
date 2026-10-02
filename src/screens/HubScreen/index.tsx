@@ -162,6 +162,14 @@ export function HubScreen() {
   }, [route.params?.postId, updateInlineVideo]);
   useEffect(() => { updateInlineVideo(); }, [updateInlineVideo, videoPosts]);
   useEffect(() => {
+    if (isFocused) return;
+    setVideoPostId(null);
+    setCommentsPost(null);
+    setSharingPost(null);
+    setPostMenu(null);
+    setReportingPost(false);
+  }, [isFocused]);
+  useEffect(() => {
     const postId = route.params?.postId as string | undefined;
     if (!postId || openedLinkedPost.current === postId || !posts.length) return;
     const target = posts.find((post) => post.id === postId);
