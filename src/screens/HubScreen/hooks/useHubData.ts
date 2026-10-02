@@ -8,7 +8,7 @@ import type { SharedLocation } from "../../../services/LocationSharingService";
 import { loadDirectThreads } from "../../../services/MessagingService";
 
 export type HubComment = { id: string; userId?: string; authorName: string; authorHandle?: string; avatarUrl?: string; text: string; createdAt: string; parentCommentId?: string; likes?: number; liked?: boolean };
-export type HubPost = { id: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection; commentItems?: HubComment[]; isPremium?: boolean; location?: SharedLocation };
+export type HubPost = { id: string; feedKey?: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; reposted?: boolean; repostedById?: string; repostedByName?: string; repostedByHandle?: string; repostedAt?: string; avatar?: string; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection; commentItems?: HubComment[]; isPremium?: boolean; location?: SharedLocation };
 export type HubThread = { id: string; name: string; role: string; message: string; unread: number; group?: boolean; avatar?: string; otherUserId?: string };
 export type HubStory = { id: string; userId: string; userName: string; avatar?: string; createdAt: number; mediaType: "image" | "video"; uri: string; mediaStoragePath?: string; caption?: string; viewed?: boolean; audience?: AudienceSelection; sharedPost?: HubPost };
 export type HubCreator = { id: string; name: string; category: string; avatar?: string; verified: boolean };
@@ -25,7 +25,7 @@ function inferCategory(body: string): "Recipes" | "Workouts" | "Nutrition" | "Mo
   if (["motivation", "progress", "mindset"].some((tag) => tags.has(tag))) return "Motivation";
   return "General";
 }
-function mapPost(post: CommunityPost): HubPost { const authorId = post.userId; return { id: post.id, author: post.authorName, authorId, authorHandle: post.authorHandle ? (post.authorHandle.startsWith("@") ? post.authorHandle : `@${post.authorHandle}`) : undefined, time: formatTime(post.createdAt), category: post.category, title: post.title, body: post.body, likes: post.likes, comments: post.comments.length, liked: post.liked, saved: post.saved, avatar: post.avatarUrl, media: post.imageUrl ? { type: post.mediaType ?? (isVideoUri(post.imageUrl) ? "video" : "image"), uri: post.imageUrl } : undefined, audience: post.audience, commentItems: post.comments, isPremium: post.isPremium, location: post.location }; }
+function mapPost(post: CommunityPost): HubPost { const authorId = post.userId; return { id: post.id, feedKey: post.feedKey, author: post.authorName, authorId, authorHandle: post.authorHandle ? (post.authorHandle.startsWith("@") ? post.authorHandle : `@${post.authorHandle}`) : undefined, time: formatTime(post.createdAt), category: post.category, title: post.title, body: post.body, likes: post.likes, comments: post.comments.length, liked: post.liked, saved: post.saved, reposted: post.reposted, repostedById: post.repostedById, repostedByName: post.repostedByName, repostedByHandle: post.repostedByHandle, repostedAt: post.repostedAt, avatar: post.avatarUrl, media: post.imageUrl ? { type: post.mediaType ?? (isVideoUri(post.imageUrl) ? "video" : "image"), uri: post.imageUrl } : undefined, audience: post.audience, commentItems: post.comments, isPremium: post.isPremium, location: post.location }; }
 function mapStory(story: CommunityStory, viewedIds: Set<string>): HubStory { return { id: story.id, userId: story.userId, userName: story.userName, avatar: story.avatarUrl, createdAt: Date.parse(story.createdAt), mediaType: story.mediaType, uri: story.mediaUrl, mediaStoragePath: story.mediaStoragePath, caption: story.caption, viewed: viewedIds.has(story.id), audience: story.audience, sharedPost: story.sharedPost ? mapPost(story.sharedPost) : undefined }; }
 
 export function useHubData() {
@@ -41,6 +41,7 @@ export function useHubData() {
   const pendingLikes = useRef(new Set<string>());
   const pendingSaves = useRef(new Set<string>());
   const pendingDeletes = useRef(new Set<string>());
+  const pendingReposts = useRef(new Set<string>());
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -59,7 +60,7 @@ export function useHubData() {
     if (!supabase || !user) return;
     const client = supabase;
     const scheduleRefresh = () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); refreshTimer.current = setTimeout(() => { void refresh(); }, 350); };
-    const channel = client.channel(`hub-community:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_stories" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh).subscribe();
+    const channel = client.channel(`hub-community:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_stories" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_reposts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh).subscribe();
     return () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); void client.removeChannel(channel); };
   }, [refresh, user]);
   const likePost = useCallback(async (id: string) => {
@@ -86,7 +87,18 @@ export function useHubData() {
     catch (error) { void refresh(); throw error; }
     finally { pendingDeletes.current.delete(id); }
   }, [refresh]);
-  const repostPost = useCallback(async (id: string, authorName: string) => setPosts((await repostCommunityPost(id, authorName)).map(mapPost)), []);
+  const repostPost = useCallback(async (id: string, authorName: string) => {
+    if (pendingReposts.current.has(id)) return;
+    pendingReposts.current.add(id);
+    let previous = false;
+    setPosts((current) => {
+      previous = Boolean(current.find((post) => post.id === id)?.reposted);
+      return current.map((post) => post.id === id ? { ...post, reposted: !previous } : post);
+    });
+    try { setPosts((await repostCommunityPost(id, authorName)).map(mapPost)); }
+    catch (error) { setPosts((current) => current.map((post) => post.id === id ? { ...post, reposted: previous } : post)); throw error; }
+    finally { pendingReposts.current.delete(id); }
+  }, []);
   const addComment = useCallback(async (id: string, text: string, authorName: string, parentCommentId?: string) => setPosts((await addCommunityComment(id, authorName, text, parentCommentId)).map(mapPost)), []);
   const likeComment = useCallback(async (commentId: string) => { await toggleCommunityCommentLike(commentId); await refresh(); }, [refresh]);
   const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; mediaUris?: string[]; mediaType?: "image" | "video" }) => { const body = input.body.trim(); setPosts((await createCommunityPost({ authorName: input.authorName, body, category: inferCategory(body), imageUris: input.mediaUris, mediaType: input.mediaType, audience: input.audience, isPremium: input.isPremium })).map(mapPost)); }, []);

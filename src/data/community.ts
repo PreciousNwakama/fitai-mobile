@@ -43,6 +43,13 @@ export type CommunityPost = {
   imageTall?: boolean;
   mediaType?: "image" | "video";
   repostedFrom?: string;
+  reposted?: boolean;
+  repostId?: string;
+  repostedById?: string;
+  repostedByName?: string;
+  repostedByHandle?: string;
+  repostedAt?: string;
+  feedKey?: string;
   audience?: AudienceSelection;
   isPremium?: boolean;
   location?: SharedLocation;
@@ -265,7 +272,7 @@ const mockCommunityPosts: CommunityPost[] = [
   }
 ];
 
-export async function loadCommunityPosts() {
+export async function loadCommunityPosts(): Promise<CommunityPost[]> {
   const remotePosts = await loadRemoteCommunityPosts();
   if (remotePosts) {
     return remotePosts;
@@ -433,50 +440,38 @@ export async function createCommunityPost(input: {
 }
 
 export async function repostCommunityPost(postId: string, authorName: string) {
-  const currentPosts = await loadCommunityPosts();
-  const originalPost = currentPosts.find((post) => post.id === postId);
-
-  if (!originalPost) {
-    return currentPosts;
-  }
-
   const user = await getCurrentSupabaseUser();
   if (supabase && user && !isLocalOnlyPostId(postId)) {
-    const { error } = await supabase.from("community_posts").insert({
-      user_id: user.id,
-      content: `Repost from ${originalPost.authorName}\n\n${originalPost.title.trim()}\n\n${originalPost.body.trim()}`,
-      media_urls: originalPost.imageStoragePath
-        ? [`storage://${communityMediaBucket}/${originalPost.imageStoragePath}`]
-        : originalPost.imageUrl ? [originalPost.imageUrl] : null,
-      category: toDbCategory(originalPost.category),
-      post_type: toDbPostType(originalPost.category),
-      likes_count: 0,
-      comments_count: 0,
-      audience_scope: "friends",
-      audience_exclusions: [],
-      audience_allowlist: [],
-      updated_at: new Date().toISOString()
-    });
-
-    if (error) throw error;
+    const { data: existing, error: lookupError } = await supabase.from("community_reposts").select("id").eq("user_id", user.id).eq("post_id", postId).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (existing?.id) {
+      const { error } = await supabase.from("community_reposts").delete().eq("id", existing.id).eq("user_id", user.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.from("community_reposts").upsert({ user_id: user.id, post_id: postId }, { onConflict: "user_id,post_id", ignoreDuplicates: true });
+      if (error) throw error;
+    }
     return loadCommunityPosts();
   }
 
   if (!allowDevelopmentSocialSeeds) throw new Error("Reposting requires an online Peefit account.");
+  const currentPosts = await loadCommunityPosts();
+  const originalPost = currentPosts.find((post) => post.id === postId);
+  if (!originalPost) return currentPosts;
+  if (originalPost.reposted) {
+    const nextPosts = currentPosts.filter((post) => post.feedKey !== `local-repost:${postId}`).map((post) => post.id === postId ? { ...post, reposted: false } : post);
+    await saveCommunityPosts(nextPosts);
+    return nextPosts;
+  }
   const repost: CommunityPost = {
     ...originalPost,
-    id: `repost-${Date.now()}`,
-    userId: user?.id,
-    authorName,
-    authorInitials: buildInitials(authorName),
-    createdAt: new Date().toISOString(),
-    likes: 0,
-    comments: [],
-    saved: false,
-    liked: false,
-    repostedFrom: originalPost.authorName
+    feedKey: `local-repost:${postId}`,
+    reposted: true,
+    repostedById: user?.id,
+    repostedByName: authorName,
+    repostedAt: new Date().toISOString()
   };
-  const nextPosts = [repost, ...currentPosts];
+  const nextPosts = [repost, ...currentPosts.map((post) => post.id === postId ? { ...post, reposted: true } : post)];
 
   await saveCommunityPosts(nextPosts);
   return nextPosts;
@@ -822,7 +817,12 @@ async function loadRemoteCommunityPosts() {
   if (postRows.length === 0) return [];
 
   const postIds = postRows.map((post) => post.id as string);
-  const authorIds = Array.from(new Set(postRows.map((post) => post.user_id as string).filter(Boolean)));
+  const repostResult = await supabase.from("community_reposts").select("id,user_id,post_id,created_at").in("post_id", postIds).order("created_at", { ascending: false });
+  const repostRows = repostResult.error ? [] : (repostResult.data ?? []);
+  const authorIds = Array.from(new Set([
+    ...postRows.map((post) => post.user_id as string),
+    ...repostRows.map((repost) => repost.user_id as string)
+  ].filter(Boolean)));
 
   let commentResult = await supabase.from("community_comments").select("id,post_id,user_id,content,created_at,parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true });
   if (commentResult.error && /parent_comment_id/i.test(commentResult.error.message)) {
@@ -852,9 +852,10 @@ async function loadRemoteCommunityPosts() {
 
   const likedPostIds = new Set((likedRows ?? []).map((like) => like.post_id as string));
   const savedPostIds = new Set((savedRows ?? []).map((save) => save.content_id as string));
+  const repostedPostIds = new Set(repostRows.filter((repost) => repost.user_id === user.id).map((repost) => repost.post_id as string));
   const commentLikes = commentLikesResult.error ? [] : (commentLikesResult.data ?? []);
 
-  const remotePosts = await Promise.all(postRows.map(async (post) => {
+  const remotePosts: CommunityPost[] = await Promise.all(postRows.map(async (post) => {
     const authorProfile = profiles.get(post.user_id as string);
     const authorName = authorProfile?.full_name ?? "Peefit Member";
     const category = fromDbCategory(post.category as string | null);
@@ -896,6 +897,7 @@ async function loadRemoteCommunityPosts() {
       comments: postComments,
       saved: savedPostIds.has(post.id as string),
       liked: likedPostIds.has(post.id as string),
+      reposted: repostedPostIds.has(post.id as string),
       accentColor: getCategoryAccent(category),
       avatarUrl: authorProfile?.avatar_url ?? undefined,
       imageUrl: resolvedMedia.imageUrl,
@@ -907,7 +909,23 @@ async function loadRemoteCommunityPosts() {
     } satisfies CommunityPost;
   }));
 
-  return remotePosts;
+  const postById = new Map(remotePosts.map((post) => [post.id, post]));
+  const repostFeedItems = repostRows.flatMap((repost) => {
+    const original = postById.get(repost.post_id as string);
+    const reposter = profiles.get(repost.user_id as string);
+    if (!original || !reposter) return [];
+    return [{
+      ...original,
+      feedKey: `repost:${String(repost.id)}`,
+      repostId: String(repost.id),
+      reposted: repostedPostIds.has(original.id),
+      repostedById: String(repost.user_id),
+      repostedByName: reposter.full_name ?? "Peefit Member",
+      repostedByHandle: reposter.handle ?? undefined,
+      repostedAt: String(repost.created_at)
+    } satisfies CommunityPost];
+  });
+  return [...remotePosts, ...repostFeedItems].sort((a, b) => Date.parse(b.repostedAt ?? b.createdAt) - Date.parse(a.repostedAt ?? a.createdAt));
 }
 
 async function loadPublicProfiles(ids: string[]) {
