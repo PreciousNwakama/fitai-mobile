@@ -53,6 +53,9 @@ export type CommunityPost = {
   audience?: AudienceSelection;
   isPremium?: boolean;
   location?: SharedLocation;
+  followingAuthor?: boolean;
+  feedback?: "interested" | "not_interested";
+  visibilitySource?: "following" | "friend" | "category" | "repost" | "community";
 };
 
 export type CommunityStory = {
@@ -830,10 +833,14 @@ async function loadRemoteCommunityPosts() {
   }
   const commentRows = commentResult.data ?? [];
   const commentIds = commentRows.map((comment) => comment.id as string);
-  const [{ data: likedRows }, { data: savedRows }, commentLikesResult] = await Promise.all([
+  const [{ data: likedRows }, { data: savedRows }, commentLikesResult, feedbackResult, reportsResult, followsResult, friendsResult] = await Promise.all([
     supabase.from("community_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds),
     supabase.from("user_saves").select("content_id").eq("user_id", user.id).eq("content_type", "post").in("content_id", postIds),
-    commentIds.length ? supabase.from("community_comment_likes").select("comment_id,user_id").in("comment_id", commentIds) : Promise.resolve({ data: [] as Array<{ comment_id: string; user_id: string }>, error: null })
+    commentIds.length ? supabase.from("community_comment_likes").select("comment_id,user_id").in("comment_id", commentIds) : Promise.resolve({ data: [] as Array<{ comment_id: string; user_id: string }>, error: null }),
+    supabase.from("community_post_feedback").select("post_id,author_id,category,signal").eq("user_id", user.id),
+    supabase.from("community_post_reports").select("post_id").eq("reporter_id", user.id).in("post_id", postIds),
+    supabase.from("social_follows").select("following_id").eq("follower_id", user.id).eq("status", "following"),
+    supabase.from("friend_requests").select("requester_id,recipient_id").eq("status", "accepted").or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`)
   ]);
   const profileRows = await loadPublicProfiles(authorIds);
 
@@ -854,6 +861,15 @@ async function loadRemoteCommunityPosts() {
   const savedPostIds = new Set((savedRows ?? []).map((save) => save.content_id as string));
   const repostedPostIds = new Set(repostRows.filter((repost) => repost.user_id === user.id).map((repost) => repost.post_id as string));
   const commentLikes = commentLikesResult.error ? [] : (commentLikesResult.data ?? []);
+  const feedbackRows = feedbackResult.error ? [] : (feedbackResult.data ?? []);
+  const feedbackByPost = new Map(feedbackRows.map((row) => [String(row.post_id), row.signal as "interested" | "not_interested"]));
+  const interestedAuthors = new Set(feedbackRows.filter((row) => row.signal === "interested").map((row) => String(row.author_id)));
+  const interestedCategories = new Set(feedbackRows.filter((row) => row.signal === "interested").map((row) => String(row.category)));
+  const dislikedAuthors = new Set(feedbackRows.filter((row) => row.signal === "not_interested").map((row) => String(row.author_id)));
+  const dislikedCategories = new Set(feedbackRows.filter((row) => row.signal === "not_interested").map((row) => String(row.category)));
+  const reportedPostIds = new Set((reportsResult.error ? [] : reportsResult.data ?? []).map((row) => String(row.post_id)));
+  const followedAuthorIds = new Set((followsResult.error ? [] : followsResult.data ?? []).map((row) => String(row.following_id)));
+  const friendIds = new Set((friendsResult.error ? [] : friendsResult.data ?? []).map((row) => String(row.requester_id) === user.id ? String(row.recipient_id) : String(row.requester_id)));
 
   const remotePosts: CommunityPost[] = await Promise.all(postRows.map(async (post) => {
     const authorProfile = profiles.get(post.user_id as string);
@@ -905,7 +921,10 @@ async function loadRemoteCommunityPosts() {
       mediaType: post.post_type === "video" ? "video" : resolvedMedia.imageUrl ? "image" : undefined,
       audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined },
       isPremium: Boolean(post.is_premium)
-      ,location: isSharedLocation(post.location) ? post.location : undefined
+      ,location: isSharedLocation(post.location) ? post.location : undefined,
+      followingAuthor: followedAuthorIds.has(String(post.user_id)),
+      feedback: feedbackByPost.get(String(post.id)),
+      visibilitySource: followedAuthorIds.has(String(post.user_id)) ? "following" : friendIds.has(String(post.user_id)) ? "friend" : interestedCategories.has(String(post.category)) ? "category" : "community"
     } satisfies CommunityPost;
   }));
 
@@ -925,7 +944,12 @@ async function loadRemoteCommunityPosts() {
       repostedAt: String(repost.created_at)
     } satisfies CommunityPost];
   });
-  return [...remotePosts, ...repostFeedItems].sort((a, b) => Date.parse(b.repostedAt ?? b.createdAt) - Date.parse(a.repostedAt ?? a.createdAt));
+  return [...remotePosts, ...repostFeedItems]
+    .filter((post) => feedbackByPost.get(post.id) !== "not_interested" && !reportedPostIds.has(post.id))
+    .sort((a, b) => {
+      const score = (post: CommunityPost) => (post.feedback === "interested" ? 8 : 0) + (interestedAuthors.has(post.userId ?? "") ? 4 : 0) + (interestedCategories.has(post.category.toLowerCase()) ? 2 : 0) - (dislikedAuthors.has(post.userId ?? "") ? 4 : 0) - (dislikedCategories.has(post.category.toLowerCase()) ? 2 : 0);
+      return score(b) - score(a) || Date.parse(b.repostedAt ?? b.createdAt) - Date.parse(a.repostedAt ?? a.createdAt);
+    });
 }
 
 async function loadPublicProfiles(ids: string[]) {
