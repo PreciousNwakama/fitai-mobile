@@ -19,6 +19,8 @@ export type CommunityComment = {
   parentCommentId?: string;
   likes?: number;
   liked?: boolean;
+  pinned?: boolean;
+  pinnedAt?: string;
 };
 
 export type CommunityPost = {
@@ -571,17 +573,19 @@ export async function addCommunityComment(postId: string, authorName: string, te
       content: text.trim(),
       ...(parentCommentId ? { parent_comment_id: parentCommentId } : {})
     };
-    let { error } = await supabase.from("community_comments").insert(payload);
+    let { data: inserted, error } = await supabase.from("community_comments").insert(payload).select("id,post_id,user_id,content,created_at,parent_comment_id").single();
 
     // Older deployments can still accept ordinary comments while the new
     // threaded-comment migration is being rolled out.
     if (error && parentCommentId && /parent_comment_id/i.test(error.message)) {
-      ({ error } = await supabase.from("community_comments").insert({ post_id: postId, user_id: user.id, content: text.trim() }));
+      ({ data: inserted, error } = await supabase.from("community_comments").insert({ post_id: postId, user_id: user.id, content: text.trim() }).select("id,post_id,user_id,content,created_at,parent_comment_id").single());
     }
 
     if (error) throw error;
+    if (!inserted) throw new Error("Comment was saved without a returned record.");
     await refreshRemotePostCounts(postId);
-    return loadCommunityPosts();
+    const posts = await loadCommunityPosts();
+    return { posts, comment: { id: String(inserted.id), userId: String(inserted.user_id), authorName, text: String(inserted.content), createdAt: String(inserted.created_at), parentCommentId: inserted.parent_comment_id ? String(inserted.parent_comment_id) : undefined, likes: 0, liked: false } satisfies CommunityComment };
   }
 
   const currentPosts = await loadCommunityPosts();
@@ -598,14 +602,16 @@ export async function addCommunityComment(postId: string, authorName: string, te
           id: `${postId}-${Date.now()}`,
           authorName,
           text,
-          createdAt: new Date().toISOString()
+          createdAt: new Date().toISOString(),
+          parentCommentId
         }
       ]
     };
   });
 
   await saveCommunityPosts(nextPosts);
-  return nextPosts;
+  const comment = nextPosts.find((post) => post.id === postId)?.comments.at(-1);
+  return { posts: nextPosts, comment };
 }
 
 export async function toggleCommunityCommentLike(commentId: string) {
@@ -620,6 +626,34 @@ export async function toggleCommunityCommentLike(commentId: string) {
     const { error: insertError } = await supabase.from("community_comment_likes").insert({ comment_id: commentId, user_id: user.id });
     if (insertError) throw insertError;
   }
+}
+
+export async function editCommunityComment(commentId: string, text: string) {
+  const user = await getCurrentSupabaseUser();
+  if (!supabase || !user) throw new Error("Sign in to edit comments.");
+  const { error } = await supabase.from("community_comments").update({ content: text.trim() }).eq("id", commentId).eq("user_id", user.id);
+  if (error) throw error;
+  return loadCommunityPosts();
+}
+
+export async function deleteCommunityComment(commentId: string, postId: string) {
+  const user = await getCurrentSupabaseUser();
+  if (!supabase || !user) throw new Error("Sign in to delete comments.");
+  const { error } = await supabase.from("community_comments").delete().eq("id", commentId).eq("user_id", user.id);
+  if (error) throw error;
+  await refreshRemotePostCounts(postId);
+  return loadCommunityPosts();
+}
+
+export async function setCommunityCommentPinned(commentId: string, postId: string, pinned: boolean) {
+  const user = await getCurrentSupabaseUser();
+  if (!supabase || !user) throw new Error("Sign in to manage pinned comments.");
+  const query = pinned
+    ? supabase.from("community_comment_pins").insert({ comment_id: commentId, post_id: postId, pinned_by: user.id })
+    : supabase.from("community_comment_pins").delete().eq("comment_id", commentId).eq("post_id", postId);
+  const { error } = await query;
+  if (error && !(pinned && error.code === "23505")) throw error;
+  return loadCommunityPosts();
 }
 
 const viewedStoriesKey = "fitai:community:viewed-stories";
@@ -833,10 +867,11 @@ async function loadRemoteCommunityPosts() {
   }
   const commentRows = commentResult.data ?? [];
   const commentIds = commentRows.map((comment) => comment.id as string);
-  const [{ data: likedRows }, { data: savedRows }, commentLikesResult, feedbackResult, reportsResult, followsResult, friendsResult] = await Promise.all([
+  const [{ data: likedRows }, { data: savedRows }, commentLikesResult, commentPinsResult, feedbackResult, reportsResult, followsResult, friendsResult] = await Promise.all([
     supabase.from("community_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds),
     supabase.from("user_saves").select("content_id").eq("user_id", user.id).eq("content_type", "post").in("content_id", postIds),
     commentIds.length ? supabase.from("community_comment_likes").select("comment_id,user_id").in("comment_id", commentIds) : Promise.resolve({ data: [] as Array<{ comment_id: string; user_id: string }>, error: null }),
+    commentIds.length ? supabase.from("community_comment_pins").select("comment_id,pinned_at").in("comment_id", commentIds) : Promise.resolve({ data: [] as Array<{ comment_id: string; pinned_at: string }>, error: null }),
     supabase.from("community_post_feedback").select("post_id,author_id,category,signal").eq("user_id", user.id),
     supabase.from("community_post_reports").select("post_id").eq("reporter_id", user.id).in("post_id", postIds),
     supabase.from("social_follows").select("following_id").eq("follower_id", user.id).eq("status", "following"),
@@ -861,6 +896,8 @@ async function loadRemoteCommunityPosts() {
   const savedPostIds = new Set((savedRows ?? []).map((save) => save.content_id as string));
   const repostedPostIds = new Set(repostRows.filter((repost) => repost.user_id === user.id).map((repost) => repost.post_id as string));
   const commentLikes = commentLikesResult.error ? [] : (commentLikesResult.data ?? []);
+  const commentPins = commentPinsResult.error ? [] : (commentPinsResult.data ?? []);
+  const pinsByComment = new Map(commentPins.map((pin) => [String(pin.comment_id), String(pin.pinned_at)]));
   const feedbackRows = feedbackResult.error ? [] : (feedbackResult.data ?? []);
   const feedbackByPost = new Map(feedbackRows.map((row) => [String(row.post_id), row.signal as "interested" | "not_interested"]));
   const interestedAuthors = new Set(feedbackRows.filter((row) => row.signal === "interested").map((row) => String(row.author_id)));
@@ -892,6 +929,8 @@ async function loadRemoteCommunityPosts() {
           parentCommentId: (comment as { parent_comment_id?: string | null }).parent_comment_id ?? undefined,
           likes: commentLikes.filter((like) => like.comment_id === comment.id).length,
           liked: commentLikes.some((like) => like.comment_id === comment.id && like.user_id === user.id)
+          ,pinned: pinsByComment.has(String(comment.id)),
+          pinnedAt: pinsByComment.get(String(comment.id))
         };
       });
 

@@ -1096,7 +1096,7 @@ export function CommunityFeedScreen() {
       return;
     }
 
-    setPosts(shuffleCommunityPosts(await addCommunityComment(postId, authorName, text)));
+    setPosts(shuffleCommunityPosts((await addCommunityComment(postId, authorName, text)).posts));
     setCommentDrafts((current) => ({
       ...current,
       [postId]: ""
