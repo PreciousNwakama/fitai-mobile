@@ -443,7 +443,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Calendar: "calendar",
       GymFinder: "gyms",
       Progress: "progress",
-      Community: "community-modal",
+      Community: "post/:postId?",
       CommunityChat: "community-chat/:channelId",
       Channels: "channels",
       CreateChannel: "channels/create",

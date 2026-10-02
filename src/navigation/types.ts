@@ -16,7 +16,7 @@ export type MainTabParamList = {
   Today: undefined;
   Fuel: undefined;
   Move: undefined;
-  Community: undefined;
+  Community: { postId?: string } | undefined;
   Profile: undefined;
 };
 
@@ -35,7 +35,7 @@ export type RootStackParamList = {
   Calendar: undefined;
   GymFinder: { location?: SharedLocation } | undefined;
   Progress: undefined;
-  Community: undefined;
+  Community: { postId?: string } | undefined;
   CommunityChat: { channelId?: string } | undefined;
   Channels: undefined;
   ChannelDetail: { channelId?: string } | undefined;

@@ -9,10 +9,10 @@ import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-font
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, Switch, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { useProfile } from "../../data/profile";
 import { useAuth } from "../../data/auth";
@@ -24,6 +24,7 @@ import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
 import { VideoFeedViewer } from "./components/VideoFeedViewer";
 import { CommentsSheet } from "./components/CommentsSheet";
+import { PostShareSheet } from "./components/PostShareSheet";
 import { StoriesRail, type StoryGroup } from "./components/StoriesRail";
 import { HubCreateSheet, type HubCreateType } from "./components/HubCreateSheet";
 import { StoryComposerSheet, type StoryDraft } from "./components/StoryComposerSheet";
@@ -70,6 +71,7 @@ function PressScale({ children, onPress, style, pressableStyle }: { children: Re
 
 export function HubScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const route = useRoute<any>();
   const isFocused = useIsFocused();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const { t } = useTranslation();
@@ -85,10 +87,14 @@ export function HubScreen() {
   const [composerMediaType, setComposerMediaType] = useState<"image" | "video" | undefined>();
   const [postMenu, setPostMenu] = useState<HubPost | null>(null);
   const [commentsPost, setCommentsPost] = useState<HubPost | null>(null);
+  const [sharingPost, setSharingPost] = useState<HubPost | null>(null);
   const [videoPostId, setVideoPostId] = useState<string | null>(null);
   const [inlineVideoId, setInlineVideoId] = useState<string | null>(null);
   const [inlineVideoMuted, setInlineVideoMuted] = useState(true);
   const videoLayouts = useRef(new Map<string, { y: number; height: number }>());
+  const postLayouts = useRef(new Map<string, { y: number; height: number }>());
+  const feedScrollRef = useRef<ScrollView>(null);
+  const openedLinkedPost = useRef<string | null>(null);
   const feedViewport = useRef({ y: 0, height: 0 });
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [storyComposerOpen, setStoryComposerOpen] = useState(false);
@@ -104,9 +110,7 @@ export function HubScreen() {
   const openAuthorProfile = useCallback((post: HubPost) => {
     if (post.authorId) navigation.navigate("UserProfile", { userId: post.authorId });
   }, [navigation]);
-  const sharePost = useCallback(async (post: HubPost) => {
-    await Share.share({ title: post.location?.label ?? "Peefit post", message: post.location ? `${post.body}\n\n${post.location.label ?? "Location"}\n${post.location.address ?? ""}\nhttps://www.google.com/maps/search/?api=1&query=${post.location.latitude},${post.location.longitude}`.trim() : post.body });
-  }, []);
+  const sharePost = useCallback((post: HubPost) => { setSharingPost(post); }, []);
   const confirmDeletePost = useCallback((post: HubPost) => {
     Alert.alert(t("community.deletePost"), t("community.deletePostConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -131,10 +135,28 @@ export function HubScreen() {
     updateInlineVideo();
   }, [updateInlineVideo]);
   const registerPostLayout = useCallback((postId: string, event: LayoutChangeEvent) => {
-    videoLayouts.current.set(postId, event.nativeEvent.layout);
+    const layout = event.nativeEvent.layout;
+    postLayouts.current.set(postId, layout);
+    const post = posts.find((item) => item.id === postId);
+    if (post?.media?.type === "video") videoLayouts.current.set(postId, layout);
+    if (route.params?.postId === postId && post?.media?.type !== "video") requestAnimationFrame(() => feedScrollRef.current?.scrollTo({ y: Math.max(0, layout.y - 12), animated: true }));
     requestAnimationFrame(updateInlineVideo);
-  }, [updateInlineVideo]);
+  }, [posts, route.params?.postId, updateInlineVideo]);
   useEffect(() => { updateInlineVideo(); }, [updateInlineVideo, videoPosts]);
+  useEffect(() => {
+    const postId = route.params?.postId as string | undefined;
+    if (!postId || openedLinkedPost.current === postId || !posts.length) return;
+    const target = posts.find((post) => post.id === postId);
+    if (!target) return;
+    openedLinkedPost.current = postId;
+    setActiveTab("feed");
+    setCategory("General");
+    if (target.media?.type === "video") requestAnimationFrame(() => setVideoPostId(postId));
+    else requestAnimationFrame(() => {
+      const layout = postLayouts.current.get(postId);
+      if (layout) feedScrollRef.current?.scrollTo({ y: Math.max(0, layout.y - 12), animated: true });
+    });
+  }, [posts, route.params?.postId]);
   const refreshLiveSessions = useCallback(async () => {
     setLiveLoading(true);
     setLiveError(undefined);
@@ -180,7 +202,7 @@ export function HubScreen() {
 
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
-    <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={80} onLayout={(event) => { feedViewport.current.height = event.nativeEvent.layout.height; requestAnimationFrame(updateInlineVideo); }} onScroll={handleFeedScroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing || liveLoading} onRefresh={() => void refreshHub()} tintColor={colors.primary} />}>
+    <ScrollView ref={feedScrollRef} showsVerticalScrollIndicator={false} scrollEventThrottle={80} onLayout={(event) => { feedViewport.current.height = event.nativeEvent.layout.height; requestAnimationFrame(updateInlineVideo); }} onScroll={handleFeedScroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing || liveLoading} onRefresh={() => void refreshHub()} tintColor={colors.primary} />}>
       <View style={{ height: 10 }} />
       <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup} />
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveSessions.length > 0 ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
@@ -189,7 +211,7 @@ export function HubScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <PressScale key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{item}</Text></PressScale>)}</ScrollView>
         <Animated.View entering={FadeInUp.delay(220).duration(500)} style={styles.card}><View style={styles.composer}><View style={styles.avatar}><Text style={styles.avatarText}>O</Text></View><TextInput placeholder="Share something with the community..." placeholderTextColor="#8D8796" style={styles.composerInput} onFocus={() => setComposerOpen(true)} /><PressScale onPress={() => { setComposerMediaType("image"); setComposerOpen(true); }} style={styles.quickAction}><ImagePlus color={colors.primary} size={20} /><Text style={styles.quickActionText}>Photo</Text></PressScale><PressScale onPress={() => { setComposerMediaType("video"); setComposerOpen(true); }} style={styles.quickAction}><Video color={colors.secondary} size={20} /><Text style={styles.quickActionText}>Video</Text></PressScale></View></Animated.View>
         {error ? <View style={styles.card}><Text style={styles.sectionTitle}>Community unavailable</Text><Text style={styles.sectionSub}>{error}</Text></View> : null}
-        {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} onLayout={post.media?.type === "video" ? (event) => registerPostLayout(post.id, event) : undefined} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} inlineVideoActive={!videoPostId && !commentsPost && inlineVideoId === post.id} inlineVideoMuted={inlineVideoMuted} onInlineVideoMutedChange={setInlineVideoMuted} onLike={() => void likePost(post.id)} onDoubleTap={() => void likePost(post.id)} onSave={() => void savePost(post.id)} onDelete={post.authorId === user?.id ? () => confirmDeletePost(post) : undefined} onAuthorPress={() => openAuthorProfile(post)} onComments={() => setCommentsPost(post)} onRepost={() => void repostPost(post.id, profile.fullName || "You")} onLocationPress={() => post.location && navigation.navigate("GymFinder", { location: post.location })} onVideoPress={setVideoPostId} onShare={() => void sharePost(post)} /></Animated.View>) : !error ? <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View> : null}
+        {filteredPosts.length ? filteredPosts.map((post, index) => <Animated.View key={post.id} onLayout={(event) => registerPostLayout(post.id, event)} entering={FadeInUp.delay(270 + index * 100).duration(500)}><CommunityPostCard post={post} avatarUri={post.avatar ?? (post.author.startsWith("You") ? profile.avatarUrl : undefined)} inlineVideoActive={!videoPostId && !commentsPost && inlineVideoId === post.id} inlineVideoMuted={inlineVideoMuted} onInlineVideoMutedChange={setInlineVideoMuted} onLike={() => void likePost(post.id)} onDoubleTap={() => void likePost(post.id)} onSave={() => void savePost(post.id)} onDelete={post.authorId === user?.id ? () => confirmDeletePost(post) : undefined} onAuthorPress={() => openAuthorProfile(post)} onComments={() => setCommentsPost(post)} onRepost={() => void repostPost(post.id, profile.fullName || "You")} onLocationPress={() => post.location && navigation.navigate("GymFinder", { location: post.location })} onVideoPress={setVideoPostId} onShare={() => void sharePost(post)} /></Animated.View>) : !error ? <View style={styles.card}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.sectionSub}>Start the conversation with your community.</Text></View> : null}
         <View style={styles.endFeed}><View style={styles.endLine} /><Text style={styles.endFeedText}>You are all caught up</Text><Text style={styles.endFeedSub}>Pull down to refresh the community feed</Text></View>
       </> : null}
 
@@ -201,12 +223,13 @@ export function HubScreen() {
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="HUB" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
     <PrivacyComposerSheet visible={composerOpen} initialMediaType={composerMediaType} canPublishPremium={creatorApproved} defaultAudience={privacySettings.defaultPostAudience} onClose={() => { setComposerOpen(false); setComposerMediaType(undefined); }} onPost={async ({ body, audience, isPremium, mediaUris, mediaType }) => { await createPost({ body, audience, isPremium, mediaUris, mediaType, authorName: profile.fullName || "You" }); setComposerOpen(false); setComposerMediaType(undefined); }} />
     <PostSheet post={postMenu} onClose={() => setPostMenu(null)} onSave={() => { if (postMenu) void savePost(postMenu.id); setPostMenu(null); }} onCreator={() => { if (postMenu) openAuthorProfile(postMenu); setPostMenu(null); }} />
-    <VideoFeedViewer visible={Boolean(videoPostId)} posts={videoPosts} initialPostId={videoPostId} pausedByOverlay={Boolean(commentsPost)} onClose={() => setVideoPostId(null)} onLike={(post) => void likePost(post.id)} onComments={setCommentsPost} onRepost={(post) => void repostPost(post.id, profile.fullName || "You")} onShare={sharePost} onSave={(post) => void savePost(post.id)} onAuthorPress={(post) => { setVideoPostId(null); requestAnimationFrame(() => openAuthorProfile(post)); }} />
+    <VideoFeedViewer visible={Boolean(videoPostId)} posts={videoPosts} initialPostId={videoPostId} pausedByOverlay={Boolean(commentsPost || sharingPost)} onClose={() => setVideoPostId(null)} onLike={(post) => void likePost(post.id)} onComments={setCommentsPost} onRepost={(post) => void repostPost(post.id, profile.fullName || "You")} onShare={sharePost} onSave={(post) => void savePost(post.id)} onAuthorPress={(post) => { setVideoPostId(null); requestAnimationFrame(() => openAuthorProfile(post)); }} />
     <CommentsSheet post={commentsPost} currentUser={{ id: user?.id, name: profile.fullName || "You", avatar: profile.avatarUrl }} onClose={() => setCommentsPost(null)} onAddComment={(text, parentId) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You", parentId) : Promise.resolve()} onLikeComment={likeComment} />
+    <PostShareSheet post={sharingPost} userId={user?.id} defaultStoryScope={privacySettings.defaultStoryAudience.scope} onClose={() => setSharingPost(null)} onStoryAdded={() => void refresh()} onMessages={() => { setSharingPost(null); navigation.navigate("DirectMessages"); }} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
     <LiveSessionComposerSheet visible={liveComposerOpen} onClose={() => setLiveComposerOpen(false)} onStart={startLiveSession} />
     <StoryComposerSheet visible={storyComposerOpen} defaultAudience={privacySettings.defaultStoryAudience} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
-    <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} onProfile={(userId) => { setStoryViewer(null); navigation.navigate("UserProfile", { userId }); }} />
+    <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} onProfile={(userId) => { setStoryViewer(null); navigation.navigate("UserProfile", { userId }); }} onPost={(postId) => { const target = posts.find((item) => item.id === postId); setStoryViewer(null); setActiveTab("feed"); setCategory("General"); requestAnimationFrame(() => { if (target?.media?.type === "video") setVideoPostId(postId); else { const layout = postLayouts.current.get(postId); if (layout) feedScrollRef.current?.scrollTo({ y: Math.max(0, layout.y - 12), animated: true }); } }); }} />
   </SafeAreaView>;
 }
 

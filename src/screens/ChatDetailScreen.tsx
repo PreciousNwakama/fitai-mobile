@@ -9,7 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
+import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, Play, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -26,6 +26,7 @@ import type { SharedLocation } from "../services/LocationSharingService";
 import { supabase } from "../lib/supabase";
 import { getFruitEmoji } from "../utils/avatar";
 import { VideoThumbnailPreview } from "../components/VideoThumbnailPreview";
+import type { CommunityPost } from "../data/community";
 
 type ChatMessage = {
   id: string;
@@ -37,6 +38,8 @@ type ChatMessage = {
   createdAt?: string;
   recalled?: boolean;
   replyToId?: string;
+  sharedPostId?: string;
+  sharedPost?: CommunityPost;
 };
 
 type ChatAttachment = {
@@ -135,6 +138,7 @@ export function ChatDetailScreen() {
       await markDirectMessagesRead(id, user.id);
       unsubscribe = subscribeToThreadMessages(id, (message) => {
         if (!mounted) return;
+        if (message.sharedPostId) { void loadDirectMessages(id).then((items) => { if (mounted) setMessages(items.map((item) => mapRemoteMessage(item, user.id))); }); return; }
         setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, mapRemoteMessage(message, user.id)]);
       });
     }).catch(() => undefined);
@@ -410,6 +414,7 @@ export function ChatDetailScreen() {
                     </View>
                   ) : null}
                   {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
+                  {message.sharedPostId ? <SharedPostMessageCard post={message.sharedPost} onPress={() => navigation.navigate("Community", { postId: message.sharedPostId })} /> : null}
                   {message.text ? <Text style={[styles.messageText, mine && styles.messageTextMine]}>{message.text}</Text> : null}
                   <Text style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.timestamp}</Text>
                 </Pressable>
@@ -478,8 +483,21 @@ export function ChatDetailScreen() {
 }
 
 function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
-  return { id: message.id, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? "Message recalled" : message.content, attachments: message.mediaUrl && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, label: message.mediaType === "video" ? "Video" : "Attachment" }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), createdAt: message.createdAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId };
+  return { id: message.id, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? "Message recalled" : message.content, attachments: message.mediaUrl && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, label: message.mediaType === "video" ? "Video" : "Attachment" }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), createdAt: message.createdAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId, sharedPostId: message.sharedPostId, sharedPost: message.sharedPost };
 }
+
+function SharedPostMessageCard({ post, onPress }: { post?: CommunityPost; onPress: () => void }) {
+  if (!post) return <View style={sharedStyles.unavailable}><Text style={sharedStyles.unavailableTitle}>Post unavailable</Text><Text style={sharedStyles.unavailableText}>It may have been deleted or is no longer visible to you.</Text></View>;
+  const video = post.mediaType === "video";
+  return <Pressable accessibilityRole="button" accessibilityLabel={`Open post by ${post.authorName}`} onPress={onPress} style={sharedStyles.card}>
+    <View style={sharedStyles.authorRow}>{post.avatarUrl ? <Image source={{ uri: post.avatarUrl }} style={sharedStyles.avatar} /> : <View style={[sharedStyles.avatar, sharedStyles.avatarFallback]}><Text style={sharedStyles.initial}>{post.authorName.slice(0, 1)}</Text></View>}<View style={{ flex: 1 }}><Text numberOfLines={1} style={sharedStyles.author}>{post.authorName}</Text>{post.authorHandle ? <Text numberOfLines={1} style={sharedStyles.handle}>@{post.authorHandle.replace(/^@/, "")}</Text> : null}</View></View>
+    {post.imageUrl ? <View style={sharedStyles.mediaWrap}>{video ? <VideoThumbnailPreview uri={post.imageUrl} style={sharedStyles.media} /> : <Image source={{ uri: post.imageUrl }} style={sharedStyles.media} />}{video ? <View style={sharedStyles.play}><Play color="#fff" fill="#fff" size={22} /></View> : null}</View> : null}
+    <Text numberOfLines={3} style={sharedStyles.caption}>{post.body || post.title || "Peefit post"}</Text>
+    <Text style={sharedStyles.open}>View post</Text>
+  </Pressable>;
+}
+
+const sharedStyles = StyleSheet.create({ card: { width: 230, borderRadius: 16, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.96)", borderWidth: 1, borderColor: "rgba(100,116,139,0.18)" }, authorRow: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10 }, avatar: { width: 32, height: 32, borderRadius: 16 }, avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#E7DBFF" }, initial: { color: "#6D35DB", fontWeight: "900" }, author: { color: "#172033", fontWeight: "900", fontSize: 12 }, handle: { color: "#64748B", fontSize: 10, marginTop: 1 }, mediaWrap: { height: 210, backgroundColor: "#111", position: "relative" }, media: { width: "100%", height: "100%" }, play: { position: "absolute", alignSelf: "center", top: "40%", width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }, caption: { color: "#283247", fontSize: 12, lineHeight: 17, paddingHorizontal: 10, paddingTop: 9 }, open: { color: "#6D35DB", fontSize: 11, fontWeight: "900", padding: 10 }, unavailable: { width: 220, borderRadius: 14, padding: 14, backgroundColor: "rgba(255,255,255,0.92)" }, unavailableTitle: { color: "#172033", fontWeight: "900", fontSize: 13 }, unavailableText: { color: "#64748B", fontSize: 11, lineHeight: 16, marginTop: 4 } });
 
 async function uploadMessageMedia(userId: string, threadId: string, attachment: ChatAttachment) {
   if (!supabase || !attachment.uri) throw new Error("Media upload is unavailable.");

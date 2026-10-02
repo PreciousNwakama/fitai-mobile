@@ -7,9 +7,9 @@ import type { StoryGroup } from "./StoriesRail";
 import { styles } from "../styles";
 import { getCommunityMediaSignedUrl } from "../../../data/community";
 
-type StoryViewerProps = { groups: StoryGroup[]; initialGroupIndex: number; onClose: () => void; onViewed: (storyId: string) => void; onProfile?: (userId: string) => void };
+type StoryViewerProps = { groups: StoryGroup[]; initialGroupIndex: number; onClose: () => void; onViewed: (storyId: string) => void; onProfile?: (userId: string) => void; onPost?: (postId: string) => void };
 
-export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onProfile }: StoryViewerProps) {
+export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onProfile, onPost }: StoryViewerProps) {
   const [groupIndex, setGroupIndex] = useState(initialGroupIndex);
   const [storyIndex, setStoryIndex] = useState(0);
   const group = groups[groupIndex] ?? null;
@@ -83,6 +83,7 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
         <Pressable accessibilityRole="button" accessibilityLabel="Previous story" onPress={goBack} style={styles.storyTapLeft}><ChevronLeft color="transparent" size={24} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Next story" onPress={goForward} style={styles.storyTapRight}><ChevronRight color="transparent" size={24} /></Pressable>
       </View>
+      {story.sharedPost ? <Pressable accessibilityRole="button" accessibilityLabel="View shared post" onPress={() => onPost?.(story.sharedPost!.id)} style={[styles.storyCaption, { bottom: 70, alignSelf: "center", borderRadius: 18 }]}><Text style={styles.storyCaptionText}>{story.sharedPost.author} · View post</Text></Pressable> : null}
       {story.caption ? <View style={styles.storyCaption}><Text style={styles.storyCaptionText}>{story.caption}</Text></View> : null}
     </View>
   </Modal>;

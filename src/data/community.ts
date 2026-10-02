@@ -41,6 +41,7 @@ export type CommunityPost = {
   imageUrl?: string;
   imageStoragePath?: string;
   imageTall?: boolean;
+  mediaType?: "image" | "video";
   repostedFrom?: string;
   audience?: AudienceSelection;
   isPremium?: boolean;
@@ -59,6 +60,8 @@ export type CommunityStory = {
   createdAt: string;
   expiresAt: string;
   audience?: AudienceSelection;
+  sharedPostId?: string;
+  sharedPost?: CommunityPost;
 };
 
 export const communityCategories: CommunityCategory[] = ["All", "Recipes", "Workouts", "Nutrition", "Motivation", "General"];
@@ -646,7 +649,7 @@ export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
 
   const { data, error } = await supabase
     .from("community_stories")
-    .select("id,user_id,media_type,media_url,caption,created_at,expires_at,audience_scope,audience_exclusions,audience_allowlist")
+    .select("id,user_id,media_type,media_url,caption,created_at,expires_at,audience_scope,audience_exclusions,audience_allowlist,shared_post_id")
     .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: true });
   if (error || !data) return null;
@@ -655,8 +658,13 @@ export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
   const authorIds = Array.from(new Set(data.map((story) => story.user_id as string).filter(Boolean)));
   const profiles = await loadPublicProfiles(authorIds);
   const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+  const linkedPostIds = new Set(data.map((story) => story.shared_post_id as string | null).filter(Boolean));
+  const linkedPosts = linkedPostIds.size ? await loadCommunityPosts() : [];
+  const linkedPostById = new Map(linkedPosts.filter((post) => linkedPostIds.has(post.id)).map((post) => [post.id, post]));
   return Promise.all(data.map(async (story) => {
-    const resolved = await resolveMediaReference(story.media_url as string);
+    const sharedPostId = story.shared_post_id as string | null;
+    const sharedPost = sharedPostId ? linkedPostById.get(sharedPostId) : undefined;
+    const resolved = story.media_url ? await resolveMediaReference(story.media_url as string) : { imageUrl: sharedPost?.imageUrl, imageStoragePath: sharedPost?.imageStoragePath };
     const profile = profileById.get(story.user_id as string);
     return {
       id: story.id as string,
@@ -673,7 +681,9 @@ export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
         scope: (story.audience_scope as AudienceSelection["scope"]) ?? "friends",
         excludedFriendIds: Array.isArray(story.audience_exclusions) ? story.audience_exclusions as string[] : undefined,
         allowedFriendIds: Array.isArray(story.audience_allowlist) ? story.audience_allowlist as string[] : undefined
-      }
+      },
+      sharedPostId: sharedPostId ?? undefined,
+      sharedPost
     } satisfies CommunityStory;
   }));
 }
@@ -890,6 +900,7 @@ async function loadRemoteCommunityPosts() {
       avatarUrl: authorProfile?.avatar_url ?? undefined,
       imageUrl: resolvedMedia.imageUrl,
       imageStoragePath: resolvedMedia.imageStoragePath,
+      mediaType: post.post_type === "video" ? "video" : resolvedMedia.imageUrl ? "image" : undefined,
       audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined },
       isPremium: Boolean(post.is_premium)
       ,location: isSharedLocation(post.location) ? post.location : undefined
