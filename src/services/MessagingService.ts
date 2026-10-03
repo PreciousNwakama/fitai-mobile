@@ -20,7 +20,11 @@ export type DirectThread = {
   deletedAt?: string;
 };
 
-export type ChatContact = PublicChatProfile & { relationship: "friend" | "recent" | "following" | "follower" };
+export type ChatContact = PublicChatProfile & {
+  relationship: "friend" | "recent" | "following" | "follower" | "pending_sent" | "pending_received" | "member";
+  isFrequent: boolean;
+  lastContactedAt?: string;
+};
 export type ChatMessageSearchResult = { messageId: string; threadId: string; content: string; createdAt: string };
 export type ThreadStatePatch = { archivedAt?: string | null; mutedUntil?: string | null; pinnedAt?: string | null; markedUnread?: boolean; clearedBefore?: string | null; deletedAt?: string | null };
 
@@ -194,7 +198,7 @@ export async function searchChatDirectory(term = "", limit = 40): Promise<ChatCo
   if (!supabase) return [];
   const { data, error } = await supabase.rpc("search_chat_directory", { search_term: term, result_limit: limit });
   if (error) throw error;
-  return (data ?? []).map((row: Record<string, unknown>) => ({ id: String(row.id), name: String(row.full_name ?? "Peefit member"), handle: row.handle ? String(row.handle) : undefined, avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined, relationship: row.relationship as ChatContact["relationship"] }));
+  return (data ?? []).map((row: Record<string, unknown>) => ({ id: String(row.id), name: String(row.full_name ?? "Peefit member"), handle: row.handle ? String(row.handle) : undefined, avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined, relationship: row.relationship as ChatContact["relationship"], isFrequent: Boolean(row.is_frequent), lastContactedAt: row.last_contacted_at ? String(row.last_contacted_at) : undefined }));
 }
 
 export async function searchOwnChatMessages(term: string, limit = 30): Promise<ChatMessageSearchResult[]> {
