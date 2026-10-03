@@ -9,8 +9,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Phone, Play, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
@@ -19,7 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
-import { deleteDirectMessage, getOrCreateDirectThread, isUuid, loadDirectMessages, loadDirectThreads, loadPublicChatProfile, markDirectMessagesRead, recallDirectMessage, sendDirectMessage, subscribeToThreadMessages, type DirectMessage } from "../services/MessagingService";
+import { clearThreadForUser, deleteDirectMessage, getOrCreateDirectThread, isUuid, loadDirectMessages, loadDirectThreads, loadPublicChatProfile, markDirectMessagesRead, recallDirectMessage, sendDirectMessage, subscribeToThreadMessages, updateThreadState, type DirectMessage } from "../services/MessagingService";
 import { LocationMessageCard } from "../components/chat/LocationMessageCard";
 import { LocationPickerModal } from "../components/chat/LocationPickerModal";
 import type { SharedLocation } from "../services/LocationSharingService";
@@ -102,12 +102,14 @@ export function ChatDetailScreen() {
     avatar: undefined
   };
   const [recipient, setRecipient] = useState(fallbackRecipient);
-  const [messages, setMessages] = useState<ChatMessage[]>(() => getStarterMessages(t));
+  const [messages, setMessages] = useState<ChatMessage[]>(() => recipientUserId && isUuid(recipientUserId) ? [] : getStarterMessages(t));
   const [draft, setDraft] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [callActive, setCallActive] = useState(false);
+  const sendingRef = useRef(false);
+  const messageScrollRef = useRef<ScrollView>(null);
+  const messageOffsets = useRef(new Map<string, number>());
   const [resolvedThreadId, setResolvedThreadId] = useState<string | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [activeMedia, setActiveMedia] = useState<ChatAttachment | null>(null);
@@ -133,12 +135,12 @@ export function ChatDetailScreen() {
     void getOrCreateDirectThread(user.id, recipientUserId).then(async (id) => {
       if (!mounted || !id) return;
       setResolvedThreadId(id);
-      const loaded = await loadDirectMessages(id);
+      const loaded = await loadDirectMessages(id, user.id);
       if (mounted) setMessages(loaded.map((message) => mapRemoteMessage(message, user.id)));
       await markDirectMessagesRead(id, user.id);
       unsubscribe = subscribeToThreadMessages(id, (message) => {
         if (!mounted) return;
-        if (message.sharedPostId) { void loadDirectMessages(id).then((items) => { if (mounted) setMessages(items.map((item) => mapRemoteMessage(item, user.id))); }); return; }
+        if (message.sharedPostId) { void loadDirectMessages(id, user.id).then((items) => { if (mounted) setMessages(items.map((item) => mapRemoteMessage(item, user.id))); }); return; }
         setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, mapRemoteMessage(message, user.id)]);
       });
     }).catch(() => undefined);
@@ -146,13 +148,22 @@ export function ChatDetailScreen() {
   }, [recipientUserId, remoteEnabled, user?.id]);
 
   const groupedDate = useMemo(() => new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }), []);
+  useEffect(() => {
+    const target = route.params?.focusMessageId;
+    if (!target || !messages.some((message) => message.id === target)) return;
+    setSelectedIds([target]);
+    const timer = setTimeout(() => messageScrollRef.current?.scrollTo({ y: Math.max(0, (messageOffsets.current.get(target) ?? 0) - 80), animated: true }), 180);
+    return () => clearTimeout(timer);
+  }, [messages, route.params?.focusMessageId]);
 
   async function sendMessage() {
+    if (sendingRef.current) return;
     const text = draft.trim();
     if (!text && !pendingAttachments.length) {
       return;
     }
 
+    sendingRef.current = true;
     HapticService.selection();
     if (remoteEnabled && resolvedThreadId && user?.id && recipientUserId) {
       try {
@@ -170,9 +181,11 @@ export function ChatDetailScreen() {
         setDraft("");
         setPendingAttachments([]);
         setReplyingTo(null);
+        sendingRef.current = false;
         return;
       } catch {
         Alert.alert(t("newFeatures.chatDetail.sendFailed", { defaultValue: "Message not sent" }), t("newFeatures.chatDetail.sendFailedText", { defaultValue: "Please try again when you are online." }));
+        sendingRef.current = false;
         return;
       }
     }
@@ -188,6 +201,7 @@ export function ChatDetailScreen() {
     setDraft("");
     setPendingAttachments([]);
     setReplyingTo(null);
+    sendingRef.current = false;
   }
 
   async function runMessageAction(action: MessageAction) {
@@ -318,12 +332,6 @@ export function ChatDetailScreen() {
     setMenuOpen((open) => !open);
   }
 
-  function startVoiceCall() {
-    HapticService.selection();
-    setMenuOpen(false);
-    setCallActive(true);
-  }
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.keyboardView}>
@@ -331,7 +339,7 @@ export function ChatDetailScreen() {
           <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <ChevronLeft color="#64748B" size={24} strokeWidth={2.6} />
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("CreatorProfile", { creatorId: threadId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" onPress={() => recipientUserId && navigation.navigate("UserProfile", { userId: recipientUserId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
             {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
             <View style={styles.recipientCopy}>
               <Text style={styles.recipientName} numberOfLines={1}>{recipient.name}</Text>
@@ -339,9 +347,6 @@ export function ChatDetailScreen() {
             </View>
           </Pressable>
           <View style={styles.headerActions}>
-            <Pressable accessibilityRole="button" onPress={startVoiceCall} style={({ pressed }) => [styles.smallIconButton, callActive && styles.smallIconButtonActive, pressed && styles.pressed]}>
-              <Phone color="#64748B" size={18} strokeWidth={2.5} />
-            </Pressable>
             <Pressable accessibilityRole="button" onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
               <MoreHorizontal color="#64748B" size={20} strokeWidth={2.6} />
             </Pressable>
@@ -352,19 +357,22 @@ export function ChatDetailScreen() {
           <View style={styles.threadMenu}>
             <Pressable accessibilityRole="button" onPress={() => {
               setMenuOpen(false);
-              navigation.navigate("CreatorProfile", { creatorId: threadId });
+              if (recipientUserId) navigation.navigate("UserProfile", { userId: recipientUserId });
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
               <Text style={styles.threadMenuText}>{t("newFeatures.chatDetail.viewCreator")}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => {
               HapticService.selection();
-              setMuted((current) => !current);
+              const next = !muted;
+              setMuted(next);
+              if (resolvedThreadId && user?.id) void updateThreadState(resolvedThreadId, user.id, { mutedUntil: next ? "9999-12-31T23:59:59.000Z" : null }).catch(() => setMuted(!next));
               setMenuOpen(false);
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
               <Text style={styles.threadMenuText}>{muted ? t("notifications.turnOn", { defaultValue: "Turn on notifications" }) : t("notifications.turnOff", { defaultValue: "Turn off notifications" })}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => {
               setMessages([]);
+              if (resolvedThreadId && user?.id) void clearThreadForUser(resolvedThreadId, user.id).catch(() => undefined);
               setMenuOpen(false);
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
               <Text style={styles.threadMenuDangerText}>{t("newFeatures.chatDetail.clearLocalChat")}</Text>
@@ -372,27 +380,12 @@ export function ChatDetailScreen() {
           </View>
         ) : null}
 
-        {callActive ? (
-          <View style={styles.callBanner}>
-            <View style={styles.callPulse}>
-              <Phone color="#FFFFFF" size={16} strokeWidth={2.6} />
-            </View>
-            <View style={styles.callCopy}>
-              <Text style={styles.callTitle}>{t("newFeatures.chatDetail.voiceCallTitle", { defaultValue: "Voice call" })}</Text>
-              <Text style={styles.callText}>{t("newFeatures.chatDetail.voiceCallText", { name: recipient.name, defaultValue: "Calling {{name}}..." })}</Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => setCallActive(false)} style={({ pressed }) => [styles.endCallButton, pressed && styles.pressed]}>
-              <Text style={styles.endCallText}>{t("common.end", { defaultValue: "End" })}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
+        <ScrollView ref={messageScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
           <Text style={styles.datePill}>{groupedDate}</Text>
           {messages.length ? messages.map((message) => {
             const mine = message.sender === "me";
             return (
-              <View key={message.id} style={[styles.messageRow, mine && styles.messageRowMine]}>
+              <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)} style={[styles.messageRow, mine && styles.messageRowMine]}>
                 <Pressable onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={(event) => { setActionY(event.nativeEvent.pageY); setActiveMessage(message); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
                   {message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{messages.find((item) => item.id === message.replyToId)?.text || "Original message"}</Text></View> : null}
                   {message.attachments?.length ? (

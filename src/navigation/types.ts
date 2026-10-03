@@ -44,7 +44,7 @@ export type RootStackParamList = {
   ChannelRequests: { channelId?: string } | undefined;
   ChannelOwnerDashboard: { channelId?: string } | undefined;
   DirectMessages: undefined;
-  ChatDetail: { threadId?: string; recipientName?: string; recipientUserId?: string } | undefined;
+  ChatDetail: { threadId?: string; recipientName?: string; recipientUserId?: string; focusMessageId?: string } | undefined;
   ProfileConnections: { initialTab?: "followers" | "following" | "subscribers" } | undefined;
   ProfileScanner: undefined;
   ProfileLink: { userId: string };
