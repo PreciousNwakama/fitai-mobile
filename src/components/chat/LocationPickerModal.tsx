@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { chatT, chatNumber, chatLocationLabel } from "../../utils/chatLocalization";
 import { ChatModal } from "./ChatModal";
 import { MapPin, Navigation, Search, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -10,6 +12,7 @@ import type { MapCoordinate } from "../../services/GymFinderMapService";
 import { LocationDropMap } from "./LocationDropMap";
 
 export function LocationPickerModal({ visible, onClose, onSend }: { visible: boolean; onClose: () => void; onSend: (location: SharedLocation) => Promise<void> | void }) {
+  useTranslation();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<LocationSuggestion[]>([]);
   const [selected, setSelected] = useState<SharedLocation | null>(null);
@@ -34,7 +37,7 @@ export function LocationPickerModal({ visible, onClose, onSend }: { visible: boo
     setLoading(true);
     const location = await locationSharingService.current();
     setLoading(false);
-    if (!location) Alert.alert("Location unavailable", "Allow location access or search for an address, landmark, city, or postcode.");
+    if (!location) Alert.alert(chatT("locationUnavailable"), chatT("locationUnavailableBody"));
     else { setSearchOrigin(location); setSelected(location); }
   }
 
@@ -52,15 +55,15 @@ export function LocationPickerModal({ visible, onClose, onSend }: { visible: boo
     finally { setSending(false); }
   }
 
-  return <ChatModal title="Share a location" visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+  return <ChatModal title={chatT("shareALocation")} visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <View style={styles.backdrop}><ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.sheet}>
       <View style={styles.handle} />
-      <View style={styles.header}><View><Text style={styles.title}>Share a location</Text><Text style={styles.subtitle}>Send a static pin. Your live movement is never shared.</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close location picker" onPress={onClose} style={styles.close}><X color="#667085" size={20} /></Pressable></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Use current location" accessibilityHint="Requests location permission and selects your current position" accessibilityState={{busy:loading,disabled:loading}} disabled={loading} onPress={useCurrent} style={styles.current}><View style={styles.currentIcon}><Navigation color="#FFFFFF" size={19} /></View><View style={styles.currentCopy}><Text style={styles.currentTitle}>Use current location</Text><Text style={styles.currentText}>Permission is requested only when you choose this</Text></View>{loading ? <ActivityIndicator color="#6D36E8" /> : null}</Pressable>
-      <View style={styles.search}><Search color="#7D7488" size={19} /><TextInput accessibilityLabel="Search address, landmark, city or postcode" returnKeyType="search" value={query} onChangeText={setQuery} placeholder="Search address, landmark, city or postcode" placeholderTextColor="#948B9C" style={styles.input} /></View>
-      {results.length ? <ScrollView keyboardShouldPersistTaps="handled" style={styles.results}>{results.map((result) => <Pressable accessibilityRole="button" accessibilityLabel={`${result.label}, ${result.subtitle??""}`} accessibilityHint="Selects this location" key={result.id} onPress={() => choose(result)} style={styles.result}><MapPin color="#6D36E8" size={18} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{result.label}</Text>{result.subtitle ? <Text style={styles.resultText}>{result.subtitle}</Text> : null}</View></Pressable>)}</ScrollView> : null}
-      {selected ? <View style={styles.selected}><LocationDropMap location={selected} onDrop={setSelected} /><Text accessibilityLiveRegion="polite" style={styles.selectedTitle}>{selected.label}</Text><Text style={styles.selectedText}>{selected.address || `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)}`}</Text><Text style={styles.dropHint}>Tap anywhere on the map to move the pin.</Text></View> : <View style={styles.empty}><MapPin color="#9B8FB0" size={30} /><Text style={styles.emptyText}>Choose your current location or search for a place.</Text></View>}
-      <Pressable accessibilityRole="button" accessibilityLabel="Send location" accessibilityState={{disabled:!selected||sending,busy:sending}} disabled={!selected || sending} onPress={submit} style={[styles.send, (!selected || sending) && styles.disabled]}><Text style={styles.sendText}>{sending ? "Sending..." : "Send location"}</Text></Pressable>
+      <View style={styles.header}><View><Text style={styles.title}>{chatT("shareALocation")}</Text><Text style={styles.subtitle}>{chatT("staticPinHelp")}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={chatT("closeLocation")} onPress={onClose} style={styles.close}><X color="#667085" size={20} /></Pressable></View>
+      <Pressable accessibilityRole="button" accessibilityLabel={chatT("useCurrentLocation")} accessibilityHint={chatT("currentLocationHint")} accessibilityState={{busy:loading,disabled:loading}} disabled={loading} onPress={useCurrent} style={styles.current}><View style={styles.currentIcon}><Navigation color="#FFFFFF" size={19} /></View><View style={styles.currentCopy}><Text style={styles.currentTitle}>{chatT("useCurrentLocation")}</Text><Text style={styles.currentText}>{chatT("permissionOnChoose")}</Text></View>{loading ? <ActivityIndicator color="#6D36E8" /> : null}</Pressable>
+      <View style={styles.search}><Search color="#7D7488" size={19} /><TextInput accessibilityLabel={chatT("locationSearch")} returnKeyType="search" value={query} onChangeText={setQuery} placeholder={chatT("locationSearch")} placeholderTextColor="#948B9C" style={styles.input} /></View>
+      {results.length ? <ScrollView keyboardShouldPersistTaps="handled" style={styles.results}>{results.map((result) => <Pressable accessibilityRole="button" accessibilityLabel={`${result.label}, ${result.subtitle??""}`} accessibilityHint={chatT("selectLocationHint")} key={result.id} onPress={() => choose(result)} style={styles.result}><MapPin color="#6D36E8" size={18} /><View style={styles.resultCopy}><Text style={styles.resultTitle}>{result.label}</Text>{result.subtitle ? <Text style={styles.resultText}>{result.subtitle}</Text> : null}</View></Pressable>)}</ScrollView> : null}
+      {selected ? <View style={styles.selected}><LocationDropMap location={selected} onDrop={setSelected} /><Text accessibilityLiveRegion="polite" style={styles.selectedTitle}>{chatLocationLabel(selected)}</Text><Text style={styles.selectedText}>{selected.address || chatT("coordinates", {latitude:chatNumber(selected.latitude,{minimumFractionDigits:5,maximumFractionDigits:5}),longitude:chatNumber(selected.longitude,{minimumFractionDigits:5,maximumFractionDigits:5})})}</Text><Text style={styles.dropHint}>{chatT("movePinHelp")}</Text></View> : <View style={styles.empty}><MapPin color="#9B8FB0" size={30} /><Text style={styles.emptyText}>{chatT("chooseLocation")}</Text></View>}
+      <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendLocation")} accessibilityState={{disabled:!selected||sending,busy:sending}} disabled={!selected || sending} onPress={submit} style={[styles.send, (!selected || sending) && styles.disabled]}><Text style={styles.sendText}>{sending ? "Sending..." : chatT("sendLocation")}</Text></Pressable>
     </ScrollView></View>
   </ChatModal>;
 }

@@ -1,3 +1,4 @@
+import { chatT } from "../utils/chatLocalization";
 import { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -378,7 +379,7 @@ function createHistorySessions(history: ChatMessage[], language: string): ChatHi
       const sortedMessages = [...messages].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
       const firstMessage = sortedMessages.find((message) => message.role === "user") ?? sortedMessages[0];
       const lastMessage = sortedMessages[sortedMessages.length - 1];
-      const preview = firstMessage?.content?.trim() || "Peefit Coach conversation";
+      const preview = firstMessage?.content?.trim() || chatT("history");
       const lastDate = new Date(lastMessage?.createdAt ?? key);
 
       return {

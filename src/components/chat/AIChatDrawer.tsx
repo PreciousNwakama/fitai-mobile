@@ -1,3 +1,4 @@
+import { chatLocale } from "../../utils/chatLocalization";
 import { DrawerResizeButton, DrawerCloseButton } from "../DrawerControls";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
@@ -664,7 +665,7 @@ function formatTime(value: string) {
     return "";
   }
 
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString(chatLocale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 const styles = StyleSheet.create({

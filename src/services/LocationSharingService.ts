@@ -1,3 +1,4 @@
+import { chatT, chatLocationLabel } from "../utils/chatLocalization";
 import { Alert, Linking, Platform } from "react-native";
 
 import { gymFinderMapService, type LocationSuggestion, type MapCoordinate } from "./GymFinderMapService";
@@ -13,7 +14,7 @@ export const locationSharingService = {
     const permission = await gymFinderMapService.requestLocationPermission();
     if (!permission.granted) return null;
     const coordinate = await gymFinderMapService.getCurrentLocation(true);
-    return coordinate ? { ...coordinate, label: "Current location", precision: "precise" } : null;
+    return coordinate ? { ...coordinate, label: chatT("currentLocation"), precision: "precise" } : null;
   },
 
   search(query: string, origin?: MapCoordinate): Promise<LocationSuggestion[]> {
@@ -22,7 +23,7 @@ export const locationSharingService = {
 
   async openDirections(location: SharedLocation, provider: "apple" | "google" | "waze" | "system" = "system") {
     const destination = `${location.latitude},${location.longitude}`;
-    const label = encodeURIComponent(location.label || "Shared location");
+    const label = encodeURIComponent(chatLocationLabel(location));
     const url = provider === "apple" ? `https://maps.apple.com/?daddr=${destination}&q=${label}`
       : provider === "google" ? (Platform.OS === "ios" ? `comgooglemaps://?daddr=${destination}&directionsmode=driving` : `google.navigation:q=${destination}&mode=d`)
       : provider === "waze" ? `waze://?ll=${destination}&navigate=yes`
@@ -33,12 +34,12 @@ export const locationSharingService = {
   async chooseNavigation(location: SharedLocation) {
     const candidates: Array<{ label: string; provider: "apple" | "google" | "waze" | "system"; probe?: string }> = Platform.OS === "ios"
       ? [{ label: "Apple Maps", provider: "apple" }, { label: "Google Maps", provider: "google", probe: "comgooglemaps://" }, { label: "Waze", provider: "waze", probe: "waze://" }]
-      : [{ label: "Google Maps", provider: "google", probe: "google.navigation:q=0,0" }, { label: "Waze", provider: "waze", probe: "waze://" }, { label: "Choose another map", provider: "system" }];
+      : [{ label: "Google Maps", provider: "google", probe: "google.navigation:q=0,0" }, { label: "Waze", provider: "waze", probe: "waze://" }, { label: chatT("anotherMap"), provider: "system" }];
     const supported = await Promise.all(candidates.map(async (candidate) => !candidate.probe || Linking.canOpenURL(candidate.probe).catch(() => false)));
     const options = candidates.filter((_, index) => supported[index]);
-    Alert.alert("Open directions with", location.label || "Shared location", [
+    Alert.alert(chatT("openDirections"), chatLocationLabel(location), [
       ...options.map((option) => ({ text: option.label, onPress: () => void locationSharingService.openDirections(location, option.provider) })),
-      { text: "Cancel", style: "cancel" as const }
+      { text: chatT("cancel"), style: "cancel" as const }
     ]);
   }
 };

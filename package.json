@@ -18,14 +18,15 @@
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
     "postinstall": "node scripts/patch-react-native-voice.js",
-    "audit:translations": "node scripts/audit-translations.js",
+    "audit:translations": "node scripts/audit-translations.js && node scripts/audit-chat-localization.js",
     "check": "npm run typecheck && npm run audit:translations && node node_modules/expo/bin/cli install --check",
     "check:fast": "npm run typecheck && npm run audit:translations",
     "preflight:mobile": "node scripts/mobile-preflight.js",
     "release:check": "npm run check:fast && npm run preflight:mobile",
     "integration:smoke": "node scripts/technical-integration-smoke.js",
     "integration:smoke:strict": "node scripts/technical-integration-smoke.js --strict",
-    "prepublish:technical": "npm run release:check && npm run doctor && npm run integration:smoke:strict"
+    "prepublish:technical": "npm run release:check && npm run doctor && npm run integration:smoke:strict",
+    "audit:chat-localization": "node scripts/audit-chat-localization.js"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",

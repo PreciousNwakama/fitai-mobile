@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { chatT, chatNumber, chatLocationLabel } from "../../utils/chatLocalization";
 import { Navigation } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -6,17 +8,18 @@ import { locationSharingService, type SharedLocation } from "../../services/Loca
 import { LocationPreviewMap } from "./LocationPreviewMap";
 
 export function LocationMessageCard({ location, mine = false }: { location: SharedLocation; mine?: boolean }) {
+  useTranslation();
   const open = async () => {
     HapticService.selection();
     await locationSharingService.chooseNavigation(location).catch(() => undefined);
   };
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open directions to ${location.label || "shared location"}`} onPress={open} style={({ pressed }) => [styles.card, mine && styles.cardMine, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={chatT("directionsTo", {place:chatLocationLabel(location)})} onPress={open} style={({ pressed }) => [styles.card, mine && styles.cardMine, pressed && styles.pressed]}>
       <LocationPreviewMap location={location} />
       <View style={styles.copy}>
         <View style={styles.textWrap}>
-          <Text numberOfLines={1} style={[styles.title, mine && styles.titleMine]}>{location.label || "Shared location"}</Text>
-          <Text numberOfLines={2} style={[styles.address, mine && styles.addressMine]}>{location.address || `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`}</Text>
+          <Text numberOfLines={1} style={[styles.title, mine && styles.titleMine]}>{chatLocationLabel(location)}</Text>
+          <Text numberOfLines={2} style={[styles.address, mine && styles.addressMine]}>{location.address || chatT("coordinates", {latitude:chatNumber(location.latitude,{minimumFractionDigits:5,maximumFractionDigits:5}),longitude:chatNumber(location.longitude,{minimumFractionDigits:5,maximumFractionDigits:5})})}</Text>
         </View>
         <Navigation color={mine ? "#FFFFFF" : "#6D36E8"} size={20} />
       </View>

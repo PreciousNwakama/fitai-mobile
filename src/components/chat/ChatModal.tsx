@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { chatT } from "../../utils/chatLocalization";
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
 import { AccessibilityInfo, findNodeHandle, Keyboard, Modal, Pressable, Text, View, type ModalProps } from "react-native";
 
@@ -7,6 +9,7 @@ import { AccessibilityInfo, findNodeHandle, Keyboard, Modal, Pressable, Text, Vi
 export const ChatReturnFocus = createContext<RefObject<Text | View | null> | undefined>(undefined);
 
 export function ChatModal({ title, returnFocusRef, children, onShow, onDismiss, onRequestClose, ...props }: Omit<ModalProps, "onRequestClose"> & { title: string; returnFocusRef?: RefObject<Text | View | null>; onRequestClose: () => void }) {
+  useTranslation();
   const screenFocusRef = useContext(ChatReturnFocus);
   const closeRef = useRef<View>(null);
   const wasVisible = useRef(false);
@@ -28,7 +31,7 @@ export function ChatModal({ title, returnFocusRef, children, onShow, onDismiss, 
     <View style={{ flex: 1 }} accessibilityViewIsModal importantForAccessibility="yes" onAccessibilityEscape={onRequestClose}>
       <View style={{ paddingTop: 48, paddingHorizontal: 16, backgroundColor: "#FFFDF9", flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: "#171225", fontSize: 18, fontWeight: "700" }}>{title}</Text>
-        <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel={`Close ${title}`} onPress={onRequestClose} style={{ minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#6D35DB" }}>Close</Text></Pressable>
+        <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel={chatT("closeModal", {title})} onPress={onRequestClose} style={{ minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#6D35DB" }}>{chatT("close")}</Text></Pressable>
       </View>
       {children}
     </View>

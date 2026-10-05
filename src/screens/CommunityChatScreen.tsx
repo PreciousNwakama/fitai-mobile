@@ -1,3 +1,4 @@
+import { chatT, chatTime } from "../utils/chatLocalization";
 import { ChatReturnFocus } from "../components/chat/ChatModal";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -65,6 +66,7 @@ type Reaction = {
 
 type ChatUser = {
   name: string;
+  nameKey?: "you" | "member";
   avatar: string;
   isVerified?: boolean;
 };
@@ -85,6 +87,7 @@ type ChatMessage = {
   message?: string;
   messageKey?: string;
   timestamp?: string;
+  createdAt?: string;
   media?: string;
   reactions?: Reaction[];
   replies?: ChatReply[];
@@ -247,11 +250,11 @@ export function CommunityChatScreen() {
         setDraft("");
         return;
       } catch {
-        Alert.alert("Message not sent", "Please check your connection and try again.");
+        Alert.alert(chatT("sendFailed"), chatT("connectionError"));
         return;
       }
     }
-    Alert.alert("Chat unavailable", "This community conversation is no longer available.");
+    Alert.alert(chatT("chatUnavailable"), chatT("communityUnavailable"));
   }
 
   async function sendLocation(location: SharedLocation) {
@@ -261,11 +264,11 @@ export function CommunityChatScreen() {
         if (sent) setMessages((current) => current.some((message) => message.id === sent.id) ? current : [...current, mapGroupMessage(sent, user.id)]);
         return;
       } catch {
-        Alert.alert("Location not sent", "Only authorized channel members can share locations here.");
-        throw new Error("Location not sent");
+        Alert.alert(chatT("locationFailed"), chatT("locationMembersOnly"));
+        throw new Error(chatT("locationFailed"));
       }
     }
-    setMessages((current) => [...current, { id: `location-${Date.now()}`, type: "member", user: { name: "You", avatar: "" }, location, message: "", timestamp: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }]);
+    setMessages((current) => [...current, { id: `location-${Date.now()}`, type: "member", user: { name: chatT("you"), nameKey: "you", avatar: "" }, location, message: "", timestamp: chatTime(new Date()) }]);
   }
 
   function insertComposerToken(token: string) {
@@ -291,17 +294,17 @@ export function CommunityChatScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.keyboardView}>
         <View style={styles.shell}>
           <View style={styles.topBar}>
-            <Pressable ref={screenFocusRef} accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Pressable ref={screenFocusRef} accessibilityRole="button" accessibilityLabel={chatT("back")} onPress={goBack} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
               <ArrowLeft color={colors.primary} size={22} strokeWidth={2.6} />
             </Pressable>
             <View style={styles.titleBlock}>
               <Text numberOfLines={1} style={styles.channelTitle}>{t("newFeatures.communityChat.channelName")}</Text>
               <Text style={styles.onlineText}>{t("newFeatures.communityChat.membersOnline", { count: chatData.membersOnline })}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Share channel" onPress={shareChannel} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={chatT("shareChannel")} onPress={shareChannel} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
               <MoreHorizontal color={colors.primary} size={22} strokeWidth={2.6} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={isSubscribed?"Leave channel":"Join channel"} accessibilityState={{selected:isSubscribed}} onPress={toggleSubscribe} style={({ pressed }) => [styles.subscribeButton, isSubscribed && styles.subscribeButtonActive, pressed && styles.buttonPressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={isSubscribed?chatT("leaveChannel"):chatT("joinChannel")} accessibilityState={{selected:isSubscribed}} onPress={toggleSubscribe} style={({ pressed }) => [styles.subscribeButton, isSubscribed && styles.subscribeButtonActive, pressed && styles.buttonPressed]}>
               {isSubscribed ? <Check color="#FFFFFF" size={15} strokeWidth={3} /> : null}
               <Text style={[styles.subscribeText, isSubscribed && styles.subscribeTextActive]}>{isSubscribed ? t("newFeatures.communityChat.joined") : t("newFeatures.communityChat.subscribe")}</Text>
             </Pressable>
@@ -344,7 +347,7 @@ export function CommunityChatScreen() {
             {isWide ? (
               <BlurView intensity={18} tint="light" style={styles.rightPanel}>
                 <Text style={styles.panelTitle}>{t("newFeatures.common.members")}</Text>
-                <Text style={{ color: colors.textMuted, padding: 18 }}>Member details will appear when people join this conversation.</Text>
+                <Text style={{ color: colors.textMuted, padding: 18 }}>{chatT("memberDetails")}</Text>
               </BlurView>
             ) : null}
           </Animated.View>
@@ -352,23 +355,23 @@ export function CommunityChatScreen() {
           <View style={styles.composerWrap}>
             <Text style={styles.typingText}>{t("newFeatures.communityChat.typing")}</Text>
             <View style={styles.attachmentRow}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Insert photo placeholder" onPress={() => insertComposerToken("[Photo]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={chatT("insertPhoto")} onPress={() => insertComposerToken(t("newFeatures.chatDetail.photoToken"))} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <Camera color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Insert smile" onPress={() => insertComposerToken(":)")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={chatT("insertSmile")} onPress={() => insertComposerToken(":)")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <Smile color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Insert attachment placeholder" onPress={() => insertComposerToken("[Attachment]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={chatT("insertAttachment")} onPress={() => insertComposerToken(t("newFeatures.chatDetail.attachmentToken"))} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <FilePlus2 color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Share location" onPress={() => setLocationPickerOpen(true)} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={chatT("shareLocation")} onPress={() => setLocationPickerOpen(true)} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <MapPin color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
               </View>
             <View style={styles.composer}>
               <TextInput
-                accessibilityLabel={`Message ${activeChannelName}`}
-                accessibilityHint="Write a message, then use Send message"
+                accessibilityLabel={t("newFeatures.communityChat.messagePlaceholder", {channel:activeChannelName})}
+                accessibilityHint={chatT("composerHint")}
                 value={draft}
                 onChangeText={setDraft}
                 placeholder={t("newFeatures.communityChat.messagePlaceholder", { channel: activeChannelName })}
@@ -377,14 +380,14 @@ export function CommunityChatScreen() {
                 style={styles.input}
                 onSubmitEditing={sendMessage}
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{disabled:!draft.trim()}} disabled={!draft.trim()} onPress={sendMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.buttonPressed, !draft.trim() && styles.sendButtonDisabled]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendMessage")} accessibilityState={{disabled:!draft.trim()}} disabled={!draft.trim()} onPress={sendMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.buttonPressed, !draft.trim() && styles.sendButtonDisabled]}>
                 <Send color="#FFFFFF" size={18} strokeWidth={2.7} />
               </Pressable>
             </View>
           </View>
 
           {!isWide ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="New thread options" onPress={openNewThreadActions} style={({ pressed }) => [styles.fab, pressed && styles.buttonPressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={chatT("newThread")} onPress={openNewThreadActions} style={({ pressed }) => [styles.fab, pressed && styles.buttonPressed]}>
               <Plus color="#FFFFFF" size={25} strokeWidth={3} />
             </Pressable>
           ) : null}
@@ -420,7 +423,7 @@ function ChannelPill({ channel, active, fullWidth, onPress }: { channel: Channel
   const { t } = useTranslation();
 
   return (
-    <Pressable accessibilityRole="tab" accessibilityLabel={`${t(channel.nameKey)}${channel.unread?", unread messages":""}`} accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.channelPill, fullWidth && styles.channelPillFull, active && styles.channelPillActive, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="tab" accessibilityLabel={channel.unread?chatT("channelUnread", {channel:t(channel.nameKey)}):t(channel.nameKey)} accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.channelPill, fullWidth && styles.channelPillFull, active && styles.channelPillActive, pressed && styles.pressed]}>
       <Icon color={active ? "#FFFFFF" : colors.textSecondary} size={13} strokeWidth={2.5} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[styles.channelText, active && styles.channelTextActive]}>{t(channel.nameKey)}</Text>
       {channel.unread ? <View style={[styles.unreadDot, active && styles.unreadDotActive]} /> : null}
@@ -442,6 +445,7 @@ function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked:
   }
 
   const creator = message.type === "creator";
+  const senderName = message.user?.nameKey ? chatT(message.user.nameKey) : message.user?.name ?? chatT("member");
   const avatar = message.user?.avatar;
 
   return (
@@ -451,15 +455,15 @@ function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked:
         <View style={styles.messageBody}>
           <View style={styles.messageMeta}>
             <View style={styles.userNameRow}>
-              <Text style={styles.userName}>{message.user?.name}</Text>
+              <Text style={styles.userName}>{senderName}</Text>
               {message.user?.isVerified ? <ShieldCheck color={colors.secondary} size={14} fill="#E8F1FF" strokeWidth={2.5} /> : null}
             </View>
-            <Text style={styles.timestamp}>{message.timestamp}</Text>
+            <Text style={styles.timestamp}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>
           </View>
           <View style={[styles.messageBubble, creator ? styles.creatorBubble : styles.memberBubble]}>
             {message.location ? <LocationMessageCard location={message.location} mine={creator} /> : null}
             {message.messageKey || message.message ? <Text style={[styles.messageText, creator && styles.creatorMessageText]}>{message.messageKey ? t(message.messageKey) : message.message}</Text> : null}
-            {message.media ? <Image accessible accessibilityLabel={`Image shared by ${message.user?.name??"member"}`} source={{ uri: message.media }} style={styles.mediaImage} /> : null}
+            {message.media ? <Image accessible accessibilityLabel={chatT("imageShared", {name:senderName})} source={{ uri: message.media }} style={styles.mediaImage} /> : null}
           </View>
           <ReactionRow reactions={message.reactions ?? []} liked={liked} onReact={onReact} />
         </View>
@@ -487,7 +491,7 @@ function ReactionRow({ reactions, liked, compact, onReact }: { reactions: Reacti
 
   return (
     <View style={[styles.reactionRow, compact && styles.reactionRowCompact]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={liked?"Remove like":"Like message"} accessibilityState={{selected:Boolean(liked)}} onPress={onReact} style={({ pressed }) => [styles.reactionPill, liked && styles.reactionPillActive, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={liked?chatT("removeLike"):chatT("likeMessage")} accessibilityState={{selected:Boolean(liked)}} onPress={onReact} style={({ pressed }) => [styles.reactionPill, liked && styles.reactionPillActive, pressed && styles.pressed]}>
         <Heart color={liked ? colors.unread : colors.textSecondary} fill={liked ? colors.unread : "transparent"} size={13} strokeWidth={2.4} />
         <Text style={[styles.reactionText, liked && styles.reactionTextActive]}>{liked ? t("newFeatures.common.liked") : t("newFeatures.common.like")}</Text>
       </Pressable>
@@ -539,10 +543,11 @@ function mapGroupMessage(message: DirectMessage, userId: string): ChatMessage {
     id: message.id,
     type: mine ? "creator" : "member",
     senderId: message.senderId,
-    user: { name: mine ? "You" : "Peefit member", avatar: "" },
+    user: { name: mine ? chatT("you") : chatT("member"), nameKey: mine ? "you" : "member", avatar: "" },
     message: message.content,
     location: message.location,
-    timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+    timestamp: chatTime(message.createdAt),
+    createdAt: message.createdAt,
     reactions: []
   };
 }

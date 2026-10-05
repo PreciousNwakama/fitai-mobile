@@ -1,3 +1,4 @@
+import { chatT } from "../utils/chatLocalization";
 import { supabase } from "../lib/supabase";
 import { isSharedLocation, type SharedLocation } from "./LocationSharingService";
 import { loadCommunityPosts, type CommunityPost } from "../data/community";
@@ -53,7 +54,7 @@ export async function loadPublicChatProfile(profileId: string): Promise<PublicCh
   const { data, error } = await supabase.rpc("get_public_profile", { profile_id: profileId });
   if (error) return null;
   const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
-  return row ? { id: profileId, name: (row.full_name as string | null) || "Peefit member", handle: row.handle as string | undefined, avatarUrl: row.avatar_url as string | undefined } : null;
+  return row ? { id: profileId, name: (row.full_name as string | null) || chatT("member"), handle: row.handle as string | undefined, avatarUrl: row.avatar_url as string | undefined } : null;
 }
 
 export function isUuid(value: string) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
@@ -98,7 +99,7 @@ export async function loadDirectThreads(userId: string): Promise<DirectThread[]>
       threadType === "private" ? countUnreadThread(row.id as string, userId, cutoff) : Promise.resolve(0),
       threadType === "private" ? loadPublicChatProfile(otherUserId as string) : Promise.resolve(null)
     ]);
-    return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: liveProfile?.name ?? row.title as string | undefined, avatarUrl: liveProfile?.avatarUrl ?? row.avatar_url as string | undefined, handle: liveProfile?.handle, lastMessage: latest?.message_type === "location" ? "Shared a location" : latest?.message_type === "shared_post" ? "Shared a post" : latest?.message_type === "video" ? "Video" : latest?.message_type === "image" ? "Photo" : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: state?.marked_unread ? Math.max(1, unread) : unread, archived: Boolean(state?.archived_at), muted: Boolean(state?.muted_until && new Date(String(state.muted_until)).getTime() > Date.now()), pinned: Boolean(state?.pinned_at), markedUnread: Boolean(state?.marked_unread), clearedBefore: state?.cleared_before as string | undefined, deletedAt: state?.deleted_at as string | undefined };
+    return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: liveProfile?.name ?? row.title as string | undefined, avatarUrl: liveProfile?.avatarUrl ?? row.avatar_url as string | undefined, handle: liveProfile?.handle, lastMessage: latest?.message_type === "location" ? chatT("sharedLocationPreview") : latest?.message_type === "shared_post" ? chatT("sharedPostPreview") : latest?.message_type === "video" ? chatT("video") : latest?.message_type === "image" ? chatT("photo") : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: state?.marked_unread ? Math.max(1, unread) : unread, archived: Boolean(state?.archived_at), muted: Boolean(state?.muted_until && new Date(String(state.muted_until)).getTime() > Date.now()), pinned: Boolean(state?.pinned_at), markedUnread: Boolean(state?.marked_unread), clearedBefore: state?.cleared_before as string | undefined, deletedAt: state?.deleted_at as string | undefined };
   }));
   return threads.filter((thread) => !thread.deletedAt || new Date(thread.lastMessageAt).getTime() > new Date(thread.deletedAt).getTime()).sort((a, b) => Number(b.pinned) - Number(a.pinned) || new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
 }
@@ -198,7 +199,7 @@ export async function searchChatDirectory(term = "", limit = 40): Promise<ChatCo
   if (!supabase) return [];
   const { data, error } = await supabase.rpc("search_chat_directory", { search_term: term, result_limit: limit });
   if (error) throw error;
-  return (data ?? []).map((row: Record<string, unknown>) => ({ id: String(row.id), name: String(row.full_name ?? "Peefit member"), handle: row.handle ? String(row.handle) : undefined, avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined, relationship: row.relationship as ChatContact["relationship"], isFrequent: Boolean(row.is_frequent), lastContactedAt: row.last_contacted_at ? String(row.last_contacted_at) : undefined }));
+  return (data ?? []).map((row: Record<string, unknown>) => ({ id: String(row.id), name: String(row.full_name ?? chatT("member")), handle: row.handle ? String(row.handle) : undefined, avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined, relationship: row.relationship as ChatContact["relationship"], isFrequent: Boolean(row.is_frequent), lastContactedAt: row.last_contacted_at ? String(row.last_contacted_at) : undefined }));
 }
 
 export async function searchOwnChatMessages(term: string, limit = 30): Promise<ChatMessageSearchResult[]> {

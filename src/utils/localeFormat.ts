@@ -8,6 +8,11 @@ export function getIntlLocale(language = i18n.language) {
   if (language?.startsWith("fr")) return "fr-FR";
   if (language?.startsWith("de")) return "de-DE";
   if (language?.startsWith("it")) return "it-IT";
+  if (language?.startsWith("tr")) return "tr-TR";
+  if (language?.startsWith("ru")) return "ru-RU";
+  if (language?.startsWith("hi")) return "hi-IN";
+  if (language?.startsWith("pl")) return "pl-PL";
+  if (language?.startsWith("ko")) return "ko-KR";
   return "en-US";
 }
 
