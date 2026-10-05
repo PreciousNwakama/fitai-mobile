@@ -27,6 +27,8 @@ export type ChatContact = PublicChatProfile & {
 };
 export type ChatMessageSearchResult = { messageId: string; threadId: string; content: string; createdAt: string };
 export type ThreadStatePatch = { archivedAt?: string | null; mutedUntil?: string | null; pinnedAt?: string | null; markedUnread?: boolean; clearedBefore?: string | null; deletedAt?: string | null };
+export type ThreadUserState = { archived: boolean; muted: boolean; pinned: boolean; markedUnread: boolean; clearedBefore?: string; deletedAt?: string };
+export type DirectMessagePage = { messages: DirectMessage[]; hasMore: boolean };
 
 export type DirectMessage = {
   id: string;
@@ -140,6 +142,43 @@ export async function loadDirectMessages(threadId: string, userId?: string): Pro
   const legacy = await supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at").eq("thread_id", threadId).is("deleted_at", null).order("created_at", { ascending: true });
   if (legacy.error) throw legacy.error;
   return (legacy.data ?? []).map(mapMessage);
+}
+
+export async function loadDirectMessagePage(threadId: string, userId?: string, before?: string, limit = 40): Promise<DirectMessagePage> {
+  if (!supabase || !threadId) return { messages: [], hasMore: false };
+  const pageSize = Math.min(Math.max(limit, 1), 100);
+  let cutoff: string | undefined;
+  if (userId) {
+    const { data, error } = await supabase.from("message_thread_user_state").select("cleared_before,deleted_at").eq("thread_id", threadId).eq("user_id", userId).maybeSingle();
+    if (error) throw error;
+    cutoff = [data?.cleared_before, data?.deleted_at].filter(Boolean).sort().at(-1);
+  }
+  let query = supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at,reply_to_id,recalled_at,shared_post_id").eq("thread_id", threadId).is("deleted_at", null);
+  if (cutoff) query = query.gt("created_at", cutoff);
+  if (before) query = query.lt("created_at", before);
+  const { data, error } = await query.order("created_at", { ascending: false }).limit(pageSize + 1);
+  if (error) throw error;
+  const hasMore = (data?.length ?? 0) > pageSize;
+  const mapped = (data ?? []).slice(0, pageSize).reverse().map(mapMessage);
+  const postIds = new Set(mapped.map((message) => message.sharedPostId).filter(Boolean));
+  if (!postIds.size) return { messages: mapped, hasMore };
+  const posts = await loadCommunityPosts();
+  const byId = new Map(posts.map((post) => [post.id, post]));
+  return { messages: mapped.map((message) => ({ ...message, sharedPost: message.sharedPostId ? byId.get(message.sharedPostId) : undefined })), hasMore };
+}
+
+export async function loadThreadUserState(threadId: string, userId: string): Promise<ThreadUserState> {
+  if (!supabase) return { archived: false, muted: false, pinned: false, markedUnread: false };
+  const { data, error } = await supabase.from("message_thread_user_state").select("archived_at,muted_until,pinned_at,marked_unread,cleared_before,deleted_at").eq("thread_id", threadId).eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  return {
+    archived: Boolean(data?.archived_at),
+    muted: Boolean(data?.muted_until && new Date(String(data.muted_until)).getTime() > Date.now()),
+    pinned: Boolean(data?.pinned_at),
+    markedUnread: Boolean(data?.marked_unread),
+    clearedBefore: data?.cleared_before as string | undefined,
+    deletedAt: data?.deleted_at as string | undefined
+  };
 }
 
 export async function sendDirectMessage(input: { threadId: string; senderId: string; receiverId?: string; content?: string; mediaUrl?: string; mediaType?: DirectMessage["mediaType"]; messageType?: DirectMessage["messageType"]; location?: SharedLocation; replyToId?: string; sharedPostId?: string }) {

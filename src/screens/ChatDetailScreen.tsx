@@ -9,9 +9,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
+import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RefreshCw, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, WifiOff, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,7 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
-import { clearThreadForUser, deleteDirectMessage, getOrCreateDirectThread, isUuid, loadDirectMessages, loadDirectThreads, loadPublicChatProfile, markDirectMessagesRead, recallDirectMessage, sendDirectMessage, subscribeToThreadMessages, updateThreadState, type DirectMessage } from "../services/MessagingService";
+import { clearThreadForUser, deleteDirectMessage, getOrCreateDirectThread, isUuid, loadDirectMessagePage, loadDirectThreads, loadPublicChatProfile, loadThreadUserState, markDirectMessagesRead, recallDirectMessage, sendDirectMessage, subscribeToThreadMessages, updateThreadState, type DirectMessage } from "../services/MessagingService";
 import { LocationMessageCard } from "../components/chat/LocationMessageCard";
 import { LocationPickerModal } from "../components/chat/LocationPickerModal";
 import type { SharedLocation } from "../services/LocationSharingService";
@@ -107,10 +107,20 @@ export function ChatDetailScreen() {
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [messageLoadError, setMessageLoadError] = useState<string>();
+  const [hasOlderMessages, setHasOlderMessages] = useState(false);
   const sendingRef = useRef(false);
   const messageScrollRef = useRef<ScrollView>(null);
   const messageOffsets = useRef(new Map<string, number>());
+  const messageContentHeight = useRef(0);
+  const messageScrollY = useRef(0);
+  const messageViewportHeight = useRef(0);
+  const prependSnapshot = useRef<{ height: number; y: number } | undefined>(undefined);
+  const scrollToLatest = useRef(false);
   const [resolvedThreadId, setResolvedThreadId] = useState<string | null>(null);
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [activeMedia, setActiveMedia] = useState<ChatAttachment | null>(null);
   const [activeMessage, setActiveMessage] = useState<ChatMessage | null>(null);
@@ -128,6 +138,47 @@ export function ChatDetailScreen() {
   }, [recipientUserId]);
 
   const remoteEnabled = Boolean(user?.id && recipientUserId && isUuid(recipientUserId));
+  const mergeRemoteMessages = (current: ChatMessage[], incoming: DirectMessage[]) => {
+    const merged = new Map(current.map((message) => [message.id, message]));
+    incoming.forEach((message) => merged.set(message.id, mapRemoteMessage(message, user!.id)));
+    return [...merged.values()].sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
+  };
+  async function loadInitialMessages(id: string) {
+    if (!user?.id) return;
+    setLoadingMessages(true);
+    setMessageLoadError(undefined);
+    try {
+      const [page, state] = await Promise.all([loadDirectMessagePage(id, user.id), loadThreadUserState(id, user.id)]);
+      setMessages(page.messages.map((message) => mapRemoteMessage(message, user.id)));
+      setHasOlderMessages(page.hasMore);
+      setMuted(state.muted);
+      scrollToLatest.current = true;
+      await markDirectMessagesRead(id, user.id);
+    } catch {
+      setMessageLoadError("Messages could not be loaded. Check your connection and try again.");
+    } finally {
+      setLoadingMessages(false);
+    }
+  }
+  async function loadOlderMessages() {
+    if (!resolvedThreadId || !user?.id || loadingOlder || !hasOlderMessages) return;
+    const oldest = messages.find((message) => message.createdAt)?.createdAt;
+    if (!oldest) return;
+    setLoadingOlder(true);
+    prependSnapshot.current = { height: messageContentHeight.current, y: messageScrollY.current };
+    try {
+      const page = await loadDirectMessagePage(resolvedThreadId, user.id, oldest);
+      setMessages((current) => mergeRemoteMessages(current, page.messages));
+      setHasOlderMessages(page.hasMore);
+      setMessageLoadError(undefined);
+    } catch {
+      prependSnapshot.current = undefined;
+      setMessageLoadError("Older messages could not be loaded. Check your connection and retry.");
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+  function retryConversationLoad() { setMessageLoadError(undefined); setConnectionAttempt((attempt) => attempt + 1); }
   useEffect(() => {
     if (!remoteEnabled || !user?.id || !recipientUserId) return;
     let mounted = true;
@@ -135,17 +186,18 @@ export function ChatDetailScreen() {
     void getOrCreateDirectThread(user.id, recipientUserId).then(async (id) => {
       if (!mounted || !id) return;
       setResolvedThreadId(id);
-      const loaded = await loadDirectMessages(id, user.id);
-      if (mounted) setMessages(loaded.map((message) => mapRemoteMessage(message, user.id)));
-      await markDirectMessagesRead(id, user.id);
+      await loadInitialMessages(id);
+      if (!mounted) return;
       unsubscribe = subscribeToThreadMessages(id, (message) => {
         if (!mounted) return;
-        if (message.sharedPostId) { void loadDirectMessages(id, user.id).then((items) => { if (mounted) setMessages(items.map((item) => mapRemoteMessage(item, user.id))); }); return; }
+        if (message.sharedPostId) { void loadDirectMessagePage(id, user.id).then((page) => { if (mounted) setMessages((current) => mergeRemoteMessages(current, page.messages)); }).catch(() => setMessageLoadError("A new message arrived but its preview could not be loaded.")); return; }
+        if (messageContentHeight.current - messageScrollY.current - messageViewportHeight.current < 120) scrollToLatest.current = true;
         setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, mapRemoteMessage(message, user.id)]);
+        if (message.receiverId === user.id) void markDirectMessagesRead(id, user.id).catch(() => undefined);
       });
-    }).catch(() => undefined);
+    }).catch(() => { if (mounted) setMessageLoadError("Conversation could not be opened. Check your connection and retry."); });
     return () => { mounted = false; unsubscribe(); };
-  }, [recipientUserId, remoteEnabled, user?.id]);
+  }, [connectionAttempt, recipientUserId, remoteEnabled, user?.id]);
 
   const groupedDate = useMemo(() => new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }), []);
   useEffect(() => {
@@ -371,18 +423,22 @@ export function ChatDetailScreen() {
               <Text style={styles.threadMenuText}>{muted ? t("notifications.turnOn", { defaultValue: "Turn on notifications" }) : t("notifications.turnOff", { defaultValue: "Turn off notifications" })}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => {
-              setMessages([]);
-              if (resolvedThreadId && user?.id) void clearThreadForUser(resolvedThreadId, user.id).catch(() => undefined);
               setMenuOpen(false);
+              if (!resolvedThreadId || !user?.id) return;
+              const previous = messages;
+              setMessages([]);
+              void clearThreadForUser(resolvedThreadId, user.id).then(() => setHasOlderMessages(false)).catch(() => { setMessages(previous); Alert.alert("Chat not cleared", "Please check your connection and try again."); });
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
               <Text style={styles.threadMenuDangerText}>{t("newFeatures.chatDetail.clearLocalChat")}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        <ScrollView ref={messageScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
-          <Text style={styles.datePill}>{groupedDate}</Text>
-          {messages.length ? messages.map((message) => {
+        {messageLoadError ? <View accessibilityRole="alert" style={styles.connectionBanner}><WifiOff color="#B45309" size={18}/><Text style={styles.connectionText}>{messageLoadError}</Text><Pressable accessibilityRole="button" accessibilityLabel="Retry loading messages" onPress={retryConversationLoad} style={styles.retryButton}><RefreshCw color="#FFFFFF" size={15}/><Text style={styles.retryText}>Retry</Text></Pressable></View> : null}
+        <ScrollView ref={messageScrollRef} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onLayout={event=>{messageViewportHeight.current=event.nativeEvent.layout.height;}} onScroll={event=>{messageScrollY.current=event.nativeEvent.contentOffset.y;}} onContentSizeChange={(_,height)=>{const snapshot=prependSnapshot.current;if(snapshot){prependSnapshot.current=undefined;requestAnimationFrame(()=>messageScrollRef.current?.scrollTo({y:Math.max(0,snapshot.y+height-snapshot.height),animated:false}));}else if(scrollToLatest.current){scrollToLatest.current=false;requestAnimationFrame(()=>messageScrollRef.current?.scrollToEnd({animated:false}));}messageContentHeight.current=height;}} contentContainerStyle={styles.messagesContent}>
+          {hasOlderMessages ? <Pressable accessibilityRole="button" disabled={loadingOlder} onPress={() => void loadOlderMessages()} style={styles.loadOlderButton}>{loadingOlder?<ActivityIndicator color="#6D35DB" size="small"/>:<><RefreshCw color="#6D35DB" size={15}/><Text style={styles.loadOlderText}>Load earlier messages</Text></>}</Pressable>:null}
+          {messages.length ? <Text style={styles.datePill}>{groupedDate}</Text> : null}
+          {loadingMessages && !messages.length ? <View style={styles.loadingMessages}><ActivityIndicator color="#6D35DB"/><Text style={styles.loadingMessagesText}>Loading messages…</Text></View> : messages.length ? messages.map((message) => {
             const mine = message.sender === "me";
             return (
               <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)} style={[styles.messageRow, mine && styles.messageRowMine]}>
@@ -413,12 +469,12 @@ export function ChatDetailScreen() {
                 </Pressable>
               </View>
             );
-          }) : (
+          }) : !messageLoadError ? (
             <View style={styles.emptyChatCard}>
               <Text style={styles.emptyChatTitle}>{t("newFeatures.chatDetail.clearedTitle")}</Text>
               <Text style={styles.emptyChatText}>{t("newFeatures.chatDetail.clearedText")}</Text>
             </View>
-          )}
+          ) : null}
         </ScrollView>
 
         <View style={styles.composerWrap}>
@@ -707,6 +763,26 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 22
   },
+  connectionBanner: {
+    width: "100%",
+    maxWidth: 428,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: "#FFF7E8",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3D7A2"
+  },
+  connectionText: { flex: 1, color: "#7C4A03", fontSize: 11, lineHeight: 16, fontWeight: "700" },
+  retryButton: { minHeight: 34, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, borderRadius: 14, backgroundColor: "#6D35DB" },
+  retryText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
+  loadOlderButton: { alignSelf: "center", minHeight: 38, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14, marginBottom: 12, borderRadius: 18, backgroundColor: "#F0E9FF" },
+  loadOlderText: { color: "#6D35DB", fontSize: 11, fontWeight: "900" },
+  loadingMessages: { minHeight: 220, alignItems: "center", justifyContent: "center", gap: 10 },
+  loadingMessagesText: { color: "#64748B", fontSize: 12, fontWeight: "700" },
   datePill: {
     alignSelf: "center",
     overflow: "hidden",
