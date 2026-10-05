@@ -1,19 +1,20 @@
+import { useReliableConversation } from "../data/useReliableConversation";
+import { useChatDraft } from "../data/useChatDraft";
+import { compareMessages } from "../data/chatReliability";
 import { chatT, chatDate, chatTime, chatLocale, chatMessageText } from "../utils/chatLocalization";
 import { ChatModal, ChatReturnFocus } from "../components/chat/ChatModal";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
-import * as FileSystem from "expo-file-system/legacy";
 import * as Notifications from "expo-notifications";
 import * as Speech from "expo-speech";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
+import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RefreshCw, RotateCcw, WifiOff, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { Alert, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -22,7 +23,7 @@ import { languageOptions } from "../i18n";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
-import { clearThreadForUser, deleteDirectMessage, getOrCreateDirectThread, isUuid, loadDirectMessages, loadDirectThreads, loadPublicChatProfile, markDirectMessagesRead, recallDirectMessage, sendDirectMessage, subscribeToThreadMessages, updateThreadState, type DirectMessage } from "../services/MessagingService";
+import { clearThreadForUser, deleteDirectMessage, createMessageId, getOrCreateDirectThread, isUuid, loadDirectThreads, loadPublicChatProfile, recallDirectMessage, sendDirectMessage, updateThreadState, type DirectMessage } from "../services/MessagingService";
 import { LocationMessageCard } from "../components/chat/LocationMessageCard";
 import { LocationPickerModal } from "../components/chat/LocationPickerModal";
 import type { SharedLocation } from "../services/LocationSharingService";
@@ -41,6 +42,7 @@ type ChatMessage = {
   location?: SharedLocation;
   createdAt?: string;
   recalled?: boolean;
+  delivery?: "pending" | "sending" | "failed";
   replyToId?: string;
   sharedPostId?: string;
   sharedPost?: CommunityPost;
@@ -108,17 +110,31 @@ export function ChatDetailScreen() {
     avatar: undefined
   };
   const [recipient, setRecipient] = useState(fallbackRecipient);
-  const [messages, setMessages] = useState<ChatMessage[]>(() => recipientUserId && isUuid(recipientUserId) ? [] : getStarterMessages(t));
+  const remoteEnabled = Boolean(user?.id && recipientUserId && isUuid(recipientUserId));
+  const scope = JSON.stringify([user?.id,threadId,recipientUserId]);
+  const [resolution,setResolution] = useState<{owner:string;id:string|null}>({owner:scope,id:isUuid(threadId)?threadId:null});
+  const resolvedThreadId = isUuid(threadId)?threadId:resolution.owner===scope?resolution.id:null;
+  const setResolvedThreadId = (id:string|null) => setResolution({owner:scope,id});
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
+  const [resolveError, setResolveError] = useState(false);
+  const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id);
+  const [localMessages, setLocalMessages] = useState<ChatMessage[]>(() => remoteEnabled ? [] : getStarterMessages(t));
+  const [translated, setTranslated] = useState<Record<string,string>>({});
+  const messages: ChatMessage[] = remoteEnabled ? [
+    ...reliable.snapshot.messages.map(row => ({ ...mapRemoteMessage(row, user!.id), ...(translated[row.id] ? {text:translated[row.id]} : {}) })),
+    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, location: row.location, attachments: row.mediaLocalUri ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
+  ].sort((a,b)=>compareMessages({id:a.id,createdAt:a.createdAt??""},{id:b.id,createdAt:b.createdAt??""})) : localMessages;
+  const setMessages: Dispatch<SetStateAction<ChatMessage[]>> = update => { if (remoteEnabled) void reliable.controller?.sync(); else setLocalMessages(update); };
   const seenMessages = useRef(new Set<string>());
   const announcementsReady = useRef(false);
   const announcementsSince = useRef(Date.now());
   useEffect(() => {
     const latest = messages.at(-1);
-    if (announcementsReady.current && latest && !seenMessages.current.has(latest.id) && (!latest.createdAt || Date.parse(latest.createdAt) >= announcementsSince.current)) AccessibilityInfo.announceForAccessibility(latest.sender === "me" ? chatT("messageSent") : chatT("newMessageFrom", {name:recipient.name,message:latest.text||chatT("attachment")}));
-    messages.forEach((message) => seenMessages.current.add(message.id));
+    if (announcementsReady.current && latest && !latest.delivery && !seenMessages.current.has(latest.id) && (!latest.createdAt || Date.parse(latest.createdAt) >= announcementsSince.current)) AccessibilityInfo.announceForAccessibility(latest.sender === "me" ? chatT("messageSent") : chatT("newMessageFrom", {name:recipient.name,message:latest.text||chatT("attachment")}));
+    messages.filter(message=>!message.delivery).forEach((message) => seenMessages.current.add(message.id));
     announcementsReady.current = true;
   }, [messages, recipient.name]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft, draftError] = useChatDraft(`peefit:chat-draft:${user?.id ?? "demo"}:${threadId}`);
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -126,7 +142,7 @@ export function ChatDetailScreen() {
   const [sending, setSending] = useState(false);
   const messageScrollRef = useRef<ScrollView>(null);
   const messageOffsets = useRef(new Map<string, number>());
-  const [resolvedThreadId, setResolvedThreadId] = useState<string | null>(null);
+
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [activeMedia, setActiveMedia] = useState<ChatAttachment | null>(null);
   const [activeMessage, setActiveMessage] = useState<ChatMessage | null>(null);
@@ -140,41 +156,58 @@ export function ChatDetailScreen() {
 
   useEffect(() => {
     if (!recipientUserId) return;
+    let active=true;
     void loadPublicChatProfile(recipientUserId).then((live) => {
-      if (live) setRecipient({ name: live.name, role: live.handle || t("newFeatures.chatDetail.defaultRole"), avatar: live.avatarUrl || fallbackRecipient.avatar });
-    });
+      if (active && live) setRecipient({ name: live.name, role: live.handle || t("newFeatures.chatDetail.defaultRole"), avatar: live.avatarUrl || fallbackRecipient.avatar });
+    }).catch(()=>undefined);
+    return()=>{active=false;};
   }, [recipientUserId]);
 
-  const remoteEnabled = Boolean(user?.id && recipientUserId && isUuid(recipientUserId));
   useEffect(() => {
     if (!remoteEnabled || !user?.id || !recipientUserId) return;
-    let mounted = true;
-    let unsubscribe: () => void = () => undefined;
-    void getOrCreateDirectThread(user.id, recipientUserId).then(async (id) => {
-      if (!mounted || !id) return;
-      setResolvedThreadId(id);
-      const loaded = await loadDirectMessages(id, user.id);
-      if (mounted) setMessages(loaded.map((message) => mapRemoteMessage(message, user.id)));
-      await markDirectMessagesRead(id, user.id);
-      unsubscribe = subscribeToThreadMessages(id, (message) => {
-        if (!mounted) return;
-        if (message.sharedPostId) { void loadDirectMessages(id, user.id).then((items) => { if (mounted) setMessages(items.map((item) => mapRemoteMessage(item, user.id))); }); return; }
-        setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, mapRemoteMessage(message, user.id)]);
-      });
-    }).catch(() => undefined);
-    return () => { mounted = false; unsubscribe(); };
-  }, [recipientUserId, remoteEnabled, user?.id]);
+    let active = true;
+    setResolveError(false);
+    if (isUuid(threadId)) { setResolvedThreadId(threadId); return; }
+    setResolvedThreadId(null);
+    void getOrCreateDirectThread(user.id, recipientUserId).then(id => { if (active) { setResolvedThreadId(id); setResolveError(!id); } }).catch(() => { if (active) setResolveError(true); });
+    return () => { active = false; };
+  }, [connectionAttempt, threadId, recipientUserId, remoteEnabled, user?.id]);
+  useEffect(() => { if (reliable.snapshot.state) setMuted(reliable.snapshot.state.muted); }, [reliable.snapshot.state]);
+  const messageContentHeight = useRef(0);
+  const messageScrollY = useRef(0);
+  const messageViewportHeight = useRef(0);
+  const prependSnapshot = useRef<{height:number;y:number} | undefined>(undefined);
+  const shouldScrollLatest = useRef(true);
+  const olderWasLoading = useRef(false);
+  useEffect(() => {
+    if (olderWasLoading.current && !reliable.snapshot.loadingOlder && reliable.snapshot.error === "older") prependSnapshot.current = undefined;
+    olderWasLoading.current = reliable.snapshot.loadingOlder;
+  }, [reliable.snapshot.loadingOlder, reliable.snapshot.error]);
+  useEffect(() => {
+    setPendingAttachments([]); setReplyingTo(null); setSelectedIds([]); setTranslated({});
+    seenMessages.current.clear(); announcementsReady.current = false; shouldScrollLatest.current = true;
+  }, [user?.id, resolvedThreadId]);
+  const retryConversationLoad = () => { if (reliable.snapshot.error === "older") void reliable.controller?.loadOlder(); else if (reliable.controller) void reliable.controller.sync(); else setConnectionAttempt(value=>value+1); };
+  const loadOlder = () => { prependSnapshot.current = {height:messageContentHeight.current,y:messageScrollY.current}; void reliable.controller?.loadOlder(); };
+  const errorKey = draftError ? "cacheError" : reliable.snapshot.error ? ({load:"loadError",older:"olderError",sync:"syncError",storage:"cacheError",read:"readError"} as const)[reliable.snapshot.error] : resolveError ? "loadError" : reliable.snapshot.offline ? "offlineChat" : undefined;
+  useEffect(() => { if (errorKey) AccessibilityInfo.announceForAccessibility(chatT(errorKey)); }, [errorKey, i18n.language]);
 
   const recipientDisplayName = profile?.name ?? route.params?.recipientName ?? (recipientUserId ? recipient.name : t("newFeatures.chatDetail.defaultName"));
   const recipientDisplayRole = profile ? getRecipientRole(t, threadId, recipient.role) : t("newFeatures.chatDetail.defaultRole");
   const groupedDate = chatDate(new Date(), { month: "short", day: "numeric" });
   useEffect(() => {
     const target = route.params?.focusMessageId;
-    if (!target || !messages.some((message) => message.id === target)) return;
-    setSelectedIds([target]);
-    const timer = setTimeout(() => messageScrollRef.current?.scrollTo({ y: Math.max(0, (messageOffsets.current.get(target) ?? 0) - 80), animated: true }), 180);
-    return () => clearTimeout(timer);
-  }, [messages, route.params?.focusMessageId]);
+    if(!target||!reliable.controller)return;
+    let active=true;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    void reliable.controller.ensureVisible(target).then(found=>{
+      if(!active)return;
+      if(!found){if(!reliable.controller?.getSnapshot().error)Alert.alert(chatT("noMatches"),chatT("messageUnavailable"));return;}
+      setSelectedIds([target]);shouldScrollLatest.current=false;
+      timer=setTimeout(()=>messageScrollRef.current?.scrollTo({y:Math.max(0,(messageOffsets.current.get(target)??0)-80),animated:true}),180);
+    }).catch(()=>{if(active)Alert.alert(chatT("loadError"),chatT("connectionError"));});
+    return()=>{active=false;if(timer)clearTimeout(timer);};
+  },[route.params?.focusMessageId,reliable.controller]);
 
   async function sendMessage() {
     if (sendingRef.current) return;
@@ -186,31 +219,25 @@ export function ChatDetailScreen() {
     sendingRef.current = true;
     setSending(true);
     HapticService.selection();
-    if (remoteEnabled && resolvedThreadId && user?.id && recipientUserId) {
-      try {
-        if (pendingAttachments.length) {
-          for (const attachment of pendingAttachments) {
-            if (!attachment.uri) continue;
-            const mediaUrl = await uploadMessageMedia(user.id, resolvedThreadId, attachment);
-            const sent = await sendDirectMessage({ threadId: resolvedThreadId, senderId: user.id, receiverId: recipientUserId, content: text, mediaUrl, mediaType: attachment.type, replyToId: replyingTo?.id });
-            if (sent) setMessages((current) => current.some((item) => item.id === sent.id) ? current : [...current, mapRemoteMessage(sent, user.id)]);
-          }
-        } else {
-          const sent = await sendDirectMessage({ threadId: resolvedThreadId, senderId: user.id, receiverId: recipientUserId, content: text, replyToId: replyingTo?.id });
-          if (sent) setMessages((current) => current.some((item) => item.id === sent.id) ? current : [...current, mapRemoteMessage(sent, user.id)]);
-        }
-        setDraft("");
-        setPendingAttachments([]);
-        setReplyingTo(null);
-        sendingRef.current = false;
-        setSending(false);
-        return;
-      } catch {
-        Alert.alert(chatT("sendFailed"), chatT("sendFailedBody"));
-        sendingRef.current = false;
-        setSending(false);
-        return;
+    if (remoteEnabled) {
+      if (!resolvedThreadId || !user?.id || !recipientUserId || !reliable.controller) {
+        setSending(false); sendingRef.current = false; setResolveError(true); return;
       }
+      try {
+        const attachments = [...pendingAttachments];
+        const originalDraft = draft;
+        if (attachments.length) {
+          for (const attachment of attachments) {
+            if (!attachment.uri) continue;
+            await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,content:text,mediaLocalUri:attachment.uri,mediaType:attachment.type,replyToId:replyingTo?.id});
+            setPendingAttachments(current => current.filter(item => item.id !== attachment.id));
+          }
+        } else await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,content:text,replyToId:replyingTo?.id});
+        setDraft(current => current === originalDraft ? "" : current);
+        setReplyingTo(null); shouldScrollLatest.current = true;
+      } catch { Alert.alert(chatT("sendFailed"), chatT("cacheError")); }
+      finally { sendingRef.current = false; setSending(false); }
+      return;
     }
     const nextMessage: ChatMessage = {
       id: `${Date.now()}`,
@@ -232,6 +259,7 @@ export function ChatDetailScreen() {
     const message = activeMessage;
     if (!message) return;
     setActiveMessage(null);
+    try {
     if (action === "copy") await Clipboard.setStringAsync(message.text);
     if (action === "reply") setReplyingTo(message);
     if (action === "select") setSelectedIds([message.id]);
@@ -251,19 +279,22 @@ export function ChatDetailScreen() {
     if (action === "forward" && user?.id) {
       const threads = (await loadDirectThreads(user.id)).filter((item) => item.threadType === "private" && item.id !== resolvedThreadId).slice(0, 4);
       if (!threads.length) return Alert.alert(chatT("noOtherChats"), chatT("forwardHelp"));
-      Alert.alert(chatT("forwardMessage"), chatT("chooseConversation"), [...threads.map((thread) => ({ text: thread.title || thread.handle || chatT("member"), onPress: () => void sendDirectMessage({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: message.text, mediaUrl: message.attachments?.[0]?.uri, mediaType: message.attachments?.[0]?.type, location: message.location }) })), { text: chatT("cancel"), style: "cancel" }]);
+      Alert.alert(chatT("forwardMessage"), chatT("chooseConversation"), [...threads.map((thread) => ({ text: thread.title || thread.handle || chatT("member"), onPress: () => void sendDirectMessage({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: message.text, mediaUrl: message.attachments?.[0]?.uri, mediaType: message.attachments?.[0]?.type, location: message.location }).catch(() => Alert.alert(chatT("updateFailed"), chatT("connectionError"))) })), { text: chatT("cancel"), style: "cancel" }]);
     }
     if (action === "translate") {
       setTranslationMessage(message);
     }
+    } catch { Alert.alert(chatT("updateFailed"),chatT("connectionError")); }
   }
 
   async function forwardSelected() {
     if (!user?.id || !selectedIds.length) return;
+    try {
     const selected = messages.filter((item) => selectedIds.includes(item.id));
     const threads = (await loadDirectThreads(user.id)).filter((item) => item.threadType === "private" && item.id !== resolvedThreadId).slice(0, 4);
     if (!threads.length) return Alert.alert(chatT("noOtherChats"), chatT("forwardHelp"));
-    Alert.alert(chatT("forwardMessages"), chatT("chooseConversation"), [...threads.map((thread) => ({ text: thread.title || chatT("member"), onPress: () => void Promise.all(selected.map((item) => sendDirectMessage({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: item.text, mediaUrl: item.attachments?.[0]?.uri, mediaType: item.attachments?.[0]?.type, location: item.location }))).then(() => setSelectedIds([])) })), { text: chatT("cancel"), style: "cancel" }]);
+    Alert.alert(chatT("forwardMessages"), chatT("chooseConversation"), [...threads.map((thread) => ({ text: thread.title || chatT("member"), onPress: () => void Promise.all(selected.map((item) => sendDirectMessage({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: item.text, mediaUrl: item.attachments?.[0]?.uri, mediaType: item.attachments?.[0]?.type, location: item.location }))).then(() => setSelectedIds([])).catch(() => Alert.alert(chatT("updateFailed"), chatT("connectionError"))) })), { text: chatT("cancel"), style: "cancel" }]);
+    } catch { Alert.alert(chatT("updateFailed"), chatT("connectionError")); }
   }
 
   function addAttachment(attachment: Omit<ChatAttachment, "id">) {
@@ -338,15 +369,11 @@ export function ChatDetailScreen() {
   }
 
   async function sendLocation(location: SharedLocation) {
-    if (remoteEnabled && resolvedThreadId && user?.id && recipientUserId) {
-      try {
-        const sent = await sendDirectMessage({ threadId: resolvedThreadId, senderId: user.id, receiverId: recipientUserId, location });
-        if (sent) setMessages((current) => current.some((item) => item.id === sent.id) ? current : [...current, mapRemoteMessage(sent, user.id)]);
-        return;
-      } catch {
-        Alert.alert(chatT("locationFailed"), chatT("connectionError"));
-        throw new Error(chatT("locationFailed"));
-      }
+    if (remoteEnabled) {
+      if (!reliable.controller || !resolvedThreadId || !user?.id || !recipientUserId) throw new Error(chatT("loadError"));
+      await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,location});
+      shouldScrollLatest.current = true;
+      return;
     }
     setMessages((current) => [...current, { id: `location-${Date.now()}`, sender: "me", text: "", location, timestamp: chatTime(new Date()) }]);
   }
@@ -389,14 +416,14 @@ export function ChatDetailScreen() {
               HapticService.selection();
               const next = !muted;
               setMuted(next);
-              if (resolvedThreadId && user?.id) void updateThreadState(resolvedThreadId, user.id, { mutedUntil: next ? "9999-12-31T23:59:59.000Z" : null }).catch(() => setMuted(!next));
+              if (resolvedThreadId && user?.id) void updateThreadState(resolvedThreadId, user.id, { mutedUntil: next ? "9999-12-31T23:59:59.000Z" : null }).catch(() => { setMuted(!next); Alert.alert(chatT("updateFailed"),chatT("connectionError")); });
               setMenuOpen(false);
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
               <Text style={styles.threadMenuText}>{muted ? chatT("turnOnNotifications") : chatT("turnOffNotifications")}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => {
-              setMessages([]);
-              if (resolvedThreadId && user?.id) void clearThreadForUser(resolvedThreadId, user.id).catch(() => undefined);
+              if (resolvedThreadId && user?.id) Alert.alert(chatT("clearConfirm"),chatT("clearConfirmBody"),[{text:chatT("cancel"),style:"cancel"},{text:chatT("clear"),style:"destructive",onPress:()=>void clearThreadForUser(resolvedThreadId,user.id).then(()=>reliable.controller?.sync()).catch(()=>Alert.alert(chatT("updateFailed"),chatT("connectionError")))}]);
+              else if (!remoteEnabled) setMessages([]);
               setMenuOpen(false);
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
               <Text style={styles.threadMenuDangerText}>{t("newFeatures.chatDetail.clearLocalChat")}</Text>
@@ -404,14 +431,17 @@ export function ChatDetailScreen() {
           </View>
         ) : null}
 
-        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ref={messageScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
+        {errorKey ? <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.connectionBanner}><WifiOff color="#B45309" size={18}/><Text style={styles.connectionText}>{chatT(errorKey)}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("retryChat")} accessibilityState={{disabled:reliable.snapshot.loading,busy:reliable.snapshot.loading}} disabled={reliable.snapshot.loading} onPress={retryConversationLoad} style={styles.retryButton}><RefreshCw color="#fff" size={18}/><Text style={styles.retryText}>{chatT("retry")}</Text></Pressable></View> : null}
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ref={messageScrollRef} scrollEventThrottle={16} onLayout={event=>{messageViewportHeight.current=event.nativeEvent.layout.height;}} onScroll={event=>{messageScrollY.current=event.nativeEvent.contentOffset.y;shouldScrollLatest.current=messageContentHeight.current-messageScrollY.current-messageViewportHeight.current<120;}} onContentSizeChange={(_,height)=>{const snapshot=prependSnapshot.current;if(snapshot&&!reliable.snapshot.loadingOlder){prependSnapshot.current=undefined;requestAnimationFrame(()=>messageScrollRef.current?.scrollTo({y:Math.max(0,snapshot.y+height-snapshot.height),animated:false}));}else if(!snapshot&&shouldScrollLatest.current){requestAnimationFrame(()=>messageScrollRef.current?.scrollToEnd({animated:false}));}messageContentHeight.current=height;}} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
+          {reliable.snapshot.hasMore ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("loadOlder")} accessibilityState={{disabled:reliable.snapshot.loadingOlder||reliable.snapshot.loading,busy:reliable.snapshot.loadingOlder}} disabled={reliable.snapshot.loadingOlder||reliable.snapshot.loading} onPress={loadOlder} style={styles.loadOlderButton}><Text style={styles.loadOlderText}>{chatT("loadOlder")}</Text>{reliable.snapshot.loadingOlder?<ActivityIndicator color="#6D35DB"/>:null}</Pressable>:null}
+          {remoteEnabled && reliable.snapshot.loading && !messages.length ? <View style={styles.loadingMessages}><ActivityIndicator accessibilityLabel={chatT("loadingMessages")} color="#6D35DB"/><Text>{chatT("loadingMessages")}</Text></View>:null}
           <Text style={styles.datePill}>{groupedDate}</Text>
           {messages.length ? messages.map((message) => {
             const mine = message.sender === "me";
             const displayText = chatMessageText(message);
             return (
-              <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)} style={[styles.messageRow, mine && styles.messageRowMine]}>
-                <Pressable accessible={false} onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
+              <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)}><View style={[styles.messageRow, mine && styles.messageRowMine]}>
+                <Pressable accessible={false} onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
                   {message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{chatMessageText(messages.find((item) => item.id === message.replyToId)) || chatT("originalMessage")}</Text></View> : null}
                   {message.attachments?.length ? (
                     <View style={styles.messageAttachmentGrid}>
@@ -436,15 +466,16 @@ export function ChatDetailScreen() {
                   {displayText ? <Text accessible accessibilityLabel={chatT("messageLabel", {name:mine?chatT("you"):recipientDisplayName,message:displayText,time:message.createdAt?chatTime(message.createdAt):message.timestamp})} style={[styles.messageText, mine && styles.messageTextMine]}>{displayText}</Text> : null}
                   <Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT("attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id)}} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color="#64748B" size={20}/></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT("attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color="#64748B" size={20}/></Pressable></View>
+                {message.delivery ? <View style={styles.pendingControls}><Text accessibilityLiveRegion="polite" style={styles.connectionText}>{chatT(message.delivery === "failed" ? "deliveryFailed" : message.delivery === "sending" ? "sending" : "deliveryPending")}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("retrySend")} accessibilityState={{disabled:message.delivery==="sending",busy:message.delivery==="sending"}} disabled={message.delivery==="sending"} onPress={()=>void reliable.controller?.retryPending()} style={styles.retryButton}><Text style={styles.retryText}>{chatT("retry")}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={chatT("discardPending")} accessibilityState={{disabled:message.delivery==="sending"}} disabled={message.delivery==="sending"} onPress={()=>void reliable.controller?.discard(message.id).catch(()=>Alert.alert(chatT("updateFailed"),chatT("cacheError")))} style={styles.loadOlderButton}><Text>{chatT("discardPending")}</Text></Pressable></View>:null}
               </View>
             );
-          }) : (
+          }) : !errorKey && !reliable.snapshot.loading ? (
             <View style={styles.emptyChatCard}>
               <Text style={styles.emptyChatTitle}>{t("newFeatures.chatDetail.clearedTitle")}</Text>
               <Text style={styles.emptyChatText}>{t("newFeatures.chatDetail.clearedText")}</Text>
             </View>
-          )}
+          ) : null}
         </ScrollView>
 
         <View style={styles.composerWrap}>
@@ -495,7 +526,7 @@ export function ChatDetailScreen() {
         <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
         <MediaViewer attachment={activeMedia} onClose={() => setActiveMedia(null)} />
         <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
-        <LanguagePicker message={translationMessage} onClose={() => setTranslationMessage(null)} onSelect={(language) => { if (translationMessage) void translateMessage(translationMessage, language.label, language.nativeName, setMessages); setTranslationMessage(null); }} />
+        <LanguagePicker message={translationMessage} onClose={() => setTranslationMessage(null)} onSelect={(language) => { if (translationMessage) void translateMessage(translationMessage, language.label, language.nativeName, update => { const next=typeof update === "function"?update(messages):update; setTranslated(current=>({...current,...Object.fromEntries(next.map(item=>[item.id,item.text]))})); }); setTranslationMessage(null); }} />
         <ReminderPicker message={reminderMessage} value={reminderAt} onChange={setReminderAt} onClose={() => setReminderMessage(null)} onSet={() => { if (reminderMessage) void scheduleMessageReminderAt(reminderMessage, recipient.name, reminderAt); setReminderMessage(null); }} />
       </KeyboardAvoidingView>
     </SafeAreaView></ChatReturnFocus.Provider>
@@ -523,17 +554,6 @@ function SharedPostMessageCard({ post, onPress }: { post?: CommunityPost; onPres
 }
 
 const sharedStyles = StyleSheet.create({ card: { width: 230, borderRadius: 16, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.96)", borderWidth: 1, borderColor: "rgba(100,116,139,0.18)" }, authorRow: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10 }, avatar: { width: 32, height: 32, borderRadius: 16 }, avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#E7DBFF" }, initial: { color: "#6D35DB", fontWeight: "900" }, author: { color: "#172033", fontWeight: "900", fontSize: 12 }, handle: { color: "#64748B", fontSize: 10, marginTop: 1 }, mediaWrap: { height: 210, backgroundColor: "#111", position: "relative" }, media: { width: "100%", height: "100%" }, play: { position: "absolute", alignSelf: "center", top: "40%", width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }, caption: { color: "#283247", fontSize: 12, lineHeight: 17, paddingHorizontal: 10, paddingTop: 9 }, open: { color: "#6D35DB", fontSize: 11, fontWeight: "900", padding: 10 }, unavailable: { width: 220, borderRadius: 14, padding: 14, backgroundColor: "rgba(255,255,255,0.92)" }, unavailableTitle: { color: "#172033", fontWeight: "900", fontSize: 13 }, unavailableText: { color: "#64748B", fontSize: 11, lineHeight: 16, marginTop: 4 } });
-
-async function uploadMessageMedia(userId: string, threadId: string, attachment: ChatAttachment) {
-  if (!supabase || !attachment.uri) throw new Error(chatT("uploadUnavailable"));
-  const extension = attachment.type === "video" ? "mp4" : "jpg";
-  const path = `${userId}/${threadId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
-  const base64 = await FileSystem.readAsStringAsync(attachment.uri, { encoding: FileSystem.EncodingType.Base64 });
-  const { error } = await supabase.storage.from("message_media").upload(path, decode(base64), { contentType: attachment.type === "video" ? "video/mp4" : "image/jpeg" });
-  if (error) throw error;
-  const { data } = await supabase.storage.from("message_media").createSignedUrl(path, 60 * 60 * 24 * 7);
-  return data?.signedUrl || path;
-}
 
 function ChatVideoPreview({ uri }: { uri: string }) {
   return <VideoThumbnailPreview uri={uri} style={styles.messageAttachmentVideo} />;
@@ -588,6 +608,14 @@ async function scheduleMessageReminderAt(message: ChatMessage, senderName: strin
 }
 
 const styles = StyleSheet.create({
+  connectionBanner: {flexDirection:"row",alignItems:"center",gap:8,padding:12,backgroundColor:"#FFF7E8"},
+  connectionText: {flex:1,color:"#7C4A03",fontSize:12},
+  retryButton: {minHeight:48,minWidth:48,paddingHorizontal:12,justifyContent:"center",borderRadius:14,backgroundColor:"#6D35DB"},
+  retryText: {color:"#fff",fontWeight:"700"},
+  loadOlderButton: {minHeight:48,padding:12,alignSelf:"center",justifyContent:"center",borderRadius:14,backgroundColor:"#F0E9FF"},
+  loadOlderText: {color:"#6D35DB",fontWeight:"700"},
+  loadingMessages: {minHeight:160,alignItems:"center",justifyContent:"center",gap:12},
+  pendingControls: {flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:8,padding:8},
   safeArea: {
     flex: 1,
     backgroundColor: "#F0F4F8"

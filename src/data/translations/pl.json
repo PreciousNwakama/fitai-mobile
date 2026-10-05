@@ -2174,6 +2174,23 @@
     "selected_few": "Wybrano {{count, number}} wiadomości",
     "selected_many": "Wybrano {{count, number}} wiadomości",
     "matching_few": "Znaleziono {{count, number}} pasujące wiadomości w tej rozmowie.",
-    "matching_many": "Znaleziono {{count, number}} pasujących wiadomości w tej rozmowie."
+    "matching_many": "Znaleziono {{count, number}} pasujących wiadomości w tej rozmowie.",
+    "retry": "Ponów",
+    "retryChat": "Wczytaj czat ponownie",
+    "loadOlder": "Wczytaj wcześniejsze wiadomości",
+    "loadingMessages": "Ładowanie wiadomości…",
+    "loadError": "Nie udało się wczytać czatu. Szkic jest zapisany. Sprawdź połączenie i ponów.",
+    "olderError": "Nie wczytano wcześniejszych wiadomości. Ponów od tej pozycji.",
+    "syncError": "Wyświetlane są zapisane wiadomości. Zmiany nie zostały zsynchronizowane; ponów.",
+    "cacheError": "Pamięć lokalna jest niedostępna. Zachowaj szkic i spróbuj ponownie.",
+    "readError": "Wiadomości wczytano, ale nie zapisano stanu odczytu. Ponów synchronizację.",
+    "offlineChat": "Brak połączenia. Zapisane wiadomości i oczekujące wysyłki pozostają na tym urządzeniu.",
+    "deliveryPending": "Oczekuje na wysłanie",
+    "deliveryFailed": "Nie dostarczono. Ponów po odzyskaniu połączenia.",
+    "retrySend": "Ponów oczekujące wysyłki",
+    "discardPending": "Usuń oczekującą wiadomość",
+    "inboxError": "Nie odświeżono czatów. Zapisane czaty nadal są widoczne. Sprawdź połączenie i ponów.",
+    "searchError": "Nie ukończono wyszukiwania. Sprawdź połączenie i ponów to wyszukiwanie.",
+    "messageUnavailable": "Ta wiadomość jest niedostępna lub nie jest już dla Ciebie widoczna."
   }
 }

@@ -2170,6 +2170,23 @@
     "selected_few": "메시지 {{count, number}}개 선택됨",
     "selected_many": "메시지 {{count, number}}개 선택됨",
     "matching_few": "이 대화에서 일치하는 메시지 {{count, number}}개를 찾았습니다.",
-    "matching_many": "이 대화에서 일치하는 메시지 {{count, number}}개를 찾았습니다."
+    "matching_many": "이 대화에서 일치하는 메시지 {{count, number}}개를 찾았습니다.",
+    "retry": "다시 시도",
+    "retryChat": "이 채팅 다시 불러오기",
+    "loadOlder": "이전 메시지 불러오기",
+    "loadingMessages": "메시지 불러오는 중…",
+    "loadError": "채팅을 불러오지 못했습니다. 초안은 저장됩니다. 연결을 확인하고 다시 시도하세요.",
+    "olderError": "이전 메시지를 불러오지 못했습니다. 이 위치에서 다시 시도하세요.",
+    "syncError": "저장된 메시지를 표시합니다. 변경 사항을 동기화하지 못했습니다. 다시 시도하세요.",
+    "cacheError": "로컬 저장소를 사용할 수 없습니다. 초안을 유지하고 다시 시도하세요.",
+    "readError": "메시지를 불러왔지만 읽음 상태를 저장하지 못했습니다. 다시 시도하세요.",
+    "offlineChat": "연결할 수 없습니다. 저장된 메시지와 전송 대기 메시지는 이 기기에 보관됩니다.",
+    "deliveryPending": "전송 대기 중",
+    "deliveryFailed": "전달되지 않았습니다. 연결이 복구되면 다시 시도하세요.",
+    "retrySend": "대기 중인 메시지 다시 보내기",
+    "discardPending": "대기 중인 메시지 제거",
+    "inboxError": "채팅을 새로 고치지 못했습니다. 저장된 채팅은 계속 표시됩니다. 연결을 확인하고 다시 시도하세요.",
+    "searchError": "검색을 완료하지 못했습니다. 연결을 확인하고 이 검색을 다시 시도하세요.",
+    "messageUnavailable": "이 메시지는 사용할 수 없거나 더 이상 볼 수 없습니다."
   }
 }

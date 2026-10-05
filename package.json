@@ -26,7 +26,8 @@
     "integration:smoke": "node scripts/technical-integration-smoke.js",
     "integration:smoke:strict": "node scripts/technical-integration-smoke.js --strict",
     "prepublish:technical": "npm run release:check && npm run doctor && npm run integration:smoke:strict",
-    "audit:chat-localization": "node scripts/audit-chat-localization.js"
+    "audit:chat-localization": "node scripts/audit-chat-localization.js",
+    "test:chat-reliability": "node scripts/test-chat-reliability.js"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",

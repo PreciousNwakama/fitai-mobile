@@ -2156,6 +2156,23 @@
     "pinCoordinates": "Pin: {{coordinates}}",
     "movePin": "Move pin {{direction}}",
     "sharedLocationPreview": "Shared a location",
-    "sharedPostPreview": "Shared a post"
+    "sharedPostPreview": "Shared a post",
+    "retry": "Retry",
+    "retryChat": "Retry loading this chat",
+    "loadOlder": "Load earlier messages",
+    "loadingMessages": "Loading messages…",
+    "loadError": "This chat could not be loaded. Your draft is saved. Check your connection and retry.",
+    "olderError": "Earlier messages could not be loaded. Retry to continue from this position.",
+    "syncError": "Showing saved messages. Changes could not be synchronized; retry to refresh.",
+    "cacheError": "Local storage is unavailable. Keep your draft and try again.",
+    "readError": "Messages are loaded, but read status could not be saved. Retry to synchronize.",
+    "offlineChat": "Connection unavailable. Saved messages and pending sends are kept on this device.",
+    "deliveryPending": "Waiting to send",
+    "deliveryFailed": "Not delivered. Retry safely when your connection returns.",
+    "retrySend": "Retry pending sends",
+    "discardPending": "Remove pending message",
+    "inboxError": "Chats could not be refreshed. Saved chats are still shown. Check your connection and retry.",
+    "searchError": "Search could not be completed. Check your connection and retry this search.",
+    "messageUnavailable": "This message is unavailable or no longer visible to you."
   }
 }

@@ -2163,6 +2163,23 @@
     "selected_few": "已选择 {{count, number}} 条消息",
     "selected_many": "已选择 {{count, number}} 条消息",
     "matching_few": "在此聊天中找到 {{count, number}} 条匹配消息。",
-    "matching_many": "在此聊天中找到 {{count, number}} 条匹配消息。"
+    "matching_many": "在此聊天中找到 {{count, number}} 条匹配消息。",
+    "retry": "重试",
+    "retryChat": "重新加载此聊天",
+    "loadOlder": "加载更早的消息",
+    "loadingMessages": "正在加载消息…",
+    "loadError": "无法加载聊天，草稿已保留。请检查网络后重试。",
+    "olderError": "无法加载更早的消息，重试将从当前位置继续。",
+    "syncError": "正在显示已保存的消息。更改未同步，请重试刷新。",
+    "cacheError": "本地存储不可用，请保留草稿后重试。",
+    "readError": "消息已加载，但已读状态未保存。请重试同步。",
+    "offlineChat": "网络不可用，已保存和待发送的消息保留在本设备上。",
+    "deliveryPending": "等待发送",
+    "deliveryFailed": "尚未送达，网络恢复后可安全重试。",
+    "retrySend": "重试待发送消息",
+    "discardPending": "移除待发送消息",
+    "inboxError": "无法刷新聊天，已保存的聊天仍会显示。请检查网络后重试。",
+    "searchError": "无法完成搜索，请检查网络并重新搜索。",
+    "messageUnavailable": "此消息不可用或你已无权查看。"
   }
 }

@@ -1,0 +1,153 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const ts = require("typescript");
+const root = path.resolve(__dirname, "..");
+const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(resolve => setImmediate(resolve)); };
+const clone = value => JSON.parse(JSON.stringify(value));
+const id = number => `00000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
+const user = id(1), thread = id(2);
+function load(file, dependencies = {}) {
+  const module = { exports: {} };
+  const source = ts.transpileModule(fs.readFileSync(path.join(root,file),"utf8"), { compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022, esModuleInterop:true } }).outputText;
+  vm.runInNewContext(source, { module, exports:module.exports, require:name=>{if(!(name in dependencies))throw Error(`Unexpected import ${name}`);return dependencies[name];}, Date, Intl, Math, Set, Map, Promise, JSON }, { filename:file });
+  return module.exports;
+}
+const { ReliableConversation, ReliableInbox, compareMessages, compareTimestamps } = load("src/data/chatReliability.ts");
+const row = (n, time="2026-10-05T09:00:00.000000Z") => ({id:id(n),threadId:thread,senderId:user,receiverId:id(3),content:`message ${n}`,messageType:"text",createdAt:time});
+const state = () => ({archived:false,muted:false,pinned:false,markedUnread:false});
+function deferred() { let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject}; }
+function fixture() {
+  const disk = new Map();
+  const f = { disk, rows:[row(10),row(11)], state:state(), offline:false, failRead:false, failStorage:false, sends:0, releases:0, subscription:null };
+  const deps = {
+    storage:{getItem:async key=>disk.get(key)??null,setItem:async(key,value)=>{if(f.failStorage)throw Error("disk full");disk.set(key,value);}},
+    page:async(_,__,before)=>{if(f.offline)throw Error("offline");const eligible=f.rows.filter(message=>!before||compareMessages(message,before)<0).sort(compareMessages);return {messages:eligible.slice(-2),hasMore:eligible.length>2};},
+    state:async()=>{if(f.offline)throw Error("offline");return {...f.state};},
+    read:async()=>{if(f.failRead)throw Error("read denied");},
+    send:async pending=>{f.sends++;if(f.offline)throw Error("offline");let message=f.rows.find(message=>message.id===pending.clientMessageId);if(!message){message={...row(999),id:pending.clientMessageId,content:pending.content??"",createdAt:pending.createdAt};f.rows.push(message);}return message;},
+    subscribe:(_,__,change,onState,connection)=>{f.subscription={change,onState,connection};return ()=>{f.subscription=null;};},
+    release:async()=>{f.releases++;}
+  };
+  return {...f, deps, source:f, make:()=>new ReliableConversation(thread,user,deps)};
+}
+let passed = 0;
+async function test(name, fn) { await fn();passed++;console.log(`PASS ${name}`); }
+
+async function controllerTests() {
+  await test("Enqueue waits for disk hydration and preserves a preexisting outgoing queue",async()=>{
+    const f=fixture();f.source.offline=true;const gate=deferred();f.deps.storage.getItem=()=>gate.promise;const c=f.make();const starting=c.start();const sending=c.enqueue({clientMessageId:id(61),threadId:thread,senderId:user,content:"new"});gate.resolve(JSON.stringify({messages:[],pending:[{clientMessageId:id(60),threadId:thread,senderId:user,content:"saved",createdAt:"2026-10-05T08:00:00Z",status:"sending"}]}));await starting;await sending;await c.retryPending();assert.deepEqual(clone(c.getSnapshot().pending).map(r=>r.clientMessageId),[id(60),id(61)]);c.stop();
+  });
+  await test("History search reaches an older page and stops when the target was deleted",async()=>{
+    const f=fixture();f.source.rows=Array.from({length:8},(_,n)=>row(n+10));f.deps.locate=async(_,__,target)=>f.source.rows.find(r=>r.id===target);const c=f.make();await c.start();assert.equal(await c.ensureVisible(id(10)),true);assert.equal(c.getSnapshot().messages.length,8);assert.equal(await c.ensureVisible(id(99)),false);c.stop();
+  });
+  await test("Older-page response cannot restore history cleared by a newer sync",async()=>{
+    const f=fixture();f.source.rows=[row(8),row(9),row(10),row(11)];const c=f.make();await c.start();const gate=deferred();const original=f.deps.page;f.deps.page=(_,__,before)=>before?gate.promise:original(_,__,before);const older=c.loadOlder();f.source.state.clearedBefore="2026-10-05T09:00:00Z";f.source.rows=[];await c.sync();gate.resolve({messages:[row(8),row(9)],hasMore:false});await older;assert.equal(c.getSnapshot().messages.length,0);c.stop();
+  });
+  await test("Corrupt cache recovers from the server",async()=>{
+    const f=fixture();f.disk.set(`peefit:chat:v1:${user}:${thread}`,"invalid JSON");const c=f.make();await c.start();assert.equal(c.getSnapshot().messages.length,2);c.stop();
+  });
+  await test("Timestamp comparison keeps PostgreSQL microseconds and UTC variants", async()=>{
+    assert.ok(compareTimestamps("2026-10-05T09:00:00.000001Z","2026-10-05T09:00:00.000000+00:00")>0);
+    assert.equal(compareTimestamps("2026-10-05T09:00:00.000Z","2026-10-05T09:00:00+00:00"),0);
+  });
+  await test("Older pages with identical timestamps do not skip or duplicate messages",async()=>{
+    const f=fixture();f.source.rows=Array.from({length:7},(_,n)=>row(n+10));const c=f.make();await c.start();await c.loadOlder();await c.loadOlder();await c.loadOlder();assert.deepEqual(clone(c.getSnapshot().messages).map(r=>r.id),f.source.rows.map(r=>r.id));assert.equal(c.getSnapshot().hasMore,false);c.stop();
+  });
+  await test("Failed older page retains history and retries the same cursor",async()=>{
+    const f=fixture();f.source.rows=[row(8),row(9),row(10),row(11)];const c=f.make();await c.start();f.source.offline=true;await c.loadOlder();assert.equal(c.getSnapshot().error,"older");assert.equal(c.getSnapshot().messages.length,2);f.source.offline=false;await c.loadOlder();assert.equal(c.getSnapshot().messages.length,4);c.stop();
+  });
+  await test("Cold offline reopen restores scoped cache and pending sends",async()=>{
+    const f=fixture();const c=f.make();await c.start();await tick();c.stop();f.source.offline=true;const next=f.make();await next.start();assert.equal(next.getSnapshot().messages.length,2);assert.equal(next.getSnapshot().offline,true);const other=new ReliableConversation(thread,id(4),f.deps);await other.start();assert.equal(other.getSnapshot().messages.length,0);other.stop();next.stop();
+  });
+  await test("Reconnect reconciles edits, recalls, deleted rows, and mute/clear state",async()=>{
+    const f=fixture();const c=f.make();await c.start();f.source.rows=[{...row(11),content:"recalled",recalledAt:"2026-10-05T09:01:00Z"},row(12)];f.source.state.muted=true;await c.sync();assert.equal(c.getSnapshot().messages.length,2);assert.equal(c.getSnapshot().messages[0].recalledAt,"2026-10-05T09:01:00Z");assert.equal(c.getSnapshot().state.muted,true);f.source.state.clearedBefore="2026-10-05T09:00:00.000000Z";f.source.rows=[row(13,"2026-10-05T09:00:00.000001Z")];await c.sync();assert.equal(c.getSnapshot().messages[0].id,id(13));c.stop();
+  });
+  await test("Realtime edit/delete received during a page load wins over its stale snapshot",async()=>{
+    const f=fixture();const c=f.make();await c.start();const gate=deferred();f.deps.page=()=>gate.promise;const syncing=c.sync();await tick();f.source.subscription.change({kind:"upsert",message:{...row(11),content:"new edit"}});gate.resolve({messages:[row(10),row(11)],hasMore:false});await syncing;assert.equal(c.getSnapshot().messages.at(-1).content,"new edit");c.stop();
+  });
+  await test("A read-receipt failure does not discard loaded messages",async()=>{
+    const f=fixture();f.source.failRead=true;const c=f.make();await c.start();await tick();assert.equal(c.getSnapshot().messages.length,2);assert.equal(c.getSnapshot().error,"read");assert.equal(c.getSnapshot().offline,false);c.stop();
+  });
+  await test("Persist before send; offline retry and restart use the same message id",async()=>{
+    const f=fixture();f.source.offline=true;const c=f.make();await c.start();await c.enqueue({clientMessageId:id(50),threadId:thread,senderId:user,content:"saved text"});await c.retryPending();assert.equal(c.getSnapshot().pending[0].status,"failed");await tick();c.stop();f.source.offline=false;const next=f.make();await next.start();await next.retryPending();await tick();assert.equal(next.getSnapshot().pending.length,0);assert.equal(f.source.rows.filter(message=>message.id===id(50)).length,1);next.stop();
+  });
+  await test("A committed send with a lost response is acknowledged once on retry",async()=>{
+    const f=fixture();const original=f.deps.send;let first=true;f.deps.send=async p=>{const delivered=await original(p);if(first){first=false;throw Error("lost acknowledgement");}return delivered;};const c=f.make();await c.start();await c.enqueue({clientMessageId:id(51),threadId:thread,senderId:user,content:"only once"});await c.retryPending();assert.equal(c.getSnapshot().pending.length,1);await c.retryPending();assert.equal(c.getSnapshot().pending.length,0);assert.equal(f.source.rows.filter(message=>message.id===id(51)).length,1);c.stop();
+  });
+  await test("Disk-full enqueue retains draft responsibility and does not send",async()=>{
+    const f=fixture();const c=f.make();await c.start();f.source.failStorage=true;await assert.rejects(c.enqueue({clientMessageId:id(52),threadId:thread,senderId:user,content:"unsaved"}));assert.equal(f.source.sends,0);assert.equal(c.getSnapshot().pending.length,0);c.stop();
+  });
+  await test("Double retry is single-flight; new pending sends are not stranded",async()=>{
+    const f=fixture();const gate=deferred();const original=f.deps.send;f.deps.send=async p=>{await gate.promise;return original(p);};const c=f.make();await c.start();await c.enqueue({clientMessageId:id(53),threadId:thread,senderId:user,content:"first"});await c.enqueue({clientMessageId:id(54),threadId:thread,senderId:user,content:"second"});const a=c.retryPending(),b=c.retryPending();assert.equal(a,b);gate.resolve();await a;await tick();assert.equal(c.getSnapshot().pending.length,0);assert.equal(f.source.sends,2);c.stop();
+  });
+  await test("Removing a failed send persists removal; disk failure rolls it back",async()=>{
+    const f=fixture();f.source.offline=true;const c=f.make();await c.start();await c.enqueue({clientMessageId:id(55),threadId:thread,senderId:user,content:"remove"});await c.retryPending();f.source.failStorage=true;await c.discard(id(55));assert.equal(c.getSnapshot().pending.length,1);f.source.failStorage=false;await c.discard(id(55));assert.equal(c.getSnapshot().pending.length,0);await tick();c.stop();const next=f.make();await next.start();assert.equal(next.getSnapshot().pending.length,0);next.stop();
+  });
+  await test("Stopped conversations ignore late responses and reject cross-account sends",async()=>{
+    const f=fixture();const gate=deferred();f.deps.page=()=>gate.promise;const c=f.make();const start=c.start();await tick();c.stop();gate.resolve({messages:[row(10)],hasMore:false});await start;assert.equal(c.getSnapshot().messages.length,0);await assert.rejects(c.enqueue({clientMessageId:id(56),threadId:thread,senderId:id(4),content:"wrong user"}));
+  });
+  await test("Inbox failed refresh preserves cache, and older requests cannot overwrite newer results",async()=>{
+    const f=fixture();const one=deferred(),two=deferred();let calls=0;const c=new ReliableInbox(user,{storage:f.deps.storage,load:()=>++calls===1?one.promise:two.promise,subscribe:()=>()=>{}});const a=c.refresh(),b=c.refresh();two.resolve([{id:id(80),title:"new"}]);await b;one.resolve([{id:id(81),title:"old"}]);await a;assert.equal(c.getSnapshot().threads[0].title,"new");c.stop();const offline=new ReliableInbox(user,{storage:f.deps.storage,load:async()=>{throw Error("offline");},subscribe:()=>()=>{}});await offline.start();assert.equal(offline.getSnapshot().threads[0].title,"new");assert.equal(offline.getSnapshot().error,true);offline.stop();
+  });
+}
+
+function database() {
+  const db={messages:[],message_thread_user_state:[],message_threads:[],insertCalls:0,upserts:0,offline:false,lostAck:false,metadataFailure:false,channels:[]};
+  class Query {
+    constructor(table){this.table=table;this.filters=[];this.orders=[];this.mode="select";this.cap=Infinity;}
+    select(){return this;}eq(k,v){this.filters.push(r=>r[k]===v);return this;}is(k,v){this.filters.push(r=>r[k]===v);return this;}gt(k,v){this.filters.push(r=>compareTimestamps(r[k],v)>0);return this;}
+    or(value){const match=value.match(/^created_at\.lt\.(.+?),and\(created_at\.eq\.(.+?),id\.lt\.([\w-]+)\)$/);assert.ok(match,"Composite cursor must include both timestamp and id");this.filters.push(r=>compareTimestamps(r.created_at,match[1])<0||compareTimestamps(r.created_at,match[2])===0&&r.id<match[3]);return this;}
+    order(key,{ascending}){this.orders.push({key,ascending});return this;}limit(cap){this.cap=cap;return this;}insert(value){this.mode="insert";this.value=value;return this;}update(value){this.mode="update";this.value=value;return this;}upsert(value){this.mode="upsert";this.value=value;return this;}
+    async execute(single=false){
+      if(db.offline)return {data:null,error:{code:"NETWORK",message:"offline"}};
+      if(db.metadataFailure&&this.table==="message_threads"&&this.mode==="update")throw Error("metadata offline");
+      let rows=db[this.table];
+      if(this.mode==="insert"){db.insertCalls++;if(rows.some(r=>r.id===this.value.id))return {data:null,error:{code:"23505"}};const added={created_at:"2026-10-05T10:00:00.000000Z",deleted_at:null,read_at:null,...this.value};rows.push(added);if(db.lostAck){db.lostAck=false;return {data:null,error:{code:"NETWORK"}};}return {data:clone(added),error:null};}
+      if(this.mode==="upsert"){db.upserts++;const existing=rows.find(r=>r.thread_id===this.value.thread_id&&r.user_id===this.value.user_id);if(existing)Object.assign(existing,this.value);else rows.push({...this.value});return {data:null,error:null};}
+      rows=rows.filter(r=>this.filters.every(fn=>fn(r)));
+      if(this.mode==="update")rows.forEach(r=>Object.assign(r,this.value));
+      rows.sort((a,b)=>{for(const {key,ascending} of this.orders){const n=key==="created_at"?compareTimestamps(a[key],b[key]):String(a[key]).localeCompare(String(b[key]));if(n)return ascending?n:-n;}return 0;});rows=rows.slice(0,this.cap);
+      return {data:clone(single?rows[0]??null:rows),error:null,count:rows.length};
+    }
+    maybeSingle(){return this.execute(true);}single(){return this.execute(true);}then(yes,no){return this.execute().then(yes,no);}
+  }
+  const client={from:table=>new Query(table),channel:name=>{const channel={name,handlers:[],on(_,filter,callback){this.handlers.push({filter,callback});return this;},subscribe(callback){this.connection=callback;db.channels.push(this);return this;}};return channel;},removeChannel:async()=>undefined};
+  const service=load("src/services/MessagingService.ts",{"../utils/chatLocalization":{chatT:key=>key},"../lib/supabase":{supabase:client},"./LocationSharingService":{isSharedLocation:value=>Boolean(value?.latitude)},"../data/community":{loadCommunityPosts:async()=>[]}});
+  return {db,service};
+}
+async function serviceTests() {
+  await test("Production page query has stable timestamp/id cursors and applies clear/delete cutoffs",async()=>{
+    const {db,service}=database();db.messages=Array.from({length:9},(_,n)=>({id:id(n+100),thread_id:thread,sender_id:user,content:String(n),created_at:"2026-10-05T09:00:00.000000Z",deleted_at:null}));
+    let page=await service.loadDirectMessagePage(thread,user,undefined,3);const collected=[...page.messages];while(page.hasMore){page=await service.loadDirectMessagePage(thread,user,{id:page.messages[0].id,createdAt:page.messages[0].createdAt},3);collected.unshift(...page.messages);}assert.equal(new Set(collected.map(r=>r.id)).size,9);assert.equal(collected.length,9);
+    db.message_thread_user_state=[{thread_id:thread,user_id:user,cleared_before:"2026-10-05T09:00:00.000000Z"}];assert.equal((await service.loadDirectMessagePage(thread,user)).messages.length,0);db.offline=true;await assert.rejects(service.loadDirectMessagePage(thread,user));
+  });
+  await test("Production send preserves its id and full payload after lost acknowledgement and metadata failure",async()=>{
+    const {db,service}=database();const input={clientMessageId:id(200),threadId:thread,senderId:user,receiverId:id(3),content:"reply",replyToId:id(100),sharedPostId:id(101)};db.lostAck=true;const sent=await service.sendDirectMessage(input);assert.equal(sent.id,input.clientMessageId);await service.sendDirectMessage(input);assert.equal(db.insertCalls,1);assert.equal(db.messages[0].reply_to_id,id(100));assert.equal(db.messages[0].shared_post_id,id(101));db.metadataFailure=true;const next=await service.sendDirectMessage({...input,clientMessageId:id(201)});assert.equal(next.id,id(201));
+  });
+  await test("Read status writes are idempotent and do not trigger an endless state/realtime loop",async()=>{
+    const {db,service}=database();db.messages=[{id:id(300),thread_id:thread,sender_id:id(3),receiver_id:user,created_at:"2026-10-05T09:00:00Z",read_at:null}];await service.markDirectMessagesRead(thread,user);await service.markDirectMessagesRead(thread,user);assert.equal(db.upserts,1);
+  });
+  await test("Production realtime emits edit, soft-delete, hard-delete, scoped state and reconnect events",async()=>{
+    const {db,service}=database();const changes=[],states=[],connections=[];service.subscribeToConversation(thread,user,c=>changes.push(c),()=>states.push(true),c=>connections.push(c));const channel=db.channels[0];assert.equal(channel.handlers[0].filter.event,"*");const event=channel.handlers[0].callback;
+    event({eventType:"UPDATE",new:{id:id(400),thread_id:thread,sender_id:user,content:"edited",created_at:"2026-10-05T09:00:00Z"},old:{}});event({eventType:"UPDATE",new:{id:id(400),deleted_at:"now"},old:{}});event({eventType:"DELETE",old:{id:id(401)},new:{}});assert.deepEqual(changes.map(c=>c.kind),["upsert","delete","delete"]);
+    channel.handlers[1].callback({new:{thread_id:id(99)},old:{}});channel.handlers[1].callback({new:{thread_id:thread},old:{}});assert.equal(states.length,1);channel.connection("CHANNEL_ERROR");channel.connection("SUBSCRIBED");assert.deepEqual(connections,[false,true]);
+  });
+}
+async function mediaTests(){
+  const files=new Map([["cache://photo","photo"]]);let uploads=0,findResult,failSend=true,sends=0;const objects=new Set();
+  const service=load("src/services/ChatMediaService.ts",{
+    "expo-file-system/legacy":{documentDirectory:"document://",EncodingType:{Base64:"base64"},makeDirectoryAsync:async()=>{},copyAsync:async({from,to})=>{assert.ok(files.has(from));files.set(to,files.get(from));},readAsStringAsync:async uri=>{if(!files.has(uri))throw Error("missing file");return files.get(uri);},deleteAsync:async uri=>files.delete(uri)},
+    "base64-arraybuffer":{decode:value=>value},"../lib/supabase":{supabase:{storage:{from:()=>({upload:async path=>{uploads++;if(objects.has(path))return {error:{statusCode:"409"}};objects.add(path);return {error:null};},createSignedUrl:async path=>({data:{signedUrl:`signed://${path}`},error:null})})}}},
+    "./MessagingService":{isUuid:value=>/^[0-9a-f-]{36}$/.test(value),findSentMessage:async()=>findResult,sendDirectMessage:async message=>{sends++;if(failSend)throw Error("offline after upload");return {...row(70),id:message.clientMessageId,mediaUrl:message.mediaUrl};}}
+  });
+  const pending={clientMessageId:id(70),threadId:thread,senderId:user,createdAt:"2026-10-05T09:00:00Z",status:"pending",mediaLocalUri:"cache://photo",mediaType:"image"};
+  await test("Attachment survives picker-cache eviction and retries the same uploaded object",async()=>{
+    const staged=await service.stageChatMedia(pending);files.delete("cache://photo");await assert.rejects(service.deliverChatMessage(staged));failSend=false;const sent=await service.deliverChatMessage(staged);assert.equal(sent.id,id(70));assert.equal(objects.size,1);assert.equal(uploads,2);assert.equal(sends,2);await service.releaseChatMedia(staged);assert.equal(files.has(staged.mediaLocalUri),false);
+  });
+  await test("Acknowledged attachment does not require an evicted file; cleanup stays in private storage",async()=>{
+    findResult={...row(70),id:id(70)};assert.equal((await service.deliverChatMessage(pending)).id,id(70));files.set("other://photo","protected");await service.releaseChatMedia({...pending,mediaLocalUri:"other://photo"});assert.equal(files.has("other://photo"),true);
+  });
+}
+(async()=>{await controllerTests();await serviceTests();await mediaTests();console.log(`\nPASS Chat reliability: ${passed} behavior scenarios using the production controller and service code; no live data mutated.`);})().catch(error=>{console.error(error);process.exitCode=1;});

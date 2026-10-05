@@ -1,0 +1,283 @@
+import type { DirectMessage, DirectMessageInput, DirectMessagePage, DirectThread, MessageChange, MessageCursor, ThreadUserState } from "../services/MessagingService";
+
+export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; status: "pending" | "sending" | "failed" };
+export type ConversationSnapshot = { messages: DirectMessage[]; pending: PendingMessage[]; state?: ThreadUserState; loading: boolean; loadingOlder: boolean; hasMore: boolean; offline: boolean; error?: "load" | "older" | "sync" | "storage" | "read"; revision: number };
+export type ConversationDependencies = {
+  storage: { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> };
+  page(thread: string, user: string, before?: MessageCursor): Promise<DirectMessagePage>;
+  state(thread: string, user: string): Promise<ThreadUserState>;
+  read(thread: string, user: string): Promise<void>;
+  send(message: PendingMessage): Promise<DirectMessage>;
+  subscribe(thread: string, user: string, change: (change: MessageChange) => void, state: () => void, connection: (connected: boolean) => void): () => void;
+  stage?(message: PendingMessage): Promise<PendingMessage>;
+  release?(message: PendingMessage): Promise<void>;
+  locate?(thread: string, user: string, id: string): Promise<DirectMessage | undefined>;
+};
+
+export function compareTimestamps(a: string, b: string) {
+  // Postgres timestamps may contain microseconds. Preserve that precision rather
+  // than converting to Date's millisecond precision at page boundaries.
+  const stamp = (value: string) => value.replace(/(?:\+00:00|Z)$/, "Z").replace(/(\.\d+)?Z$/, (_, fraction: string | undefined) => `.${(fraction?.slice(1) ?? "").padEnd(6, "0")}Z`);
+  return stamp(a).localeCompare(stamp(b));
+}
+export function compareMessages(a: Pick<DirectMessage, "createdAt" | "id">, b: Pick<DirectMessage, "createdAt" | "id">) {
+  return compareTimestamps(a.createdAt, b.createdAt) || a.id.localeCompare(b.id);
+}
+
+export class ReliableConversation {
+  private snapshot: ConversationSnapshot = { messages: [], pending: [], loading: true, loadingOlder: false, hasMore: false, offline: false, revision: 0 };
+  private listeners = new Set<() => void>();
+  private active = true;
+  private unsubscribe: () => void = () => undefined;
+  private writing: Promise<void> = Promise.resolve();
+  private syncing?: Promise<void>;
+  private sending?: Promise<void>;
+  private syncAgain = false;
+  private events = new Map<string, MessageChange>();
+  private connected = false;
+  private syncEpoch = 0;
+  private hydration: Promise<void>;
+  private hydrated!: () => void;
+  readonly cacheKey: string;
+
+  constructor(readonly thread: string, readonly user: string, private deps: ConversationDependencies) {
+    this.cacheKey = `peefit:chat:v1:${user}:${thread}`;
+    this.hydration = new Promise(resolve => { this.hydrated = resolve; });
+  }
+  getSnapshot = () => this.snapshot;
+  listen = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
+  private update(patch: Partial<ConversationSnapshot>) {
+    if (!this.active) return;
+    this.snapshot = { ...this.snapshot, ...patch, revision: this.snapshot.revision + 1 };
+    this.listeners.forEach(listener => listener());
+  }
+  private persist() {
+    const record = JSON.stringify({ messages: this.snapshot.messages.slice(-200), pending: this.snapshot.pending, state: this.snapshot.state, hasMore: this.snapshot.hasMore || this.snapshot.messages.length > 200 });
+    const write = this.writing.catch(() => undefined).then(() => { if (this.active) return this.deps.storage.setItem(this.cacheKey, record); });
+    this.writing = write;
+    return write;
+  }
+  private saveCache() { void this.persist().catch(() => this.update({ error: "storage" })); }
+  private cutoff() { return [this.snapshot.state?.clearedBefore, this.snapshot.state?.deletedAt].filter((value): value is string => Boolean(value)).sort(compareTimestamps).at(-1); }
+  private allowed(message: DirectMessage) {
+    const cutoff = this.cutoff();
+    return message.threadId === this.thread && (!cutoff || compareTimestamps(message.createdAt, cutoff) > 0);
+  }
+  private merge(base: DirectMessage[], changes: Iterable<MessageChange>) {
+    const rows = new Map(base.filter(message => this.allowed(message)).map(message => [message.id, message]));
+    for (const change of changes) {
+      if (change.kind === "delete") rows.delete(change.id);
+      else if (this.allowed(change.message)) rows.set(change.message.id, change.message);
+    }
+    return [...rows.values()].sort(compareMessages);
+  }
+  async start() {
+    try {
+      const value = await this.deps.storage.getItem(this.cacheKey);
+      if (!this.active) return;
+      if (value) {
+        const record = JSON.parse(value);
+        const messages: DirectMessage[] = Array.isArray(record.messages) ? record.messages.filter((row: DirectMessage) => row.threadId === this.thread && typeof row.id === "string" && typeof row.createdAt === "string") : [];
+        const pending: PendingMessage[] = Array.isArray(record.pending) ? record.pending.filter((row: PendingMessage) => row.threadId === this.thread && row.senderId === this.user && typeof row.clientMessageId === "string").map((row: PendingMessage) => ({ ...row, status: "failed" })) : [];
+        this.update({ messages, pending, state: record.state, hasMore: Boolean(record.hasMore) });
+      }
+    } catch { /* A corrupt/unavailable cache must not prevent a server load. */ }
+    if (!this.active) { this.hydrated(); return; }
+    this.unsubscribe = this.deps.subscribe(this.thread, this.user, change => {
+      if (!this.active) return;
+      if (change.kind === "upsert" && change.message.threadId !== this.thread) return;
+      this.events.set(change.kind === "delete" ? change.id : change.message.id, change);
+      this.update({ messages: this.merge(this.snapshot.messages, [change]) });
+      this.saveCache();
+      // Hydrate shared post previews, re-read state, and repair DELETE events
+      // which may contain only a primary key under Supabase RLS.
+      if (change.kind === "delete" || change.message.sharedPostId) void this.sync();
+      else void this.markRead();
+    }, () => { if (this.active) void this.sync(); }, connected => {
+      if (!this.active) return;
+      const reconnect = connected && !this.connected;
+      this.connected = connected;
+      if (reconnect) void this.sync();
+      // Channel errors do not prove HTTP is offline; leave cached data intact.
+    });
+    this.hydrated();
+    await this.sync();
+  }
+  stop() { this.active = false; this.hydrated(); this.unsubscribe(); this.listeners.clear(); }
+  sync = (): Promise<void> => {
+    if (!this.active) return Promise.resolve();
+    if (this.syncing) { this.syncAgain = true; return this.syncing; }
+    this.syncing = this.performSync().finally(() => {
+      this.syncing = undefined;
+      if (this.syncAgain && this.active) { this.syncAgain = false; void this.sync(); }
+    });
+    return this.syncing;
+  };
+  private async performSync() {
+    this.syncEpoch++;
+    this.update({ loading: true, error: undefined });
+    const oldestLoaded = this.snapshot.messages[0];
+    this.events.clear();
+    try {
+      const state = await this.deps.state(this.thread, this.user);
+      let page = await this.deps.page(this.thread, this.user);
+      let rows = page.messages;
+      const visited = new Set<string>();
+      while (page.hasMore && rows.length && oldestLoaded && compareMessages(rows[0], oldestLoaded) > 0) {
+        const cursor = rows[0];
+        if (visited.has(cursor.id)) throw new Error("Pagination did not advance");
+        visited.add(cursor.id);
+        page = await this.deps.page(this.thread, this.user, { id: cursor.id, createdAt: cursor.createdAt });
+        rows = [...page.messages, ...rows];
+        if (!page.messages.length) break;
+      }
+      if (!this.active) return;
+      this.update({ state });
+      // Replace the loaded range from the server so offline deletion/recall is
+      // reconciled too. Events received during this request take precedence.
+      const messages = this.merge(rows, this.events.values());
+      const delivered = new Set(messages.map(message => message.id));
+      const cutoff = this.cutoff();
+      const discarded = this.snapshot.pending.filter(message => delivered.has(message.clientMessageId) || cutoff && compareTimestamps(message.createdAt, cutoff) <= 0);
+      this.update({ messages, pending: this.snapshot.pending.filter(message => !discarded.includes(message)), loading: false, hasMore: page.hasMore, offline: false });
+      this.saveCache();
+      discarded.forEach(message => { void this.deps.release?.(message).catch(() => undefined); });
+      void this.markRead();
+      void this.retryPending();
+    } catch { this.update({ loading: false, offline: true, error: this.snapshot.messages.length ? "sync" : "load" }); }
+  }
+  loadOlder = async () => {
+    if (!this.active || this.snapshot.loading || this.snapshot.loadingOlder || !this.snapshot.hasMore) return;
+    const oldest = this.snapshot.messages[0];
+    if (!oldest) return;
+    this.update({ loadingOlder: true, error: undefined });
+    const epoch = this.syncEpoch;
+    const existingIds = new Set(this.snapshot.messages.map(message => message.id));
+    try {
+      const page = await this.deps.page(this.thread, this.user, { createdAt: oldest.createdAt, id: oldest.id });
+      if (!this.active) return;
+      if (epoch !== this.syncEpoch) { this.update({ loadingOlder: false }); return; }
+      // Previously visible/realtime messages win over a stale older-page result.
+      const older = page.messages.filter(message => !existingIds.has(message.id) && !this.events.has(message.id));
+      this.update({ messages: this.merge([...older, ...this.snapshot.messages], this.events.values()), hasMore: page.hasMore, loadingOlder: false, offline: false });
+      this.saveCache();
+    } catch { this.update({ loadingOlder: false, offline: true, error: "older" }); }
+  };
+  private async markRead() {
+    try { await this.deps.read(this.thread, this.user); }
+    catch { this.update({ error: "read" }); }
+  }
+  enqueue = async (input: Omit<PendingMessage, "status" | "createdAt">) => {
+    if (!this.active || input.threadId !== this.thread || input.senderId !== this.user) throw new Error("Invalid conversation scope");
+    await this.hydration;
+    if (!this.active) throw new Error("Conversation closed");
+    if (this.snapshot.messages.some(row => row.id === input.clientMessageId) || this.snapshot.pending.some(row => row.clientMessageId === input.clientMessageId)) return;
+    let message: PendingMessage = { ...input, createdAt: new Date().toISOString(), status: "pending" };
+    if (this.deps.stage) message = await this.deps.stage(message);
+    if (!this.active) throw new Error("Conversation closed");
+    this.update({ pending: [...this.snapshot.pending, message] });
+    try { await this.persist(); }
+    catch {
+      this.update({ pending: this.snapshot.pending.filter(row => row.clientMessageId !== message.clientMessageId), error: "storage" });
+      void this.deps.release?.(message).catch(() => undefined);
+      throw new Error("Local send could not be saved");
+    }
+    void this.retryPending();
+  };
+  retryPending = (): Promise<void> => {
+    if (!this.active) return Promise.resolve();
+    if (this.sending) return this.sending;
+    this.sending = this.drain().finally(() => {
+      this.sending = undefined;
+      if (this.active && !this.snapshot.offline && this.snapshot.pending.some(row => row.status === "pending")) void this.retryPending();
+    });
+    return this.sending;
+  };
+  private async drain() {
+    for (const queued of [...this.snapshot.pending]) {
+      if (!this.active) return;
+      if (!this.snapshot.pending.some(row => row.clientMessageId === queued.clientMessageId)) continue;
+      this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "sending" } : row) });
+      try {
+        const sent = await this.deps.send(queued);
+        if (!this.active) return;
+        if (sent.id !== queued.clientMessageId || sent.threadId !== this.thread || sent.senderId !== this.user) throw new Error("Invalid acknowledgement");
+        this.events.set(sent.id, { kind: "upsert", message: sent });
+        this.update({ messages: this.merge(this.snapshot.messages, [{kind:"upsert",message:sent}]), pending: this.snapshot.pending.filter(row => row.clientMessageId !== sent.id), offline: false });
+        this.saveCache();
+        void this.deps.release?.(queued).catch(() => undefined);
+      } catch {
+        this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "failed" } : row), offline: true });
+        this.saveCache();
+        break; // Preserve outgoing order and avoid flooding an offline connection.
+      }
+    }
+  }
+  discard = async (id: string) => {
+    const message = this.snapshot.pending.find(row => row.clientMessageId === id);
+    if (!message || message.status === "sending") return;
+    const previous = this.snapshot.pending;
+    this.update({ pending: previous.filter(row => row.clientMessageId !== id) });
+    try { await this.persist(); }
+    catch { this.update({ pending: previous, error: "storage" }); return; }
+    await this.deps.release?.(message);
+  };
+  ensureVisible = async (id: string) => {
+    await this.hydration;
+    if (!this.active) return false;
+    if (this.syncing) await this.syncing;
+    if (this.snapshot.messages.some(row => row.id === id)) return true;
+    if (this.deps.locate && !await this.deps.locate(this.thread, this.user, id)) return false;
+    while (this.active && this.snapshot.hasMore) {
+      const previous = this.snapshot.messages[0]?.id;
+      await this.loadOlder();
+      if (this.snapshot.messages.some(row => row.id === id)) return true;
+      if (previous === this.snapshot.messages[0]?.id) break;
+    }
+    return false;
+  };
+}
+
+export type InboxSnapshot = { threads: DirectThread[] | null; loading: boolean; error: boolean };
+export class ReliableInbox {
+  private snapshot: InboxSnapshot = { threads: null, loading: false, error: false };
+  private listeners = new Set<() => void>();
+  private active = true;
+  private generation = 0;
+  private unsubscribe: () => void = () => undefined;
+  constructor(readonly user: string, private deps: { storage: ConversationDependencies["storage"]; load(): Promise<DirectThread[]>; subscribe(refresh: () => void): () => void }) {}
+  getSnapshot = () => this.snapshot;
+  listen = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
+  private update(patch: Partial<InboxSnapshot>) {
+    if (!this.active) return;
+    this.snapshot = { ...this.snapshot, ...patch };
+    this.listeners.forEach(listener => listener());
+  }
+  async start() {
+    const initialGeneration = this.generation;
+    try {
+      const value = await this.deps.storage.getItem(`peefit:inbox:v1:${this.user}`);
+      if (value && this.generation === initialGeneration) {
+        const rows = JSON.parse(value);
+        if (Array.isArray(rows)) this.update({ threads: rows.filter(row => typeof row.id === "string") });
+      }
+    } catch { /* Server loading must work without a cache. */ }
+    if (!this.active) return;
+    this.unsubscribe = this.deps.subscribe(() => { void this.refresh(); });
+    await this.refresh();
+  }
+  refresh = async () => {
+    const generation = ++this.generation;
+    this.update({ loading: true });
+    try {
+      const threads = await this.deps.load();
+      if (!this.active || generation !== this.generation) return;
+      this.update({ threads, error: false, loading: false });
+      // A cache failure is not an inbox/network failure.
+      try { await this.deps.storage.setItem(`peefit:inbox:v1:${this.user}`, JSON.stringify(threads)); } catch { /* refreshable */ }
+    } catch {
+      if (generation === this.generation) this.update({ loading: false, error: true, threads: this.snapshot.threads ?? [] });
+    }
+  };
+  stop() { this.active = false; this.generation++; this.unsubscribe(); this.listeners.clear(); }
+}

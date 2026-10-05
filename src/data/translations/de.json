@@ -2163,6 +2163,23 @@
     "selected_few": "{{count, number}} Nachrichten ausgewählt",
     "selected_many": "{{count, number}} Nachrichten ausgewählt",
     "matching_few": "{{count, number}} passende Nachrichten in diesem Gespräch gefunden.",
-    "matching_many": "{{count, number}} passende Nachrichten in diesem Gespräch gefunden."
+    "matching_many": "{{count, number}} passende Nachrichten in diesem Gespräch gefunden.",
+    "retry": "Erneut versuchen",
+    "retryChat": "Chat erneut laden",
+    "loadOlder": "Frühere Nachrichten laden",
+    "loadingMessages": "Nachrichten werden geladen…",
+    "loadError": "Dieser Chat konnte nicht geladen werden. Dein Entwurf ist gespeichert. Prüfe deine Verbindung und versuche es erneut.",
+    "olderError": "Frühere Nachrichten konnten nicht geladen werden. Versuche es erneut, um hier fortzufahren.",
+    "syncError": "Gespeicherte Nachrichten werden angezeigt. Änderungen konnten nicht synchronisiert werden. Versuche es erneut.",
+    "cacheError": "Lokaler Speicher ist nicht verfügbar. Behalte deinen Entwurf und versuche es erneut.",
+    "readError": "Nachrichten sind geladen, aber der Lesestatus konnte nicht gespeichert werden. Versuche es erneut.",
+    "offlineChat": "Keine Verbindung. Gespeicherte Nachrichten und ausstehende Sendungen bleiben auf diesem Gerät.",
+    "deliveryPending": "Wartet auf Versand",
+    "deliveryFailed": "Nicht zugestellt. Versuche es erneut, wenn die Verbindung wiederhergestellt ist.",
+    "retrySend": "Ausstehende Sendungen erneut versuchen",
+    "discardPending": "Ausstehende Nachricht entfernen",
+    "inboxError": "Chats konnten nicht aktualisiert werden. Gespeicherte Chats bleiben sichtbar. Prüfe deine Verbindung und versuche es erneut.",
+    "searchError": "Suche konnte nicht abgeschlossen werden. Prüfe deine Verbindung und wiederhole die Suche.",
+    "messageUnavailable": "Diese Nachricht ist nicht verfügbar oder für dich nicht mehr sichtbar."
   }
 }

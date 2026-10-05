@@ -2165,6 +2165,23 @@
     "selected_few": "{{count, number}} mensajes seleccionados",
     "selected_many": "{{count, number}} mensajes seleccionados",
     "matching_few": "Se encontraron {{count, number}} mensajes coincidentes en esta conversación.",
-    "matching_many": "Se encontraron {{count, number}} mensajes coincidentes en esta conversación."
+    "matching_many": "Se encontraron {{count, number}} mensajes coincidentes en esta conversación.",
+    "retry": "Reintentar",
+    "retryChat": "Volver a cargar este chat",
+    "loadOlder": "Cargar mensajes anteriores",
+    "loadingMessages": "Cargando mensajes…",
+    "loadError": "No se pudo cargar este chat. Tu borrador está guardado. Comprueba tu conexión y reintenta.",
+    "olderError": "No se pudieron cargar mensajes anteriores. Reintenta desde esta posición.",
+    "syncError": "Se muestran mensajes guardados. No se sincronizaron los cambios; reintenta para actualizar.",
+    "cacheError": "El almacenamiento local no está disponible. Conserva tu borrador e inténtalo de nuevo.",
+    "readError": "Los mensajes están cargados, pero no se guardó el estado de lectura. Reintenta para sincronizar.",
+    "offlineChat": "Sin conexión. Los mensajes guardados y los envíos pendientes se conservan en este dispositivo.",
+    "deliveryPending": "Pendiente de envío",
+    "deliveryFailed": "No entregado. Reintenta cuando vuelva la conexión.",
+    "retrySend": "Reintentar envíos pendientes",
+    "discardPending": "Quitar mensaje pendiente",
+    "inboxError": "No se pudieron actualizar los chats. Los guardados siguen visibles. Comprueba la conexión y reintenta.",
+    "searchError": "No se pudo completar la búsqueda. Comprueba la conexión y reintenta esta búsqueda.",
+    "messageUnavailable": "Este mensaje no está disponible o ya no es visible para ti."
   }
 }

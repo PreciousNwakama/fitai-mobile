@@ -2165,6 +2165,23 @@
     "selected_few": "{{count, number}} messaggi selezionati",
     "selected_many": "{{count, number}} messaggi selezionati",
     "matching_few": "Trovati {{count, number}} messaggi corrispondenti in questa conversazione.",
-    "matching_many": "Trovati {{count, number}} messaggi corrispondenti in questa conversazione."
+    "matching_many": "Trovati {{count, number}} messaggi corrispondenti in questa conversazione.",
+    "retry": "Riprova",
+    "retryChat": "Ricarica questa chat",
+    "loadOlder": "Carica messaggi precedenti",
+    "loadingMessages": "Caricamento messaggi…",
+    "loadError": "Impossibile caricare questa chat. La bozza è salvata. Controlla la connessione e riprova.",
+    "olderError": "Impossibile caricare i messaggi precedenti. Riprova da questa posizione.",
+    "syncError": "Vengono mostrati i messaggi salvati. Modifiche non sincronizzate; riprova per aggiornare.",
+    "cacheError": "Archiviazione locale non disponibile. Mantieni la bozza e riprova.",
+    "readError": "Messaggi caricati, ma lo stato di lettura non è stato salvato. Riprova.",
+    "offlineChat": "Connessione non disponibile. Messaggi salvati e invii in attesa restano sul dispositivo.",
+    "deliveryPending": "In attesa di invio",
+    "deliveryFailed": "Non consegnato. Riprova quando torna la connessione.",
+    "retrySend": "Riprova invii in attesa",
+    "discardPending": "Rimuovi messaggio in attesa",
+    "inboxError": "Impossibile aggiornare le chat. Quelle salvate restano visibili. Controlla la connessione e riprova.",
+    "searchError": "Impossibile completare la ricerca. Controlla la connessione e riprova.",
+    "messageUnavailable": "Questo messaggio non è disponibile o non è più visibile per te."
   }
 }

@@ -2170,6 +2170,23 @@
     "selected_few": "{{count, number}} mesaj seçildi",
     "selected_many": "{{count, number}} mesaj seçildi",
     "matching_few": "Bu sohbette {{count, number}} eşleşen mesaj bulundu.",
-    "matching_many": "Bu sohbette {{count, number}} eşleşen mesaj bulundu."
+    "matching_many": "Bu sohbette {{count, number}} eşleşen mesaj bulundu.",
+    "retry": "Tekrar dene",
+    "retryChat": "Bu sohbeti yeniden yükle",
+    "loadOlder": "Önceki mesajları yükle",
+    "loadingMessages": "Mesajlar yükleniyor…",
+    "loadError": "Sohbet yüklenemedi. Taslağınız kayıtlı. Bağlantıyı kontrol edip tekrar deneyin.",
+    "olderError": "Önceki mesajlar yüklenemedi. Bu konumdan devam etmek için tekrar deneyin.",
+    "syncError": "Kayıtlı mesajlar gösteriliyor. Değişiklikler eşitlenemedi; yenilemek için tekrar deneyin.",
+    "cacheError": "Yerel depolama kullanılamıyor. Taslağı koruyup tekrar deneyin.",
+    "readError": "Mesajlar yüklendi, ancak okundu durumu kaydedilemedi. Eşitlemek için tekrar deneyin.",
+    "offlineChat": "Bağlantı yok. Kayıtlı ve gönderilmeyi bekleyen mesajlar bu cihazda tutuluyor.",
+    "deliveryPending": "Gönderilmeyi bekliyor",
+    "deliveryFailed": "Teslim edilmedi. Bağlantı geldiğinde güvenle tekrar deneyin.",
+    "retrySend": "Bekleyen gönderimleri tekrar dene",
+    "discardPending": "Bekleyen mesajı kaldır",
+    "inboxError": "Sohbetler yenilenemedi. Kayıtlı sohbetler gösteriliyor. Bağlantıyı kontrol edip tekrar deneyin.",
+    "searchError": "Arama tamamlanamadı. Bağlantıyı kontrol edip bu aramayı tekrar deneyin.",
+    "messageUnavailable": "Bu mesaj kullanılamıyor veya artık size görünmüyor."
   }
 }

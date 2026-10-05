@@ -1,3 +1,6 @@
+import { useReliableConversation } from "../data/useReliableConversation";
+import { useChatDraft } from "../data/useChatDraft";
+import { ChatRetryBanner } from "../components/chat/ChatRetryBanner";
 import { chatT, chatTime } from "../utils/chatLocalization";
 import { ChatReturnFocus } from "../components/chat/ChatModal";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
@@ -24,6 +27,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -44,7 +48,7 @@ import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { usePremium } from "../data/premium";
 import { useAuth } from "../data/auth";
-import { isUuid, loadDirectMessages, sendDirectMessage, subscribeToThreadMessages, type DirectMessage } from "../services/MessagingService";
+import { createMessageId, isUuid, type DirectMessage } from "../services/MessagingService";
 import { LocationMessageCard } from "../components/chat/LocationMessageCard";
 import { LocationPickerModal } from "../components/chat/LocationPickerModal";
 import type { SharedLocation } from "../services/LocationSharingService";
@@ -93,6 +97,7 @@ type ChatMessage = {
   replies?: ChatReply[];
   location?: SharedLocation;
   senderId?: string;
+  delivery?: "pending" | "sending" | "failed";
 };
 
 type Member = {
@@ -154,11 +159,18 @@ export function CommunityChatScreen() {
   const [activeChannel, setActiveChannel] = useState<ChannelId>(initialChannel);
   const premium = usePremium();
   const isSubscribed = premium.isPremium;
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState("");
+  const [localMessages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft, draftError] = useChatDraft(`peefit:group-draft:${user?.id??"demo"}:${route.params?.channelId??"general"}`);
+  const sendingRef = useRef(false);
+  const [sending,setSending] = useState(false);
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const groupThreadId = route.params?.channelId && isUuid(route.params.channelId) ? route.params.channelId : null;
+  const reliable = useReliableConversation(groupThreadId,user?.id);
+  const messages: ChatMessage[] = groupThreadId ? [...reliable.snapshot.messages.map(row=>mapGroupMessage(row,user?.id??"")),...reliable.snapshot.pending.map(row=>({...mapGroupMessage({id:row.clientMessageId,threadId:row.threadId,senderId:row.senderId,content:row.content??"",messageType:row.location?"location":"text",location:row.location,createdAt:row.createdAt},user?.id??""),delivery:row.status}))] : localMessages;
+  const scrollHeight = useRef(0),scrollY = useRef(0),scrollViewport = useRef(0),scrollLatest = useRef(true);
+  const prepend = useRef<{height:number;y:number}|undefined>(undefined);
+  const groupError = draftError ? "cacheError" : reliable.snapshot.error ? ({load:"loadError",older:"olderError",sync:"syncError",storage:"cacheError",read:"readError"} as const)[reliable.snapshot.error] : reliable.snapshot.offline?"offlineChat":undefined;
   const entrance = useRef(new Animated.Value(0)).current;
   const scrollRef = useRef<ScrollView>(null);
 
@@ -185,25 +197,7 @@ export function CommunityChatScreen() {
     }).start();
   }, [entrance]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      scrollRef.current?.scrollToEnd({ animated: true });
-    }, 80);
-
-    return () => clearTimeout(timer);
-  }, [messages, activeChannel]);
-
-  useEffect(() => {
-    if (!groupThreadId || !user?.id) return;
-    let mounted = true;
-    void loadDirectMessages(groupThreadId).then((rows) => { if (mounted) setMessages(rows.map((row) => mapGroupMessage(row, user.id))); }).catch(() => undefined);
-    const unsubscribe = subscribeToThreadMessages(groupThreadId, (row) => {
-      if (!mounted) return;
-      setMessages((current) => current.some((message) => message.id === row.id) ? current : [...current, mapGroupMessage(row, user.id)]);
-    });
-    return () => { mounted = false; unsubscribe(); };
-  }, [groupThreadId, user?.id]);
-
+  useEffect(()=>{ if(reliable.snapshot.error==="older"&&!reliable.snapshot.loadingOlder)prepend.current=undefined; },[reliable.snapshot.error,reliable.snapshot.loadingOlder]);
   function goBack() {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -243,30 +237,22 @@ export function CommunityChatScreen() {
     }
 
     HapticService.selection();
-    if (groupThreadId && user?.id) {
-      try {
-        const sent = await sendDirectMessage({ threadId: groupThreadId, senderId: user.id, content: trimmed });
-        if (sent) setMessages((current) => current.some((message) => message.id === sent.id) ? current : [...current, mapGroupMessage(sent, user.id)]);
-        setDraft("");
-        return;
-      } catch {
-        Alert.alert(chatT("sendFailed"), chatT("connectionError"));
-        return;
-      }
+    if (groupThreadId && user?.id && reliable.controller) {
+      if(sendingRef.current)return;
+      sendingRef.current=true;setSending(true);
+      const original=draft;
+      try {await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:groupThreadId,senderId:user.id,content:trimmed});setDraft(current=>current===original?"":current);scrollLatest.current=true;}
+      catch{Alert.alert(chatT("sendFailed"),chatT("cacheError"));}
+      finally{sendingRef.current=false;setSending(false);}
+      return;
     }
     Alert.alert(chatT("chatUnavailable"), chatT("communityUnavailable"));
   }
 
   async function sendLocation(location: SharedLocation) {
-    if (groupThreadId && user?.id) {
-      try {
-        const sent = await sendDirectMessage({ threadId: groupThreadId, senderId: user.id, location });
-        if (sent) setMessages((current) => current.some((message) => message.id === sent.id) ? current : [...current, mapGroupMessage(sent, user.id)]);
-        return;
-      } catch {
-        Alert.alert(chatT("locationFailed"), chatT("locationMembersOnly"));
-        throw new Error(chatT("locationFailed"));
-      }
+    if (groupThreadId) {
+      if(!user?.id||!reliable.controller)throw new Error(chatT("loadError"));
+      await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:groupThreadId,senderId:user.id,location});scrollLatest.current=true;return;
     }
     setMessages((current) => [...current, { id: `location-${Date.now()}`, type: "member", user: { name: chatT("you"), nameKey: "you", avatar: "" }, location, message: "", timestamp: chatTime(new Date()) }]);
   }
@@ -332,15 +318,19 @@ export function CommunityChatScreen() {
                 </BlurView>
               </View>
 
-              <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messageList}>
-                {messages.map((message) => (
+              {groupError?<ChatRetryBanner message={groupError} busy={reliable.snapshot.loading} onRetry={()=>{if(reliable.snapshot.error==="older")void reliable.controller?.loadOlder();else void reliable.controller?.sync();}}/>:null}
+              <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ref={scrollRef} scrollEventThrottle={16} onLayout={event=>{scrollViewport.current=event.nativeEvent.layout.height;}} onScroll={event=>{scrollY.current=event.nativeEvent.contentOffset.y;scrollLatest.current=scrollHeight.current-scrollY.current-scrollViewport.current<120;}} onContentSizeChange={(_,height)=>{const snapshot=prepend.current;if(snapshot&&!reliable.snapshot.loadingOlder){prepend.current=undefined;requestAnimationFrame(()=>scrollRef.current?.scrollTo({y:Math.max(0,snapshot.y+height-snapshot.height),animated:false}));}else if(!snapshot&&scrollLatest.current)requestAnimationFrame(()=>scrollRef.current?.scrollToEnd({animated:false}));scrollHeight.current=height;}} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messageList}>
+                {reliable.snapshot.loading&&!messages.length?<ActivityIndicator accessibilityLabel={chatT("loadingMessages")} color="#6D35DB"/>:null}
+                {reliable.snapshot.hasMore?<Pressable accessibilityRole="button" accessibilityLabel={chatT("loadOlder")} accessibilityState={{disabled:reliable.snapshot.loading||reliable.snapshot.loadingOlder,busy:reliable.snapshot.loadingOlder}} disabled={reliable.snapshot.loading||reliable.snapshot.loadingOlder} onPress={()=>{prepend.current={height:scrollHeight.current,y:scrollY.current};void reliable.controller?.loadOlder();}} style={{minHeight:48,justifyContent:"center"}}><Text>{chatT("loadOlder")}</Text></Pressable>:null}
+                {messages.map((message) => (<View key={message.id}>
                   <MessageItem
                     key={message.id}
                     message={message}
                     liked={likedIds.includes(message.id)}
                     onReact={() => toggleReaction(message.id)}
                   />
-                ))}
+                  {message.delivery?<View style={{flexDirection:"row",flexWrap:"wrap",gap:8,alignItems:"center"}}><Text accessibilityLiveRegion="polite">{chatT(message.delivery==="failed"?"deliveryFailed":message.delivery==="sending"?"sending":"deliveryPending")}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("retrySend")} accessibilityState={{disabled:message.delivery==="sending",busy:message.delivery==="sending"}} disabled={message.delivery==="sending"} onPress={()=>void reliable.controller?.retryPending()} style={{minHeight:48,justifyContent:"center"}}><Text>{chatT("retry")}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={chatT("discardPending")} accessibilityState={{disabled:message.delivery==="sending"}} disabled={message.delivery==="sending"} onPress={()=>void reliable.controller?.discard(message.id).catch(()=>Alert.alert(chatT("updateFailed"),chatT("cacheError")))} style={{minHeight:48,justifyContent:"center"}}><Text>{chatT("discardPending")}</Text></Pressable></View>:null}
+                </View>))}
               </ScrollView>
             </View>
 
@@ -380,7 +370,7 @@ export function CommunityChatScreen() {
                 style={styles.input}
                 onSubmitEditing={sendMessage}
               />
-              <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendMessage")} accessibilityState={{disabled:!draft.trim()}} disabled={!draft.trim()} onPress={sendMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.buttonPressed, !draft.trim() && styles.sendButtonDisabled]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendMessage")} accessibilityState={{disabled:sending||!draft.trim(),busy:sending}} disabled={sending||!draft.trim()} onPress={sendMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.buttonPressed, !draft.trim() && styles.sendButtonDisabled]}>
                 <Send color="#FFFFFF" size={18} strokeWidth={2.7} />
               </Pressable>
             </View>

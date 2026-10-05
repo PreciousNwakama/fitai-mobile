@@ -2165,6 +2165,23 @@
     "selected_few": "{{count, number}} messages sélectionnés",
     "selected_many": "{{count, number}} messages sélectionnés",
     "matching_few": "{{count, number}} messages correspondants trouvés dans cette conversation.",
-    "matching_many": "{{count, number}} messages correspondants trouvés dans cette conversation."
+    "matching_many": "{{count, number}} messages correspondants trouvés dans cette conversation.",
+    "retry": "Réessayer",
+    "retryChat": "Recharger cette discussion",
+    "loadOlder": "Charger les messages précédents",
+    "loadingMessages": "Chargement des messages…",
+    "loadError": "Impossible de charger cette discussion. Votre brouillon est conservé. Vérifiez votre connexion et réessayez.",
+    "olderError": "Impossible de charger les messages précédents. Réessayez pour continuer à cet endroit.",
+    "syncError": "Messages enregistrés affichés. Les changements n’ont pas pu être synchronisés ; réessayez.",
+    "cacheError": "Le stockage local est indisponible. Conservez votre brouillon et réessayez.",
+    "readError": "Messages chargés, mais l’état de lecture n’a pas pu être enregistré. Réessayez.",
+    "offlineChat": "Connexion indisponible. Les messages enregistrés et en attente restent sur cet appareil.",
+    "deliveryPending": "En attente d’envoi",
+    "deliveryFailed": "Non remis. Réessayez lorsque la connexion sera rétablie.",
+    "retrySend": "Réessayer les envois en attente",
+    "discardPending": "Retirer le message en attente",
+    "inboxError": "Impossible d’actualiser les discussions. Les discussions enregistrées restent affichées. Vérifiez la connexion et réessayez.",
+    "searchError": "La recherche n’a pas pu aboutir. Vérifiez votre connexion et relancez-la.",
+    "messageUnavailable": "Ce message est indisponible ou n’est plus visible pour vous."
   }
 }
