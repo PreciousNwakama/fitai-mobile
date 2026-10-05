@@ -2180,6 +2180,25 @@
     "discardPending": "Ausstehende Nachricht entfernen",
     "inboxError": "Chats konnten nicht aktualisiert werden. Gespeicherte Chats bleiben sichtbar. Prüfe deine Verbindung und versuche es erneut.",
     "searchError": "Suche konnte nicht abgeschlossen werden. Prüfe deine Verbindung und wiederhole die Suche.",
-    "messageUnavailable": "Diese Nachricht ist nicht verfügbar oder für dich nicht mehr sichtbar."
+    "messageUnavailable": "Diese Nachricht ist nicht verfügbar oder für dich nicht mehr sichtbar.",
+    "voiceMessage": "Sprachnachricht",
+    "voiceRecord": "Sprachnachricht aufnehmen",
+    "voiceHint": "Bis zu zwei Minuten aufnehmen und vor dem Senden anhören.",
+    "voiceRecording": "Aufnahme läuft",
+    "voiceStop": "Aufnahme stoppen",
+    "voiceSend": "Sprachnachricht senden",
+    "voiceDiscard": "Aufnahme verwerfen",
+    "voicePreparing": "Aufnahme wird vorbereitet…",
+    "voicePermission": "Erlaube den Mikrofonzugriff, um eine Sprachnachricht aufzunehmen.",
+    "voiceSettings": "Einstellungen öffnen",
+    "voiceRecordError": "Aufnahme fehlgeschlagen. Bitte erneut versuchen.",
+    "voiceTooShort": "Nimm mindestens eine halbe Sekunde und höchstens zwei Minuten auf.",
+    "voiceSaveError": "Die Aufnahme konnte nicht gespeichert werden. Sie bleibt für einen erneuten Versuch hier.",
+    "voicePlay": "Sprachnachricht abspielen",
+    "voicePause": "Sprachnachricht pausieren",
+    "voicePlaybackRetry": "Wiedergabe erneut versuchen",
+    "voicePlaybackError": "Die Sprachnachricht konnte nicht abgespielt werden. Prüfe deine Verbindung und versuche es erneut.",
+    "voiceProgress": "{{elapsed}} von {{duration}}",
+    "voiceUnavailable": "Sprachnachrichten erfordern eine aktualisierte App."
   }
 }

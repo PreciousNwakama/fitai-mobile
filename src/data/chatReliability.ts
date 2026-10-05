@@ -53,7 +53,7 @@ export class ReliableConversation {
   }
   private persist() {
     const record = JSON.stringify({ messages: this.snapshot.messages.slice(-200), pending: this.snapshot.pending, state: this.snapshot.state, hasMore: this.snapshot.hasMore || this.snapshot.messages.length > 200 });
-    const write = this.writing.catch(() => undefined).then(() => { if (this.active) return this.deps.storage.setItem(this.cacheKey, record); });
+    const write = this.writing.catch(() => undefined).then(() => { if (!this.active) throw new Error("Conversation closed"); return this.deps.storage.setItem(this.cacheKey, record); });
     this.writing = write;
     return write;
   }
@@ -174,7 +174,7 @@ export class ReliableConversation {
     if (this.snapshot.messages.some(row => row.id === input.clientMessageId) || this.snapshot.pending.some(row => row.clientMessageId === input.clientMessageId)) return;
     let message: PendingMessage = { ...input, createdAt: new Date().toISOString(), status: "pending" };
     if (this.deps.stage) message = await this.deps.stage(message);
-    if (!this.active) throw new Error("Conversation closed");
+    if (!this.active) { await this.deps.release?.(message).catch(()=>undefined); throw new Error("Conversation closed"); }
     this.update({ pending: [...this.snapshot.pending, message] });
     try { await this.persist(); }
     catch {

@@ -2187,6 +2187,25 @@
     "discardPending": "대기 중인 메시지 제거",
     "inboxError": "채팅을 새로 고치지 못했습니다. 저장된 채팅은 계속 표시됩니다. 연결을 확인하고 다시 시도하세요.",
     "searchError": "검색을 완료하지 못했습니다. 연결을 확인하고 이 검색을 다시 시도하세요.",
-    "messageUnavailable": "이 메시지는 사용할 수 없거나 더 이상 볼 수 없습니다."
+    "messageUnavailable": "이 메시지는 사용할 수 없거나 더 이상 볼 수 없습니다.",
+    "voiceMessage": "음성 메시지",
+    "voiceRecord": "음성 메시지 녹음",
+    "voiceHint": "최대 2분까지 녹음하고 보내기 전에 확인하세요.",
+    "voiceRecording": "녹음 중",
+    "voiceStop": "녹음 중지",
+    "voiceSend": "음성 메시지 보내기",
+    "voiceDiscard": "녹음 삭제",
+    "voicePreparing": "녹음 준비 중…",
+    "voicePermission": "음성 메시지를 녹음하려면 마이크 접근을 허용하세요.",
+    "voiceSettings": "설정 열기",
+    "voiceRecordError": "녹음하지 못했습니다. 다시 시도하세요.",
+    "voiceTooShort": "최소 0.5초부터 최대 2분까지 녹음하세요.",
+    "voiceSaveError": "녹음을 저장하지 못했습니다. 다시 시도할 수 있도록 여기에 보관됩니다.",
+    "voicePlay": "음성 메시지 재생",
+    "voicePause": "음성 메시지 일시 정지",
+    "voicePlaybackRetry": "음성 재생 다시 시도",
+    "voicePlaybackError": "음성 메시지를 재생하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+    "voiceProgress": "{{duration}} 중 {{elapsed}}",
+    "voiceUnavailable": "음성 메시지를 사용하려면 앱을 업데이트해야 합니다."
   }
 }

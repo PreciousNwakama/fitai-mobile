@@ -2191,6 +2191,25 @@
     "discardPending": "Usuń oczekującą wiadomość",
     "inboxError": "Nie odświeżono czatów. Zapisane czaty nadal są widoczne. Sprawdź połączenie i ponów.",
     "searchError": "Nie ukończono wyszukiwania. Sprawdź połączenie i ponów to wyszukiwanie.",
-    "messageUnavailable": "Ta wiadomość jest niedostępna lub nie jest już dla Ciebie widoczna."
+    "messageUnavailable": "Ta wiadomość jest niedostępna lub nie jest już dla Ciebie widoczna.",
+    "voiceMessage": "Wiadomość głosowa",
+    "voiceRecord": "Nagraj wiadomość głosową",
+    "voiceHint": "Nagraj do dwóch minut i odsłuchaj przed wysłaniem.",
+    "voiceRecording": "Nagrywanie",
+    "voiceStop": "Zatrzymaj nagrywanie",
+    "voiceSend": "Wyślij wiadomość głosową",
+    "voiceDiscard": "Usuń nagranie",
+    "voicePreparing": "Przygotowywanie nagrania…",
+    "voicePermission": "Zezwól na dostęp do mikrofonu, aby nagrać wiadomość głosową.",
+    "voiceSettings": "Otwórz ustawienia",
+    "voiceRecordError": "Nagrywanie nie powiodło się. Spróbuj ponownie.",
+    "voiceTooShort": "Nagraj co najmniej pół sekundy i najwyżej dwie minuty.",
+    "voiceSaveError": "Nie udało się zapisać nagrania. Pozostaje tutaj, aby można było spróbować ponownie.",
+    "voicePlay": "Odtwórz wiadomość głosową",
+    "voicePause": "Wstrzymaj wiadomość głosową",
+    "voicePlaybackRetry": "Ponów odtwarzanie",
+    "voicePlaybackError": "Nie udało się odtworzyć wiadomości głosowej. Sprawdź połączenie i spróbuj ponownie.",
+    "voiceProgress": "{{elapsed}} z {{duration}}",
+    "voiceUnavailable": "Wiadomości głosowe wymagają aktualizacji aplikacji."
   }
 }

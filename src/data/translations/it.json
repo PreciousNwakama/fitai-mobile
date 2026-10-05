@@ -2182,6 +2182,25 @@
     "discardPending": "Rimuovi messaggio in attesa",
     "inboxError": "Impossibile aggiornare le chat. Quelle salvate restano visibili. Controlla la connessione e riprova.",
     "searchError": "Impossibile completare la ricerca. Controlla la connessione e riprova.",
-    "messageUnavailable": "Questo messaggio non è disponibile o non è più visibile per te."
+    "messageUnavailable": "Questo messaggio non è disponibile o non è più visibile per te.",
+    "voiceMessage": "Messaggio vocale",
+    "voiceRecord": "Registra messaggio vocale",
+    "voiceHint": "Registra fino a due minuti e ascolta prima di inviare.",
+    "voiceRecording": "Registrazione in corso",
+    "voiceStop": "Ferma registrazione",
+    "voiceSend": "Invia messaggio vocale",
+    "voiceDiscard": "Elimina registrazione",
+    "voicePreparing": "Preparazione della registrazione…",
+    "voicePermission": "Consenti l’accesso al microfono per registrare un messaggio vocale.",
+    "voiceSettings": "Apri impostazioni",
+    "voiceRecordError": "Registrazione non riuscita. Riprova.",
+    "voiceTooShort": "Registra almeno mezzo secondo e al massimo due minuti.",
+    "voiceSaveError": "Impossibile salvare la registrazione. Rimane qui per riprovare.",
+    "voicePlay": "Riproduci messaggio vocale",
+    "voicePause": "Metti in pausa il messaggio vocale",
+    "voicePlaybackRetry": "Riprova riproduzione",
+    "voicePlaybackError": "Impossibile riprodurre il messaggio vocale. Controlla la connessione e riprova.",
+    "voiceProgress": "{{elapsed}} di {{duration}}",
+    "voiceUnavailable": "I messaggi vocali richiedono un’app aggiornata."
   }
 }

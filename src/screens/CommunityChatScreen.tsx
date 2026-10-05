@@ -1,3 +1,4 @@
+import { ChatVoiceComposer, ChatVoicePlayer } from "../components/chat/ChatVoice";
 import { useReliableConversation } from "../data/useReliableConversation";
 import { useChatDraft } from "../data/useChatDraft";
 import { ChatRetryBanner } from "../components/chat/ChatRetryBanner";
@@ -93,6 +94,7 @@ type ChatMessage = {
   timestamp?: string;
   createdAt?: string;
   media?: string;
+  voiceUri?: string;
   reactions?: Reaction[];
   replies?: ChatReply[];
   location?: SharedLocation;
@@ -167,7 +169,7 @@ export function CommunityChatScreen() {
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const groupThreadId = route.params?.channelId && isUuid(route.params.channelId) ? route.params.channelId : null;
   const reliable = useReliableConversation(groupThreadId,user?.id);
-  const messages: ChatMessage[] = groupThreadId ? [...reliable.snapshot.messages.map(row=>mapGroupMessage(row,user?.id??"")),...reliable.snapshot.pending.map(row=>({...mapGroupMessage({id:row.clientMessageId,threadId:row.threadId,senderId:row.senderId,content:row.content??"",messageType:row.location?"location":"text",location:row.location,createdAt:row.createdAt},user?.id??""),delivery:row.status}))] : localMessages;
+  const messages: ChatMessage[] = groupThreadId ? [...reliable.snapshot.messages.map(row=>mapGroupMessage(row,user?.id??"")),...reliable.snapshot.pending.map(row=>({...mapGroupMessage({id:row.clientMessageId,threadId:row.threadId,senderId:row.senderId,content:row.content??"",mediaUrl:row.mediaLocalUri,mediaType:row.mediaType,messageType:row.mediaType==="voice"?"voice":row.location?"location":"text",location:row.location,createdAt:row.createdAt},user?.id??""),delivery:row.status}))] : localMessages;
   const scrollHeight = useRef(0),scrollY = useRef(0),scrollViewport = useRef(0),scrollLatest = useRef(true);
   const prepend = useRef<{height:number;y:number}|undefined>(undefined);
   const groupError = draftError ? "cacheError" : reliable.snapshot.error ? ({load:"loadError",older:"olderError",sync:"syncError",storage:"cacheError",read:"readError"} as const)[reliable.snapshot.error] : reliable.snapshot.offline?"offlineChat":undefined;
@@ -344,6 +346,7 @@ export function CommunityChatScreen() {
 
           <View style={styles.composerWrap}>
             <Text style={styles.typingText}>{t("newFeatures.communityChat.typing")}</Text>
+            <ChatVoiceComposer key={JSON.stringify([user?.id,groupThreadId])} enabled={Boolean(groupThreadId && user?.id && reliable.controller)} onSend={async clip => {if(!groupThreadId || !user?.id || !reliable.controller)throw Error("Conversation unavailable");await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:groupThreadId,senderId:user.id,mediaType:"voice",mediaLocalUri:clip.uri});scrollLatest.current=true;}}/>
             <View style={styles.attachmentRow}>
                 <Pressable accessibilityRole="button" accessibilityLabel={chatT("insertPhoto")} onPress={() => insertComposerToken(t("newFeatures.chatDetail.photoToken"))} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <Camera color={colors.textSecondary} size={18} strokeWidth={2.5} />
@@ -451,6 +454,7 @@ function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked:
             <Text style={styles.timestamp}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>
           </View>
           <View style={[styles.messageBubble, creator ? styles.creatorBubble : styles.memberBubble]}>
+            {message.voiceUri ? <ChatVoicePlayer uri={message.voiceUri} mine={creator}/> : null}
             {message.location ? <LocationMessageCard location={message.location} mine={creator} /> : null}
             {message.messageKey || message.message ? <Text style={[styles.messageText, creator && styles.creatorMessageText]}>{message.messageKey ? t(message.messageKey) : message.message}</Text> : null}
             {message.media ? <Image accessible accessibilityLabel={chatT("imageShared", {name:senderName})} source={{ uri: message.media }} style={styles.mediaImage} /> : null}
@@ -534,7 +538,8 @@ function mapGroupMessage(message: DirectMessage, userId: string): ChatMessage {
     type: mine ? "creator" : "member",
     senderId: message.senderId,
     user: { name: mine ? chatT("you") : chatT("member"), nameKey: mine ? "you" : "member", avatar: "" },
-    message: message.content,
+    message: message.recalledAt ? chatT("recalled") : message.content,
+    voiceUri: message.mediaType === "voice" && !message.recalledAt ? message.mediaUrl : undefined,
     location: message.location,
     timestamp: chatTime(message.createdAt),
     createdAt: message.createdAt,

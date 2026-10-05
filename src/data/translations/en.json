@@ -2173,6 +2173,25 @@
     "discardPending": "Remove pending message",
     "inboxError": "Chats could not be refreshed. Saved chats are still shown. Check your connection and retry.",
     "searchError": "Search could not be completed. Check your connection and retry this search.",
-    "messageUnavailable": "This message is unavailable or no longer visible to you."
+    "messageUnavailable": "This message is unavailable or no longer visible to you.",
+    "voiceMessage": "Voice message",
+    "voiceRecord": "Record voice message",
+    "voiceHint": "Record up to two minutes, then review before sending.",
+    "voiceRecording": "Recording",
+    "voiceStop": "Stop recording",
+    "voiceSend": "Send voice message",
+    "voiceDiscard": "Discard recording",
+    "voicePreparing": "Preparing recording…",
+    "voicePermission": "Allow microphone access to record a voice message.",
+    "voiceSettings": "Open settings",
+    "voiceRecordError": "Recording failed. Please try again.",
+    "voiceTooShort": "Record at least half a second, up to two minutes.",
+    "voiceSaveError": "Could not save this recording. It is kept here so you can retry.",
+    "voicePlay": "Play voice message",
+    "voicePause": "Pause voice message",
+    "voicePlaybackRetry": "Retry voice playback",
+    "voicePlaybackError": "Could not play this voice message. Check your connection and retry.",
+    "voiceProgress": "{{elapsed}} of {{duration}}",
+    "voiceUnavailable": "Voice messages require an updated app."
   }
 }

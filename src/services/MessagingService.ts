@@ -41,7 +41,7 @@ export type DirectMessage = {
   content: string;
   mediaUrl?: string;
   mediaType?: "image" | "video" | "file" | "voice";
-  messageType: "text" | "image" | "video" | "location" | "shared_post";
+  messageType: "text" | "image" | "video" | "voice" | "location" | "shared_post";
   sharedPostId?: string;
   sharedPost?: CommunityPost;
   location?: SharedLocation;
@@ -106,7 +106,7 @@ export async function loadDirectThreads(userId: string): Promise<DirectThread[]>
       threadType === "private" ? countUnreadThread(row.id as string, userId, cutoff) : Promise.resolve(0),
       threadType === "private" ? loadPublicChatProfile(otherUserId as string) : Promise.resolve(null)
     ]);
-    return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: liveProfile?.name ?? row.title as string | undefined, avatarUrl: liveProfile?.avatarUrl ?? row.avatar_url as string | undefined, handle: liveProfile?.handle, lastMessage: latest?.message_type === "location" ? chatT("sharedLocationPreview") : latest?.message_type === "shared_post" ? chatT("sharedPostPreview") : latest?.message_type === "video" ? chatT("video") : latest?.message_type === "image" ? chatT("photo") : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: state?.marked_unread ? Math.max(1, unread) : unread, archived: Boolean(state?.archived_at), muted: Boolean(state?.muted_until && new Date(String(state.muted_until)).getTime() > Date.now()), pinned: Boolean(state?.pinned_at), markedUnread: Boolean(state?.marked_unread), clearedBefore: state?.cleared_before as string | undefined, deletedAt: state?.deleted_at as string | undefined };
+    return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: liveProfile?.name ?? row.title as string | undefined, avatarUrl: liveProfile?.avatarUrl ?? row.avatar_url as string | undefined, handle: liveProfile?.handle, lastMessage: latest?.message_type === "voice" ? chatT("voiceMessage") : latest?.message_type === "location" ? chatT("sharedLocationPreview") : latest?.message_type === "shared_post" ? chatT("sharedPostPreview") : latest?.message_type === "video" ? chatT("video") : latest?.message_type === "image" ? chatT("photo") : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: state?.marked_unread ? Math.max(1, unread) : unread, archived: Boolean(state?.archived_at), muted: Boolean(state?.muted_until && new Date(String(state.muted_until)).getTime() > Date.now()), pinned: Boolean(state?.pinned_at), markedUnread: Boolean(state?.marked_unread), clearedBefore: state?.cleared_before as string | undefined, deletedAt: state?.deleted_at as string | undefined };
   }));
   return threads.filter((thread) => !thread.deletedAt || new Date(thread.lastMessageAt).getTime() > new Date(thread.deletedAt).getTime()).sort((a, b) => Number(b.pinned) - Number(a.pinned) || new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
 }
@@ -233,7 +233,7 @@ export async function sendDirectMessage(input: DirectMessageInput) {
   if (existing) return existing;
   const content = input.content?.trim() || null;
   if (!content && !input.mediaUrl && !input.location && !input.sharedPostId) throw new Error("Message cannot be empty.");
-  const messageType = input.sharedPostId ? "shared_post" : input.location ? "location" : input.messageType ?? (input.mediaType === "video" ? "video" : input.mediaType === "image" ? "image" : "text");
+  const messageType = input.sharedPostId ? "shared_post" : input.location ? "location" : input.messageType ?? (input.mediaType === "voice" ? "voice" : input.mediaType === "video" ? "video" : input.mediaType === "image" ? "image" : "text");
   const row = { id, thread_id: input.threadId, sender_id: input.senderId, receiver_id: input.receiverId ?? null, content, media_url: input.mediaUrl ?? null, media_type: input.mediaType ?? null, message_type: messageType, location: input.location ?? null, reply_to_id: input.replyToId ?? null, shared_post_id: input.sharedPostId ?? null };
   const { data, error } = await supabase.from("messages").insert(row).select(messageColumns).single();
   if (error) {

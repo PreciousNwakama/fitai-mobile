@@ -2182,6 +2182,25 @@
     "discardPending": "Retirer le message en attente",
     "inboxError": "Impossible d’actualiser les discussions. Les discussions enregistrées restent affichées. Vérifiez la connexion et réessayez.",
     "searchError": "La recherche n’a pas pu aboutir. Vérifiez votre connexion et relancez-la.",
-    "messageUnavailable": "Ce message est indisponible ou n’est plus visible pour vous."
+    "messageUnavailable": "Ce message est indisponible ou n’est plus visible pour vous.",
+    "voiceMessage": "Message vocal",
+    "voiceRecord": "Enregistrer un message vocal",
+    "voiceHint": "Enregistrez jusqu’à deux minutes et écoutez avant d’envoyer.",
+    "voiceRecording": "Enregistrement en cours",
+    "voiceStop": "Arrêter l’enregistrement",
+    "voiceSend": "Envoyer le message vocal",
+    "voiceDiscard": "Supprimer l’enregistrement",
+    "voicePreparing": "Préparation de l’enregistrement…",
+    "voicePermission": "Autorisez le microphone pour enregistrer un message vocal.",
+    "voiceSettings": "Ouvrir les réglages",
+    "voiceRecordError": "Échec de l’enregistrement. Réessayez.",
+    "voiceTooShort": "Enregistrez au moins une demi-seconde et au maximum deux minutes.",
+    "voiceSaveError": "Impossible de sauvegarder cet enregistrement. Il reste ici pour réessayer.",
+    "voicePlay": "Écouter le message vocal",
+    "voicePause": "Mettre le message vocal en pause",
+    "voicePlaybackRetry": "Réessayer la lecture",
+    "voicePlaybackError": "Impossible de lire ce message vocal. Vérifiez votre connexion et réessayez.",
+    "voiceProgress": "{{elapsed}} sur {{duration}}",
+    "voiceUnavailable": "Les messages vocaux nécessitent une application à jour."
   }
 }

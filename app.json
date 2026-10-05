@@ -30,7 +30,7 @@
         "NSHealthShareUsageDescription": "Peefit reads your step count from Apple Health to show daily movement progress.",
         "NSHealthUpdateUsageDescription": "Peefit may write wellness activity summaries only when you choose to sync them.",
         "NSLocationWhenInUseUsageDescription": "Peefit uses your location to show nearby gyms, workout studios, and fitness centers on the in-app map.",
-        "NSMicrophoneUsageDescription": "Peefit uses the microphone only when you choose voice input for coaching or logging.",
+        "NSMicrophoneUsageDescription": "Peefit uses the microphone when you choose to record Chat voice messages or use voice input for coaching and logging.",
         "NSPhotoLibraryUsageDescription": "Peefit uses photo access when you choose meal images or story photos and videos.",
         "NSSpeechRecognitionUsageDescription": "Peefit uses speech recognition to transcribe your voice questions when you choose voice input.",
         "NSUserTrackingUsageDescription": "Peefit does not track you across other apps or websites.",
@@ -98,7 +98,7 @@
       [
         "@react-native-voice/voice",
         {
-          "microphonePermission": "Allow Peefit to use your microphone for voice coaching.",
+          "microphonePermission": "Peefit uses the microphone when you choose to record Chat voice messages or use voice input for coaching and logging.",
           "speechRecognitionPermission": "Allow Peefit to transcribe your voice questions for coaching."
         }
       ],
@@ -141,6 +141,15 @@
           "android": {
             "minSdkVersion": 26
           }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Peefit uses the microphone when you choose to record Chat voice messages or use voice input for coaching and logging.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
         }
       ]
     ],

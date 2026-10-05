@@ -2187,6 +2187,25 @@
     "discardPending": "Bekleyen mesajı kaldır",
     "inboxError": "Sohbetler yenilenemedi. Kayıtlı sohbetler gösteriliyor. Bağlantıyı kontrol edip tekrar deneyin.",
     "searchError": "Arama tamamlanamadı. Bağlantıyı kontrol edip bu aramayı tekrar deneyin.",
-    "messageUnavailable": "Bu mesaj kullanılamıyor veya artık size görünmüyor."
+    "messageUnavailable": "Bu mesaj kullanılamıyor veya artık size görünmüyor.",
+    "voiceMessage": "Sesli mesaj",
+    "voiceRecord": "Sesli mesaj kaydet",
+    "voiceHint": "İki dakikaya kadar kaydedin ve göndermeden önce dinleyin.",
+    "voiceRecording": "Kaydediliyor",
+    "voiceStop": "Kaydı durdur",
+    "voiceSend": "Sesli mesaj gönder",
+    "voiceDiscard": "Kaydı sil",
+    "voicePreparing": "Kayıt hazırlanıyor…",
+    "voicePermission": "Sesli mesaj kaydetmek için mikrofon erişimine izin verin.",
+    "voiceSettings": "Ayarları aç",
+    "voiceRecordError": "Kayıt başarısız oldu. Tekrar deneyin.",
+    "voiceTooShort": "En az yarım saniye, en fazla iki dakika kaydedin.",
+    "voiceSaveError": "Kayıt kaydedilemedi. Tekrar deneyebilmeniz için burada tutuluyor.",
+    "voicePlay": "Sesli mesajı oynat",
+    "voicePause": "Sesli mesajı duraklat",
+    "voicePlaybackRetry": "Oynatmayı tekrar dene",
+    "voicePlaybackError": "Sesli mesaj oynatılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "voiceProgress": "{{duration}} içinde {{elapsed}}",
+    "voiceUnavailable": "Sesli mesajlar için uygulamanın güncellenmesi gerekir."
   }
 }

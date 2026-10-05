@@ -2182,6 +2182,25 @@
     "discardPending": "Quitar mensaje pendiente",
     "inboxError": "No se pudieron actualizar los chats. Los guardados siguen visibles. Comprueba la conexión y reintenta.",
     "searchError": "No se pudo completar la búsqueda. Comprueba la conexión y reintenta esta búsqueda.",
-    "messageUnavailable": "Este mensaje no está disponible o ya no es visible para ti."
+    "messageUnavailable": "Este mensaje no está disponible o ya no es visible para ti.",
+    "voiceMessage": "Mensaje de voz",
+    "voiceRecord": "Grabar mensaje de voz",
+    "voiceHint": "Graba hasta dos minutos y revisa antes de enviar.",
+    "voiceRecording": "Grabando",
+    "voiceStop": "Detener grabación",
+    "voiceSend": "Enviar mensaje de voz",
+    "voiceDiscard": "Descartar grabación",
+    "voicePreparing": "Preparando grabación…",
+    "voicePermission": "Permite el acceso al micrófono para grabar un mensaje de voz.",
+    "voiceSettings": "Abrir ajustes",
+    "voiceRecordError": "La grabación falló. Inténtalo de nuevo.",
+    "voiceTooShort": "Graba al menos medio segundo y hasta dos minutos.",
+    "voiceSaveError": "No se pudo guardar la grabación. Se conserva aquí para reintentar.",
+    "voicePlay": "Reproducir mensaje de voz",
+    "voicePause": "Pausar mensaje de voz",
+    "voicePlaybackRetry": "Reintentar reproducción",
+    "voicePlaybackError": "No se pudo reproducir el mensaje de voz. Comprueba tu conexión e inténtalo de nuevo.",
+    "voiceProgress": "{{elapsed}} de {{duration}}",
+    "voiceUnavailable": "Los mensajes de voz requieren una aplicación actualizada."
   }
 }

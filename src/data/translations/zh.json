@@ -2180,6 +2180,25 @@
     "discardPending": "移除待发送消息",
     "inboxError": "无法刷新聊天，已保存的聊天仍会显示。请检查网络后重试。",
     "searchError": "无法完成搜索，请检查网络并重新搜索。",
-    "messageUnavailable": "此消息不可用或你已无权查看。"
+    "messageUnavailable": "此消息不可用或你已无权查看。",
+    "voiceMessage": "语音消息",
+    "voiceRecord": "录制语音消息",
+    "voiceHint": "最多录制两分钟，发送前可试听。",
+    "voiceRecording": "正在录音",
+    "voiceStop": "停止录音",
+    "voiceSend": "发送语音消息",
+    "voiceDiscard": "删除录音",
+    "voicePreparing": "正在准备录音…",
+    "voicePermission": "请允许麦克风访问以录制语音消息。",
+    "voiceSettings": "打开设置",
+    "voiceRecordError": "录音失败，请重试。",
+    "voiceTooShort": "请录制至少半秒，最多两分钟。",
+    "voiceSaveError": "无法保存录音。录音已保留在此处，可重试。",
+    "voicePlay": "播放语音消息",
+    "voicePause": "暂停语音消息",
+    "voicePlaybackRetry": "重试播放",
+    "voicePlaybackError": "无法播放语音消息。请检查网络连接并重试。",
+    "voiceProgress": "{{elapsed}} / {{duration}}",
+    "voiceUnavailable": "语音消息需要更新应用。"
   }
 }
