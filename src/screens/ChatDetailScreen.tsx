@@ -1,3 +1,4 @@
+import { ChatModal, ChatReturnFocus } from "../components/chat/ChatModal";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
@@ -11,7 +12,7 @@ import { decode } from "base64-arraybuffer";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Alert, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -89,6 +90,7 @@ function getRecipientRole(t: ReturnType<typeof useTranslation>["t"], threadId: s
 }
 
 export function ChatDetailScreen() {
+  const screenFocusRef = useRef<View>(null);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ChatDetail">>();
   const { t } = useTranslation();
@@ -103,20 +105,31 @@ export function ChatDetailScreen() {
   };
   const [recipient, setRecipient] = useState(fallbackRecipient);
   const [messages, setMessages] = useState<ChatMessage[]>(() => recipientUserId && isUuid(recipientUserId) ? [] : getStarterMessages(t));
+  const seenMessages = useRef(new Set<string>());
+  const announcementsReady = useRef(false);
+  const announcementsSince = useRef(Date.now());
+  useEffect(() => {
+    const latest = messages.at(-1);
+    if (announcementsReady.current && latest && !seenMessages.current.has(latest.id) && (!latest.createdAt || Date.parse(latest.createdAt) >= announcementsSince.current)) AccessibilityInfo.announceForAccessibility(latest.sender === "me" ? "Message sent" : `New message from ${recipient.name}: ${latest.text || "Attachment"}`);
+    messages.forEach((message) => seenMessages.current.add(message.id));
+    announcementsReady.current = true;
+  }, [messages, recipient.name]);
   const [draft, setDraft] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const sendingRef = useRef(false);
+  const [sending, setSending] = useState(false);
   const messageScrollRef = useRef<ScrollView>(null);
   const messageOffsets = useRef(new Map<string, number>());
   const [resolvedThreadId, setResolvedThreadId] = useState<string | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [activeMedia, setActiveMedia] = useState<ChatAttachment | null>(null);
   const [activeMessage, setActiveMessage] = useState<ChatMessage | null>(null);
-  const [actionY, setActionY] = useState(200);
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  useEffect(() => { if (selectedIds.length) AccessibilityInfo.announceForAccessibility(`${selectedIds.length} messages selected`); }, [selectedIds.length]);
+  useEffect(() => { if (replyingTo) AccessibilityInfo.announceForAccessibility(`Replying to ${replyingTo.text || "Attachment"}`); }, [replyingTo?.id]);
   const [reminderMessage, setReminderMessage] = useState<ChatMessage | null>(null);
   const [reminderAt, setReminderAt] = useState(() => new Date(Date.now() + 60 * 60 * 1000));
 
@@ -164,6 +177,7 @@ export function ChatDetailScreen() {
     }
 
     sendingRef.current = true;
+    setSending(true);
     HapticService.selection();
     if (remoteEnabled && resolvedThreadId && user?.id && recipientUserId) {
       try {
@@ -182,10 +196,12 @@ export function ChatDetailScreen() {
         setPendingAttachments([]);
         setReplyingTo(null);
         sendingRef.current = false;
+        setSending(false);
         return;
       } catch {
         Alert.alert(t("newFeatures.chatDetail.sendFailed", { defaultValue: "Message not sent" }), t("newFeatures.chatDetail.sendFailedText", { defaultValue: "Please try again when you are online." }));
         sendingRef.current = false;
+        setSending(false);
         return;
       }
     }
@@ -202,6 +218,7 @@ export function ChatDetailScreen() {
     setPendingAttachments([]);
     setReplyingTo(null);
     sendingRef.current = false;
+    setSending(false);
   }
 
   async function runMessageAction(action: MessageAction) {
@@ -333,13 +350,13 @@ export function ChatDetailScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <ChatReturnFocus.Provider value={screenFocusRef}><SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.keyboardView}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+          <Pressable ref={screenFocusRef} accessibilityRole="button" accessibilityLabel="Back to chats" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <ChevronLeft color="#64748B" size={24} strokeWidth={2.6} />
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => recipientUserId && navigation.navigate("UserProfile", { userId: recipientUserId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`View profile of ${recipient.name}`} accessibilityState={{disabled:!recipientUserId}} disabled={!recipientUserId} onPress={() => recipientUserId && navigation.navigate("UserProfile", { userId: recipientUserId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
             {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
             <View style={styles.recipientCopy}>
               <Text style={styles.recipientName} numberOfLines={1}>{recipient.name}</Text>
@@ -347,7 +364,7 @@ export function ChatDetailScreen() {
             </View>
           </Pressable>
           <View style={styles.headerActions}>
-            <Pressable accessibilityRole="button" onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Conversation options" accessibilityState={{expanded:menuOpen}} onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
               <MoreHorizontal color="#64748B" size={20} strokeWidth={2.6} />
             </Pressable>
           </View>
@@ -380,18 +397,18 @@ export function ChatDetailScreen() {
           </View>
         ) : null}
 
-        <ScrollView ref={messageScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ref={messageScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
           <Text style={styles.datePill}>{groupedDate}</Text>
           {messages.length ? messages.map((message) => {
             const mine = message.sender === "me";
             return (
               <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)} style={[styles.messageRow, mine && styles.messageRowMine]}>
-                <Pressable onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={(event) => { setActionY(event.nativeEvent.pageY); setActiveMessage(message); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
+                <Pressable accessible={false} onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { setActiveMessage(message); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
                   {message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{messages.find((item) => item.id === message.replyToId)?.text || "Original message"}</Text></View> : null}
                   {message.attachments?.length ? (
                     <View style={styles.messageAttachmentGrid}>
                       {message.attachments.map((attachment) => (
-                        <Pressable key={attachment.id} onPress={() => attachment.uri && setActiveMedia(attachment)} style={styles.messageAttachment}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${attachment.type}: ${attachment.label}`} accessibilityState={{disabled:!attachment.uri}} disabled={!attachment.uri} key={attachment.id} onPress={() => attachment.uri && setActiveMedia(attachment)} style={styles.messageAttachment}>
                           {attachment.type === "image" && attachment.uri ? (
                             <Image source={{ uri: attachment.uri }} style={styles.messageAttachmentImage} />
                           ) : attachment.type === "video" && attachment.uri ? (
@@ -408,9 +425,10 @@ export function ChatDetailScreen() {
                   ) : null}
                   {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
                   {message.sharedPostId ? <SharedPostMessageCard post={message.sharedPost} onPress={() => navigation.navigate("Community", { postId: message.sharedPostId })} /> : null}
-                  {message.text ? <Text style={[styles.messageText, mine && styles.messageTextMine]}>{message.text}</Text> : null}
-                  <Text style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.timestamp}</Text>
+                  {message.text ? <Text accessible accessibilityLabel={`${mine?"You":recipient.name}: ${message.text}, ${message.timestamp}`} style={[styles.messageText, mine && styles.messageTextMine]}>{message.text}</Text> : null}
+                  <Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.timestamp}</Text>
                 </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${selectedIds.length?"Select message":"Message options"}: ${message.text || "Attachment"}`} accessibilityHint="Shows reply, copy, selection, and other message actions" accessibilityState={{selected:selectedIds.includes(message.id)}} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage(message); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color="#64748B" size={20}/></Pressable>
               </View>
             );
           }) : (
@@ -422,16 +440,16 @@ export function ChatDetailScreen() {
         </ScrollView>
 
         <View style={styles.composerWrap}>
-          {selectedIds.length ? <View style={styles.selectionBar}><Text style={styles.selectionText}>{selectedIds.length} selected</Text><Pressable onPress={() => void forwardSelected()} style={styles.selectionAction}><Share2 color="#FFFFFF" size={17} /><Text style={styles.selectionActionText}>Forward</Text></Pressable><Pressable onPress={() => setSelectedIds([])}><X color="#64748B" size={20} /></Pressable></View> : null}
-          {replyingTo ? <View style={styles.replyBar}><View style={{ flex: 1 }}><Text style={styles.replyTitle}>Replying</Text><Text numberOfLines={1} style={styles.replyText}>{replyingTo.text || "Attachment"}</Text></View><Pressable onPress={() => setReplyingTo(null)}><X color="#64748B" size={18} /></Pressable></View> : null}
+          {selectedIds.length ? <View style={styles.selectionBar}><Text accessibilityLiveRegion="polite" style={styles.selectionText}>{selectedIds.length} selected</Text><Pressable accessibilityRole="button" accessibilityLabel="Forward selected messages" onPress={() => void forwardSelected()} style={styles.selectionAction}><Share2 color="#FFFFFF" size={17} /><Text style={styles.selectionActionText}>Forward</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Cancel message selection" style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setSelectedIds([])}><X color="#64748B" size={20} /></Pressable></View> : null}
+          {replyingTo ? <View style={styles.replyBar}><View style={{ flex: 1 }}><Text accessibilityLiveRegion="polite" style={styles.replyTitle}>Replying</Text><Text numberOfLines={1} style={styles.replyText}>{replyingTo.text || "Attachment"}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setReplyingTo(null)}><X color="#64748B" size={18} /></Pressable></View> : null}
           <View style={styles.composerActions}>
-            <Pressable accessibilityRole="button" onPress={capturePhoto} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Take a photo" onPress={capturePhoto} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Camera color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={pickAttachment} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Attach a photo" onPress={pickAttachment} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Paperclip color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={pickVideo} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Attach a video" onPress={pickVideo} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
               <Video color="#64748B" size={18} strokeWidth={2.5} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Share location" onPress={() => setLocationPickerOpen(true)} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
@@ -450,7 +468,7 @@ export function ChatDetailScreen() {
                     </View>
                   )}
                   <Text numberOfLines={1} style={styles.pendingAttachmentText}>{attachment.label}</Text>
-                  <Pressable accessibilityRole="button" onPress={() => removePendingAttachment(attachment.id)} style={styles.pendingAttachmentRemove}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Remove attachment ${attachment.label}`} onPress={() => removePendingAttachment(attachment.id)} style={styles.pendingAttachmentRemove}>
                     <X color="#FFFFFF" size={12} strokeWidth={3} />
                   </Pressable>
                 </View>
@@ -458,8 +476,8 @@ export function ChatDetailScreen() {
             </ScrollView>
           ) : null}
           <View style={styles.composer}>
-            <TextInput value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor="#94A3B8" style={styles.input} multiline />
-            <Pressable accessibilityRole="button" onPress={sendMessage} disabled={!draft.trim() && !pendingAttachments.length} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
+            <TextInput accessibilityLabel="Message" accessibilityHint="Write a message, then use Send message" value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor="#94A3B8" style={styles.input} multiline />
+            <Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{disabled:sending || (!draft.trim() && !pendingAttachments.length),busy:sending}} onPress={sendMessage} disabled={sending || (!draft.trim() && !pendingAttachments.length)} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
               <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.sendGradient}>
                 <Send color="#FFFFFF" size={17} strokeWidth={2.7} />
               </LinearGradient>
@@ -468,10 +486,10 @@ export function ChatDetailScreen() {
         </View>
         <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
         <MediaViewer attachment={activeMedia} onClose={() => setActiveMedia(null)} />
-        <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} anchorY={actionY} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
+        <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
         <ReminderPicker message={reminderMessage} value={reminderAt} onChange={setReminderAt} onClose={() => setReminderMessage(null)} onSet={() => { if (reminderMessage) void scheduleMessageReminderAt(reminderMessage, recipient.name, reminderAt); setReminderMessage(null); }} />
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeAreaView></ChatReturnFocus.Provider>
   );
 }
 
@@ -510,20 +528,19 @@ function ChatVideoPreview({ uri }: { uri: string }) {
 function MediaViewer({ attachment, onClose }: { attachment: ChatAttachment | null; onClose: () => void }) {
   const player = useVideoPlayer(attachment?.type === "video" && attachment.uri ? attachment.uri : null, (instance) => { instance.loop = false; });
   useEffect(() => { if (attachment?.type === "video") player.play(); }, [attachment?.type, attachment?.uri, player]);
-  return <Modal visible={Boolean(attachment)} animationType="fade" onRequestClose={onClose}><View style={styles.mediaBackdrop}><Pressable onPress={onClose} style={styles.mediaClose}><X color="#FFFFFF" size={26} /></Pressable>{attachment?.type === "video" ? <VideoView player={player} nativeControls contentFit="contain" surfaceType="textureView" style={styles.mediaFull} /> : attachment?.uri ? <Image source={{ uri: attachment.uri }} resizeMode="contain" style={styles.mediaFull} /> : null}</View></Modal>;
+  return <ChatModal title="Attachment viewer" visible={Boolean(attachment)} animationType="fade" onRequestClose={onClose}><View style={styles.mediaBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close attachment viewer" onPress={onClose} style={styles.mediaClose}><X color="#FFFFFF" size={26} /></Pressable>{attachment?.type === "video" ? <VideoView player={player} nativeControls contentFit="contain" surfaceType="textureView" style={styles.mediaFull} /> : attachment?.uri ? <Image accessible accessibilityLabel={attachment.label} source={{ uri: attachment.uri }} resizeMode="contain" style={styles.mediaFull} /> : null}</View></ChatModal>;
 }
 
 type MessageAction = "copy" | "forward" | "favorite" | "delete" | "select" | "reply" | "remind" | "translate" | "search" | "read" | "recall";
-function MessageActions({ message, mine, anchorY, onClose, onAction }: { message: ChatMessage | null; mine: boolean; anchorY: number; onClose: () => void; onAction: (action: MessageAction) => void }) {
-  const { height } = useWindowDimensions();
+function MessageActions({ message, mine, onClose, onAction }: { message: ChatMessage | null; mine: boolean; onClose: () => void; onAction: (action: MessageAction) => void }) {
   const actions = [{ key: "copy" as const, label: "Copy", icon: Copy }, { key: "forward" as const, label: "Forward", icon: Share2 }, { key: "favorite" as const, label: "Favorite", icon: Box }, ...(mine ? [{ key: "delete" as const, label: "Delete", icon: Trash2 }] : []), { key: "select" as const, label: "Select", icon: CheckSquare }, { key: "reply" as const, label: "Quote", icon: CornerUpLeft }, { key: "remind" as const, label: "Reminder", icon: Bell }, { key: "translate" as const, label: "Translate", icon: Languages }, { key: "search" as const, label: "Search", icon: Search }, { key: "read" as const, label: "Read", icon: Volume2 }, ...(mine ? [{ key: "recall" as const, label: "Recall", icon: RotateCcw }] : [])];
-  const top = Math.max(72, Math.min(anchorY - 170, height - 270));
-  return <Modal visible={Boolean(message)} transparent animationType="fade" onRequestClose={onClose}><Pressable onPress={onClose} style={styles.actionBackdrop}><View style={[styles.actionCard, { top }]}>{actions.map(({ key, label, icon: Icon }) => <Pressable key={key} onPress={() => void onAction(key)} style={styles.actionItem}><Icon color={key === "delete" ? "#FF8A8A" : "#F4F4F5"} size={18} /><Text style={[styles.actionText, key === "delete" && { color: "#FF8A8A" }]}>{label}</Text></Pressable>)}</View></Pressable></Modal>;
+
+  return <ChatModal title="Message actions" visible={Boolean(message)} transparent animationType="fade" onRequestClose={onClose}><View style={styles.actionBackdrop}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose}/><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,alignItems:"center"}}><View style={styles.actionCard}>{actions.map(({ key, label, icon: Icon }) => <Pressable accessibilityRole="button" accessibilityLabel={label} key={key} onPress={() => void onAction(key)} style={styles.actionItem}><Icon color={key === "delete" ? "#FF8A8A" : "#F4F4F5"} size={18} /><Text style={[styles.actionText, key === "delete" && { color: "#FF8A8A" }]}>{label}</Text></Pressable>)}</View></ScrollView></View></ChatModal>;
 }
 
 function ReminderPicker({ message, value, onChange, onClose, onSet }: { message: ChatMessage | null; value: Date; onChange: (date: Date) => void; onClose: () => void; onSet: () => void }) {
   const quick = [{ label: "1 hour later", ms: 3600000 }, { label: "1 day later", ms: 86400000 }, { label: "1 week later", ms: 604800000 }, { label: "1 month later", ms: 2592000000 }];
-  return <Modal transparent visible={Boolean(message)} animationType="slide" onRequestClose={onClose}><View style={styles.reminderBackdrop}><Pressable style={StyleSheet.absoluteFill} onPress={onClose} /><View style={styles.reminderCard}><Text style={styles.reminderTitle}>Set reminder time</Text><View style={styles.pickers}><DateTimePicker value={value} mode="date" display="spinner" minimumDate={new Date()} onChange={(_, date) => date && onChange(new Date(date.getFullYear(), date.getMonth(), date.getDate(), value.getHours(), value.getMinutes()))} style={styles.datePicker} /><DateTimePicker value={value} mode="time" display="spinner" onChange={(_, date) => date && onChange(new Date(value.getFullYear(), value.getMonth(), value.getDate(), date.getHours(), date.getMinutes()))} style={styles.timePicker} /></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>{quick.map((item) => <Pressable key={item.label} onPress={() => onChange(new Date(Date.now() + item.ms))} style={styles.quickButton}><Text style={styles.quickText}>{item.label}</Text></Pressable>)}</ScrollView><Text style={styles.reminderSelection}>{value.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text><View style={styles.reminderActions}><Pressable onPress={onClose} style={styles.reminderCancel}><Text style={styles.reminderCancelText}>Cancel</Text></Pressable><Pressable onPress={onSet} style={styles.reminderSet}><Text style={styles.reminderSetText}>Set</Text></Pressable></View></View></View></Modal>;
+  return <ChatModal title="Set reminder" transparent visible={Boolean(message)} animationType="slide" onRequestClose={onClose}><View style={styles.reminderBackdrop}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} /><View style={styles.reminderCard}><Text style={styles.reminderTitle}>Set reminder time</Text><View style={styles.pickers}><DateTimePicker accessibilityLabel="Reminder date" value={value} mode="date" display="spinner" minimumDate={new Date()} onChange={(_, date) => date && onChange(new Date(date.getFullYear(), date.getMonth(), date.getDate(), value.getHours(), value.getMinutes()))} style={styles.datePicker} /><DateTimePicker accessibilityLabel="Reminder time" value={value} mode="time" display="spinner" onChange={(_, date) => date && onChange(new Date(value.getFullYear(), value.getMonth(), value.getDate(), date.getHours(), date.getMinutes()))} style={styles.timePicker} /></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>{quick.map((item) => <Pressable accessibilityRole="button" accessibilityLabel={item.label} key={item.label} onPress={() => onChange(new Date(Date.now() + item.ms))} style={styles.quickButton}><Text style={styles.quickText}>{item.label}</Text></Pressable>)}</ScrollView><Text accessibilityLiveRegion="polite" style={styles.reminderSelection}>{value.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text><View style={styles.reminderActions}><Pressable accessibilityRole="button" accessibilityLabel="Cancel reminder" onPress={onClose} style={styles.reminderCancel}><Text style={styles.reminderCancelText}>Cancel</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Set reminder" onPress={onSet} style={styles.reminderSet}><Text style={styles.reminderSetText}>Set</Text></Pressable></View></View></View></ChatModal>;
 }
 
 async function translateMessage(message: ChatMessage, language: string, setMessages: Dispatch<SetStateAction<ChatMessage[]>>) {
@@ -561,14 +578,15 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(10,30,61,0.04)"
   },
   iconButton: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
     backgroundColor: "rgba(59,130,246,0.08)"
   },
   recipientButton: {
+    minHeight: 48,
     flex: 1,
     minWidth: 0,
     flexDirection: "row",
@@ -604,8 +622,8 @@ const styles = StyleSheet.create({
     gap: 6
   },
   smallIconButton: {
-    width: 36,
-    height: 36,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 18,
@@ -632,7 +650,7 @@ const styles = StyleSheet.create({
     elevation: 10
   },
   threadMenuItem: {
-    minHeight: 46,
+    minHeight: 48,
     justifyContent: "center",
     paddingHorizontal: 16,
     borderBottomWidth: 1,
@@ -726,7 +744,7 @@ const styles = StyleSheet.create({
   messageRowMine: {
     justifyContent: "flex-end"
   },
-  messageBubble: {
+  messageBubble: { minHeight: 48,
     maxWidth: "78%",
     padding: 13,
     borderRadius: 20,
@@ -830,7 +848,7 @@ const styles = StyleSheet.create({
   replyText: { color: "#64748B", marginTop: 2, fontSize: 11 },
   selectionBar: { width: "100%", maxWidth: 428, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8, padding: 10, borderRadius: 14, backgroundColor: "#F1EDFF" },
   selectionText: { flex: 1, color: "#4C1D95", fontSize: 12, fontWeight: "900" },
-  selectionAction: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: "#6D36E8" },
+  selectionAction: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: "#6D36E8" },
   selectionActionText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   composerActions: {
     width: "100%",
@@ -878,16 +896,16 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 5,
     right: 5,
-    width: 20,
-    height: 20,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
     backgroundColor: "rgba(10,30,61,0.72)"
   },
   composerIcon: {
-    width: 38,
-    height: 38,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
@@ -936,9 +954,9 @@ const styles = StyleSheet.create({
   },
   mediaBackdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(5,8,18,0.96)" },
   mediaFull: { width: "100%", height: "78%" },
-  mediaClose: { position: "absolute", zIndex: 2, top: 54, right: 22, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
+  mediaClose: { position: "absolute", zIndex: 2, top: 54, right: 22, width: 48, height: 48, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
   actionBackdrop: { flex: 1, backgroundColor: "rgba(5,8,18,0.3)" },
-  actionCard: { position: "absolute", alignSelf: "center", width: 326, flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingVertical: 10, borderRadius: 10, backgroundColor: "#3A3A3C", shadowColor: "#000", shadowOpacity: .28, shadowRadius: 12, elevation: 12 },
+  actionCard: { alignSelf: "center", width: "100%", maxWidth: 326, flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingVertical: 10, borderRadius: 10, backgroundColor: "#3A3A3C", shadowColor: "#000", shadowOpacity: .28, shadowRadius: 12, elevation: 12 },
   actionItem: { width: "20%", minHeight: 62, alignItems: "center", justifyContent: "center", gap: 6 },
   actionText: { color: "#F4F4F5", fontSize: 10, fontWeight: "700" },
   reminderBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5,8,18,.58)" },
@@ -948,7 +966,7 @@ const styles = StyleSheet.create({
   datePicker: { flex: 1, height: 170 },
   timePicker: { width: 145, height: 170 },
   quickRow: { gap: 8, paddingVertical: 14 },
-  quickButton: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 11, backgroundColor: "#E8EDF4" },
+  quickButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 13, paddingVertical: 10, borderRadius: 11, backgroundColor: "#E8EDF4" },
   quickText: { color: "#0A1E3D", fontSize: 11, fontWeight: "800" },
   reminderSelection: { color: "#64748B", fontSize: 12, fontWeight: "700", textAlign: "center", marginBottom: 14 },
   reminderActions: { flexDirection: "row", gap: 10 },

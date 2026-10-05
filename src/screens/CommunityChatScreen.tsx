@@ -1,3 +1,4 @@
+import { ChatReturnFocus } from "../components/chat/ChatModal";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BlurView } from "expo-blur";
@@ -139,6 +140,7 @@ const channelIcons: Record<ChannelId, typeof MessageCircle> = {
 };
 
 export function CommunityChatScreen() {
+  const screenFocusRef = useRef<View>(null);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "CommunityChat">>();
   const { t } = useTranslation();
@@ -285,21 +287,21 @@ export function CommunityChatScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <ChatReturnFocus.Provider value={screenFocusRef}><SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.keyboardView}>
         <View style={styles.shell}>
           <View style={styles.topBar}>
-            <Pressable accessibilityRole="button" onPress={goBack} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Pressable ref={screenFocusRef} accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
               <ArrowLeft color={colors.primary} size={22} strokeWidth={2.6} />
             </Pressable>
             <View style={styles.titleBlock}>
               <Text numberOfLines={1} style={styles.channelTitle}>{t("newFeatures.communityChat.channelName")}</Text>
               <Text style={styles.onlineText}>{t("newFeatures.communityChat.membersOnline", { count: chatData.membersOnline })}</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={shareChannel} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share channel" onPress={shareChannel} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
               <MoreHorizontal color={colors.primary} size={22} strokeWidth={2.6} />
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={toggleSubscribe} style={({ pressed }) => [styles.subscribeButton, isSubscribed && styles.subscribeButtonActive, pressed && styles.buttonPressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={isSubscribed?"Leave channel":"Join channel"} accessibilityState={{selected:isSubscribed}} onPress={toggleSubscribe} style={({ pressed }) => [styles.subscribeButton, isSubscribed && styles.subscribeButtonActive, pressed && styles.buttonPressed]}>
               {isSubscribed ? <Check color="#FFFFFF" size={15} strokeWidth={3} /> : null}
               <Text style={[styles.subscribeText, isSubscribed && styles.subscribeTextActive]}>{isSubscribed ? t("newFeatures.communityChat.joined") : t("newFeatures.communityChat.subscribe")}</Text>
             </Pressable>
@@ -318,7 +320,7 @@ export function CommunityChatScreen() {
             <View style={styles.chatColumn}>
               <View style={styles.chatHeader}>
                 <View>
-                  <Text style={styles.chatHeading}>{activeChannelName}</Text>
+                  <Text accessibilityRole="header" style={styles.chatHeading}>{activeChannelName}</Text>
                   <Text style={styles.chatSubheading}>{t("newFeatures.communityChat.chatSubheading")}</Text>
                 </View>
                 <BlurView intensity={16} tint="light" style={styles.liveStatus}>
@@ -327,7 +329,7 @@ export function CommunityChatScreen() {
                 </BlurView>
               </View>
 
-              <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messageList}>
+              <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messageList}>
                 {messages.map((message) => (
                   <MessageItem
                     key={message.id}
@@ -349,22 +351,24 @@ export function CommunityChatScreen() {
 
           <View style={styles.composerWrap}>
             <Text style={styles.typingText}>{t("newFeatures.communityChat.typing")}</Text>
-            <View style={styles.composer}>
-              <View style={styles.attachmentRow}>
-                <Pressable accessibilityRole="button" onPress={() => insertComposerToken("[Photo]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+            <View style={styles.attachmentRow}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Insert photo placeholder" onPress={() => insertComposerToken("[Photo]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <Camera color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => insertComposerToken(":)")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Insert smile" onPress={() => insertComposerToken(":)")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <Smile color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => insertComposerToken("[Attachment]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Insert attachment placeholder" onPress={() => insertComposerToken("[Attachment]")} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <FilePlus2 color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="Share location" onPress={() => setLocationPickerOpen(true)} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <MapPin color={colors.textSecondary} size={18} strokeWidth={2.5} />
                 </Pressable>
               </View>
+            <View style={styles.composer}>
               <TextInput
+                accessibilityLabel={`Message ${activeChannelName}`}
+                accessibilityHint="Write a message, then use Send message"
                 value={draft}
                 onChangeText={setDraft}
                 placeholder={t("newFeatures.communityChat.messagePlaceholder", { channel: activeChannelName })}
@@ -373,21 +377,21 @@ export function CommunityChatScreen() {
                 style={styles.input}
                 onSubmitEditing={sendMessage}
               />
-              <Pressable accessibilityRole="button" onPress={sendMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.buttonPressed, !draft.trim() && styles.sendButtonDisabled]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{disabled:!draft.trim()}} disabled={!draft.trim()} onPress={sendMessage} style={({ pressed }) => [styles.sendButton, pressed && styles.buttonPressed, !draft.trim() && styles.sendButtonDisabled]}>
                 <Send color="#FFFFFF" size={18} strokeWidth={2.7} />
               </Pressable>
             </View>
           </View>
 
           {!isWide ? (
-            <Pressable accessibilityRole="button" onPress={openNewThreadActions} style={({ pressed }) => [styles.fab, pressed && styles.buttonPressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="New thread options" onPress={openNewThreadActions} style={({ pressed }) => [styles.fab, pressed && styles.buttonPressed]}>
               <Plus color="#FFFFFF" size={25} strokeWidth={3} />
             </Pressable>
           ) : null}
         </View>
         <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeAreaView></ChatReturnFocus.Provider>
   );
 }
 
@@ -416,7 +420,7 @@ function ChannelPill({ channel, active, fullWidth, onPress }: { channel: Channel
   const { t } = useTranslation();
 
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.channelPill, fullWidth && styles.channelPillFull, active && styles.channelPillActive, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="tab" accessibilityLabel={`${t(channel.nameKey)}${channel.unread?", unread messages":""}`} accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.channelPill, fullWidth && styles.channelPillFull, active && styles.channelPillActive, pressed && styles.pressed]}>
       <Icon color={active ? "#FFFFFF" : colors.textSecondary} size={13} strokeWidth={2.5} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[styles.channelText, active && styles.channelTextActive]}>{t(channel.nameKey)}</Text>
       {channel.unread ? <View style={[styles.unreadDot, active && styles.unreadDotActive]} /> : null}
@@ -455,7 +459,7 @@ function MessageItem({ message, liked, onReact }: { message: ChatMessage; liked:
           <View style={[styles.messageBubble, creator ? styles.creatorBubble : styles.memberBubble]}>
             {message.location ? <LocationMessageCard location={message.location} mine={creator} /> : null}
             {message.messageKey || message.message ? <Text style={[styles.messageText, creator && styles.creatorMessageText]}>{message.messageKey ? t(message.messageKey) : message.message}</Text> : null}
-            {message.media ? <Image source={{ uri: message.media }} style={styles.mediaImage} /> : null}
+            {message.media ? <Image accessible accessibilityLabel={`Image shared by ${message.user?.name??"member"}`} source={{ uri: message.media }} style={styles.mediaImage} /> : null}
           </View>
           <ReactionRow reactions={message.reactions ?? []} liked={liked} onReact={onReact} />
         </View>
@@ -483,7 +487,7 @@ function ReactionRow({ reactions, liked, compact, onReact }: { reactions: Reacti
 
   return (
     <View style={[styles.reactionRow, compact && styles.reactionRowCompact]}>
-      <Pressable accessibilityRole="button" onPress={onReact} style={({ pressed }) => [styles.reactionPill, liked && styles.reactionPillActive, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={liked?"Remove like":"Like message"} accessibilityState={{selected:Boolean(liked)}} onPress={onReact} style={({ pressed }) => [styles.reactionPill, liked && styles.reactionPillActive, pressed && styles.pressed]}>
         <Heart color={liked ? colors.unread : colors.textSecondary} fill={liked ? colors.unread : "transparent"} size={13} strokeWidth={2.4} />
         <Text style={[styles.reactionText, liked && styles.reactionTextActive]}>{liked ? t("newFeatures.common.liked") : t("newFeatures.common.like")}</Text>
       </Pressable>
@@ -576,8 +580,8 @@ const styles = StyleSheet.create({
     elevation: 6
   },
   iconButton: {
-    width: 42,
-    height: 42,
+    width: 48,
+    height: 48,
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
@@ -666,8 +670,8 @@ const styles = StyleSheet.create({
   channelList: {
     gap: 8
   },
-  channelPill: {
-    minHeight: 34,
+  channelPill: { minHeight: 48, minWidth: 48,
+
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -865,8 +869,8 @@ const styles = StyleSheet.create({
   reactionRowCompact: {
     marginTop: 7
   },
-  reactionPill: {
-    minHeight: 30,
+  reactionPill: { minHeight: 48, minWidth: 48,
+
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -1017,8 +1021,8 @@ const styles = StyleSheet.create({
     paddingBottom: 2
   },
   attachmentButton: {
-    width: 34,
-    height: 34,
+    width: 48,
+    height: 48,
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
@@ -1027,7 +1031,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     maxHeight: 96,
-    minHeight: 40,
+    minHeight: 48,
     paddingHorizontal: 10,
     paddingVertical: Platform.OS === "ios" ? 10 : 7,
     color: colors.textPrimary,
@@ -1036,8 +1040,8 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   sendButton: {
-    width: 42,
-    height: 42,
+    width: 48,
+    height: 48,
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
