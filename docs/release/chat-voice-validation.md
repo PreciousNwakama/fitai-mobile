@@ -16,7 +16,9 @@ Older Dev Clients render an accessible update-required fallback without importin
 
 API reference: [Expo Audio documentation](https://docs.expo.dev/versions/latest/sdk/audio/). Installed package types and native implementation were also checked for recorder lifecycle, duration resets, interruption events, and configuration support.
 
-The whole-project `expo install --check` identified four pre-existing patch-version advisories: expo 57.0.25 (57.0.26 expected), expo-camera 57.0.5 (57.0.6), expo-constants 57.0.19 (57.0.20), and expo-updates 57.0.23 (57.0.24). These packages were unchanged. The added audio module passes the exact SDK-version assertion and native plugin checks.
+At voice milestone completion, `expo install --check` identified four pre-existing patch-version advisories. The subsequent approved pre-build fix updates expo to 57.0.26, expo-camera to 57.0.6, expo-constants to 57.0.20, and expo-updates to 57.0.24, including the lockfile. The audio module remains 57.0.5 and passes the exact SDK-version assertion and native plugin checks.
+
+After those patches, `npm run check` passes TypeScript, the translation audit, and Expo dependency compatibility (dependencies up to date). All 23 voice scenarios, including native config introspection, and all 24 reliability scenarios pass again. Mobile preflight passes all 85 checks. Integration smoke passes all 18 checks on retry; the first run had one external Open Food Facts connection timeout. Expo's transitive expo-modules-core dependency also advances to 57.0.20. Physical device acceptance remains pending; no build or OTA was started for this fix.
 
 ## Backend
 
