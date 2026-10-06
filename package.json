@@ -29,7 +29,9 @@
     "audit:chat-localization": "node scripts/audit-chat-localization.js",
     "test:chat-reliability": "node scripts/test-chat-reliability.js",
     "test:chat-voice": "node scripts/test-chat-voice.js",
-    "test:android-standalone": "node scripts/test-android-standalone.js"
+    "test:android-standalone": "node scripts/test-android-standalone.js",
+    "test:community-upload": "node scripts/test-community-upload.js",
+    "test:network-fetch": "node scripts/test-network-fetch.js"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",

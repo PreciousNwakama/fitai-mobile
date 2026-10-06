@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { supabase } from "../lib/supabase";
+import { requestErrorMessage } from "../utils/requestError";
 
 export type ChannelVisibility = "open" | "approval" | "private";
 export type ChannelPostType = "text" | "image" | "video" | "poll" | "challenge" | "announcement";
@@ -369,7 +370,9 @@ export async function loadChannels(currentUserId = "local-user") {
 
 export async function loadChannelDetail(channelId: string, currentUserId = "local-user") {
   const channels = await loadChannels(currentUserId);
-  return channels.find((channel) => channel.id === channelId) ?? channels[0];
+  const channel = channels.find((item) => item.id === channelId);
+  if (!channel) throw new Error("This channel is unavailable or you do not have access.");
+  return channel;
 }
 
 export async function loadChannelPosts(channelId: string) {
@@ -457,6 +460,7 @@ export async function createChannel(input: ChannelInput) {
     if (!error) {
       return channel;
     }
+    throw new Error(requestErrorMessage(error, "Channel could not be created. Please try again."));
   }
 
   if (!allowDevelopmentSocialSeeds) throw new Error("Channel creation requires an online Peefit account.");
@@ -466,6 +470,11 @@ export async function createChannel(input: ChannelInput) {
 }
 
 export async function joinOpenChannel(channelId: string, currentUserId = "local-user") {
+  if (supabase) {
+    const { error } = await supabase.from("channel_members").upsert({ channel_id: channelId, user_id: currentUserId }, { onConflict: "channel_id,user_id", ignoreDuplicates: true });
+    if (error) throw new Error(requestErrorMessage(error, "Channel could not be joined."));
+    return loadChannels(currentUserId);
+  }
   const channels = await loadRawChannels();
   const next = channels.map((channel) => channel.id === channelId
     ? { ...channel, isJoined: true, memberCount: channel.isJoined ? channel.memberCount : channel.memberCount + 1 }
@@ -487,18 +496,18 @@ export async function submitChannelJoinRequest(input: { channelId: string; userI
   };
 
   if (supabase) {
-    const { error } = await supabase.from("channel_join_requests").insert({
-      id: request.id,
+    const { data, error } = await supabase.from("channel_join_requests").insert({
       channel_id: request.channelId,
       user_id: request.userId,
       reason: request.reason,
       status: request.status,
       created_at: request.createdAt
-    });
+    }).select("id").single();
 
     if (!error) {
-      return request;
+      return { ...request, id: String(data.id) };
     }
+    throw new Error(requestErrorMessage(error, "Channel access could not be requested."));
   }
 
   const current = await loadRawRequests();
@@ -558,6 +567,7 @@ export async function createChannelPost(input: ChannelPostInput) {
     if (!error) {
       return post;
     }
+    throw new Error(requestErrorMessage(error, "Channel post could not be published."));
   }
 
   const posts = await loadRawPosts();
@@ -698,8 +708,13 @@ async function loadRemoteChannels(currentUserId: string) {
     .order("member_count", { ascending: false });
 
   if (error || !data) {
+    if (error) throw new Error(requestErrorMessage(error, "Channels could not be loaded."));
     return null;
   }
+
+  const { data: memberships, error: membershipError } = await supabase.from("channel_members").select("channel_id").eq("user_id", currentUserId);
+  if (membershipError) throw new Error(requestErrorMessage(membershipError, "Channel memberships could not be loaded."));
+  const joinedIds = new Set((memberships ?? []).map(member => member.channel_id));
 
   return data.map((row) => ({
     id: String(row.id),
@@ -717,7 +732,7 @@ async function loadRemoteChannels(currentUserId: string) {
     memberCount: Number(row.member_count ?? 0),
     postCount: Number(row.post_count ?? 0),
     engagementScore: Number(row.engagement_score ?? 0),
-    isJoined: false,
+    isJoined: String(row.owner_id) === currentUserId || joinedIds.has(String(row.id)),
     isOwner: String(row.owner_id) === currentUserId,
     isVerified: Boolean(row.is_verified),
     educatorEligible: Number(row.member_count ?? 0) >= 1000,

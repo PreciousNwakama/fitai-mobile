@@ -95,7 +95,7 @@ export function ChannelsScreen() {
   }, [userId]);
 
   useFocusEffect(useCallback(() => {
-    void load();
+    void load().catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
   }, [load]));
 
   const visibleChannels = useMemo(() => {
@@ -203,12 +203,13 @@ export function ChannelDetailScreen() {
       loadChannelDetail(channelId, userId),
       loadChannelPosts(channelId)
     ]);
+    if (!nextChannel) throw new Error("This channel is unavailable or you do not have access.");
     setChannel(nextChannel);
     setPosts(nextPosts);
   }, [channelId, userId]);
 
   useFocusEffect(useCallback(() => {
-    void load();
+    void load().catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
   }, [load]));
 
   if (!channel) {
@@ -404,6 +405,7 @@ export function ChannelDetailScreen() {
 export function CreateChannelScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
+  const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<ChannelFormState>({
     title: "",
     handle: "",
@@ -414,13 +416,20 @@ export function CreateChannelScreen() {
   });
 
   async function submit() {
+    if (creating) return;
     if (!form.title.trim() || !form.description.trim()) {
       Alert.alert("Almost there", "Add a title and description so members know what your channel is about.");
       return;
     }
 
-    const channel = await createChannel({ ...form, ownerId: user?.id ?? "local-user" });
-    navigation.replace("ChannelDetail", { channelId: channel.id });
+    if (!user?.id) { Alert.alert("Sign in", "Sign in to create a channel."); return; }
+    setCreating(true);
+    try {
+      const channel = await createChannel({ ...form, ownerId: user.id });
+      navigation.replace("ChannelDetail", { channelId: channel.id });
+    } catch (error) {
+      Alert.alert("Channel not created", error instanceof Error ? error.message : "Please try again.");
+    } finally { setCreating(false); }
   }
 
   return (
@@ -461,7 +470,7 @@ export function CreateChannelScreen() {
           </View>
           <Switch value={form.requiresApproval} onValueChange={(requiresApproval) => setForm((current) => ({ ...current, requiresApproval, visibility: requiresApproval ? "approval" : current.visibility }))} />
         </View>
-        <ActionPill label="Create Channel" icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={submit} />
+        <ActionPill label={creating ? "Creating..." : "Create Channel"} disabled={creating} icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={submit} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -481,7 +490,7 @@ export function ChannelComposerScreen() {
   const [commentsEnabled, setCommentsEnabled] = useState(true);
 
   useFocusEffect(useCallback(() => {
-    void loadChannelDetail(channelId, user?.id ?? "local-user").then(setChannel);
+    void loadChannelDetail(channelId, user?.id ?? "local-user").then(setChannel).catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
   }, [channelId, user?.id]));
 
   async function pickImage() {
@@ -566,7 +575,7 @@ export function ChannelRequestsScreen() {
   }, [channelId]);
 
   useFocusEffect(useCallback(() => {
-    void load();
+    void load().catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
   }, [load]));
 
   async function resolve(id: string, status: "approved" | "rejected") {

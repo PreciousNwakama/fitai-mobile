@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { decode } from "base64-arraybuffer";
 import * as FileSystem from "expo-file-system/legacy";
 
 import { supabase } from "../lib/supabase";
+import { uploadCommunityFile } from "../services/CommunityUploadService";
+import { requestErrorMessage } from "../utils/requestError";
 import type { AudienceSelection } from "./privacy";
 import { isSharedLocation, type SharedLocation } from "../services/LocationSharingService";
 
@@ -44,6 +45,7 @@ export type CommunityPost = {
   imageStoragePath?: string;
   imageTall?: boolean;
   mediaType?: "image" | "video";
+  mediaItems?: Array<{ type: "image" | "video"; uri: string }>;
   repostedFrom?: string;
   reposted?: boolean;
   repostId?: string;
@@ -358,6 +360,7 @@ export async function createCommunityPost(input: {
   title?: string;
   body: string;
   imageUris?: string[];
+  mediaTypes?: Array<"image" | "video">;
   mediaType?: "image" | "video";
   audience?: AudienceSelection;
   isPremium?: boolean;
@@ -367,7 +370,7 @@ export async function createCommunityPost(input: {
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
-    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType);
+    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType, input.mediaTypes);
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
     const { data: insertedPost, error } = await supabase.from("community_posts").insert({
       user_id: user.id,
@@ -781,19 +784,8 @@ async function uploadStoryMedia(input: { mediaType: "image" | "video"; uri: stri
   const { data: trackedUpload, error: trackingError } = await supabase.from("community_story_uploads").insert({ owner_id: userId, object_path: objectPath }).select("id").single();
   if (trackingError || !trackedUpload) throw new Error(trackingError?.message || "Story upload could not be prepared.");
   input.onProgress?.(0.18);
-  let body: ArrayBuffer;
-  try {
-    body = decode(await FileSystem.readAsStringAsync(input.uri, { encoding: FileSystem.EncodingType.Base64 }));
-  } catch (error) {
-    await supabase.from("community_story_uploads").delete().eq("id", trackedUpload.id);
-    throw error;
-  }
   input.onProgress?.(0.48);
-  const { error } = await supabase.storage.from(communityMediaBucket).upload(objectPath, body, { contentType: mimeType, upsert: false });
-  if (error) {
-    await supabase.from("community_story_uploads").delete().eq("id", trackedUpload.id);
-    throw new Error(error.message || "Story upload failed.");
-  }
+  try { await uploadCommunityFile(input.uri, objectPath, mimeType); } catch (error) { await supabase.from("community_story_uploads").delete().eq("id", trackedUpload.id); throw error; }
   input.onProgress?.(0.75);
   return { reference: `storage://${communityMediaBucket}/${objectPath}`, objectPath, sizeBytes, mimeType, uploadId: trackedUpload.id as string };
 }
@@ -936,6 +928,7 @@ async function loadRemoteCommunityPosts() {
 
     const mediaReference = getFirstMediaReference(post.media_urls);
     const resolvedMedia = await resolveMediaReference(mediaReference);
+    const mediaItems = await Promise.all((Array.isArray(post.media_urls) ? post.media_urls : []).filter((value): value is string => typeof value === "string").map(async reference => { const resolved = reference === mediaReference ? resolvedMedia : await resolveMediaReference(reference); return resolved.imageUrl ? { type: /\.(mp4|mov|m4v)(?:\?|$)/i.test(reference) ? "video" as const : "image" as const, uri: resolved.imageUrl } : null; }));
 
     return {
       id: post.id as string,
@@ -957,7 +950,8 @@ async function loadRemoteCommunityPosts() {
       avatarUrl: authorProfile?.avatar_url ?? undefined,
       imageUrl: resolvedMedia.imageUrl,
       imageStoragePath: resolvedMedia.imageStoragePath,
-      mediaType: post.post_type === "video" ? "video" : resolvedMedia.imageUrl ? "image" : undefined,
+      mediaItems: mediaItems.filter((item): item is { type: "image" | "video"; uri: string } => item !== null),
+      mediaType: post.post_type === "video" || /\.(mp4|mov|m4v)(?:\?|$)/i.test(mediaReference ?? "") ? "video" : resolvedMedia.imageUrl ? "image" : undefined,
       audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined },
       isPremium: Boolean(post.is_premium)
       ,location: isSharedLocation(post.location) ? post.location : undefined,
@@ -970,7 +964,7 @@ async function loadRemoteCommunityPosts() {
   const postById = new Map(remotePosts.map((post) => [post.id, post]));
   const repostFeedItems = repostRows.flatMap((repost) => {
     const original = postById.get(repost.post_id as string);
-    const reposter = profiles.get(repost.user_id as string);
+    const reposter = profiles.get(repost.user_id as string) ?? (repost.user_id === user.id ? { full_name: user.user_metadata?.full_name ?? "You", handle: undefined } : undefined);
     if (!original || !reposter) return [];
     return [{
       ...original,
@@ -1004,7 +998,8 @@ async function getCurrentSupabaseUser() {
     return null;
   }
 
-  const { data } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw new Error(requestErrorMessage(error, "Your account could not be verified. Please retry."));
   return data.user ?? null;
 }
 
@@ -1114,7 +1109,7 @@ function isLocalOnlyPostId(postId: string) {
   return postId.startsWith("local-") || postId.startsWith("repost-") || mockCommunityPosts.some((post) => post.id === postId);
 }
 
-async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video"): Promise<Array<{ reference: string; objectPath?: string }>> {
+async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video", mediaTypes?: Array<"image" | "video">): Promise<Array<{ reference: string; objectPath?: string }>> {
   if (!supabase || !imageUris.length) {
     return imageUris.map((reference) => ({ reference }));
   }
@@ -1128,27 +1123,19 @@ async function uploadCommunityImages(imageUris: string[], userId: string, mediaT
     }
 
     try {
-      const extension = getFileExtension(uri, mediaType);
+      const extension = getFileExtension(uri, mediaTypes?.[index] ?? mediaType);
       const contentType = getImageContentType(extension);
       const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${index}.${extension}`;
-      const fileBody = decode(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }));
-      const { error } = await supabase.storage.from(communityMediaBucket).upload(filePath, fileBody, {
-        contentType,
-        upsert: false
-      });
-
-      if (error) {
-        throw error;
-      }
+      await uploadCommunityFile(uri, filePath, contentType);
 
       uploads.push({
         reference: `storage://${communityMediaBucket}/${filePath}`,
         objectPath: filePath
       });
-    } catch {
+    } catch (error) {
       const uploadedPaths = uploads.map((upload) => upload.objectPath).filter((path): path is string => Boolean(path));
       if (uploadedPaths.length) await supabase.storage.from(communityMediaBucket).remove(uploadedPaths);
-      throw new Error("Your media could not be uploaded. Check your connection and try posting again.");
+      throw new Error(requestErrorMessage(error, "Your media could not be uploaded. Please try posting again."));
     }
   }
 

@@ -3,8 +3,9 @@ import "react-native-url-polyfill/auto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { createClient } from "@supabase/supabase-js";
+import { networkFetch } from "../utils/networkFetch";
 
 type PeefitExpoExtra = {
   supabaseUrl?: string;
@@ -57,6 +58,7 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl as string, supabaseAnonKey as string, {
+      global: { fetch: networkFetch },
       auth: {
         storage: secureStorage,
         autoRefreshToken: true,
@@ -65,6 +67,15 @@ export const supabase = isSupabaseConfigured
       }
     })
   : null;
+
+// Native apps must restart token refresh when they return from the background.
+if (supabase && Platform.OS !== "web") {
+  if (AppState.currentState === "active") supabase.auth.startAutoRefresh();
+  AppState.addEventListener("change", state => {
+    if (state === "active") supabase.auth.startAutoRefresh();
+    else supabase.auth.stopAutoRefresh();
+  });
+}
 
 export function getSupabaseConfigMessage() {
   if (isSupabaseConfigured) {

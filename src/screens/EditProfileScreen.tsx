@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Camera, CheckCircle2, ChevronLeft } from "lucide-react-native";
+import { Camera, CheckCircle2, ChevronLeft, XCircle } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -62,6 +62,20 @@ export function EditProfileScreen() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
   const [form, setForm] = useState<EditProfileForm>(() => createForm(profile));
+  const [usernameStatus, setUsernameStatus] = useState<"checking" | "available" | "taken" | "invalid" | "error">("checking");
+  const [verifiedUsername, setVerifiedUsername] = useState("");
+  useEffect(() => {
+    let active = true;
+    const name = form.username.toLowerCase();
+    if (!/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(name) || name.includes("..")) { setUsernameStatus("invalid"); return; }
+    setUsernameStatus("checking");
+    const timer = setTimeout(async () => {
+      if (!supabase || !user?.id) { if (active) setUsernameStatus("error"); return; }
+      const { data, error } = await supabase.rpc("resolve_profile_handle", { profile_handle: name });
+      if (active) { setVerifiedUsername(name); setUsernameStatus(error ? "error" : data && data !== user.id ? "taken" : "available"); }
+    }, 350);
+    return () => { active = false; clearTimeout(timer); };
+  }, [form.username, user?.id]);
 
   useEffect(() => {
     setForm(createForm(profile));
@@ -171,7 +185,11 @@ export function EditProfileScreen() {
     const heightCm = Number.parseFloat(form.heightCm);
     const weightKg = Number.parseFloat(form.weightKg);
 
-    if (!fullName || !age || !heightCm || !weightKg || username.length < 3 || username.length > 24 || !/^[a-z0-9._]+$/.test(username)) {
+    if (usernameStatus !== "available" || verifiedUsername !== username) {
+      Alert.alert("Username not ready", usernameStatus === "taken" ? "This username is already taken." : "Wait for the availability check, or choose a valid username.");
+      return;
+    }
+    if (!fullName || !age || !heightCm || !weightKg) {
       Alert.alert(t("common.error", { defaultValue: "Error" }), t("profile.editValidation", { defaultValue: "Please complete your name, age, height, and weight." }));
       return;
     }
@@ -297,9 +315,9 @@ export function EditProfileScreen() {
 
           <Field label={t("profile.fullName", { defaultValue: "Full Name" })} value={form.fullName} placeholder={t("profile.fullNamePlaceholder", { defaultValue: "Enter your full name" })} onChangeText={(fullName) => setForm((current) => ({ ...current, fullName }))} />
           <View style={styles.field}>
-            <View style={styles.labelRow}><Text style={styles.fieldLabel}>Username</Text><Text style={styles.characterCount}>{form.username.length}/24</Text></View>
-            <View style={styles.inputWrap}><Text style={styles.usernamePrefix}>@</Text><TextInput value={form.username} onChangeText={(username) => setForm((current) => ({ ...current, username: username.replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9._]/g, "") }))} maxLength={24} autoCapitalize="none" autoCorrect={false} placeholder="your_username" placeholderTextColor={colors.textMuted} style={[styles.fieldInput, styles.usernameInput]} /></View>
-            <Text style={styles.helperText}>3–24 characters · letters, numbers, periods, and underscores</Text>
+            <View style={styles.labelRow}><Text style={styles.fieldLabel}>Username</Text><Text style={styles.characterCount}>{form.username.length}/30</Text></View>
+            <View style={styles.inputWrap}><Text style={styles.usernamePrefix}>@</Text><TextInput value={form.username} onChangeText={(username) => setForm((current) => ({ ...current, username: username.replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9._]/g, "") }))} maxLength={30} autoCapitalize="none" autoCorrect={false} placeholder="your_username" placeholderTextColor={colors.textMuted} style={[styles.fieldInput, styles.usernameInput]} />{usernameStatus === "checking" ? <ActivityIndicator accessibilityLabel="Checking username" color={colors.accent} /> : usernameStatus === "available" ? <CheckCircle2 accessibilityLabel="Username available" color="#059669" size={22} /> : <XCircle accessibilityLabel={usernameStatus === "taken" ? "Username taken" : "Username not verified"} color="#DC2626" size={22} />}</View>
+            <Text accessibilityLiveRegion="polite" style={styles.helperText}>{usernameStatus === "taken" ? "This username is already taken." : usernameStatus === "error" ? "Availability could not be checked. Please retry." : "1-30 characters: letters, numbers, periods, and underscores. No leading, trailing, or repeated periods."}</Text>
           </View>
           <View style={styles.field}>
             <View style={styles.labelRow}><Text style={styles.fieldLabel}>Profile description</Text><Text style={styles.characterCount}>{form.bio.length}/150</Text></View>
@@ -410,7 +428,7 @@ function ActivitySelector({ value, onChange }: { value: ActivityLevelId; onChang
 function createForm(profile: ReturnType<typeof useProfile>["profile"]): EditProfileForm {
   return {
     fullName: profile.fullName ?? "",
-    username: (profile.handle ?? profile.fullName?.toLowerCase().replace(/[^a-z0-9]+/g, "_") ?? "peefit_member").replace(/^@+/, "").slice(0, 24),
+    username: (profile.handle ?? profile.fullName?.toLowerCase().replace(/[^a-z0-9]+/g, "_") ?? "peefit_member").replace(/^@+/, "").slice(0, 30),
     bio: profile.bio ?? "",
     age: profile.age ? String(profile.age) : "",
     gender: profile.gender ?? "other",
