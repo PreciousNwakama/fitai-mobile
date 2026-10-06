@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 
 const appJson = require("./app.json");
+const standaloneBuild = process.env.PEEFIT_STANDALONE_BUILD === "true";
 
 function readDotEnv() {
   const envPath = path.join(__dirname, ".env");
@@ -49,6 +50,10 @@ module.exports = ({ config }) => (
   {
     ...config,
     ...appJson.expo,
+    updates: {
+      ...appJson.expo.updates,
+      ...(standaloneBuild ? { enabled: false } : {})
+    },
     ios: {
       ...appJson.expo.ios,
       infoPlist: {

@@ -40,6 +40,15 @@
         "buildType": "apk"
       }
     },
+    "standalone": {
+      "extends": "preview",
+      "developmentClient": false,
+      "environment": "preview",
+      "channel": "standalone",
+      "env": {
+        "PEEFIT_STANDALONE_BUILD": "true"
+      }
+    },
     "production": {
       "channel": "production",
       "autoIncrement": true,
