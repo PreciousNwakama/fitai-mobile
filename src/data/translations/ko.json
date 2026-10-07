@@ -2206,6 +2206,14 @@
     "voicePlaybackRetry": "음성 재생 다시 시도",
     "voicePlaybackError": "음성 메시지를 재생하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
     "voiceProgress": "{{duration}} 중 {{elapsed}}",
-    "voiceUnavailable": "음성 메시지를 사용하려면 앱을 업데이트해야 합니다."
+    "voiceUnavailable": "음성 메시지를 사용하려면 앱을 업데이트해야 합니다.",
+    "creationName": "이름",
+    "selectMembers": "멤버 선택",
+    "createGroup": "그룹 만들기",
+    "saveBroadcast": "브로드캐스트 목록 저장",
+    "broadcastLists": "브로드캐스트 목록",
+    "broadcastSent": "{{count}}명에게 전달됨",
+    "broadcastMessage": "브로드캐스트 메시지",
+    "selectedMembers": "멤버: {{count}}"
   }
 }

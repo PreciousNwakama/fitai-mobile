@@ -1,0 +1,34 @@
+begin;
+do $$ begin
+  perform set_config('test.owner',(select id::text from profiles order by id limit 1),true);
+  perform set_config('test.peer',(select id::text from profiles order by id offset 1 limit 1),true);
+  perform set_config('test.post',gen_random_uuid()::text,true);
+  perform set_config('test.comment',gen_random_uuid()::text,true);
+  perform set_config('test.handle','acceptance_'||left(replace(gen_random_uuid()::text,'-',''),12),true);
+  perform set_config('request.jwt.claim.sub',current_setting('test.owner'),true);
+end $$;
+set local role authenticated;
+do $$ declare p uuid:=current_setting('test.post')::uuid; c uuid:=current_setting('test.comment')::uuid; reply uuid;
+begin
+  insert into community_posts(id,user_id,content,category,post_type,audience_scope) values(p,auth.uid(),'acceptance post','general','general','everyone');
+  insert into community_comments(id,post_id,user_id,content) values(c,p,auth.uid(),'acceptance comment');
+  update community_comments set content='edited comment' where id=c;
+  if not exists(select 1 from community_comments where id=c and content='edited comment') then raise exception 'Comment edit failed'; end if;
+  insert into community_comment_pins(comment_id,post_id,pinned_by) values(c,p,auth.uid());
+  delete from community_comment_pins where comment_id=c;
+  insert into community_comment_likes(comment_id,user_id) values(c,auth.uid());
+  delete from community_comment_likes where comment_id=c and user_id=auth.uid();
+  insert into community_comments(post_id,user_id,content,parent_comment_id) values(p,auth.uid(),'threaded reply',c) returning id into reply;
+  if not exists(select 1 from community_comments where id=reply and parent_comment_id=c) then raise exception 'Reply failed'; end if;
+  update profiles set handle=current_setting('test.handle') where id=auth.uid();
+  if resolve_profile_handle('@'||upper(current_setting('test.handle')))<>auth.uid() then raise exception 'Username resolver failed'; end if;
+  delete from community_comments where id=reply; delete from community_comments where id=c;
+  if exists(select 1 from community_comments where id=c) then raise exception 'Comment deletion failed'; end if;
+  perform set_config('request.jwt.claim.sub',current_setting('test.peer'),true);
+  insert into community_reposts(post_id,user_id) values(p,auth.uid());
+  if not exists(select 1 from community_reposts where post_id=p and user_id=auth.uid()) then raise exception 'Repost not readable by reposter'; end if;
+  if not exists(select 1 from community_posts where id=p) then raise exception 'Reposted original unavailable'; end if;
+  delete from community_reposts where post_id=p and user_id=auth.uid();
+  begin update profiles set handle=current_setting('test.handle') where id=auth.uid(); raise exception 'Duplicate username allowed'; exception when unique_violation then null; end;
+end $$;
+rollback;

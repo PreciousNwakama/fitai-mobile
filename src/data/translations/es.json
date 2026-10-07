@@ -2201,6 +2201,14 @@
     "voicePlaybackRetry": "Reintentar reproducción",
     "voicePlaybackError": "No se pudo reproducir el mensaje de voz. Comprueba tu conexión e inténtalo de nuevo.",
     "voiceProgress": "{{elapsed}} de {{duration}}",
-    "voiceUnavailable": "Los mensajes de voz requieren una aplicación actualizada."
+    "voiceUnavailable": "Los mensajes de voz requieren una aplicación actualizada.",
+    "creationName": "Nombre",
+    "selectMembers": "Seleccionar miembros",
+    "createGroup": "Crear grupo",
+    "saveBroadcast": "Guardar lista de difusión",
+    "broadcastLists": "Listas de difusión",
+    "broadcastSent": "Entregado a {{count}} destinatarios",
+    "broadcastMessage": "Mensaje de difusión",
+    "selectedMembers": "Miembros: {{count}}"
   }
 }

@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const files = [
   "src/screens/DirectMessagesScreen.tsx", "src/screens/ChatDetailScreen.tsx",
-  "src/screens/CommunityChatScreen.tsx", "src/components/chat/ChatModal.tsx",
+  "src/screens/CommunityChatScreen.tsx", "src/components/chat/ChatModal.tsx", "src/components/chat/ChatCreationSheet.tsx",
   "src/components/chat/LocationPickerModal.tsx", "src/components/chat/LocationMessageCard.tsx",
   "src/components/chat/LocationDropMap.tsx", "src/components/chat/LocationDropMap.web.tsx",
   "src/components/chat/AIChatDrawer.tsx", "src/components/design-system/FloatingAIChatButton.tsx",
@@ -59,7 +59,7 @@ for (const file of files) {
 
 // These words are also standard local words or borrowed technical terms.
 const borrowed = {
-  de: ["Chats", "Follower", "Spam", "Video", "Creator", "Online", "Live", "Motivation"],
+  de: ["Name", "Chats", "Follower", "Spam", "Video", "Creator", "Online", "Live", "Motivation"],
   es: ["Chats", "Spam", "General"],
   fr: ["Notifications", "Conversation", "Photo", "Image", "Message", "Question", "Motivation", "Nutrition", "Coach", "[Photo]"],
   it: ["Private", "Follower", "Spam", "Video", "File", "Creator", "Online", "Cal"],

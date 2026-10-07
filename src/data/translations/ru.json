@@ -2210,6 +2210,14 @@
     "voicePlaybackRetry": "Повторить воспроизведение",
     "voicePlaybackError": "Не удалось воспроизвести голосовое сообщение. Проверьте подключение и повторите попытку.",
     "voiceProgress": "{{elapsed}} из {{duration}}",
-    "voiceUnavailable": "Для голосовых сообщений требуется обновление приложения."
+    "voiceUnavailable": "Для голосовых сообщений требуется обновление приложения.",
+    "creationName": "Название",
+    "selectMembers": "Выбрать участников",
+    "createGroup": "Создать группу",
+    "saveBroadcast": "Сохранить список рассылки",
+    "broadcastLists": "Списки рассылки",
+    "broadcastSent": "Доставлено {{count}} получателям",
+    "broadcastMessage": "Сообщение рассылки",
+    "selectedMembers": "Участники: {{count}}"
   }
 }

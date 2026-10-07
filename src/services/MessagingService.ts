@@ -63,6 +63,13 @@ export async function loadPublicChatProfile(profileId: string): Promise<PublicCh
 
 export function isUuid(value: string) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
 
+export async function loadChatThread(threadId: string, userId: string) {
+  if (!supabase) throw new Error("Messaging unavailable");
+  const { data, error } = await supabase.from("message_threads").select("thread_type,user1_id,user2_id,title").eq("id",threadId).single();
+  if (error) throw error;
+  return { group:data.thread_type === "group", recipientId:data.thread_type === "group" ? undefined : data.user1_id === userId ? data.user2_id as string : data.user1_id as string };
+}
+
 function orderUsers(a: string, b: string) { return a < b ? [a, b] : [b, a]; }
 
 export async function getOrCreateDirectThread(userId: string, otherUserId: string) {
@@ -84,7 +91,10 @@ export async function getOrCreateDirectThread(userId: string, otherUserId: strin
 export async function loadDirectThreads(userId: string): Promise<DirectThread[]> {
   if (!userId) return [];
   if (!supabase) throw new Error("Messaging unavailable");
-  const memberFilter = `user1_id.eq.${userId},user2_id.eq.${userId}`;
+  const membership = await supabase.from("message_thread_members").select("thread_id").eq("user_id", userId);
+  if (membership.error) throw membership.error;
+  const groupIds = (membership.data ?? []).map(row => String(row.thread_id)).filter(isUuid);
+  const memberFilter = `user1_id.eq.${userId},user2_id.eq.${userId}${groupIds.length ? `,id.in.(${groupIds.join(",")})` : ""}`;
   const result = await supabase.from("message_threads").select("id,user1_id,user2_id,last_message_at,thread_type,title,avatar_url").or(memberFilter).order("last_message_at", { ascending: false });
   let rows: Array<Record<string, unknown>>;
   if (result.error) {
@@ -93,7 +103,7 @@ export async function loadDirectThreads(userId: string): Promise<DirectThread[]>
     if (legacy.error) throw legacy.error;
     rows = (legacy.data ?? []).map((row) => ({ ...row, thread_type: "private", title: null, avatar_url: null }));
   } else rows = (result.data ?? []) as Array<Record<string, unknown>>;
-  const stateResult = await supabase.from("message_thread_user_state").select("thread_id,archived_at,muted_until,pinned_at,marked_unread,cleared_before,deleted_at").eq("user_id", userId);
+  const stateResult = await supabase.from("message_thread_user_state").select("thread_id,archived_at,muted_until,pinned_at,marked_unread,cleared_before,deleted_at,last_read_at").eq("user_id", userId);
   if (stateResult.error) throw stateResult.error;
   const stateByThread = new Map((stateResult.data ?? []).map((state) => [String(state.thread_id), state]));
   const threads = await Promise.all((rows ?? []).map(async (row) => {
@@ -103,7 +113,7 @@ export async function loadDirectThreads(userId: string): Promise<DirectThread[]>
     const cutoff = [state?.cleared_before, state?.deleted_at].filter(Boolean).sort().at(-1) as string | undefined;
     const [{ data: latest }, unread, liveProfile] = await Promise.all([
       loadLatestThreadMessage(row.id as string, state?.cleared_before as string | undefined, state?.deleted_at as string | undefined),
-      threadType === "private" ? countUnreadThread(row.id as string, userId, cutoff) : Promise.resolve(0),
+      threadType === "private" ? countUnreadThread(row.id as string, userId, cutoff) : countUnreadGroup(row.id as string, userId, [cutoff,state?.last_read_at].filter(Boolean).sort().at(-1) as string | undefined),
       threadType === "private" ? loadPublicChatProfile(otherUserId as string) : Promise.resolve(null)
     ]);
     return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: liveProfile?.name ?? row.title as string | undefined, avatarUrl: liveProfile?.avatarUrl ?? row.avatar_url as string | undefined, handle: liveProfile?.handle, lastMessage: latest?.message_type === "voice" ? chatT("voiceMessage") : latest?.message_type === "location" ? chatT("sharedLocationPreview") : latest?.message_type === "shared_post" ? chatT("sharedPostPreview") : latest?.message_type === "video" ? chatT("video") : latest?.message_type === "image" ? chatT("photo") : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: state?.marked_unread ? Math.max(1, unread) : unread, archived: Boolean(state?.archived_at), muted: Boolean(state?.muted_until && new Date(String(state.muted_until)).getTime() > Date.now()), pinned: Boolean(state?.pinned_at), markedUnread: Boolean(state?.marked_unread), clearedBefore: state?.cleared_before as string | undefined, deletedAt: state?.deleted_at as string | undefined };
@@ -113,6 +123,14 @@ export async function loadDirectThreads(userId: string): Promise<DirectThread[]>
 
 async function countUnreadThread(threadId: string, userId: string, cutoff?: string) {
   let query = supabase!.from("messages").select("id", { count: "exact", head: true }).eq("thread_id", threadId).eq("receiver_id", userId).is("read_at", null);
+  if (cutoff) query = query.gt("created_at", cutoff);
+  const { count, error } = await query;
+  if (error) throw error;
+  return count ?? 0;
+}
+
+async function countUnreadGroup(threadId: string, userId: string, cutoff?: string) {
+  let query = supabase!.from("messages").select("id", { count: "exact", head: true }).eq("thread_id", threadId).neq("sender_id", userId).is("deleted_at", null).is("recalled_at", null);
   if (cutoff) query = query.gt("created_at", cutoff);
   const { count, error } = await query;
   if (error) throw error;
@@ -254,7 +272,7 @@ export async function sendDirectMessage(input: DirectMessageInput) {
 
 export async function deleteDirectMessage(messageId: string) {
   if (!supabase) return;
-  const { error } = await supabase.from("messages").update({ deleted_at: new Date().toISOString() }).eq("id", messageId);
+  const { error } = await supabase.rpc("hide_chat_message", { target: messageId });
   if (error) throw error;
 }
 
@@ -267,10 +285,8 @@ export async function recallDirectMessage(messageId: string) {
 
 export async function markDirectMessagesRead(threadId: string, userId: string) {
   if (!supabase) return;
-  const { data, error } = await supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("thread_id", threadId).eq("receiver_id", userId).is("read_at", null).select("id");
+  const { error } = await supabase.rpc("mark_chat_read", { target: threadId });
   if (error) throw error;
-  const state = await loadThreadUserState(threadId, userId);
-  if (data?.length || state.markedUnread) await updateThreadState(threadId, userId, { markedUnread: false });
 }
 
 export async function updateThreadState(threadId: string, userId: string, patch: ThreadStatePatch) {
@@ -315,7 +331,7 @@ export function subscribeToConversation(threadId: string, userId: string, onChan
     else onChange({kind:"upsert",message:mapMessage(payload.new)});
   }).on("postgres_changes", { event: "*", schema: "public", table: "message_thread_user_state", filter: `user_id=eq.${userId}` }, (payload) => {
     if ((payload.new as Record<string,unknown>).thread_id === threadId || (payload.old as Record<string,unknown>).thread_id === threadId) onState();
-  }).subscribe((status) => onConnection(status === "SUBSCRIBED"));
+  }).on("postgres_changes", {event:"*",schema:"public",table:"chat_message_hidden",filter:`user_id=eq.${userId}`},onState).subscribe((status) => onConnection(status === "SUBSCRIBED"));
   return () => { void client.removeChannel(channel); };
 }
 
@@ -326,7 +342,7 @@ export function subscribeToThreadMessages(threadId: string, onMessage: (message:
 export function subscribeToUserThreads(userId: string, onChange: () => void, onConnection?: (connected: boolean) => void) {
   if (!supabase || !userId) return () => undefined;
   const client = supabase;
-  const channel = client.channel(`thread-list:${userId}`).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user1_id=eq.${userId}` }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user2_id=eq.${userId}` }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "message_thread_user_state", filter: `user_id=eq.${userId}` }, onChange).subscribe(status => onConnection?.(status === "SUBSCRIBED"));
+  const channel = client.channel(`thread-list:${userId}`).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user1_id=eq.${userId}` }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "message_threads", filter: `user2_id=eq.${userId}` }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, onChange).on("postgres_changes", { event: "*", schema: "public", table: "message_thread_user_state", filter: `user_id=eq.${userId}` }, onChange).on("postgres_changes",{event:"*",schema:"public",table:"message_thread_members",filter:`user_id=eq.${userId}`},onChange).on("postgres_changes",{event:"*",schema:"public",table:"chat_message_hidden",filter:`user_id=eq.${userId}`},onChange).subscribe(status => onConnection?.(status === "SUBSCRIBED"));
   return () => { void client.removeChannel(channel); };
 }
 

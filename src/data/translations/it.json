@@ -2201,6 +2201,14 @@
     "voicePlaybackRetry": "Riprova riproduzione",
     "voicePlaybackError": "Impossibile riprodurre il messaggio vocale. Controlla la connessione e riprova.",
     "voiceProgress": "{{elapsed}} di {{duration}}",
-    "voiceUnavailable": "I messaggi vocali richiedono un’app aggiornata."
+    "voiceUnavailable": "I messaggi vocali richiedono un’app aggiornata.",
+    "creationName": "Nome",
+    "selectMembers": "Seleziona membri",
+    "createGroup": "Crea gruppo",
+    "saveBroadcast": "Salva lista broadcast",
+    "broadcastLists": "Liste broadcast",
+    "broadcastSent": "Consegnato a {{count}} destinatari",
+    "broadcastMessage": "Messaggio broadcast",
+    "selectedMembers": "Membri: {{count}}"
   }
 }

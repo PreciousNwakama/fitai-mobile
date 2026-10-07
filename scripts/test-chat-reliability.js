@@ -94,7 +94,7 @@ async function controllerTests() {
 }
 
 function database() {
-  const db={messages:[],message_thread_user_state:[],message_threads:[],insertCalls:0,upserts:0,offline:false,lostAck:false,metadataFailure:false,channels:[]};
+  const db={messages:[],message_thread_user_state:[],message_threads:[],insertCalls:0,upserts:0,offline:false,lostAck:false,metadataFailure:false,channels:[],rpcCalls:[]};
   class Query {
     constructor(table){this.table=table;this.filters=[];this.orders=[];this.mode="select";this.cap=Infinity;}
     select(){return this;}eq(k,v){this.filters.push(r=>r[k]===v);return this;}is(k,v){this.filters.push(r=>r[k]===v);return this;}gt(k,v){this.filters.push(r=>compareTimestamps(r[k],v)>0);return this;}
@@ -113,7 +113,7 @@ function database() {
     }
     maybeSingle(){return this.execute(true);}single(){return this.execute(true);}then(yes,no){return this.execute().then(yes,no);}
   }
-  const client={from:table=>new Query(table),channel:name=>{const channel={name,handlers:[],on(_,filter,callback){this.handlers.push({filter,callback});return this;},subscribe(callback){this.connection=callback;db.channels.push(this);return this;}};return channel;},removeChannel:async()=>undefined};
+  const client={rpc:async(name,args)=>{db.rpcCalls.push({name,args});return {data:null,error:db.offline?Error("offline"):null};},from:table=>new Query(table),channel:name=>{const channel={name,handlers:[],on(_,filter,callback){this.handlers.push({filter,callback});return this;},subscribe(callback){this.connection=callback;db.channels.push(this);return this;}};return channel;},removeChannel:async()=>undefined};
   const service=load("src/services/MessagingService.ts",{"../utils/chatLocalization":{chatT:key=>key},"../lib/supabase":{supabase:client},"./LocationSharingService":{isSharedLocation:value=>Boolean(value?.latitude)},"../data/community":{loadCommunityPosts:async()=>[]}});
   return {db,service};
 }
@@ -126,8 +126,8 @@ async function serviceTests() {
   await test("Production send preserves its id and full payload after lost acknowledgement and metadata failure",async()=>{
     const {db,service}=database();const input={clientMessageId:id(200),threadId:thread,senderId:user,receiverId:id(3),content:"reply",replyToId:id(100),sharedPostId:id(101)};db.lostAck=true;const sent=await service.sendDirectMessage(input);assert.equal(sent.id,input.clientMessageId);await service.sendDirectMessage(input);assert.equal(db.insertCalls,1);assert.equal(db.messages[0].reply_to_id,id(100));assert.equal(db.messages[0].shared_post_id,id(101));db.metadataFailure=true;const next=await service.sendDirectMessage({...input,clientMessageId:id(201)});assert.equal(next.id,id(201));
   });
-  await test("Read status writes are idempotent and do not trigger an endless state/realtime loop",async()=>{
-    const {db,service}=database();db.messages=[{id:id(300),thread_id:thread,sender_id:id(3),receiver_id:user,created_at:"2026-10-05T09:00:00Z",read_at:null}];await service.markDirectMessagesRead(thread,user);await service.markDirectMessagesRead(thread,user);assert.equal(db.upserts,1);
+  await test("Production read receipts call the scoped RPC and propagate failures",async()=>{
+    const {db,service}=database();db.messages=[{id:id(300),thread_id:thread,sender_id:id(3),receiver_id:user,created_at:"2026-10-05T09:00:00Z",read_at:null}];await service.markDirectMessagesRead(thread,user);await service.markDirectMessagesRead(thread,user);assert.equal(db.upserts,0);assert.equal(db.rpcCalls.length,2);assert.equal(db.rpcCalls[0].name,"mark_chat_read");assert.equal(db.rpcCalls[0].args.target,thread);db.offline=true;await assert.rejects(service.markDirectMessagesRead(thread,user));
   });
   await test("Production realtime emits edit, soft-delete, hard-delete, scoped state and reconnect events",async()=>{
     const {db,service}=database();const changes=[],states=[],connections=[];service.subscribeToConversation(thread,user,c=>changes.push(c),()=>states.push(true),c=>connections.push(c));const channel=db.channels[0];assert.equal(channel.handlers[0].filter.event,"*");const event=channel.handlers[0].callback;

@@ -2199,6 +2199,14 @@
     "voicePlaybackRetry": "Wiedergabe erneut versuchen",
     "voicePlaybackError": "Die Sprachnachricht konnte nicht abgespielt werden. Prüfe deine Verbindung und versuche es erneut.",
     "voiceProgress": "{{elapsed}} von {{duration}}",
-    "voiceUnavailable": "Sprachnachrichten erfordern eine aktualisierte App."
+    "voiceUnavailable": "Sprachnachrichten erfordern eine aktualisierte App.",
+    "creationName": "Name",
+    "selectMembers": "Mitglieder auswählen",
+    "createGroup": "Gruppe erstellen",
+    "saveBroadcast": "Broadcast-Liste speichern",
+    "broadcastLists": "Broadcast-Listen",
+    "broadcastSent": "An {{count}} Empfänger zugestellt",
+    "broadcastMessage": "Broadcast-Nachricht",
+    "selectedMembers": "Mitglieder: {{count}}"
   }
 }

@@ -2192,6 +2192,14 @@
     "voicePlaybackRetry": "Retry voice playback",
     "voicePlaybackError": "Could not play this voice message. Check your connection and retry.",
     "voiceProgress": "{{elapsed}} of {{duration}}",
-    "voiceUnavailable": "Voice messages require an updated app."
+    "voiceUnavailable": "Voice messages require an updated app.",
+    "creationName": "Name",
+    "selectMembers": "Select members",
+    "createGroup": "Create group",
+    "saveBroadcast": "Save broadcast list",
+    "broadcastLists": "Broadcast lists",
+    "broadcastSent": "Delivered to {{count}} recipients",
+    "broadcastMessage": "Broadcast message",
+    "selectedMembers": "Members: {{count}}"
   }
 }

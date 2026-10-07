@@ -2206,6 +2206,14 @@
     "voicePlaybackRetry": "Oynatmayı tekrar dene",
     "voicePlaybackError": "Sesli mesaj oynatılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
     "voiceProgress": "{{duration}} içinde {{elapsed}}",
-    "voiceUnavailable": "Sesli mesajlar için uygulamanın güncellenmesi gerekir."
+    "voiceUnavailable": "Sesli mesajlar için uygulamanın güncellenmesi gerekir.",
+    "creationName": "Ad",
+    "selectMembers": "Üyeleri seç",
+    "createGroup": "Grup oluştur",
+    "saveBroadcast": "Yayın listesini kaydet",
+    "broadcastLists": "Yayın listeleri",
+    "broadcastSent": "{{count}} alıcıya iletildi",
+    "broadcastMessage": "Yayın mesajı",
+    "selectedMembers": "Üyeler: {{count}}"
   }
 }

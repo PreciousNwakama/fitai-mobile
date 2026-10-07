@@ -2199,6 +2199,14 @@
     "voicePlaybackRetry": "重试播放",
     "voicePlaybackError": "无法播放语音消息。请检查网络连接并重试。",
     "voiceProgress": "{{elapsed}} / {{duration}}",
-    "voiceUnavailable": "语音消息需要更新应用。"
+    "voiceUnavailable": "语音消息需要更新应用。",
+    "creationName": "名称",
+    "selectMembers": "选择成员",
+    "createGroup": "创建群组",
+    "saveBroadcast": "保存广播列表",
+    "broadcastLists": "广播列表",
+    "broadcastSent": "已发送给 {{count}} 位收件人",
+    "broadcastMessage": "广播消息",
+    "selectedMembers": "成员：{{count}}"
   }
 }

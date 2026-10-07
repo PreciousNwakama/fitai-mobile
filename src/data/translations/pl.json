@@ -2210,6 +2210,14 @@
     "voicePlaybackRetry": "Ponów odtwarzanie",
     "voicePlaybackError": "Nie udało się odtworzyć wiadomości głosowej. Sprawdź połączenie i spróbuj ponownie.",
     "voiceProgress": "{{elapsed}} z {{duration}}",
-    "voiceUnavailable": "Wiadomości głosowe wymagają aktualizacji aplikacji."
+    "voiceUnavailable": "Wiadomości głosowe wymagają aktualizacji aplikacji.",
+    "creationName": "Nazwa",
+    "selectMembers": "Wybierz członków",
+    "createGroup": "Utwórz grupę",
+    "saveBroadcast": "Zapisz listę rozsyłania",
+    "broadcastLists": "Listy rozsyłania",
+    "broadcastSent": "Dostarczono do {{count}} odbiorców",
+    "broadcastMessage": "Wiadomość do rozesłania",
+    "selectedMembers": "Członkowie: {{count}}"
   }
 }

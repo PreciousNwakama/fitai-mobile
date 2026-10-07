@@ -2201,6 +2201,14 @@
     "voicePlaybackRetry": "Réessayer la lecture",
     "voicePlaybackError": "Impossible de lire ce message vocal. Vérifiez votre connexion et réessayez.",
     "voiceProgress": "{{elapsed}} sur {{duration}}",
-    "voiceUnavailable": "Les messages vocaux nécessitent une application à jour."
+    "voiceUnavailable": "Les messages vocaux nécessitent une application à jour.",
+    "creationName": "Nom",
+    "selectMembers": "Sélectionner les membres",
+    "createGroup": "Créer un groupe",
+    "saveBroadcast": "Enregistrer la liste de diffusion",
+    "broadcastLists": "Listes de diffusion",
+    "broadcastSent": "Distribué à {{count}} destinataires",
+    "broadcastMessage": "Message de diffusion",
+    "selectedMembers": "Membres : {{count}}"
   }
 }

@@ -2206,6 +2206,14 @@
     "voicePlaybackRetry": "फिर से चलाएँ",
     "voicePlaybackError": "वॉइस संदेश चलाया नहीं जा सका। कनेक्शन जाँचें और फिर कोशिश करें।",
     "voiceProgress": "{{duration}} में से {{elapsed}}",
-    "voiceUnavailable": "वॉइस संदेशों के लिए ऐप अपडेट करना आवश्यक है।"
+    "voiceUnavailable": "वॉइस संदेशों के लिए ऐप अपडेट करना आवश्यक है।",
+    "creationName": "नाम",
+    "selectMembers": "सदस्य चुनें",
+    "createGroup": "समूह बनाएँ",
+    "saveBroadcast": "प्रसारण सूची सहेजें",
+    "broadcastLists": "प्रसारण सूचियाँ",
+    "broadcastSent": "{{count}} प्राप्तकर्ताओं को भेजा गया",
+    "broadcastMessage": "प्रसारण संदेश",
+    "selectedMembers": "सदस्य: {{count}}"
   }
 }
