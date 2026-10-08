@@ -2,7 +2,7 @@
   "expo": {
     "name": "Peefit",
     "slug": "fitai-mobile",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "peefit",
@@ -67,7 +67,7 @@
           ]
         }
       ],
-      "versionCode": 7,
+      "versionCode": 8,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS",
@@ -158,7 +158,7 @@
         "projectId": "b13ef494-5ba6-4765-bef6-2d7e4d6d05f6"
       }
     },
-    "runtimeVersion": "1.0.4",
+    "runtimeVersion": "1.0.5",
     "updates": {
       "url": "https://u.expo.dev/b13ef494-5ba6-4765-bef6-2d7e4d6d05f6"
     }
