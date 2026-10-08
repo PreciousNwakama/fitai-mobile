@@ -9,3 +9,5 @@ Included source corrections: independent comment likes; Chat read/clear/send han
 Pre-build checks cover TypeScript, translation audits, Expo dependency compatibility, standalone config introspection, mobile preflight, Chat reliability/voice/inbox, comment likes, network recovery, uploads/publication, notification requests, and reels/thumbnail recovery. Existing app-wide translation warnings remain. Physical Android acceptance is pending; passing source checks or producing an APK is not hardware acceptance.
 
 Build identifier, download link, artifact verification, and completion time will be recorded after EAS finishes.
+
+Final native review found that `expo-audio`'s required `expo-asset` peer was not declared directly and two versions were installed. The release now declares SDK-compatible `expo-asset ~57.0.19` and its config plugin; the lockfile resolves one version. The first EAS attempt (`b838e289-bb48-456d-9526-9deac2b021a7`) was canceled before delivery. Expo Doctor's remaining remote schema check could not reach `exp.host`; its dependency/duplicate checks now pass. Android Metro export succeeded with 4,708 modules and an embedded Hermes bundle.

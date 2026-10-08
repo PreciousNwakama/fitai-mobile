@@ -86,6 +86,7 @@
       "./plugins/withRevenueCatAndroid",
       "expo-status-bar",
       "expo-font",
+      "expo-asset",
       "expo-video",
       "expo-notifications",
       "expo-calendar",
