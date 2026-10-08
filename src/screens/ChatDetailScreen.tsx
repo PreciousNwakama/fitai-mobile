@@ -17,9 +17,9 @@ import * as Speech from "expo-speech";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RefreshCw, RotateCcw, WifiOff, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
+import { AlertCircle, Check, CheckCheck, Clock, Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RefreshCw, RotateCcw, WifiOff, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ActivityIndicator, Alert, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Keyboard, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -51,6 +51,8 @@ type ChatMessage = {
   recalled?: boolean;
   voiceUri?: string;
   delivery?: "pending" | "sending" | "failed";
+  failure?: "connection" | "session" | "unavailable" | "unknown";
+  readAt?: string;
   replyToId?: string;
   sharedPostId?: string;
   sharedPost?: CommunityPost;
@@ -142,7 +144,7 @@ export function ChatDetailScreen() {
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
     ...reliable.snapshot.messages.map(row => ({ ...mapRemoteMessage(row, user!.id), ...(translated[row.id] ? {text:translated[row.id]} : {}) })),
-    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
+    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, failure: row.failure, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
   ].sort((a,b)=>compareMessages({id:a.id,createdAt:a.createdAt??""},{id:b.id,createdAt:b.createdAt??""})) : localMessages;
   const setMessages: Dispatch<SetStateAction<ChatMessage[]>> = update => { if (remoteEnabled) void reliable.controller?.sync(); else setLocalMessages(update); };
   const seenMessages = useRef(new Set<string>());
@@ -155,6 +157,8 @@ export function ChatDetailScreen() {
     announcementsReady.current = true;
   }, [messages, recipient.name]);
   const [draft, setDraft, draftError] = useChatDraft(`peefit:chat-draft:${user?.id ?? "demo"}:${threadId}`);
+  const [attachmentDrawer, setAttachmentDrawer] = useState(false);
+  const [voiceActive, setVoiceActive] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -277,6 +281,14 @@ export function ChatDetailScreen() {
     setSending(false);
   }
 
+  function showFailedMessage(message: ChatMessage) {
+    const body = message.failure === "connection" ? chatT("sendFailedBody") : message.failure === "unavailable" ? chatT("chatUnavailable") : chatT("tryAgain");
+    Alert.alert(chatT("sendFailed"),body,[
+      {text:chatT("retry"),onPress:()=>void reliable.controller?.retryPending()},
+      {text:chatT("discardPending"),style:"destructive",onPress:()=>void reliable.controller?.discard(message.id).catch(()=>Alert.alert(chatT("updateFailed"),chatT("cacheError")))},
+      {text:chatT("cancel"),style:"cancel"}
+    ]);
+  }
   async function runMessageAction(action: MessageAction) {
     const message = activeMessage;
     if (!message) return;
@@ -469,7 +481,7 @@ export function ChatDetailScreen() {
             const displayText = chatMessageText(message);
             return (
               <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)}><View style={[styles.messageRow, mine && styles.messageRowMine]}>
-                <Pressable accessible={false} onPress={() => selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
+                <Pressable accessible={false} onPress={() => message.delivery==="failed" ? showFailedMessage(message) : selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
                   {isGroup && !mine ? <Text style={styles.replyLabel}>{group?.members.find(member => member.id === message.senderId)?.name || chatT("member")}</Text> : null}
                   {message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{chatMessageText(messages.find((item) => item.id === message.replyToId)) || chatT("originalMessage")}</Text></View> : null}
                   {message.attachments?.length ? (
@@ -494,10 +506,9 @@ export function ChatDetailScreen() {
                   {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
                   {message.sharedPostId ? <SharedPostMessageCard post={message.sharedPost} onPress={() => navigation.navigate("Community", { postId: message.sharedPostId })} /> : null}
                   {displayText ? <Text accessible accessibilityLabel={chatT("messageLabel", {name:mine?chatT("you"):recipientDisplayName,message:displayText,time:message.createdAt?chatTime(message.createdAt):message.timestamp})} style={[styles.messageText, mine && styles.messageTextMine]}>{displayText}</Text> : null}
-                  <Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>
+                  <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-end",gap:6}}><Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>{mine ? <Pressable accessibilityRole={message.delivery==="failed"?"button":undefined} accessibilityLabel={chatT(message.delivery==="failed"?"sendFailed":message.delivery==="sending"?"sending":message.delivery==="pending"?"deliveryPending":message.readAt?"read":"messageSent")} accessibilityLiveRegion="polite" disabled={message.delivery!=="failed"} onPress={()=>showFailedMessage(message)} style={{minWidth:message.delivery==="failed"?48:20,minHeight:message.delivery==="failed"?48:20,alignItems:"center",justifyContent:"center"}}>{message.delivery==="failed"?<AlertCircle color="#FDA4AF" size={18}/>:message.delivery==="sending"?<ActivityIndicator size="small" color="#CBD5E1"/>:message.delivery==="pending"?<Clock color="#CBD5E1" size={14}/>:message.readAt?<CheckCheck color="#A7F3D0" size={16}/>:<Check color="#CBD5E1" size={16}/>}</Pressable> : null}</View>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color="#64748B" size={20}/></Pressable></View>
-                {message.delivery ? <View style={styles.pendingControls}><Text accessibilityLiveRegion="polite" style={styles.connectionText}>{chatT(message.delivery === "failed" ? "deliveryFailed" : message.delivery === "sending" ? "sending" : "deliveryPending")}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("retrySend")} accessibilityState={{disabled:message.delivery==="sending",busy:message.delivery==="sending"}} disabled={message.delivery==="sending"} onPress={()=>void reliable.controller?.retryPending()} style={styles.retryButton}><Text style={styles.retryText}>{chatT("retry")}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={chatT("discardPending")} accessibilityState={{disabled:message.delivery==="sending"}} disabled={message.delivery==="sending"} onPress={()=>void reliable.controller?.discard(message.id).catch(()=>Alert.alert(chatT("updateFailed"),chatT("cacheError")))} style={styles.loadOlderButton}><Text>{chatT("discardPending")}</Text></Pressable></View>:null}
+                {!message.delivery ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color="#64748B" size={20}/></Pressable> : null}</View>
               </View>
             );
           }) : !errorKey && !reliable.snapshot.loading ? (
@@ -511,21 +522,6 @@ export function ChatDetailScreen() {
         <View style={styles.composerWrap}>
           {selectedIds.length ? <View style={styles.selectionBar}><Text accessibilityLiveRegion="polite" style={styles.selectionText}>{chatT("selected", {count:selectedIds.length})}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("forwardSelected")} onPress={() => void forwardSelected()} style={styles.selectionAction}><Share2 color="#FFFFFF" size={17} /><Text style={styles.selectionActionText}>{chatT("forward")}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelSelection")} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setSelectedIds([])}><X color="#64748B" size={20} /></Pressable></View> : null}
           {replyingTo ? <View style={styles.replyBar}><View style={{ flex: 1 }}><Text accessibilityLiveRegion="polite" style={styles.replyTitle}>{chatT("replying")}</Text><Text numberOfLines={1} style={styles.replyText}>{chatMessageText(replyingTo) || chatT("attachment")}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelReply")} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setReplyingTo(null)}><X color="#64748B" size={18} /></Pressable></View> : null}
-          <ChatVoiceComposer key={scope} enabled={Boolean(remoteEnabled && reliable.controller)} onSend={async clip => { if (!user?.id || !resolvedThreadId || !reliable.controller) throw Error("Conversation unavailable"); await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,mediaType:"voice",mediaLocalUri:clip.uri,replyToId:replyingTo?.id});setReplyingTo(null);shouldScrollLatest.current=true;}}/>
-          <View style={styles.composerActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel={chatT("takePhoto")} onPress={capturePhoto} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
-              <Camera color="#64748B" size={18} strokeWidth={2.5} />
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={chatT("attachPhoto")} onPress={pickAttachment} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
-              <Paperclip color="#64748B" size={18} strokeWidth={2.5} />
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={chatT("attachVideo")} onPress={pickVideo} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
-              <Video color="#64748B" size={18} strokeWidth={2.5} />
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={chatT("shareLocation")} onPress={() => setLocationPickerOpen(true)} style={({ pressed }) => [styles.composerIcon, pressed && styles.pressed]}>
-              <MapPin color="#64748B" size={18} strokeWidth={2.5} />
-            </Pressable>
-          </View>
           {pendingAttachments.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingAttachmentRow}>
               {pendingAttachments.map((attachment) => (
@@ -545,15 +541,23 @@ export function ChatDetailScreen() {
               ))}
             </ScrollView>
           ) : null}
-          <View style={styles.composer}>
+          <View style={[styles.composer,{flexWrap:"wrap"}]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={chatT("attachment")} accessibilityState={{expanded:attachmentDrawer,disabled:sending||voiceActive}} disabled={sending||voiceActive} onPress={()=>{Keyboard.dismiss();setAttachmentDrawer(true);}} style={styles.composerIcon}><Paperclip color="#6D35DB" size={21}/></Pressable>
             <TextInput accessibilityLabel={chatT("message")} accessibilityHint={chatT("composerHint")} value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor="#94A3B8" style={styles.input} multiline />
-            <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendMessage")} accessibilityState={{disabled:sending || (!draft.trim() && !pendingAttachments.length),busy:sending}} onPress={sendMessage} disabled={sending || (!draft.trim() && !pendingAttachments.length)} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
+            <View style={voiceActive ? {width:"100%"} : {width:48}}><ChatVoiceComposer key={scope} compact onActiveChange={setVoiceActive} enabled={Boolean(remoteEnabled && reliable.controller)} onSend={async clip => { if (!user?.id || !resolvedThreadId || !reliable.controller) throw Error("Conversation unavailable"); await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,mediaType:"voice",mediaLocalUri:clip.uri,replyToId:replyingTo?.id});setReplyingTo(null);shouldScrollLatest.current=true;}}/></View>
+            {draft.trim() || pendingAttachments.length ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendMessage")} accessibilityState={{disabled:sending || (!draft.trim() && !pendingAttachments.length),busy:sending}} onPress={sendMessage} disabled={sending || (!draft.trim() && !pendingAttachments.length)} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
               <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.sendGradient}>
                 <Send color="#FFFFFF" size={17} strokeWidth={2.7} />
               </LinearGradient>
-            </Pressable>
+            </Pressable> : null}
           </View>
         </View>
+        <Modal transparent visible={attachmentDrawer} animationType="slide" onRequestClose={()=>setAttachmentDrawer(false)}><View style={{flex:1,justifyContent:"flex-end",backgroundColor:"rgba(20,12,29,.35)"}}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={()=>setAttachmentDrawer(false)}/><SafeAreaView edges={["bottom"]} accessibilityViewIsModal style={{backgroundColor:"#FFFDF9",borderTopLeftRadius:24,borderTopRightRadius:24,padding:20}}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text accessibilityRole="header" style={{fontSize:18,fontWeight:"700",color:"#171225"}}>{chatT("attachment")}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("close")} onPress={()=>setAttachmentDrawer(false)} style={styles.composerIcon}><X color="#64748B" size={22}/></Pressable></View>{[
+          {label:chatT("takePhoto"),Icon:Camera,action:capturePhoto},
+          {label:chatT("attachPhoto"),Icon:Paperclip,action:pickAttachment},
+          {label:chatT("attachVideo"),Icon:Video,action:pickVideo},
+          {label:chatT("shareLocation"),Icon:MapPin,action:()=>setLocationPickerOpen(true)}
+        ].map(({label,Icon,action})=><Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={()=>{setAttachmentDrawer(false);requestAnimationFrame(()=>{void Promise.resolve(action()).catch(error=>Alert.alert(chatT("updateFailed"),requestErrorMessage(error,chatT("tryAgain"))));});}} style={{minHeight:56,flexDirection:"row",alignItems:"center",gap:16}}><Icon color="#6D35DB" size={23}/><Text style={{fontSize:15,color:"#171225"}}>{label}</Text></Pressable>)}</SafeAreaView></View></Modal>
         <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
         <MediaViewer attachment={activeMedia} onClose={() => setActiveMedia(null)} />
         <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
@@ -569,7 +573,7 @@ function attachmentLabel(attachment: ChatAttachment) {
 }
 
 function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
-  return { id: message.id, senderId: message.senderId, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? chatT("recalled") : message.content, voiceUri: message.mediaType === "voice" && !message.recalledAt ? message.mediaUrl : undefined, attachments: message.mediaUrl && message.mediaType !== "voice" && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, labelKey: message.mediaType === "video" ? "video" : "attachment", label: message.mediaType === "video" ? chatT("video") : chatT("attachment") }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: chatTime(message.createdAt), createdAt: message.createdAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId, sharedPostId: message.sharedPostId, sharedPost: message.sharedPost };
+  return { id: message.id, senderId: message.senderId, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? chatT("recalled") : message.content, voiceUri: message.mediaType === "voice" && !message.recalledAt ? message.mediaUrl : undefined, attachments: message.mediaUrl && message.mediaType !== "voice" && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, labelKey: message.mediaType === "video" ? "video" : "attachment", label: message.mediaType === "video" ? chatT("video") : chatT("attachment") }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: chatTime(message.createdAt), createdAt: message.createdAt, readAt: message.readAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId, sharedPostId: message.sharedPostId, sharedPost: message.sharedPost };
 }
 
 function SharedPostMessageCard({ post, onPress }: { post?: CommunityPost; onPress: () => void }) {

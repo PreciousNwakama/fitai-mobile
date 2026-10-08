@@ -250,10 +250,13 @@ export async function sendDirectMessage(input: DirectMessageInput) {
   if (!isUuid(id)) throw new Error("Invalid message identifier");
   const existing = await findSentMessage(id, input.threadId, input.senderId);
   if (existing) return existing;
+  const thread = await loadChatThread(input.threadId, input.senderId);
+  const receiverId = thread.group ? null : thread.recipientId;
+  if (!thread.group && (!receiverId || !isUuid(receiverId))) throw new Error("Conversation unavailable");
   const content = input.content?.trim() || null;
   if (!content && !input.mediaUrl && !input.location && !input.sharedPostId) throw new Error("Message cannot be empty.");
   const messageType = input.sharedPostId ? "shared_post" : input.location ? "location" : input.messageType ?? (input.mediaType === "voice" ? "voice" : input.mediaType === "video" ? "video" : input.mediaType === "image" ? "image" : "text");
-  const row = { id, thread_id: input.threadId, sender_id: input.senderId, receiver_id: input.receiverId ?? null, content, media_url: input.mediaUrl ?? null, media_type: input.mediaType ?? null, message_type: messageType, location: input.location ?? null, reply_to_id: input.replyToId ?? null, shared_post_id: input.sharedPostId ?? null };
+  const row = { id, thread_id: input.threadId, sender_id: input.senderId, receiver_id: receiverId, content, media_url: input.mediaUrl ?? null, media_type: input.mediaType ?? null, message_type: messageType, location: input.location ?? null, reply_to_id: input.replyToId ?? null, shared_post_id: input.sharedPostId ?? null };
   const { data, error } = await supabase.from("messages").insert(row).select(messageColumns).single();
   if (error) {
     // Never retry an INSERT with a fresh id or a reduced payload on network/RLS

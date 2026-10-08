@@ -12,7 +12,7 @@ import type { VoiceComposerProps, VoicePlayerProps } from "./ChatVoice";
 import { resolveVoiceMediaSource } from "../../services/VoiceMediaSource";
 
 function clock(seconds: number) { return `${chatNumber(Math.floor(seconds/60))}:${chatNumber(Math.floor(seconds%60),{minimumIntegerDigits:2})}`; }
-export function NativeVoiceComposer({enabled,onSend}:VoiceComposerProps) {
+export function NativeVoiceComposer({enabled,onSend,compact,onActiveChange}:VoiceComposerProps) {
   useTranslation();
   const focused = useIsFocused();
   const sessionRef = useRef<VoiceRecordingSession | undefined>(undefined);
@@ -46,6 +46,7 @@ export function NativeVoiceComposer({enabled,onSend}:VoiceComposerProps) {
     if(snapshot.phase==="recording"&&recorderState.url===recorder.uri&&recorderState.durationMillis>=MAX_VOICE_SECONDS*1000)void session?.finish();
     if(snapshot.phase==="recording"&&recorderState.url===recorder.uri&&recorderState.mediaServicesDidReset)void session?.interrupt();
   },[recorderState.durationMillis,recorderState.mediaServicesDidReset,recorderState.url,recorder,snapshot.phase,session]);
+  useEffect(()=>{onActiveChange?.(snapshot.phase!=="idle" || Boolean(snapshot.error));},[snapshot.phase,snapshot.error,onActiveChange]);
   const busy=["preparing","stopping","sending"].includes(snapshot.phase);
   const error=snapshot.error?({permission:"voicePermission",record:"voiceRecordError",short:"voiceTooShort",send:"voiceSaveError"} as const)[snapshot.error]:undefined;
   useEffect(()=>{if(error){if(Platform.OS==="ios")AccessibilityInfo.announceForAccessibility(chatT(error));}else if(snapshot.phase==="recording")AccessibilityInfo.announceForAccessibility(chatT("voiceRecording"));else if(snapshot.phase==="preview")AccessibilityInfo.announceForAccessibility(chatT("voiceSend"));},[snapshot.phase,error]);
@@ -53,7 +54,7 @@ export function NativeVoiceComposer({enabled,onSend}:VoiceComposerProps) {
     {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{chatT(error)}</Text>:null}
     {snapshot.error==="permission"?<Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceSettings")} style={styles.button} onPress={()=>void Linking.openSettings().catch(()=>undefined)}><Text>{chatT("voiceSettings")}</Text></Pressable>:null}
     <View style={styles.row}>
-      {snapshot.phase==="idle"?<Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceRecord")} accessibilityHint={chatT("voiceHint")} accessibilityState={{disabled:!enabled||!session}} disabled={!enabled||!session} onPress={()=>void session?.start()} style={styles.button}><Mic color="#6D35DB" size={20}/><Text style={styles.label}>{chatT("voiceRecord")}</Text></Pressable>:null}
+      {snapshot.phase==="idle"?<Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceRecord")} accessibilityHint={chatT("voiceHint")} accessibilityState={{disabled:!enabled||!session}} disabled={!enabled||!session} onPress={()=>void session?.start()} style={styles.button}><Mic color="#6D35DB" size={20}/>{!compact ? <Text style={styles.label}>{chatT("voiceRecord")}</Text> : null}</Pressable>:null}
       {snapshot.phase==="recording"?<><Text accessibilityLiveRegion="none" style={styles.label}>{chatT("voiceRecording")} {clock(recorderState.durationMillis/1000)}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceStop")} onPress={()=>void session?.finish()} style={styles.button}><Square color="#BA1A1A" size={18}/><Text>{chatT("voiceStop")}</Text></Pressable></>:null}
       {snapshot.clip&&snapshot.phase==="preview"?<><NativeVoicePlayer uri={snapshot.clip.uri}/><Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceSend")} onPress={()=>{pauseVoicePlayers();void session?.send();}} style={styles.button}><Send color="#6D35DB" size={20}/><Text>{chatT("voiceSend")}</Text></Pressable></>:null}
       {busy?<><ActivityIndicator accessibilityLabel={chatT(snapshot.phase==="sending"?"sending":"voicePreparing")}/><Text accessibilityLiveRegion="polite">{chatT(snapshot.phase==="sending"?"sending":"voicePreparing")}</Text></>:null}

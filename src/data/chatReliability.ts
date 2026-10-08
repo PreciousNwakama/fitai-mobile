@@ -1,6 +1,7 @@
+import { chatSendFailure } from "../utils/chatSendError";
 import type { DirectMessage, DirectMessageInput, DirectMessagePage, DirectThread, MessageChange, MessageCursor, ThreadUserState } from "../services/MessagingService";
 
-export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; status: "pending" | "sending" | "failed" };
+export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; status: "pending" | "sending" | "failed"; failure?: ReturnType<typeof chatSendFailure> };
 export type ConversationSnapshot = { messages: DirectMessage[]; pending: PendingMessage[]; state?: ThreadUserState; loading: boolean; loadingOlder: boolean; hasMore: boolean; offline: boolean; error?: "load" | "older" | "sync" | "storage" | "read"; revision: number };
 export type ConversationDependencies = {
   storage: { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> };
@@ -246,7 +247,7 @@ export class ReliableConversation {
     if (this.sending) return this.sending;
     this.sending = this.drain().finally(() => {
       this.sending = undefined;
-      if (this.active && !this.snapshot.offline && this.snapshot.pending.some(row => row.status === "pending")) void this.retryPending();
+      if (this.active && !this.snapshot.offline && this.snapshot.pending[0]?.status === "pending") void this.retryPending();
     });
     return this.sending;
   };
@@ -254,7 +255,7 @@ export class ReliableConversation {
     for (const queued of [...this.snapshot.pending]) {
       if (!this.active) return;
       if (!this.snapshot.pending.some(row => row.clientMessageId === queued.clientMessageId)) continue;
-      this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "sending" } : row) });
+      this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "sending", failure: undefined } : row) });
       try {
         const sent = await this.deps.send(queued);
         if (!this.active) return;
@@ -263,8 +264,9 @@ export class ReliableConversation {
         this.update({ messages: this.merge(this.snapshot.messages, [{kind:"upsert",message:sent}]), pending: this.snapshot.pending.filter(row => row.clientMessageId !== sent.id), offline: false });
         this.saveCache();
         void this.deps.release?.(queued).catch(() => undefined);
-      } catch {
-        this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "failed" } : row), offline: true });
+      } catch (error) {
+        const failure = chatSendFailure(error);
+        this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "failed", failure } : row), offline: failure === "connection" });
         this.saveCache();
         break; // Preserve outgoing order and avoid flooding an offline connection.
       }

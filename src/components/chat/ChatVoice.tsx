@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { VoiceClip } from "../../data/voiceRecording";
 import { chatT } from "../../utils/chatLocalization";
 
-export type VoiceComposerProps = { enabled: boolean; onSend(clip: VoiceClip): Promise<void> };
+export type VoiceComposerProps = { enabled: boolean; compact?: boolean; onActiveChange?(active: boolean): void; onSend(clip: VoiceClip): Promise<void> };
 export type VoicePlayerProps = { uri: string; mine?: boolean };
 const available = Boolean(requireOptionalNativeModule("ExpoAudio"));
 // Delay importing the native audio package until its module is present in the

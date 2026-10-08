@@ -15,7 +15,7 @@ function load(file, dependencies = {}) {
   vm.runInNewContext(source, { module, exports:module.exports, require:name=>{if(!(name in dependencies))throw Error(`Unexpected import ${name}`);return dependencies[name];}, Date, Intl, Math, Set, Map, Promise, JSON, setTimeout: (fn, delay) => { const id = ++timerId; readTimers.set(id, {fn, delay}); return id; }, clearTimeout: id => readTimers.delete(id) }, { filename:file });
   return module.exports;
 }
-const { ReliableConversation, ReliableInbox, compareMessages, compareTimestamps } = load("src/data/chatReliability.ts");
+const { ReliableConversation, ReliableInbox, compareMessages, compareTimestamps } = load("src/data/chatReliability.ts", {"../utils/chatSendError":load("src/utils/chatSendError.ts")});
 const row = (n, time="2026-10-05T09:00:00.000000Z") => ({id:id(n),threadId:thread,senderId:user,receiverId:id(3),content:`message ${n}`,messageType:"text",createdAt:time});
 const state = () => ({archived:false,muted:false,pinned:false,markedUnread:false});
 function deferred() { let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject}; }
@@ -125,6 +125,12 @@ async function controllerTests() {
   await test("A committed send with a lost response is acknowledged once on retry",async()=>{
     const f=fixture();const original=f.deps.send;let first=true;f.deps.send=async p=>{const delivered=await original(p);if(first){first=false;throw Error("lost acknowledgement");}return delivered;};const c=f.make();await c.start();await c.enqueue({clientMessageId:id(51),threadId:thread,senderId:user,content:"only once"});await c.retryPending();assert.equal(c.getSnapshot().pending.length,1);await c.retryPending();assert.equal(c.getSnapshot().pending.length,0);assert.equal(f.source.rows.filter(message=>message.id===id(51)).length,1);c.stop();
   });
+  await test("Permission failures retain sends without reporting an offline connection or looping",async()=>{
+    const f=fixture();let calls=0;f.deps.send=async()=>{calls++;throw {code:"42501",message:"denied"};};const c=f.make();await c.start();
+    await c.enqueue({clientMessageId:id(52),threadId:thread,senderId:user,content:"blocked"});await c.retryPending();await tick();
+    assert.equal(c.getSnapshot().offline,false);assert.equal(c.getSnapshot().pending[0].failure,"unavailable");
+    await c.enqueue({clientMessageId:id(53),threadId:thread,senderId:user,content:"later"});await tick();const before=calls;await tick();assert.equal(calls,before);assert.ok(calls<=3);assert.equal(c.getSnapshot().pending.length,2);c.stop();
+  });
   await test("Disk-full enqueue retains draft responsibility and does not send",async()=>{
     const f=fixture();const c=f.make();await c.start();f.source.failStorage=true;await assert.rejects(c.enqueue({clientMessageId:id(52),threadId:thread,senderId:user,content:"unsaved"}));assert.equal(f.source.sends,0);assert.equal(c.getSnapshot().pending.length,0);c.stop();
   });
@@ -143,7 +149,7 @@ async function controllerTests() {
 }
 
 function database() {
-  const db={messages:[],message_thread_user_state:[],message_threads:[],insertCalls:0,upserts:0,offline:false,lostAck:false,metadataFailure:false,channels:[],rpcCalls:[]};
+  const db={messages:[],message_thread_user_state:[],message_threads:[{id:thread,user1_id:user,user2_id:id(3),thread_type:"private"}],insertCalls:0,upserts:0,offline:false,lostAck:false,metadataFailure:false,channels:[],rpcCalls:[]};
   class Query {
     constructor(table){this.table=table;this.filters=[];this.orders=[];this.mode="select";this.cap=Infinity;}
     select(){return this;}eq(k,v){this.filters.push(r=>r[k]===v);return this;}is(k,v){this.filters.push(r=>r[k]===v);return this;}gt(k,v){this.filters.push(r=>compareTimestamps(r[k],v)>0);return this;}
@@ -174,6 +180,10 @@ async function serviceTests() {
   });
   await test("Production send preserves its id and full payload after lost acknowledgement and metadata failure",async()=>{
     const {db,service}=database();const input={clientMessageId:id(200),threadId:thread,senderId:user,receiverId:id(3),content:"reply",replyToId:id(100),sharedPostId:id(101)};db.lostAck=true;const sent=await service.sendDirectMessage(input);assert.equal(sent.id,input.clientMessageId);await service.sendDirectMessage(input);assert.equal(db.insertCalls,1);assert.equal(db.messages[0].reply_to_id,id(100));assert.equal(db.messages[0].shared_post_id,id(101));db.metadataFailure=true;const next=await service.sendDirectMessage({...input,clientMessageId:id(201)});assert.equal(next.id,id(201));
+  });
+  await test("Send resolves the stored private recipient and group target",async()=>{
+    const {db,service}=database();await service.sendDirectMessage({clientMessageId:id(202),threadId:thread,senderId:user,receiverId:id(99),content:"canonical"});assert.equal(db.messages[0].receiver_id,id(3));
+    db.message_threads[0].thread_type="group";await service.sendDirectMessage({clientMessageId:id(203),threadId:thread,senderId:user,receiverId:id(3),content:"group"});assert.equal(db.messages[1].receiver_id,null);
   });
   await test("Clearing uses only server cutoff and propagates failure",async()=>{
     const {db,service}=database();const cutoff=await service.clearThreadForUser(thread,user);
