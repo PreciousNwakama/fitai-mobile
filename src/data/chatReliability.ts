@@ -36,6 +36,10 @@ export class ReliableConversation {
   private events = new Map<string, MessageChange>();
   private connected = false;
   private syncEpoch = 0;
+  private reading = false;
+  private readAgain = false;
+  private readAttempts = 0;
+  private readRetry?: ReturnType<typeof setTimeout>;
   private hydration: Promise<void>;
   private hydrated!: () => void;
   readonly cacheKey: string;
@@ -103,7 +107,7 @@ export class ReliableConversation {
     this.hydrated();
     await this.sync();
   }
-  stop() { this.active = false; this.hydrated(); this.unsubscribe(); this.listeners.clear(); }
+  stop() { this.active = false; if (this.readRetry) clearTimeout(this.readRetry); this.hydrated(); this.unsubscribe(); this.listeners.clear(); }
   sync = (): Promise<void> => {
     if (!this.active) return Promise.resolve();
     if (this.syncing) { this.syncAgain = true; return this.syncing; }
@@ -163,9 +167,42 @@ export class ReliableConversation {
       this.saveCache();
     } catch { this.update({ loadingOlder: false, offline: true, error: "older" }); }
   };
+  retryReadStatus = () => {
+    if (!this.active) return;
+    if (this.readRetry) clearTimeout(this.readRetry);
+    this.readRetry = undefined; this.readAttempts = 0;
+    if (this.snapshot.error === "read") this.update({ error: undefined });
+    void this.markRead();
+  };
   private async markRead() {
-    try { await this.deps.read(this.thread, this.user); }
-    catch { this.update({ error: "read" }); }
+    if (!this.active || this.readRetry || this.snapshot.error === "read") return;
+    if (!this.snapshot.state?.markedUnread && !this.snapshot.messages.some(message => message.senderId !== this.user && !message.readAt && !message.recalledAt)) return;
+    if (this.reading) { this.readAgain = true; return; }
+    this.reading = true;
+    try {
+      await this.deps.read(this.thread, this.user);
+      if (!this.active) return;
+      this.readAttempts = 0;
+      if (this.getSnapshot().error === "read") this.update({ error: undefined });
+    } catch (error) {
+      if (!this.active) return;
+      const failure = error as { code?: string; message?: string; status?: number };
+      const temporary = failure.status === 429 || (failure.status ?? 0) >= 500 ||
+        /network request failed|failed to fetch|timeout|timed out|abort/i.test(failure.message ?? "") ||
+        ["57014", "53300", "PGRST000", "PGRST001", "PGRST002"].includes(failure.code ?? "");
+      if (temporary && this.readAttempts < 3) {
+        const delay = [1000, 5000, 15000][this.readAttempts++];
+        this.readRetry = setTimeout(() => { this.readRetry = undefined; void this.markRead(); }, delay);
+      } else {
+        if (!this.snapshot.error) this.update({ error: "read" });
+        // Only a diagnostic code is logged, never message content or credentials.
+        console.warn("Chat read status failed", failure.code ?? (temporary ? "temporary" : "unclassified"));
+      }
+      this.readAgain = false;
+    } finally {
+      this.reading = false;
+      if (this.readAgain && this.active) { this.readAgain = false; void this.markRead(); }
+    }
   }
   enqueue = async (input: Omit<PendingMessage, "status" | "createdAt">) => {
     if (!this.active || input.threadId !== this.thread || input.senderId !== this.user) throw new Error("Invalid conversation scope");

@@ -8,10 +8,11 @@ const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(resolv
 const clone = value => JSON.parse(JSON.stringify(value));
 const id = number => `00000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
 const user = id(1), thread = id(2);
+const readTimers = new Map(); let timerId = 0;
 function load(file, dependencies = {}) {
   const module = { exports: {} };
   const source = ts.transpileModule(fs.readFileSync(path.join(root,file),"utf8"), { compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022, esModuleInterop:true } }).outputText;
-  vm.runInNewContext(source, { module, exports:module.exports, require:name=>{if(!(name in dependencies))throw Error(`Unexpected import ${name}`);return dependencies[name];}, Date, Intl, Math, Set, Map, Promise, JSON }, { filename:file });
+  vm.runInNewContext(source, { module, exports:module.exports, require:name=>{if(!(name in dependencies))throw Error(`Unexpected import ${name}`);return dependencies[name];}, Date, Intl, Math, Set, Map, Promise, JSON, setTimeout: (fn, delay) => { const id = ++timerId; readTimers.set(id, {fn, delay}); return id; }, clearTimeout: id => readTimers.delete(id) }, { filename:file });
   return module.exports;
 }
 const { ReliableConversation, ReliableInbox, compareMessages, compareTimestamps } = load("src/data/chatReliability.ts");
@@ -20,7 +21,7 @@ const state = () => ({archived:false,muted:false,pinned:false,markedUnread:false
 function deferred() { let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject}; }
 function fixture() {
   const disk = new Map();
-  const f = { disk, rows:[row(10),row(11)], state:state(), offline:false, failRead:false, failStorage:false, sends:0, releases:0, subscription:null };
+  const f = { disk, rows:[row(10),row(11)].map(message=>({...message,senderId:id(3),receiverId:user})), state:state(), offline:false, failRead:false, failStorage:false, sends:0, releases:0, subscription:null };
   const deps = {
     storage:{getItem:async key=>disk.get(key)??null,setItem:async(key,value)=>{if(f.failStorage)throw Error("disk full");disk.set(key,value);}},
     page:async(_,__,before)=>{if(f.offline)throw Error("offline");const eligible=f.rows.filter(message=>!before||compareMessages(message,before)<0).sort(compareMessages);return {messages:eligible.slice(-2),hasMore:eligible.length>2};},
@@ -69,6 +70,39 @@ async function controllerTests() {
   });
   await test("A read-receipt failure does not discard loaded messages",async()=>{
     const f=fixture();f.source.failRead=true;const c=f.make();await c.start();await tick();assert.equal(c.getSnapshot().messages.length,2);assert.equal(c.getSnapshot().error,"read");assert.equal(c.getSnapshot().offline,false);c.stop();
+  });
+  await test("Empty and outgoing-only chats do not attempt read receipts",async()=>{
+    const f=fixture();f.source.rows=[];let calls=0;f.deps.read=async()=>{calls++;};const c=f.make();await c.start();await tick();assert.equal(calls,0);
+    f.source.rows=[row(14)];await c.sync();await tick();assert.equal(calls,0);
+    f.source.state.markedUnread=true;await c.sync();await tick();assert.equal(calls,1);c.stop();
+  });
+  await test("Read synchronization coalesces overlapping requests",async()=>{
+    const f=fixture(), gate=deferred();let calls=0,active=0,maximum=0;
+    f.deps.read=async()=>{calls++;active++;maximum=Math.max(maximum,active);if(calls===1)await gate.promise;active--;};
+    const c=f.make();await c.start();await tick();
+    f.source.subscription.change({kind:"upsert",message:row(12)});
+    f.source.subscription.change({kind:"upsert",message:row(13)});
+    gate.resolve();await tick();assert.equal(maximum,1);assert.equal(calls,2);c.stop();
+  });
+  await test("Temporary read failures retry with a finite backoff and recover",async()=>{
+    readTimers.clear();const f=fixture();let calls=0;
+    f.deps.read=async()=>{calls++;if(calls<3)throw Error("Network request failed");};
+    const c=f.make();await c.start();await tick();assert.equal(c.getSnapshot().error,undefined);
+    let entry=[...readTimers.entries()][0];assert.equal(entry[1].delay,1000);readTimers.delete(entry[0]);entry[1].fn();await tick();
+    entry=[...readTimers.entries()][0];assert.equal(entry[1].delay,5000);readTimers.delete(entry[0]);entry[1].fn();await tick();
+    assert.equal(calls,3);assert.equal(readTimers.size,0);assert.equal(c.getSnapshot().offline,false);c.stop();
+  });
+  await test("Exhausted read retries remain actionable without blocking messages",async()=>{
+    readTimers.clear();const f=fixture();let failing=true,calls=0;
+    f.deps.read=async()=>{calls++;if(failing)throw Error("Network request failed");};
+    const c=f.make();await c.start();await tick();
+    for(const delay of [1000,5000,15000]){const entry=[...readTimers.entries()][0];assert.equal(entry[1].delay,delay);readTimers.delete(entry[0]);entry[1].fn();await tick();}
+    assert.equal(calls,4);assert.equal(readTimers.size,0);assert.equal(c.getSnapshot().error,"read");assert.equal(c.getSnapshot().messages.length,2);
+    failing=false;c.retryReadStatus();await tick();assert.equal(c.getSnapshot().error,undefined);c.stop();
+  });
+  await test("Closing cancels read retry and ignores late failures",async()=>{
+    readTimers.clear();const f=fixture();f.deps.read=async()=>{throw Error("Network request failed");};const c=f.make();await c.start();await tick();assert.equal(readTimers.size,1);c.stop();assert.equal(readTimers.size,0);
+    const next=fixture(),gate=deferred();next.deps.read=()=>gate.promise;const stopped=next.make();await stopped.start();await tick();stopped.stop();gate.reject(Error("denied"));await tick();assert.equal(stopped.getSnapshot().error,undefined);
   });
   await test("Persist before send; offline retry and restart use the same message id",async()=>{
     const f=fixture();f.source.offline=true;const c=f.make();await c.start();await c.enqueue({clientMessageId:id(50),threadId:thread,senderId:user,content:"saved text"});await c.retryPending();assert.equal(c.getSnapshot().pending[0].status,"failed");await tick();c.stop();f.source.offline=false;const next=f.make();await next.start();await next.retryPending();await tick();assert.equal(next.getSnapshot().pending.length,0);assert.equal(f.source.rows.filter(message=>message.id===id(50)).length,1);next.stop();

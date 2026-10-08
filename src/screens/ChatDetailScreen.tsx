@@ -208,7 +208,7 @@ export function ChatDetailScreen() {
   }, [user?.id, resolvedThreadId]);
   const retryConversationLoad = () => { if (reliable.snapshot.error === "older") void reliable.controller?.loadOlder(); else if (reliable.controller) void reliable.controller.sync(); else setConnectionAttempt(value=>value+1); };
   const loadOlder = () => { prependSnapshot.current = {height:messageContentHeight.current,y:messageScrollY.current}; void reliable.controller?.loadOlder(); };
-  const errorKey = draftError ? "cacheError" : reliable.snapshot.error ? ({load:"loadError",older:"olderError",sync:"syncError",storage:"cacheError",read:"readError"} as const)[reliable.snapshot.error] : resolveError ? "loadError" : reliable.snapshot.offline ? "offlineChat" : undefined;
+  const errorKey = draftError ? "cacheError" : reliable.snapshot.error && reliable.snapshot.error !== "read" ? ({load:"loadError",older:"olderError",sync:"syncError",storage:"cacheError",read:"readError"} as const)[reliable.snapshot.error] : resolveError ? "loadError" : reliable.snapshot.offline ? "offlineChat" : undefined;
   useEffect(() => { if (errorKey) AccessibilityInfo.announceForAccessibility(chatT(errorKey)); }, [errorKey, i18n.language]);
 
   const recipientDisplayName = isGroup ? group?.title ?? route.params?.recipientName ?? chatT("group") : profile?.name ?? route.params?.recipientName ?? (recipientUserId ? recipient.name : t("newFeatures.chatDetail.defaultName"));
@@ -414,7 +414,7 @@ export function ChatDetailScreen() {
             {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
             <View style={styles.recipientCopy}>
               <Text style={styles.recipientName} numberOfLines={1}>{recipientDisplayName}</Text>
-              <Text style={styles.recipientRole}>{recipientDisplayRole} - {t("newFeatures.chatDetail.online")}</Text>
+              <Text style={styles.recipientRole}>{recipientDisplayRole}</Text>
             </View>
           </Pressable>
           <View style={styles.headerActions}>
@@ -452,6 +452,7 @@ export function ChatDetailScreen() {
         ) : null}
 
         {errorKey ? <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.connectionBanner}><WifiOff color="#B45309" size={18}/><Text style={styles.connectionText}>{chatT(errorKey)}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("retryChat")} accessibilityState={{disabled:reliable.snapshot.loading,busy:reliable.snapshot.loading}} disabled={reliable.snapshot.loading} onPress={retryConversationLoad} style={styles.retryButton}><RefreshCw color="#fff" size={18}/><Text style={styles.retryText}>{chatT("retry")}</Text></Pressable></View> : null}
+        {reliable.snapshot.error === "read" && !errorKey ? <View accessibilityLiveRegion="polite" style={{flexDirection:"row",alignItems:"center",paddingHorizontal:16,gap:8}}><Text style={{flex:1,fontSize:12,color:"#766F7E"}}>{chatT("readError")}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("retry")} onPress={() => reliable.controller?.retryReadStatus()} style={{minHeight:48,minWidth:48,justifyContent:"center"}}><Text style={{color:"#6D35DB"}}>{chatT("retry")}</Text></Pressable></View> : null}
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ref={messageScrollRef} scrollEventThrottle={16} onLayout={event=>{messageViewportHeight.current=event.nativeEvent.layout.height;}} onScroll={event=>{messageScrollY.current=event.nativeEvent.contentOffset.y;shouldScrollLatest.current=messageContentHeight.current-messageScrollY.current-messageViewportHeight.current<120;}} onContentSizeChange={(_,height)=>{const snapshot=prependSnapshot.current;if(snapshot&&!reliable.snapshot.loadingOlder){prependSnapshot.current=undefined;requestAnimationFrame(()=>messageScrollRef.current?.scrollTo({y:Math.max(0,snapshot.y+height-snapshot.height),animated:false}));}else if(!snapshot&&shouldScrollLatest.current){requestAnimationFrame(()=>messageScrollRef.current?.scrollToEnd({animated:false}));}messageContentHeight.current=height;}} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
           {reliable.snapshot.hasMore ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("loadOlder")} accessibilityState={{disabled:reliable.snapshot.loadingOlder||reliable.snapshot.loading,busy:reliable.snapshot.loadingOlder}} disabled={reliable.snapshot.loadingOlder||reliable.snapshot.loading} onPress={loadOlder} style={styles.loadOlderButton}><Text style={styles.loadOlderText}>{chatT("loadOlder")}</Text>{reliable.snapshot.loadingOlder?<ActivityIndicator color="#6D35DB"/>:null}</Pressable>:null}
           {remoteEnabled && reliable.snapshot.loading && !messages.length ? <View style={styles.loadingMessages}><ActivityIndicator accessibilityLabel={chatT("loadingMessages")} color="#6D35DB"/><Text>{chatT("loadingMessages")}</Text></View>:null}
