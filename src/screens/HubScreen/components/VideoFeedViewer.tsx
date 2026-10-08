@@ -1,4 +1,4 @@
-import { ReelCursor } from "../../../utils/reelPlayback";
+import { ReelCursor, ReelPlaybackGate } from "../../../utils/reelPlayback";
 import { getCommunityMediaSignedUrl } from "../../../data/community";
 import { useEvent, useEventListener } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
@@ -127,6 +127,8 @@ function ActiveVideo({ uri, storagePath, muted, paused, interactionDisabled, lab
   const [appActive, setAppActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
   const [tapFeedback, setTapFeedback] = useState<"play" | "pause" | null>(null);
   const mountedRef = useRef(true);
+  const playbackGate = useRef(new ReelPlaybackGate()).current;
+  playbackGate.update(appActive, paused, interactionDisabled);
   const finishNotified = useRef(false);
   const retryPending = useRef(false);
   const [retrying, setRetrying] = useState(false);
@@ -142,10 +144,10 @@ function ActiveVideo({ uri, storagePath, muted, paused, interactionDisabled, lab
   useEventListener(player, "playToEnd", () => { if (!mountedRef.current) return; setEnded(true); setUserPaused(true); setProgress(1); });
   useEffect(() => { if (ended && appActive && !paused && !interactionDisabled && !finishNotified.current) { finishNotified.current = true; onFinished(); } }, [appActive, ended, interactionDisabled, onFinished, paused]);
   useEffect(() => { safely(() => { player.muted = muted; }); }, [muted, player, safely]);
-  useEffect(() => { const shouldPlay = appActive && !paused && !userPaused && !ended && !error; safely(() => { if (shouldPlay) player.play(); else player.pause(); }); }, [appActive, ended, error, paused, player, safely, userPaused, status]);
-  useEffect(() => { const subscription = AppState.addEventListener("change", (state) => setAppActive(state === "active")); return () => subscription.remove(); }, []);
+  useEffect(() => { const shouldPlay = playbackGate.canPlay && !userPaused && !ended && !error; safely(() => { if (shouldPlay) player.play(); else player.pause(); }); }, [appActive, ended, error, paused, player, safely, userPaused, status, interactionDisabled, playbackGate]);
+  useEffect(() => { const subscription = AppState.addEventListener("change", (state) => { playbackGate.updateAppActive(state === "active"); setAppActive(state === "active"); }); return () => subscription.remove(); }, [playbackGate]);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current); }; }, []);
-  const replay = () => { finishNotified.current = false; setEnded(false); setError(null); setProgress(0); setUserPaused(false); onReplay(); safely(() => { player.currentTime = 0; player.play(); }); showFeedback("play"); };
+  const replay = () => { if (!playbackGate.canPlay) return; finishNotified.current = false; setEnded(false); setError(null); setProgress(0); setUserPaused(false); onReplay(); safely(() => { player.currentTime = 0; player.play(); }); showFeedback("play"); };
   const retry = async () => {
     if (retryPending.current) return;
     retryPending.current = true; setRetrying(true);
@@ -157,12 +159,12 @@ function ActiveVideo({ uri, storagePath, muted, paused, interactionDisabled, lab
       await player.replaceAsync(fresh);
       if (!mountedRef.current) return;
       finishNotified.current = false; setEnded(false); setProgress(0); setUserPaused(false);
-      safely(() => { player.muted = muted; if (!paused && appActive) player.play(); });
+      safely(() => { player.muted = muted; if (playbackGate.canPlay) player.play(); else player.pause(); });
     } catch { if (mountedRef.current) setError(labels.playbackError); }
     finally { retryPending.current = false; if (mountedRef.current) setRetrying(false); }
   };
   const togglePlayback = () => {
-    if (paused || interactionDisabled || error) return;
+    if (!playbackGate.canPlay || error || retryPending.current) return;
     if (ended) { replay(); return; }
     if (isPlaying) { setUserPaused(true); safely(() => player.pause()); showFeedback("pause"); }
     else { setUserPaused(false); safely(() => player.play()); showFeedback("play"); }

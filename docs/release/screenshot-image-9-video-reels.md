@@ -8,6 +8,8 @@ Protected-video Retry obtains a fresh signed URL and replaces the source asynchr
 
 Thumbnail construction/release failures no longer block the preview queue. Empty sources are skipped and preview caching is bounded.
 
+A follow-up review added a current-state playback gate: a protected-URL retry that completes after backgrounding, opening an overlay, or starting a swipe cannot resume playback using stale state. Replay and manual playback use the same gate.
+
 Validation: TypeScript, translation audits (existing general warnings unchanged), online Expo dependency compatibility, reel cursor regressions, thumbnail native-dependency mock regressions, post-publication regressions, and all 18 integration smoke tests passed.
 
 Physical acceptance remains pending. No APK or OTA was created. These checks do not prove the exact reported phone tap failure was reproduced or that native playback/gestures passed on hardware.

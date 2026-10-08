@@ -2,6 +2,20 @@ export function reelMediaKey(postKey: string, index: number) {
   return index === 0 ? postKey : `${postKey}:media:${index}`;
 }
 
+/** Async source replacement must consult current visibility, not its starting state. */
+export class ReelPlaybackGate {
+  private appActive = false;
+  private overlay = false;
+  private dragging = false;
+  update(appActive: boolean, overlay: boolean, dragging: boolean) {
+    this.appActive = appActive;
+    this.overlay = overlay;
+    this.dragging = dragging;
+  }
+  updateAppActive(active: boolean) { this.appActive = active; }
+  get canPlay() { return this.appActive && !this.overlay && !this.dragging; }
+}
+
 export class ReelCursor {
   private keys: string[] = [];
   private current?: string;
