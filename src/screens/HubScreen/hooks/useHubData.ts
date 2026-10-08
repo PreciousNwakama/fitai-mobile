@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../data/auth";
 import { loadChannels, type Channel } from "../../../data/channels";
-import { addCommunityComment, createCommunityPost, createCommunityStory, deleteCommunityComment, deleteCommunityPost, editCommunityComment, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, setCommunityCommentPinned, toggleCommunityCommentLike, toggleCommunityLike, toggleCommunitySave, type CommunityPost, type CommunityStory } from "../../../data/community";
+import { addCommunityComment, createCommunityPost, createCommunityStory, deleteCommunityComment, deleteCommunityPost, editCommunityComment, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, setCommunityCommentPinned, setCommunityCommentLike, toggleCommunityLike, toggleCommunitySave, type CommunityPost, type CommunityStory } from "../../../data/community";
 import type { AudienceSelection } from "../../../data/privacy";
 import { supabase } from "../../../lib/supabase";
 import type { SharedLocation } from "../../../services/LocationSharingService";
@@ -40,6 +40,8 @@ export function useHubData() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commentRevision = useRef(0);
+  const pendingCommentLikes = useRef(new Set<string>());
   const pendingLikes = useRef(new Set<string>());
   const pendingSaves = useRef(new Set<string>());
   const pendingDeletes = useRef(new Set<string>());
@@ -47,11 +49,12 @@ export function useHubData() {
   const pendingFollows = useRef(new Set<string>());
   const pendingFeedback = useRef(new Set<string>());
   const refresh = useCallback(async () => {
+    const revision = commentRevision.current;
     setRefreshing(true);
     try {
       const results = await Promise.allSettled([loadCommunityPosts(), loadCommunityStories(), getViewedCommunityStoryIds(user?.id), loadHubThreads(user?.id), loadChannels(user?.id), loadHubCreators()] as const);
       const [postResult, storyResult, viewedResult, threadResult, channelResult, creatorResult] = results;
-      if (postResult.status === "fulfilled") setPosts(postResult.value.map(mapPost));
+      if (postResult.status === "fulfilled" && revision === commentRevision.current && !pendingCommentLikes.current.size) setPosts(postResult.value.map(mapPost));
       if (storyResult.status === "fulfilled") setStories((storyResult.value ?? []).map(story => mapStory(story, new Set(viewedResult.status === "fulfilled" ? viewedResult.value : []))));
       if (threadResult.status === "fulfilled") setThreads(threadResult.value);
       if (channelResult.status === "fulfilled") setChannels(channelResult.value);
@@ -109,7 +112,13 @@ export function useHubData() {
     finally { pendingReposts.current.delete(id); }
   }, [user?.id]);
   const addComment = useCallback(async (id: string, text: string, authorName: string, parentCommentId?: string) => { const result = await addCommunityComment(id, authorName, text, parentCommentId); setPosts(result.posts.map(mapPost)); return result.comment ? { ...result.comment, likes: result.comment.likes ?? 0, liked: Boolean(result.comment.liked) } satisfies HubComment : undefined; }, []);
-  const likeComment = useCallback(async (commentId: string) => { await toggleCommunityCommentLike(commentId); await refresh(); }, [refresh]);
+  const likeComment = useCallback(async (commentId: string, liked: boolean) => {
+    if (pendingCommentLikes.current.has(commentId)) return;
+    pendingCommentLikes.current.add(commentId); commentRevision.current++;
+    try { await setCommunityCommentLike(commentId, liked); }
+    finally { pendingCommentLikes.current.delete(commentId); commentRevision.current++; }
+    await refresh();
+  }, [refresh]);
   const editComment = useCallback(async (commentId: string, text: string) => { setPosts((await editCommunityComment(commentId, text)).map(mapPost)); }, []);
   const removeComment = useCallback(async (commentId: string, postId: string) => { setPosts((await deleteCommunityComment(commentId, postId)).map(mapPost)); }, []);
   const pinComment = useCallback(async (commentId: string, postId: string, pinned: boolean) => { setPosts((await setCommunityCommentPinned(commentId, postId, pinned)).map(mapPost)); }, []);

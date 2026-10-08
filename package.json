@@ -31,7 +31,8 @@
     "test:chat-voice": "node scripts/test-chat-voice.js",
     "test:android-standalone": "node scripts/test-android-standalone.js",
     "test:community-upload": "node scripts/test-community-upload.js",
-    "test:network-fetch": "node scripts/test-network-fetch.js"
+    "test:network-fetch": "node scripts/test-network-fetch.js",
+    "test:comment-likes": "node scripts/test-comment-likes.js"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",

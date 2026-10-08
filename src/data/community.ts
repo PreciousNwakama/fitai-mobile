@@ -617,18 +617,13 @@ export async function addCommunityComment(postId: string, authorName: string, te
   return { posts: nextPosts, comment };
 }
 
-export async function toggleCommunityCommentLike(commentId: string) {
+export async function setCommunityCommentLike(commentId: string, liked: boolean) {
   const user = await getCurrentSupabaseUser();
-  if (!supabase || !user) return;
-  const { data, error } = await supabase.from("community_comment_likes").select("comment_id").eq("comment_id", commentId).eq("user_id", user.id).maybeSingle();
-  if (error) throw error;
-  if (data) {
-    const { error: deleteError } = await supabase.from("community_comment_likes").delete().eq("comment_id", commentId).eq("user_id", user.id);
-    if (deleteError) throw deleteError;
-  } else {
-    const { error: insertError } = await supabase.from("community_comment_likes").insert({ comment_id: commentId, user_id: user.id });
-    if (insertError) throw insertError;
-  }
+  if (!supabase || !user) throw new Error("Sign in to like comments.");
+  const result = liked
+    ? await supabase.from("community_comment_likes").upsert({ comment_id: commentId, user_id: user.id }, { onConflict: "comment_id,user_id", ignoreDuplicates: true })
+    : await supabase.from("community_comment_likes").delete().eq("comment_id", commentId).eq("user_id", user.id);
+  if (result.error) throw result.error;
 }
 
 export async function editCommunityComment(commentId: string, text: string) {
@@ -857,6 +852,7 @@ async function loadRemoteCommunityPosts() {
   if (commentResult.error && /parent_comment_id/i.test(commentResult.error.message)) {
     commentResult = await supabase.from("community_comments").select("id,post_id,user_id,content,created_at").in("post_id", postIds).order("created_at", { ascending: true }) as typeof commentResult;
   }
+  if (commentResult.error) throw commentResult.error;
   const commentRows = commentResult.data ?? [];
   const commentIds = commentRows.map((comment) => comment.id as string);
   const [{ data: likedRows }, { data: savedRows }, commentLikesResult, commentPinsResult, feedbackResult, reportsResult, followsResult, friendsResult] = await Promise.all([
@@ -869,6 +865,7 @@ async function loadRemoteCommunityPosts() {
     supabase.from("social_follows").select("following_id").eq("follower_id", user.id).eq("status", "following"),
     supabase.from("friend_requests").select("requester_id,recipient_id").eq("status", "accepted").or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`)
   ]);
+  if (commentLikesResult.error) throw commentLikesResult.error;
   const profileRows = await loadPublicProfiles(authorIds);
 
   const commentAuthorIds = Array.from(new Set((commentRows ?? []).map((comment) => comment.user_id as string).filter(Boolean)));
