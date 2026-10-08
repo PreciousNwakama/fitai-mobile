@@ -1,3 +1,4 @@
+import { MAX_POST_MEDIA, uploadPostMediaBatch } from "../utils/postMedia";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 
@@ -360,23 +361,25 @@ export async function createCommunityPost(input: {
   title?: string;
   body: string;
   imageUris?: string[];
+  onMediaProgress?: (completed: number, total: number) => void;
   mediaTypes?: Array<"image" | "video">;
   mediaType?: "image" | "video";
   audience?: AudienceSelection;
   isPremium?: boolean;
   location?: SharedLocation;
 }) {
+  if ((input.imageUris?.length ?? 0) > MAX_POST_MEDIA) throw new Error(`Choose up to ${MAX_POST_MEDIA} photos or videos.`);
   const selectedCategories = normalizePostCategories(input.categories?.length ? input.categories : input.category ? [input.category] : ["Motivation"]);
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
-    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType, input.mediaTypes);
+    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType, input.mediaTypes, input.onMediaProgress);
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
     const { data: insertedPost, error } = await supabase.from("community_posts").insert({
       user_id: user.id,
       content: `__peefit_body_v2__\n${input.body.trim()}`,
       location: input.location ?? null,
-      media_urls: mediaUrls.length ? mediaUrls.slice(0, 5) : null,
+      media_urls: mediaUrls.length ? mediaUrls : null,
       category: toDbCategory(primaryCategory),
       post_type: toDbPostType(primaryCategory),
       likes_count: 0,
@@ -1106,37 +1109,23 @@ function isLocalOnlyPostId(postId: string) {
   return postId.startsWith("local-") || postId.startsWith("repost-") || mockCommunityPosts.some((post) => post.id === postId);
 }
 
-async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video", mediaTypes?: Array<"image" | "video">): Promise<Array<{ reference: string; objectPath?: string }>> {
-  if (!supabase || !imageUris.length) {
-    return imageUris.map((reference) => ({ reference }));
-  }
-
-  const uploads: Array<{ reference: string; objectPath?: string }> = [];
-
-  for (const [index, uri] of imageUris.slice(0, 5).entries()) {
-    if (!uri || uri.startsWith("http://") || uri.startsWith("https://")) {
-      uploads.push({ reference: uri });
-      continue;
-    }
-
-    try {
+async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video", mediaTypes?: Array<"image" | "video">, onProgress?: (completed: number, total: number) => void): Promise<Array<{ reference: string; objectPath?: string }>> {
+  const client = supabase;
+  if (!client || !imageUris.length) return imageUris.map(reference => ({ reference }));
+  try {
+    return await uploadPostMediaBatch<{ reference: string; objectPath?: string }>(imageUris, async (uri, index) => {
+      if (!uri) throw new Error("The selected file is unavailable. Choose it again.");
+      if (uri.startsWith("http://") || uri.startsWith("https://")) return { reference: uri };
       const extension = getFileExtension(uri, mediaTypes?.[index] ?? mediaType);
       const contentType = getImageContentType(extension);
       const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${index}.${extension}`;
       await uploadCommunityFile(uri, filePath, contentType);
-
-      uploads.push({
-        reference: `storage://${communityMediaBucket}/${filePath}`,
-        objectPath: filePath
-      });
-    } catch (error) {
-      const uploadedPaths = uploads.map((upload) => upload.objectPath).filter((path): path is string => Boolean(path));
-      if (uploadedPaths.length) await supabase.storage.from(communityMediaBucket).remove(uploadedPaths);
-      throw new Error(requestErrorMessage(error, "Your media could not be uploaded. Please try posting again."));
-    }
-  }
-
-  return uploads;
+      return { reference: `storage://${communityMediaBucket}/${filePath}`, objectPath: filePath };
+    }, async uploads => {
+      const paths = uploads.map(upload => upload.objectPath).filter((path): path is string => Boolean(path));
+      if (paths.length) await client.storage.from(communityMediaBucket).remove(paths);
+    }, onProgress);
+  } catch (error) { throw new Error(requestErrorMessage(error, "Your media could not be uploaded. Please try posting again.")); }
 }
 
 function getFileExtension(uri: string, mediaType?: "image" | "video") {
