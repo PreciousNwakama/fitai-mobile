@@ -1,3 +1,5 @@
+import { ReelCursor } from "../../../utils/reelPlayback";
+import { getCommunityMediaSignedUrl } from "../../../data/community";
 import { useEvent, useEventListener } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { Bookmark, Check, Heart, MessageCircle, MoreHorizontal, Play, RefreshCw, Repeat2, Send, Volume2, VolumeX, X } from "lucide-react-native";
@@ -28,7 +30,11 @@ type VideoFeedViewerProps = {
 export function VideoFeedViewer(props: VideoFeedViewerProps) {
   const { t } = useTranslation();
   const { visible, posts, initialPostId, pausedByOverlay = false, onClose } = props;
-  const { height } = useWindowDimensions();
+  const dimensions = useWindowDimensions();
+  const [height, setHeight] = useState(dimensions.height);
+  const cursor = useRef(new ReelCursor()).current;
+  const opened = useRef(false);
+  const keys = useMemo(() => posts.map(post => post.feedKey ?? post.id), [posts]);
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<HubPost>>(null);
   const closingRef = useRef(false);
@@ -41,10 +47,13 @@ export function VideoFeedViewer(props: VideoFeedViewerProps) {
   const playbackPaused = pausedByOverlay || sharing;
 
   useEffect(() => {
-    if (!visible) { closingRef.current = false; return; }
-    setActiveIndex(initialIndex);
-    requestAnimationFrame(() => listRef.current?.scrollToIndex({ index: initialIndex, animated: false }));
-  }, [initialIndex, visible]);
+    if (!visible) { closingRef.current = false; opened.current = false; setGestureActive(false); return; }
+    const next = opened.current ? cursor.sync(keys) : cursor.open(keys, initialPostId);
+    opened.current = true;
+    setActiveIndex(next);
+    const frame = requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: next * height, animated: false }));
+    return () => cancelAnimationFrame(frame);
+  }, [cursor, height, initialPostId, keys, visible]);
   useEffect(() => () => { if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current); }, []);
 
   const close = useCallback(() => {
@@ -53,21 +62,26 @@ export function VideoFeedViewer(props: VideoFeedViewerProps) {
     onClose();
   }, [onClose]);
   const advance = useCallback((index: number) => {
-    if (playbackPaused || index !== activeIndex) return;
-    if (index < posts.length - 1) listRef.current?.scrollToIndex({ index: index + 1, animated: true });
-  }, [activeIndex, playbackPaused, posts.length]);
+    if (closingRef.current || !visible) return;
+    const next = cursor.finished(index, playbackPaused, gestureActive);
+    if (next != null) { cursor.select(next); setActiveIndex(next); listRef.current?.scrollToOffset({ offset: next * height, animated: true }); }
+  }, [cursor, gestureActive, height, playbackPaused, visible]);
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 80, minimumViewTime: 80 }).current;
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: Array<{ index: number | null; isViewable: boolean }> }) => {
     const item = viewableItems.find((candidate) => candidate.isViewable && candidate.index != null);
-    if (item?.index != null) setActiveIndex(item.index);
+    if (item?.index != null) setActiveIndex(cursor.select(item.index));
   }).current;
   const labels = useMemo(() => ({ close: t("community.videoViewer.close"), openProfile: t("community.videoViewer.openProfile", { name: "" }), like: t("community.videoViewer.like"), unlike: t("community.videoViewer.unlike"), comments: t("community.videoViewer.comments"), repost: t("community.videoViewer.repost"), share: t("community.videoViewer.share"), save: t("community.videoViewer.save"), unsave: t("community.videoViewer.unsave"), mute: t("community.videoViewer.mute"), unmute: t("community.videoViewer.unmute"), caughtUp: t("community.videoViewer.caughtUp"), caughtUpHint: t("community.videoViewer.caughtUpHint"), loading: t("community.videoViewer.loading"), playbackError: t("community.videoViewer.playbackError"), retry: t("community.videoViewer.retry"), play: t("community.videoViewer.play"), pause: t("community.videoViewer.pause"), replay: t("community.videoViewer.replay"), more: t("community.videoViewer.more") }), [t]);
-  const renderItem = useCallback(({ item, index }: ListRenderItemInfo<HubPost>) => <VideoPage post={item} index={index} height={height} active={visible && index === activeIndex} muted={muted} pausedByOverlay={playbackPaused} gestureActive={gestureActive} isLast={index === posts.length - 1} labels={labels} canFollow={Boolean(item.authorId && item.authorId !== props.currentUserId)} onMutedChange={setMuted} onFinished={() => advance(index)} onLike={() => props.onLike(item)} onComments={() => props.onComments(item)} onRepost={() => props.onRepost(item)} onShare={() => { setSharing(true); void Promise.resolve(props.onShare(item)).finally(() => setSharing(false)); }} onSave={() => props.onSave(item)} onFollow={() => props.onFollow(item)} onMore={() => props.onMore(item)} onAuthorPress={() => props.onAuthorPress(item)} />, [activeIndex, advance, gestureActive, height, labels, muted, playbackPaused, posts.length, props, visible]);
+  const renderItem = useCallback(({ item, index }: ListRenderItemInfo<HubPost>) => <VideoPage post={item} index={index} height={height} active={visible && index === activeIndex} muted={muted} pausedByOverlay={playbackPaused} gestureActive={gestureActive} isLast={index === posts.length - 1} labels={labels} canFollow={Boolean(item.authorId && item.authorId !== props.currentUserId)} onMutedChange={setMuted} onFinished={() => advance(index)} onLike={() => props.onLike(item)} onComments={() => props.onComments(item)} onRepost={() => props.onRepost(item)} onShare={() => { setSharing(true); void Promise.resolve().then(() => props.onShare(item)).catch(() => undefined).finally(() => setSharing(false)); }} onSave={() => props.onSave(item)} onFollow={() => props.onFollow(item)} onMore={() => props.onMore(item)} onAuthorPress={() => props.onAuthorPress(item)} />, [activeIndex, advance, gestureActive, height, labels, muted, playbackPaused, posts.length, props, visible]);
 
   if (!visible || !posts.length) return null;
   return <Modal visible animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={close}>
-    <View style={s.root}>
-      <FlatList ref={listRef} data={posts} renderItem={renderItem} keyExtractor={(item) => item.feedKey ?? item.id} pagingEnabled decelerationRate="fast" showsVerticalScrollIndicator={false} initialScrollIndex={initialIndex} initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })} viewabilityConfig={viewabilityConfig} onViewableItemsChanged={onViewableItemsChanged} onScrollBeginDrag={() => { if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current); setGestureActive(true); }} onMomentumScrollBegin={() => { if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current); setGestureActive(true); }} onScrollEndDrag={() => { gestureTimerRef.current = setTimeout(() => setGestureActive(false), 180); }} onMomentumScrollEnd={() => { if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current); setGestureActive(false); }} extraData={{ activeIndex, muted, playbackPaused, gestureActive }} />
+    <View style={s.root} onLayout={event => { const measured = event.nativeEvent.layout.height; if (measured > 0) setHeight(measured); }}>
+      <FlatList ref={listRef} data={posts} renderItem={renderItem} keyExtractor={(item) => item.feedKey ?? item.id} pagingEnabled decelerationRate="fast" showsVerticalScrollIndicator={false} initialScrollIndex={initialIndex} initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3} onScrollToIndexFailed={({ index }) => listRef.current?.scrollToOffset({ offset: index * height, animated: false })} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })} viewabilityConfig={viewabilityConfig} onViewableItemsChanged={onViewableItemsChanged} onScrollBeginDrag={() => { if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current); setGestureActive(true); }} onMomentumScrollBegin={() => { if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current); setGestureActive(true); }} onScrollEndDrag={() => { gestureTimerRef.current = setTimeout(() => setGestureActive(false), 180); }} onMomentumScrollEnd={() => { if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current); setGestureActive(false); }} extraData={{ activeIndex, muted, playbackPaused, gestureActive }} />
+      <View style={{ position: "absolute", top: insets.top + 12, right: 16, flexDirection: "row", gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.previous")} disabled={activeIndex === 0} onPress={() => { const next = cursor.select(activeIndex - 1); setActiveIndex(next); listRef.current?.scrollToOffset({ offset: next * height, animated: true }); }} style={s.retry}><Text style={s.retryText}>{t("common.previous")}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.next")} disabled={activeIndex >= posts.length - 1} onPress={() => advance(activeIndex)} style={s.retry}><Text style={s.retryText}>{t("common.next")}</Text></Pressable>
+      </View>
       <Pressable accessibilityRole="button" accessibilityLabel={labels.close} onPress={close} hitSlop={10} style={[s.close, { top: insets.top + 12 }]}><X color="#fff" size={27} /></Pressable>
     </View>
   </Modal>;
@@ -80,8 +94,9 @@ const VideoPage = memo(function VideoPage({ post, height, active, muted, pausedB
   const uri = post.media?.type === "video" ? post.media.uri : "";
   const insets = useSafeAreaInsets();
   const [finished, setFinished] = useState(false);
+  useEffect(() => { setFinished(false); }, [active, uri]);
   return <View style={[s.page, { height }]}>
-    {active ? <ActiveVideo key={uri} uri={uri} muted={muted} paused={pausedByOverlay} interactionDisabled={gestureActive} labels={labels} onFinished={() => { setFinished(isLast); onFinished(); }} onReplay={() => setFinished(false)} /> : <VideoThumbnailPreview uri={uri} style={StyleSheet.absoluteFill} />}
+    {active ? <ActiveVideo key={post.media?.storagePath ?? uri.split("?")[0]} uri={uri} storagePath={post.media?.storagePath} muted={muted} paused={pausedByOverlay} interactionDisabled={gestureActive} labels={labels} onFinished={() => { setFinished(isLast); onFinished(); }} onReplay={() => setFinished(false)} /> : <VideoThumbnailPreview uri={uri} style={StyleSheet.absoluteFill} />}
     <View pointerEvents="box-none" style={[s.overlay, { paddingTop: insets.top + 78, paddingBottom: Math.max(insets.bottom + 24, 36) }]}>
       <View style={s.bottomRow}>
         <View style={s.details}>
@@ -104,29 +119,48 @@ const VideoPage = memo(function VideoPage({ post, height, active, muted, pausedB
   </View>;
 });
 
-function ActiveVideo({ uri, muted, paused, interactionDisabled, labels, onFinished, onReplay }: { uri: string; muted: boolean; paused: boolean; interactionDisabled: boolean; labels: Labels; onFinished: () => void; onReplay: () => void }) {
-  const [error, setError] = useState<string | null>(null);
+function ActiveVideo({ uri, storagePath, muted, paused, interactionDisabled, labels, onFinished, onReplay }: { uri: string; storagePath?: string; muted: boolean; paused: boolean; interactionDisabled: boolean; labels: Labels; onFinished: () => void; onReplay: () => void }) {
+  const [error, setError] = useState<string | null>(uri ? null : labels.playbackError);
   const [progress, setProgress] = useState(0);
   const [ended, setEnded] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  const [appActive, setAppActive] = useState(AppState.currentState === "active");
+  const [appActive, setAppActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
   const [tapFeedback, setTapFeedback] = useState<"play" | "pause" | null>(null);
   const mountedRef = useRef(true);
+  const finishNotified = useRef(false);
+  const retryPending = useRef(false);
+  const [retrying, setRetrying] = useState(false);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const player = useVideoPlayer(uri, (instance) => { instance.loop = false; instance.muted = muted; instance.staysActiveInBackground = false; instance.timeUpdateEventInterval = 0.2; });
+  const source = useRef(uri || null).current;
+  const player = useVideoPlayer(source, (instance) => { instance.loop = false; instance.muted = muted; instance.staysActiveInBackground = false; instance.timeUpdateEventInterval = 0.2; });
   const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
   const { status } = useEvent(player, "statusChange", { status: player.status });
   const safely = useCallback((action: () => void) => { if (!mountedRef.current) return; try { action(); } catch { /* The native player may already be releasing during a close or page change. */ } }, []);
   const showFeedback = useCallback((value: "play" | "pause") => { if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current); setTapFeedback(value); feedbackTimerRef.current = setTimeout(() => { if (mountedRef.current) setTapFeedback(null); }, 650); }, []);
   useEventListener(player, "timeUpdate", ({ currentTime }) => { if (!mountedRef.current) return; safely(() => setProgress(player.duration > 0 ? Math.min(1, currentTime / player.duration) : 0)); });
-  useEventListener(player, "statusChange", ({ status: next, error: nextError }) => { if (mountedRef.current) setError(next === "error" ? nextError?.message ?? labels.playbackError : null); });
-  useEventListener(player, "playToEnd", () => { if (!mountedRef.current) return; setEnded(true); setUserPaused(true); setProgress(1); onFinished(); });
+  useEventListener(player, "statusChange", ({ status: next }) => { if (mountedRef.current) setError(next === "error" ? labels.playbackError : null); });
+  useEventListener(player, "playToEnd", () => { if (!mountedRef.current) return; setEnded(true); setUserPaused(true); setProgress(1); });
+  useEffect(() => { if (ended && appActive && !paused && !interactionDisabled && !finishNotified.current) { finishNotified.current = true; onFinished(); } }, [appActive, ended, interactionDisabled, onFinished, paused]);
   useEffect(() => { safely(() => { player.muted = muted; }); }, [muted, player, safely]);
-  useEffect(() => { const shouldPlay = appActive && !paused && !userPaused && !ended && !error; safely(() => { if (shouldPlay) player.play(); else player.pause(); }); }, [appActive, ended, error, paused, player, safely, userPaused]);
+  useEffect(() => { const shouldPlay = appActive && !paused && !userPaused && !ended && !error; safely(() => { if (shouldPlay) player.play(); else player.pause(); }); }, [appActive, ended, error, paused, player, safely, userPaused, status]);
   useEffect(() => { const subscription = AppState.addEventListener("change", (state) => setAppActive(state === "active")); return () => subscription.remove(); }, []);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current); }; }, []);
-  const replay = () => { setEnded(false); setError(null); setProgress(0); setUserPaused(false); onReplay(); safely(() => { player.currentTime = 0; player.play(); }); showFeedback("play"); };
-  const retry = () => { setEnded(false); setError(null); setProgress(0); setUserPaused(false); safely(() => { player.replace(uri); player.muted = muted; player.play(); }); };
+  const replay = () => { finishNotified.current = false; setEnded(false); setError(null); setProgress(0); setUserPaused(false); onReplay(); safely(() => { player.currentTime = 0; player.play(); }); showFeedback("play"); };
+  const retry = async () => {
+    if (retryPending.current) return;
+    retryPending.current = true; setRetrying(true);
+    setError(null);
+    try {
+      const fresh = storagePath ? await getCommunityMediaSignedUrl(storagePath) : uri;
+      if (!fresh) throw new Error("Missing video");
+      if (!mountedRef.current) return;
+      await player.replaceAsync(fresh);
+      if (!mountedRef.current) return;
+      finishNotified.current = false; setEnded(false); setProgress(0); setUserPaused(false);
+      safely(() => { player.muted = muted; if (!paused && appActive) player.play(); });
+    } catch { if (mountedRef.current) setError(labels.playbackError); }
+    finally { retryPending.current = false; if (mountedRef.current) setRetrying(false); }
+  };
   const togglePlayback = () => {
     if (paused || interactionDisabled || error) return;
     if (ended) { replay(); return; }
@@ -137,9 +171,10 @@ function ActiveVideo({ uri, muted, paused, interactionDisabled, labels, onFinish
     <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? labels.pause : labels.play} accessibilityState={{ disabled: paused || interactionDisabled }} disabled={paused || interactionDisabled} onPress={togglePlayback} style={StyleSheet.absoluteFill}>
       <VideoView pointerEvents="none" player={player} style={StyleSheet.absoluteFill} nativeControls={false} contentFit="cover" surfaceType="textureView" />
     </Pressable>
-    {status === "loading" ? <View style={s.state}><ActivityIndicator color="#fff" size="large" /><Text style={s.stateText}>{labels.loading}</Text></View> : null}
-    {error ? <View style={s.state}><Text style={s.errorText}>{error}</Text><Pressable accessibilityRole="button" accessibilityLabel={labels.retry} onPress={retry} style={s.retry}><RefreshCw color="#fff" size={18} /><Text style={s.retryText}>{labels.retry}</Text></Pressable></View> : null}
+    {status === "loading" || retrying ? <View style={s.state}><ActivityIndicator color="#fff" size="large" /><Text style={s.stateText}>{labels.loading}</Text></View> : null}
+    {error ? <View style={s.state}><Text style={s.errorText}>{error}</Text><Pressable accessibilityRole="button" accessibilityLabel={labels.retry} onPress={() => void retry()} style={s.retry}><RefreshCw color="#fff" size={18} /><Text style={s.retryText}>{labels.retry}</Text></Pressable></View> : null}
     {tapFeedback ? <View pointerEvents="none" style={s.centerFeedback}>{tapFeedback === "play" ? <Play color="#fff" fill="#fff" size={32} /> : <View style={s.pauseGlyph}><View style={s.pauseBar} /><View style={s.pauseBar} /></View>}</View> : null}
+    {!tapFeedback && userPaused && !ended && !error && !paused ? <Pressable accessibilityRole="button" accessibilityLabel={labels.play} onPress={togglePlayback} style={s.centerControl}><Play color="#fff" fill="#fff" size={32}/></Pressable> : null}
     {!tapFeedback && ended && !error ? <Pressable accessibilityRole="button" accessibilityLabel={labels.replay} onPress={replay} style={s.centerControl}><RefreshCw color="#fff" size={32} /></Pressable> : null}
     <View style={s.progressTrack}><View style={[s.progressFill, { width: `${Math.round(progress * 100)}%` }]} /></View>
   </View>;

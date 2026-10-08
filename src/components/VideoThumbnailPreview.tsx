@@ -9,21 +9,23 @@ const pending = new Map<string, Promise<VideoThumbnail | null>>();
 let thumbnailQueue = Promise.resolve();
 
 function loadThumbnail(uri: string) {
+  if (!uri) return Promise.resolve(null);
   const cached = cache.get(uri);
   if (cached) return Promise.resolve(cached);
   const existing = pending.get(uri);
   if (existing) return existing;
   const task = new Promise<VideoThumbnail | null>((resolve) => {
-    thumbnailQueue = thumbnailQueue.then(async () => {
-      const player = createVideoPlayer(uri);
+    thumbnailQueue = thumbnailQueue.catch(() => undefined).then(async () => {
+      let player: ReturnType<typeof createVideoPlayer> | undefined;
       try {
+        player = createVideoPlayer(uri);
         const [thumbnail] = await player.generateThumbnailsAsync(0.25, { maxWidth: 720 });
-        if (thumbnail) cache.set(uri, thumbnail);
+        if (thumbnail) { cache.set(uri, thumbnail); if (cache.size > 32) cache.delete(cache.keys().next().value!); }
         resolve(thumbnail ?? null);
       } catch {
         resolve(null);
       } finally {
-        player.release();
+        try { player?.release(); } catch { /* A released native preview must not block subsequent videos. */ }
         pending.delete(uri);
       }
     });
@@ -36,6 +38,7 @@ export function VideoThumbnailPreview({ uri, style, label }: { uri: string; styl
   const [thumbnail, setThumbnail] = useState<VideoThumbnail | null>(() => cache.get(uri) ?? null);
   useEffect(() => {
     let active = true;
+    setThumbnail(cache.get(uri) ?? null);
     void loadThumbnail(uri).then((next) => { if (active) setThumbnail(next); });
     return () => { active = false; };
   }, [uri]);

@@ -33,6 +33,7 @@
     "test:community-upload": "node scripts/test-community-upload.js",
     "test:post-media": "node scripts/test-post-media.js",
     "test:post-publication": "node scripts/test-post-publication.js",
+    "test:reel-playback": "node scripts/test-reel-playback.js && node scripts/test-video-thumbnails.js",
     "test:network-fetch": "node scripts/test-network-fetch.js",
     "test:comment-likes": "node scripts/test-comment-likes.js",
     "test:chat-inbox": "node scripts/test-chat-inbox.js"

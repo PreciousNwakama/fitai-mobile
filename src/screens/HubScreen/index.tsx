@@ -1,3 +1,4 @@
+import { reelMediaKey } from "../../utils/reelPlayback";
 import { MAX_POST_MEDIA } from "../../utils/postMedia";
 import { DrawerResizeButton, DrawerCloseButton } from "../../components/DrawerControls";
 import * as ImagePicker from "expo-image-picker";
@@ -111,7 +112,7 @@ export function HubScreen() {
   const [liveError, setLiveError] = useState<string>();
   const [creatorApproved, setCreatorApproved] = useState(false);
   const filteredPosts = useMemo(() => posts.filter((post) => postMatchesHashtagFilter(post.body, category)), [category, posts]);
-  const videoPosts = useMemo(() => filteredPosts.flatMap(post => (post.mediaItems?.length ? post.mediaItems : post.media ? [post.media] : []).flatMap((media,index) => media.type === "video" ? [{ ...post, media, feedKey: index === 0 ? post.feedKey ?? post.id : (post.feedKey ?? post.id) + ":media:" + index }] : [])), [filteredPosts]);
+  const videoPosts = useMemo(() => filteredPosts.flatMap(post => (post.mediaItems?.length ? post.mediaItems : post.media ? [post.media] : []).flatMap((media,index) => media.type === "video" ? [{ ...post, media, feedKey: reelMediaKey(post.feedKey ?? post.id, index) }] : [])), [filteredPosts]);
   const displayedCommentsPost = useMemo(() => commentsPost ? posts.find((post) => post.id === commentsPost.id) ?? commentsPost : null, [commentsPost, posts]);
   const storyUser = { id: profile.id ?? "current-user", name: profile.fullName || "You", avatar: profile.avatarUrl };
   const openAuthorProfile = useCallback((post: HubPost) => {
