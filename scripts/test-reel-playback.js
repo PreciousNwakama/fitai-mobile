@@ -5,6 +5,13 @@ const ts = require('typescript');
 const exported = {};
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/utils/reelPlayback.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: exported });
 const { ReelCursor, reelMediaKey, ReelPlaybackGate } = exported;
+// Android hit testing: decorative overlay containers must not swallow video taps.
+const viewer = fs.readFileSync('src/screens/HubScreen/components/VideoFeedViewer.tsx', 'utf8');
+for (const container of ['bottomRow', 'details', 'rail']) {
+  assert.ok(viewer.includes(`<View pointerEvents="box-none" style={s.${container}}>`), `${container} must pass unused space through to playback`);
+}
+assert.ok(viewer.includes('onPress={togglePlayback} style={[StyleSheet.absoluteFill, { zIndex: 1 }]} />'), 'Playback target must be a sibling above the native video surface');
+assert.ok(viewer.includes('const nextPaused = !userPausedRef.current'), 'Rapid repeat taps must use synchronous intent rather than delayed native playing events');
 const gate = new ReelPlaybackGate();
 gate.update(true, false, false);
 assert.equal(gate.canPlay, true);
