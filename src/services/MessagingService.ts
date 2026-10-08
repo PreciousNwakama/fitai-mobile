@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { chatT } from "../utils/chatLocalization";
 import { supabase } from "../lib/supabase";
 import { isSharedLocation, type SharedLocation } from "./LocationSharingService";
@@ -303,7 +304,15 @@ export async function updateThreadState(threadId: string, userId: string, patch:
 }
 
 export async function restoreThreadForUser(threadId: string, userId: string) { return updateThreadState(threadId, userId, { deletedAt: null }); }
-export async function clearThreadForUser(threadId: string, userId: string) { return updateThreadState(threadId, userId, { clearedBefore: new Date().toISOString(), markedUnread: false }); }
+export async function clearThreadForUser(threadId: string, userId: string): Promise<string> {
+  if (!supabase || !isUuid(threadId) || !isUuid(userId)) throw new Error("Conversation unavailable");
+  const { data, error } = await supabase.rpc("clear_chat_history", { target: threadId });
+  if (error) throw error;
+  if (typeof data !== "string" || !Number.isFinite(Date.parse(data))) throw new Error("Chat clear confirmation unavailable. Please refresh this conversation.");
+  try { await AsyncStorage.setItem(`peefit:chat-clear:v1:${userId}:${threadId}`, data); }
+  catch { throw new Error("History cleared on the server, but saved history could not be updated. Please reopen the chat when online."); }
+  return data;
+}
 export async function deleteThreadForUser(threadId: string, userId: string) { return updateThreadState(threadId, userId, { deletedAt: new Date().toISOString(), archivedAt: null, pinnedAt: null, markedUnread: false }); }
 export async function blockChatUser(userId: string, blockedId: string) { if (!supabase) return; const { error } = await supabase.from("message_user_blocks").upsert({ blocker_id: userId, blocked_id: blockedId }, { onConflict: "blocker_id,blocked_id" }); if (error) throw error; }
 export async function reportChatThread(threadId: string, userId: string, reportedUserId: string, reason: "spam" | "harassment" | "unsafe_content" | "other") { if (!supabase) return; const { error } = await supabase.from("message_thread_reports").upsert({ thread_id: threadId, reporter_id: userId, reported_user_id: reportedUserId, reason }, { onConflict: "thread_id,reporter_id" }); if (error) throw error; }

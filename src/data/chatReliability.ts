@@ -77,13 +77,21 @@ export class ReliableConversation {
   }
   async start() {
     try {
+      const confirmedClear = await this.deps.storage.getItem(`peefit:chat-clear:v1:${this.user}:${this.thread}`);
       const value = await this.deps.storage.getItem(this.cacheKey);
       if (!this.active) return;
       if (value) {
         const record = JSON.parse(value);
         const messages: DirectMessage[] = Array.isArray(record.messages) ? record.messages.filter((row: DirectMessage) => row.threadId === this.thread && typeof row.id === "string" && typeof row.createdAt === "string") : [];
         const pending: PendingMessage[] = Array.isArray(record.pending) ? record.pending.filter((row: PendingMessage) => row.threadId === this.thread && row.senderId === this.user && typeof row.clientMessageId === "string").map((row: PendingMessage) => ({ ...row, status: "failed" })) : [];
-        this.update({ messages, pending, state: record.state, hasMore: Boolean(record.hasMore) });
+        const savedState = record.state;
+        if (confirmedClear && Number.isFinite(Date.parse(confirmedClear)) && (!savedState?.clearedBefore || compareTimestamps(confirmedClear, savedState.clearedBefore) > 0)) {
+          record.state = { ...savedState, clearedBefore: confirmedClear, markedUnread: false };
+        }
+        const cutoff = record.state?.clearedBefore;
+        this.update({ messages: cutoff ? messages.filter(message => compareTimestamps(message.createdAt, cutoff) > 0) : messages,
+          pending: cutoff ? pending.filter(message => compareTimestamps(message.createdAt, cutoff) > 0) : pending,
+          state: record.state, hasMore: Boolean(record.hasMore) });
       }
     } catch { /* A corrupt/unavailable cache must not prevent a server load. */ }
     if (!this.active) { this.hydrated(); return; }
@@ -136,6 +144,7 @@ export class ReliableConversation {
         if (!page.messages.length) break;
       }
       if (!this.active) return;
+      if (this.snapshot.state?.clearedBefore && (!state.clearedBefore || compareTimestamps(state.clearedBefore, this.snapshot.state.clearedBefore) < 0)) state.clearedBefore = this.snapshot.state.clearedBefore;
       this.update({ state });
       // Replace the loaded range from the server so offline deletion/recall is
       // reconciled too. Events received during this request take precedence.
@@ -166,6 +175,17 @@ export class ReliableConversation {
       this.update({ messages: this.merge([...older, ...this.snapshot.messages], this.events.values()), hasMore: page.hasMore, loadingOlder: false, offline: false });
       this.saveCache();
     } catch { this.update({ loadingOlder: false, offline: true, error: "older" }); }
+  };
+  applyClearedHistory = async (cutoff: string) => {
+    if (!this.active || !Number.isFinite(Date.parse(cutoff))) return;
+    this.syncEpoch++;
+    const clearedBefore = [this.snapshot.state?.clearedBefore, cutoff].filter((value): value is string => Boolean(value)).sort(compareTimestamps).at(-1)!;
+    const discarded = this.snapshot.pending.filter(message => compareTimestamps(message.createdAt, clearedBefore) <= 0 && message.status !== "sending");
+    this.update({ state: { ...this.snapshot.state, archived: this.snapshot.state?.archived ?? false, muted: this.snapshot.state?.muted ?? false, pinned: this.snapshot.state?.pinned ?? false, clearedBefore, markedUnread: false },
+      messages: this.snapshot.messages.filter(message => compareTimestamps(message.createdAt, clearedBefore) > 0),
+      pending: this.snapshot.pending.filter(message => !discarded.includes(message)), hasMore: false });
+    try { await this.persist(); } catch { this.update({ error: "storage" }); }
+    discarded.forEach(message => { void this.deps.release?.(message).catch(() => undefined); });
   };
   retryReadStatus = () => {
     if (!this.active) return;

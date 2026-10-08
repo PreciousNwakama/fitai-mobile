@@ -46,6 +46,21 @@ async function controllerTests() {
   await test("Older-page response cannot restore history cleared by a newer sync",async()=>{
     const f=fixture();f.source.rows=[row(8),row(9),row(10),row(11)];const c=f.make();await c.start();const gate=deferred();const original=f.deps.page;f.deps.page=(_,__,before)=>before?gate.promise:original(_,__,before);const older=c.loadOlder();f.source.state.clearedBefore="2026-10-05T09:00:00Z";f.source.rows=[];await c.sync();gate.resolve({messages:[row(8),row(9)],hasMore:false});await older;assert.equal(c.getSnapshot().messages.length,0);c.stop();
   });
+  await test("Confirmed clear persists and stale sync cannot restore history",async()=>{
+    const f=fixture();const c=f.make();await c.start();await tick();
+    const gate=deferred();f.deps.page=()=>gate.promise;const loading=c.sync();await tick();
+    await c.applyClearedHistory("2026-10-05T09:00:00Z");assert.equal(c.getSnapshot().messages.length,0);
+    gate.resolve({messages:[row(10),row(11)],hasMore:false});await loading;
+    assert.equal(c.getSnapshot().messages.length,0);
+    f.deps.page=async()=>({messages:[row(15,"2026-10-05T09:01:00Z")],hasMore:false});await c.sync();assert.equal(c.getSnapshot().messages[0].id,id(15));
+    await c.applyClearedHistory("2026-10-05T09:02:00Z");await tick();c.stop();
+    f.source.offline=true;const next=f.make();await next.start();assert.equal(next.getSnapshot().messages.length,0);next.stop();
+  });
+  await test("Inbox clear watermark filters old cache during offline reopen",async()=>{
+    const f=fixture();f.disk.set(`peefit:chat:v1:${user}:${thread}`,JSON.stringify({messages:[row(10)],pending:[],state:state()}));
+    f.disk.set(`peefit:chat-clear:v1:${user}:${thread}`,"2026-10-05T09:00:00Z");f.source.offline=true;
+    const c=f.make();await c.start();assert.equal(c.getSnapshot().messages.length,0);c.stop();
+  });
   await test("Corrupt cache recovers from the server",async()=>{
     const f=fixture();f.disk.set(`peefit:chat:v1:${user}:${thread}`,"invalid JSON");const c=f.make();await c.start();assert.equal(c.getSnapshot().messages.length,2);c.stop();
   });
@@ -147,8 +162,8 @@ function database() {
     }
     maybeSingle(){return this.execute(true);}single(){return this.execute(true);}then(yes,no){return this.execute().then(yes,no);}
   }
-  const client={rpc:async(name,args)=>{db.rpcCalls.push({name,args});return {data:null,error:db.offline?Error("offline"):null};},from:table=>new Query(table),channel:name=>{const channel={name,handlers:[],on(_,filter,callback){this.handlers.push({filter,callback});return this;},subscribe(callback){this.connection=callback;db.channels.push(this);return this;}};return channel;},removeChannel:async()=>undefined};
-  const service=load("src/services/MessagingService.ts",{"../utils/chatLocalization":{chatT:key=>key},"../lib/supabase":{supabase:client},"./LocationSharingService":{isSharedLocation:value=>Boolean(value?.latitude)},"../data/community":{loadCommunityPosts:async()=>[]}});
+  const client={rpc:async(name,args)=>{db.rpcCalls.push({name,args});return {data:name==="clear_chat_history" ? "2026-10-05T10:01:00.123456Z" : null,error:db.offline?Error("offline"):null};},from:table=>new Query(table),channel:name=>{const channel={name,handlers:[],on(_,filter,callback){this.handlers.push({filter,callback});return this;},subscribe(callback){this.connection=callback;db.channels.push(this);return this;}};return channel;},removeChannel:async()=>undefined};
+  const service=load("src/services/MessagingService.ts",{"@react-native-async-storage/async-storage":{setItem:async(key,value)=>{db.clearMarker={key,value};}},"../utils/chatLocalization":{chatT:key=>key},"../lib/supabase":{supabase:client},"./LocationSharingService":{isSharedLocation:value=>Boolean(value?.latitude)},"../data/community":{loadCommunityPosts:async()=>[]}});
   return {db,service};
 }
 async function serviceTests() {
@@ -159,6 +174,14 @@ async function serviceTests() {
   });
   await test("Production send preserves its id and full payload after lost acknowledgement and metadata failure",async()=>{
     const {db,service}=database();const input={clientMessageId:id(200),threadId:thread,senderId:user,receiverId:id(3),content:"reply",replyToId:id(100),sharedPostId:id(101)};db.lostAck=true;const sent=await service.sendDirectMessage(input);assert.equal(sent.id,input.clientMessageId);await service.sendDirectMessage(input);assert.equal(db.insertCalls,1);assert.equal(db.messages[0].reply_to_id,id(100));assert.equal(db.messages[0].shared_post_id,id(101));db.metadataFailure=true;const next=await service.sendDirectMessage({...input,clientMessageId:id(201)});assert.equal(next.id,id(201));
+  });
+  await test("Clearing uses only server cutoff and propagates failure",async()=>{
+    const {db,service}=database();const cutoff=await service.clearThreadForUser(thread,user);
+    assert.equal(cutoff,"2026-10-05T10:01:00.123456Z");assert.equal(db.upserts,0);
+    assert.equal(db.rpcCalls[0].name,"clear_chat_history");assert.equal(db.rpcCalls[0].args.target,thread);
+    assert.equal(db.clearMarker.value,cutoff);assert.equal(db.clearMarker.key,`peefit:chat-clear:v1:${user}:${thread}`);
+    db.offline=true;await assert.rejects(service.clearThreadForUser(thread,user));
+    await assert.rejects(service.clearThreadForUser("invalid",user));
   });
   await test("Production read receipts call the scoped RPC and propagate failures",async()=>{
     const {db,service}=database();db.messages=[{id:id(300),thread_id:thread,sender_id:id(3),receiver_id:user,created_at:"2026-10-05T09:00:00Z",read_at:null}];await service.markDirectMessagesRead(thread,user);await service.markDirectMessagesRead(thread,user);assert.equal(db.upserts,0);assert.equal(db.rpcCalls.length,2);assert.equal(db.rpcCalls[0].name,"mark_chat_read");assert.equal(db.rpcCalls[0].args.target,thread);db.offline=true;await assert.rejects(service.markDirectMessagesRead(thread,user));

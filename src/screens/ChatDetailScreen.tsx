@@ -1,3 +1,4 @@
+import { requestErrorMessage } from "../utils/requestError";
 import { forwardChatAttachment } from "../services/ForwardChatAttachment";
 import { resolveChatAttachment } from "../services/ChatAttachmentSource";
 import { forwardVoiceMessage } from "../services/ForwardVoiceMessage";
@@ -157,6 +158,7 @@ export function ChatDetailScreen() {
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMuted] = useState(false);
+  const clearingRef = useRef(false);
   const sendingRef = useRef(false);
   const [sending, setSending] = useState(false);
   const messageScrollRef = useRef<ScrollView>(null);
@@ -442,7 +444,12 @@ export function ChatDetailScreen() {
               <Text style={styles.threadMenuText}>{muted ? chatT("turnOnNotifications") : chatT("turnOffNotifications")}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => {
-              if (resolvedThreadId && user?.id) Alert.alert(chatT("clearConfirm"),chatT("clearConfirmBody"),[{text:chatT("cancel"),style:"cancel"},{text:chatT("clear"),style:"destructive",onPress:()=>void clearThreadForUser(resolvedThreadId,user.id).then(()=>reliable.controller?.sync()).catch(()=>Alert.alert(chatT("updateFailed"),chatT("connectionError")))}]);
+              if (resolvedThreadId && user?.id) Alert.alert(chatT("clearConfirm"),chatT("clearConfirmBody"),[{text:chatT("cancel"),style:"cancel"},{text:chatT("clear"),style:"destructive",onPress:()=>{
+                if (clearingRef.current) return; clearingRef.current=true;
+                void clearThreadForUser(resolvedThreadId,user.id).then(async cutoff=>{ await reliable.controller?.applyClearedHistory(cutoff); setSelectedIds([]); setReplyingTo(null); setActiveMessage(null); await reliable.controller?.sync(); })
+                  .catch(error=>Alert.alert(chatT("updateFailed"),requestErrorMessage(error,chatT("updateFailedBody"))))
+                  .finally(()=>{clearingRef.current=false;});
+              }}]);
               else if (!remoteEnabled) setMessages([]);
               setMenuOpen(false);
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
