@@ -1,3 +1,4 @@
+import { localChatInbox } from "../data/localChatInbox";
 import { requestErrorMessage } from "../utils/requestError";
 import { forwardChatAttachment } from "../services/ForwardChatAttachment";
 import { resolveChatAttachment } from "../services/ChatAttachmentSource";
@@ -139,7 +140,7 @@ export function ChatDetailScreen() {
   const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [resolveError, setResolveError] = useState(false);
   useEffect(()=>{if(!isUuid(threadId)||!user?.id)return;let active=true;void loadChatThread(threadId,user.id).then(value=>{if(active){setThreadMetadata({scope:metadataScope,...value});setResolveError(false);}}).catch(()=>{if(active)setResolveError(true);});return()=>{active=false;};},[metadataScope,connectionAttempt]);
-  const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id);
+  const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id, {otherUserId:recipientUserId,threadType:isGroup?"group":"private",title:isGroup?group?.title??route.params?.recipientName:recipient.name,avatarUrl:recipient.avatar});
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>(() => []);
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
@@ -156,7 +157,18 @@ export function ChatDetailScreen() {
     messages.filter(message=>!message.delivery).forEach((message) => seenMessages.current.add(message.id));
     announcementsReady.current = true;
   }, [messages, recipient.name]);
-  const [draft, setDraft, draftError] = useChatDraft(`peefit:chat-draft:${user?.id ?? "demo"}:${threadId}`);
+  const [draft, setDraft, draftError, draftReady] = useChatDraft(`peefit:chat-draft:${user?.id ?? "demo"}:${threadId}`);
+  useEffect(() => {
+    if (!user?.id || !resolvedThreadId || !remoteEnabled || !draftReady) return;
+    const last = reliable.snapshot.messages.at(-1);
+    const thread = { id:resolvedThreadId, otherUserId:recipientUserId??"", threadType:isGroup?"group" as const:"private" as const,
+      title:isGroup ? group?.title ?? route.params?.recipientName : recipient.name,
+      avatarUrl:isGroup ? undefined : recipient.avatar,
+      lastMessage:last?.content || undefined, lastMessageAt:last?.createdAt ?? new Date().toISOString(), unread:0,
+      archived:reliable.snapshot.state?.archived??false, muted:reliable.snapshot.state?.muted??false, pinned:reliable.snapshot.state?.pinned??false, markedUnread:reliable.snapshot.state?.markedUnread??false,
+      clearedBefore:reliable.snapshot.state?.clearedBefore, deletedAt:reliable.snapshot.state?.deletedAt };
+    void localChatInbox.update(user.id,thread,{draft,draftAt:new Date().toISOString()}).catch(()=>undefined);
+  },[user?.id,resolvedThreadId,remoteEnabled,draftReady,draft,recipientUserId,isGroup,recipient.name,recipient.avatar,group?.title,route.params?.recipientName]);
   const [attachmentDrawer, setAttachmentDrawer] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);

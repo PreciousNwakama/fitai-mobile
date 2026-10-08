@@ -2214,6 +2214,7 @@
     "broadcastLists": "브로드캐스트 목록",
     "broadcastSent": "{{count}}명에게 전달됨",
     "broadcastMessage": "브로드캐스트 메시지",
-    "selectedMembers": "멤버: {{count}}"
+    "selectedMembers": "멤버: {{count}}",
+    "draft": "초안"
   }
 }

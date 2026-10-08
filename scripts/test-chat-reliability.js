@@ -131,6 +131,10 @@ async function controllerTests() {
     assert.equal(c.getSnapshot().offline,false);assert.equal(c.getSnapshot().pending[0].failure,"unavailable");
     await c.enqueue({clientMessageId:id(53),threadId:thread,senderId:user,content:"later"});await tick();const before=calls;await tick();assert.equal(calls,before);assert.ok(calls<=3);assert.equal(c.getSnapshot().pending.length,2);c.stop();
   });
+  await test("Local inbox publication precedes send and a secondary index failure does not lose the queue",async()=>{
+    const f=fixture();let published=false;const original=f.deps.send;f.deps.publish=async snapshot=>{if(snapshot.pending.length)published=true;};f.deps.send=async pending=>{assert.equal(published,true);return original(pending);};const c=f.make();await c.start();await c.enqueue({clientMessageId:id(54),threadId:thread,senderId:user,content:"indexed"});await c.retryPending();assert.equal(c.getSnapshot().pending.length,0);c.stop();
+    const broken=fixture();broken.deps.publish=async()=>{throw Error("index full");};const next=broken.make();await next.start();await next.enqueue({clientMessageId:id(55),threadId:thread,senderId:user,content:"durable"});await next.retryPending();assert.equal(next.getSnapshot().pending.length,0);next.stop();
+  });
   await test("Disk-full enqueue retains draft responsibility and does not send",async()=>{
     const f=fixture();const c=f.make();await c.start();f.source.failStorage=true;await assert.rejects(c.enqueue({clientMessageId:id(52),threadId:thread,senderId:user,content:"unsaved"}));assert.equal(f.source.sends,0);assert.equal(c.getSnapshot().pending.length,0);c.stop();
   });

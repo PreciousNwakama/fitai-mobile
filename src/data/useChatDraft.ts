@@ -27,5 +27,5 @@ export function useChatDraft(key: string) {
     writing.current = writing.current.catch(() => undefined).then(() => AsyncStorage.setItem(key, record.text)).then(()=>{if(active)setFailure({key,error:false});}).catch(() => {if(active)setFailure({key,error:true});});
     return () => {active=false;};
   }, [key, record]);
-  return [value, setValue, failure.key===key&&failure.error] as const;
+  return [value, setValue, failure.key===key&&failure.error, record.key===key&&record.ready] as const;
 }

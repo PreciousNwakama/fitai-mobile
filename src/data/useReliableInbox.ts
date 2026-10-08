@@ -1,3 +1,4 @@
+import { localChatInbox } from "./localChatInbox";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
@@ -12,7 +13,11 @@ export function useReliableInbox(userId?: string, language?: string) {
   useEffect(()=>{
     if(!userId){setResult({key,snapshot:empty});return;}
     const controller=new ReliableInbox(userId,{
-      storage:AsyncStorage,load:()=>loadDirectThreads(userId),subscribe:refresh=>subscribeToUserThreads(userId,refresh,connected=>{if(connected)refresh();})
+      storage:AsyncStorage,load:()=>loadDirectThreads(userId),local:threads=>localChatInbox.merge(userId,threads),subscribe:refresh=>{
+        const remote=subscribeToUserThreads(userId,refresh,connected=>{if(connected)refresh();});
+        const local=localChatInbox.listen(userId,()=>void controller.refreshLocal());
+        return ()=>{remote();local();};
+      }
     });
     const update = () => setResult({key,controller,snapshot:controller.getSnapshot()});
     const unlisten = controller.listen(update);

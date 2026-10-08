@@ -2218,6 +2218,7 @@
     "broadcastLists": "Listy rozsyłania",
     "broadcastSent": "Dostarczono do {{count}} odbiorców",
     "broadcastMessage": "Wiadomość do rozesłania",
-    "selectedMembers": "Członkowie: {{count}}"
+    "selectedMembers": "Członkowie: {{count}}",
+    "draft": "Wersja robocza"
   }
 }

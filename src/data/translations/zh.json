@@ -2207,6 +2207,7 @@
     "broadcastLists": "广播列表",
     "broadcastSent": "已发送给 {{count}} 位收件人",
     "broadcastMessage": "广播消息",
-    "selectedMembers": "成员：{{count}}"
+    "selectedMembers": "成员：{{count}}",
+    "draft": "草稿"
   }
 }

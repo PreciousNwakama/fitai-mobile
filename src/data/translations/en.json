@@ -2114,7 +2114,7 @@
     "movePinHelp": "Tap anywhere on the map to move the pin.",
     "chooseLocation": "Choose your current location or search for a place.",
     "sendLocation": "Send location",
-    "sending": "Sending?",
+    "sending": "Sending…",
     "sharedLocation": "Shared location",
     "droppedPin": "Dropped pin",
     "north": "North",
@@ -2200,6 +2200,7 @@
     "broadcastLists": "Broadcast lists",
     "broadcastSent": "Delivered to {{count}} recipients",
     "broadcastMessage": "Broadcast message",
-    "selectedMembers": "Members: {{count}}"
+    "selectedMembers": "Members: {{count}}",
+    "draft": "Draft"
   }
 }

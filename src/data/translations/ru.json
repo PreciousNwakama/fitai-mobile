@@ -2218,6 +2218,7 @@
     "broadcastLists": "Списки рассылки",
     "broadcastSent": "Доставлено {{count}} получателям",
     "broadcastMessage": "Сообщение рассылки",
-    "selectedMembers": "Участники: {{count}}"
+    "selectedMembers": "Участники: {{count}}",
+    "draft": "Черновик"
   }
 }

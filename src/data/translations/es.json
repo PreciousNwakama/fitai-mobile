@@ -2209,6 +2209,7 @@
     "broadcastLists": "Listas de difusión",
     "broadcastSent": "Entregado a {{count}} destinatarios",
     "broadcastMessage": "Mensaje de difusión",
-    "selectedMembers": "Miembros: {{count}}"
+    "selectedMembers": "Miembros: {{count}}",
+    "draft": "Borrador"
   }
 }

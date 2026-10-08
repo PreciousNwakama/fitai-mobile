@@ -8,6 +8,7 @@ export type ConversationDependencies = {
   page(thread: string, user: string, before?: MessageCursor): Promise<DirectMessagePage>;
   state(thread: string, user: string): Promise<ThreadUserState>;
   read(thread: string, user: string): Promise<void>;
+  publish?(snapshot: ConversationSnapshot): Promise<void>;
   send(message: PendingMessage): Promise<DirectMessage>;
   subscribe(thread: string, user: string, change: (change: MessageChange) => void, state: () => void, connection: (connected: boolean) => void): () => void;
   stage?(message: PendingMessage): Promise<PendingMessage>;
@@ -58,7 +59,7 @@ export class ReliableConversation {
   }
   private persist() {
     const record = JSON.stringify({ messages: this.snapshot.messages.slice(-200), pending: this.snapshot.pending, state: this.snapshot.state, hasMore: this.snapshot.hasMore || this.snapshot.messages.length > 200 });
-    const write = this.writing.catch(() => undefined).then(() => { if (!this.active) throw new Error("Conversation closed"); return this.deps.storage.setItem(this.cacheKey, record); });
+    const write = this.writing.catch(() => undefined).then(() => { if (!this.active) throw new Error("Conversation closed"); return this.deps.storage.setItem(this.cacheKey, record).then(async()=>{try { await this.deps.publish?.(this.snapshot); } catch { /* Primary outbox persistence remains authoritative. */ }}); });
     this.writing = write;
     return write;
   }
@@ -113,6 +114,7 @@ export class ReliableConversation {
       if (reconnect) void this.sync();
       // Channel errors do not prove HTTP is offline; leave cached data intact.
     });
+    try { await this.deps.publish?.(this.snapshot); } catch { /* An index failure must not block loading. */ }
     this.hydrated();
     await this.sync();
   }
@@ -304,7 +306,8 @@ export class ReliableInbox {
   private active = true;
   private generation = 0;
   private unsubscribe: () => void = () => undefined;
-  constructor(readonly user: string, private deps: { storage: ConversationDependencies["storage"]; load(): Promise<DirectThread[]>; subscribe(refresh: () => void): () => void }) {}
+  private serverThreads: DirectThread[] = [];
+  constructor(readonly user: string, private deps: { storage: ConversationDependencies["storage"]; load(): Promise<DirectThread[]>; local?(threads: DirectThread[]): Promise<DirectThread[]>; subscribe(refresh: () => void): () => void }) {}
   getSnapshot = () => this.snapshot;
   listen = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
   private update(patch: Partial<InboxSnapshot>) {
@@ -318,7 +321,7 @@ export class ReliableInbox {
       const value = await this.deps.storage.getItem(`peefit:inbox:v1:${this.user}`);
       if (value && this.generation === initialGeneration) {
         const rows = JSON.parse(value);
-        if (Array.isArray(rows)) this.update({ threads: rows.filter(row => typeof row.id === "string") });
+        if (Array.isArray(rows)) { this.serverThreads = rows.filter(row => typeof row.id === "string"); this.update({ threads: this.serverThreads }); }
       }
     } catch { /* Server loading must work without a cache. */ }
     if (!this.active) return;
@@ -329,14 +332,25 @@ export class ReliableInbox {
     const generation = ++this.generation;
     this.update({ loading: true });
     try {
-      const threads = await this.deps.load();
+      const server = await this.deps.load();
+      let threads = server;
+      try { if (this.deps.local) threads = await this.deps.local(server); } catch { /* A secondary index failure must not hide server threads. */ }
       if (!this.active || generation !== this.generation) return;
+      this.serverThreads = server;
       this.update({ threads, error: false, loading: false });
       // A cache failure is not an inbox/network failure.
-      try { await this.deps.storage.setItem(`peefit:inbox:v1:${this.user}`, JSON.stringify(threads)); } catch { /* refreshable */ }
+      try { await this.deps.storage.setItem(`peefit:inbox:v1:${this.user}`, JSON.stringify(server)); } catch { /* refreshable */ }
     } catch {
-      if (generation === this.generation) this.update({ loading: false, error: true, threads: this.snapshot.threads ?? [] });
+      let threads = this.serverThreads;
+      try { if (this.deps.local) threads = await this.deps.local(threads); } catch { threads = this.snapshot.threads ?? threads; }
+      if (generation === this.generation) this.update({ loading: false, error: true, threads });
     }
+  };
+  refreshLocal = async () => {
+    const generation = this.generation;
+    try { const threads = this.deps.local ? await this.deps.local(this.serverThreads) : this.serverThreads;
+      if (this.active && generation === this.generation) this.update({threads});
+    } catch { /* Keep the visible inbox if local storage is unavailable. */ }
   };
   stop() { this.active = false; this.generation++; this.unsubscribe(); this.listeners.clear(); }
 }

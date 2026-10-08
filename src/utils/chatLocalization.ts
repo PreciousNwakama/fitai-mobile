@@ -40,7 +40,8 @@ export function chatLocationLabel(location: { label?: string; precision?: string
 }
 
 export function chatCompareNames(a: string, b: string) {
-  return new Intl.Collator(chatLocale(), { sensitivity: "base" }).compare(a, b);
+  try { return new Intl.Collator(chatLocale(), { sensitivity: "base" }).compare(a, b); }
+  catch { try { return a.localeCompare(b); } catch { return a < b ? -1 : a > b ? 1 : 0; } }
 }
 
 export function chatDirectoryInitial(name: string) {

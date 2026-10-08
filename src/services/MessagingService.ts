@@ -5,6 +5,7 @@ import { isSharedLocation, type SharedLocation } from "./LocationSharingService"
 import { loadCommunityPosts, type CommunityPost } from "../data/community";
 
 export type DirectThread = {
+  localStatus?: "draft" | "pending" | "sending" | "failed";
   id: string;
   otherUserId: string;
   threadType: "private" | "group";

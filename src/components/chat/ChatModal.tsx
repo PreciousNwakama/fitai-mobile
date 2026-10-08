@@ -1,7 +1,8 @@
+import { focusChatControl } from "../../utils/chatModalFocus";
 import { useTranslation } from "react-i18next";
 import { chatT } from "../../utils/chatLocalization";
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
-import { AccessibilityInfo, findNodeHandle, Keyboard, Modal, Pressable, Text, View, type ModalProps } from "react-native";
+import { Keyboard, Modal, Pressable, Text, View, type ModalProps } from "react-native";
 
 // Keep modal controls in their own accessibility tree and focus a named close
 // button after the native modal has appeared. Restore the invoking control when
@@ -14,9 +15,7 @@ export function ChatModal({ title, returnFocusRef, children, onShow, onDismiss, 
   const closeRef = useRef<View>(null);
   const wasVisible = useRef(false);
   const restore = () => {
-    const target = (returnFocusRef ?? screenFocusRef)?.current;
-    const node = target && findNodeHandle(target);
-    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    void focusChatControl(returnFocusRef ?? screenFocusRef);
   };
   useEffect(() => {
     if (wasVisible.current && !props.visible) restore();
@@ -24,8 +23,7 @@ export function ChatModal({ title, returnFocusRef, children, onShow, onDismiss, 
   }, [props.visible]);
   return <Modal {...props} onRequestClose={onRequestClose} onDismiss={() => { restore(); onDismiss?.(); }} onShow={(event) => {
     Keyboard.dismiss();
-    const node = closeRef.current && findNodeHandle(closeRef.current);
-    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    void focusChatControl(closeRef);
     onShow?.(event);
   }}>
     <View style={{ flex: 1 }} accessibilityViewIsModal importantForAccessibility="yes" onAccessibilityEscape={onRequestClose}>

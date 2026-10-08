@@ -2209,6 +2209,7 @@
     "broadcastLists": "Listes de diffusion",
     "broadcastSent": "Distribué à {{count}} destinataires",
     "broadcastMessage": "Message de diffusion",
-    "selectedMembers": "Membres : {{count}}"
+    "selectedMembers": "Membres : {{count}}",
+    "draft": "Brouillon"
   }
 }

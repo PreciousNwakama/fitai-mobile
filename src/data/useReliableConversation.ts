@@ -1,5 +1,7 @@
+import { localChatInbox } from "./localChatInbox";
+import type { DirectThread } from "../services/MessagingService";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { ReliableConversation, type ConversationSnapshot } from "./chatReliability";
@@ -8,13 +10,15 @@ import { deliverChatMessage, releaseChatMedia, stageChatMedia } from "../service
 
 const empty: ConversationSnapshot = { messages: [], pending: [], loading: false, loadingOlder: false, hasMore: false, offline: false, revision: 0 };
 
-export function useReliableConversation(threadId: string | null, userId?: string) {
+export function useReliableConversation(threadId: string | null, userId?: string, threadInfo?: Partial<DirectThread>) {
+  const infoRef=useRef({threadId,userId,info:threadInfo});infoRef.current={threadId,userId,info:threadInfo};
   const key = JSON.stringify([threadId,userId]);
   const [result,setResult] = useState<{key?:string;controller?:ReliableConversation;snapshot:ConversationSnapshot}>({snapshot:empty});
   useEffect(() => {
     if(!threadId||!userId){setResult({key,snapshot:empty});return;}
     const controller = new ReliableConversation(threadId,userId,{
       storage:AsyncStorage,page:loadDirectMessagePage,state:loadThreadUserState,read:markDirectMessagesRead,subscribe:subscribeToConversation,
+      publish:async snapshot=>{const last=snapshot.messages.at(-1);const info=infoRef.current.threadId===threadId&&infoRef.current.userId===userId?infoRef.current.info:threadInfo;await localChatInbox.update(userId,{id:threadId,otherUserId:info?.otherUserId??"",threadType:info?.threadType??"private",title:info?.title,avatarUrl:info?.avatarUrl,lastMessage:last?.content||undefined,lastMessageAt:last?.createdAt??new Date().toISOString(),unread:0,archived:snapshot.state?.archived??false,muted:snapshot.state?.muted??false,pinned:snapshot.state?.pinned??false,markedUnread:snapshot.state?.markedUnread??false,clearedBefore:snapshot.state?.clearedBefore,deletedAt:snapshot.state?.deletedAt},{pending:snapshot.pending});},
       locate:locateDirectMessage,send:deliverChatMessage,stage:stageChatMedia,release:releaseChatMedia
     });
     const update = () => setResult({ key,controller,snapshot:controller.getSnapshot() });

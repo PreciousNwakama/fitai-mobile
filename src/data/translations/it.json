@@ -2209,6 +2209,7 @@
     "broadcastLists": "Liste broadcast",
     "broadcastSent": "Consegnato a {{count}} destinatari",
     "broadcastMessage": "Messaggio broadcast",
-    "selectedMembers": "Membri: {{count}}"
+    "selectedMembers": "Membri: {{count}}",
+    "draft": "Bozza"
   }
 }

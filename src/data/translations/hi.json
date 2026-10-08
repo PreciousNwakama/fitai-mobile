@@ -2214,6 +2214,7 @@
     "broadcastLists": "प्रसारण सूचियाँ",
     "broadcastSent": "{{count}} प्राप्तकर्ताओं को भेजा गया",
     "broadcastMessage": "प्रसारण संदेश",
-    "selectedMembers": "सदस्य: {{count}}"
+    "selectedMembers": "सदस्य: {{count}}",
+    "draft": "मसौदा"
   }
 }
