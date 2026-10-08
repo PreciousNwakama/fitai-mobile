@@ -1,3 +1,4 @@
+import { useOpenNotifications } from "../hooks/useOpenNotifications";
 import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -8,7 +9,7 @@ import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { BadgeCheck, Bell, Bookmark, ChevronLeft, Edit3, Heart, LockKeyhole, MessageCircle, Play, Radio, Repeat2, Send, Share2, ShoppingBag, Sparkles, Star, Trash2, UserPlus, UsersRound } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -69,6 +70,7 @@ const publicTabs: Array<{ id: ProfileTab; label: string; icon: typeof UsersRound
 
 export function CommunityProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const openNotifications = useOpenNotifications();
   const route = useRoute<any>();
   const { user } = useAuth();
   const { t } = useTranslation();
@@ -87,6 +89,8 @@ export function CommunityProfileScreen() {
   const [loadError, setLoadError] = useState<string>();
   const premium = usePremium();
   const [alertsEnabled, setAlertsEnabled] = useState(true);
+  const alertsPending = useRef(false);
+  const [savingAlerts, setSavingAlerts] = useState(false);
   const [liked, setLiked] = useState<string[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
   const [selectedPost, setSelectedPost] = useState<CommunityProfilePost | null>(null);
@@ -213,11 +217,19 @@ export function CommunityProfileScreen() {
   }, [currentProfile.fullName, reload, t]);
 
   const toggleAlerts = useCallback(async (value: boolean) => {
+    if (alertsPending.current || !supabase || !user || !creator || !isValidProfileId(profileId)) return;
+    alertsPending.current = true;
+    setSavingAlerts(true);
+    const previous = alertsEnabled;
     setAlertsEnabled(value);
-    if (!supabase || !user || !creator) return;
-    const { error } = await supabase.from("creator_notification_preferences").upsert({ user_id: user.id, creator_id: profileId, enabled: value, updated_at: new Date().toISOString() }, { onConflict: "user_id,creator_id" });
-    if (error) setAlertsEnabled(!value);
-  }, [creator, profileId, user]);
+    try {
+      const { error } = await supabase.from("creator_notification_preferences").upsert({ user_id: user.id, creator_id: profileId, enabled: value, updated_at: new Date().toISOString() }, { onConflict: "user_id,creator_id" });
+      if (error) throw error;
+    } catch {
+      setAlertsEnabled(previous);
+      Alert.alert(t("notifications.title"), t("notifications.preferenceFailed"));
+    } finally { alertsPending.current = false; setSavingAlerts(false); }
+  }, [alertsEnabled, creator, profileId, t, user]);
 
   if (!fontsLoaded || loading) {
     return <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Loading profile...</Text></View>;
@@ -233,7 +245,7 @@ export function CommunityProfileScreen() {
         <View style={styles.coverTop}>
           <IconButton label="Go back" onPress={goBack}><ChevronLeft color={colors.white} size={23} strokeWidth={2.8} /></IconButton>
           <View style={styles.coverActions}>
-            <IconButton label="Notifications" onPress={() => navigation.navigate("Notifications")}><Bell color={colors.white} size={19} /></IconButton>
+            <IconButton label="Notifications" onPress={openNotifications}><Bell color={colors.white} size={19} /></IconButton>
           </View>
         </View>
         {creator && profile.creatorCategory ? <View style={styles.coverBottom}><View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.liveText}>CREATOR - {profile.creatorCategory.toUpperCase()}</Text></View><Text style={styles.coverName}>{profile.name}</Text><View style={styles.rating}><Star color={colors.warning} fill={colors.warning} size={15} /><Text style={styles.ratingText}>4.9 (2.3k)</Text></View></View> : null}
@@ -245,7 +257,7 @@ export function CommunityProfileScreen() {
         <View style={styles.statsRow}>{(creator && profile.creatorStats ? Object.entries(profile.creatorStats).map(([label, value]) => ({ label, value })) : [{ label: "followers", value: profile.stats.followers }, { label: "following", value: profile.stats.following }, { label: "posts", value: profile.stats.posts }]).map((item) => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{item.value}</Text><Text style={styles.statLabel}>{item.label.toUpperCase()}</Text></View>)}</View>
         {isSelf ? <><View style={styles.actionRow}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title="Edit profile" primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>Show profile QR code</Text></Pressable></> : <View style={styles.actionRow}><ActionButton icon={<UsersRound color={following ? colors.primary : colors.white} size={17} />} title={following ? "Following" : "Follow"} primary={!following} onPress={() => void handleFollow()} /><ActionButton icon={<UserPlus color={friendStatus === "accepted" ? colors.success : colors.primary} size={17} />} title={friendStatus === "accepted" ? "Friends" : friendStatus === "pending_sent" ? "Request sent" : friendStatus === "pending_received" ? "Accept friend" : "Add friend"} onPress={() => void handleFriendRequest()} /></View>}
         {!isSelf ? <View style={styles.utilityRow}><ActionButton icon={<MessageCircle color={colors.primary} size={17} />} title="Message" onPress={() => navigation.navigate("ChatDetail", { threadId: profile.id, recipientUserId: profile.id, recipientName: profile.name })} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title="Share" onPress={() => void shareProfile()} />{creator ? <ActionButton icon={<Star color={colors.primary} size={17} />} title={premium.isPremium ? "Premium" : "Unlock"} onPress={() => navigation.navigate("Pricing")} /> : null}</View> : null}
-        {creator && !isSelf ? <View style={styles.alertRow}><View><Text style={styles.alertTitle}>Creator alerts</Text><Text style={styles.alertText}>{alertsEnabled ? "Posts, live sessions, and offers are on." : "Alerts are muted."}</Text></View><Switch value={alertsEnabled} onValueChange={(value) => void toggleAlerts(value)} trackColor={{ false: "#DDD7E2", true: colors.secondary }} thumbColor={colors.white} /></View> : null}
+        {creator && !isSelf ? <View style={styles.alertRow}><View><Text style={styles.alertTitle}>Creator alerts</Text><Text style={styles.alertText}>{alertsEnabled ? "Posts, live sessions, and offers are on." : "Alerts are muted."}</Text></View><Switch accessibilityLabel="Creator alerts" disabled={savingAlerts} accessibilityState={{ busy: savingAlerts, disabled: savingAlerts }} value={alertsEnabled} onValueChange={(value) => void toggleAlerts(value)} trackColor={{ false: "#DDD7E2", true: colors.secondary }} thumbColor={colors.white} /></View> : null}
       </Animated.View>
 
       {creator && profile.creatorStats ? <View style={styles.creatorStatsRow}>{Object.entries(profile.creatorStats).map(([label, value]) => <View key={label} style={styles.creatorStat}><Text style={styles.creatorStatValue}>{value}</Text><Text style={styles.creatorStatLabel}>{label.toUpperCase()}</Text></View>)}</View> : null}

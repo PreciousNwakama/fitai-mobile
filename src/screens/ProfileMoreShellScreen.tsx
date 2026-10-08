@@ -1,3 +1,4 @@
+import { useOpenNotifications } from "../hooks/useOpenNotifications";
 import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -48,6 +49,7 @@ const profileColors = {
 export function ProfileMoreShellScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const openNotifications = useOpenNotifications();
   const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({
     Manrope: Manrope_400Regular,
@@ -236,7 +238,7 @@ export function ProfileMoreShellScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <Animated.View entering={FadeInDown.duration(450)} style={[styles.header, styles.headerCompact]}>
           <View style={styles.headerRight}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={() => navigation.navigate("Notifications")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("notifications.title", { defaultValue: "Notifications" })} onPress={openNotifications} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <Bell color={profileColors.textSecondary} size={20} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t("settings.title")} onPress={() => navigation.navigate("Settings")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>

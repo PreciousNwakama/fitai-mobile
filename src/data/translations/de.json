@@ -1252,7 +1252,9 @@
       "fourHoursAgo": "Vor 4 Stunden",
       "yesterday": "Gestern",
       "twoDaysAgo": "Vor 2 Tagen"
-    }
+    },
+    "refreshFailed": "Benachrichtigungen konnten nicht aktualisiert werden. Versuche es erneut.",
+    "preferenceFailed": "Deine Benachrichtigungseinstellung konnte nicht gespeichert werden. Versuche es erneut."
   },
   "workouts": {
     "detailTitle": "Trainingsdetails",

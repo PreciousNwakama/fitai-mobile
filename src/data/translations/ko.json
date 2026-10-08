@@ -1256,7 +1256,9 @@
     "templates": {
       "mealReminderTitle": "식사를 기록할 시간",
       "mealReminderMessage": "목표를 유지하려면 저녁 식사를 기록하는 것을 잊지 마세요."
-    }
+    },
+    "refreshFailed": "알림을 새로고침하지 못했습니다. 다시 시도하세요.",
+    "preferenceFailed": "알림 설정을 저장하지 못했습니다. 다시 시도하세요."
   },
   "workouts": {
     "detailTitle": "운동 세부정보",

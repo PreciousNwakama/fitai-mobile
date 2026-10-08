@@ -1256,7 +1256,9 @@
     "templates": {
       "mealReminderTitle": "Czas zapisa? posi?ek",
       "mealReminderMessage": "Nie zapomnij zapisa? kolacji, aby trzyma? si? planu."
-    }
+    },
+    "refreshFailed": "Nie udało się odświeżyć powiadomień. Spróbuj ponownie.",
+    "preferenceFailed": "Nie udało się zapisać ustawienia powiadomień. Spróbuj ponownie."
   },
   "workouts": {
     "detailTitle": "Szczegóły treningu",

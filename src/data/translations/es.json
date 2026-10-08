@@ -1252,7 +1252,9 @@
       "fourHoursAgo": "Hace 4 horas",
       "yesterday": "Ayer",
       "twoDaysAgo": "Hace 2 días"
-    }
+    },
+    "refreshFailed": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo.",
+    "preferenceFailed": "No se pudo guardar tu preferencia de notificaciones. Inténtalo de nuevo."
   },
   "workouts": {
     "detailTitle": "Detalle del entrenamiento",

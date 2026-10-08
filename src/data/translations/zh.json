@@ -1252,7 +1252,9 @@
       "fourHoursAgo": "4 小时前",
       "yesterday": "昨天",
       "twoDaysAgo": "2 天前"
-    }
+    },
+    "refreshFailed": "无法刷新通知。请重试。",
+    "preferenceFailed": "无法保存通知偏好设置。请重试。"
   },
   "workouts": {
     "detailTitle": "训练详情",

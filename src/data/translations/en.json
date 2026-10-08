@@ -1251,7 +1251,9 @@
       "fourHoursAgo": "4 hours ago",
       "yesterday": "Yesterday",
       "twoDaysAgo": "2 days ago"
-    }
+    },
+    "refreshFailed": "Notifications could not be refreshed. Try again.",
+    "preferenceFailed": "Your notification preference could not be saved. Try again."
   },
   "workouts": {
     "detailTitle": "Workout Detail",

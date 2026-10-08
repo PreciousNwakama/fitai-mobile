@@ -1,3 +1,4 @@
+import { NotificationRequests } from "../utils/notificationRequests";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
@@ -25,7 +26,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../data/auth";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
-import { applyReminderPreferences, clearRemoteNotifications, deliverPendingPushNotifications, getNotificationPreferences, getRemoteNotifications, markRemoteNotificationRead, saveNotificationPreferences, type RemoteNotification } from "../services/NotificationService";
+import { applyReminderPreferences, clearRemoteNotifications, getNotificationPreferences, getRemoteNotifications, markRemoteNotificationRead, saveNotificationPreferences, type RemoteNotification } from "../services/NotificationService";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 
@@ -86,62 +87,6 @@ export function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const entrance = useRef(new Animated.Value(0)).current;
-  const initialNotifications = useMemo<PeefitNotification[]>(
-    () => [
-      {
-        id: "ai-health-insight",
-        tone: "ai",
-        icon: Sparkles,
-        title: t("notifications.samples.aiInsightTitle", { defaultValue: "AI Health Insight" }),
-        message: t("notifications.samples.aiInsightMessage", {
-          defaultValue: "Based on your activity today, your recovery is optimal. Try a HIIT session for peak performance."
-        }),
-        time: t("notifications.time.now", { defaultValue: "NOW" }),
-        section: "today",
-        read: false,
-        badge: t("notifications.personalized", { defaultValue: "Personalized" })
-      },
-      {
-        id: "goal-achieved",
-        tone: "success",
-        icon: Award,
-        title: t("notifications.samples.goalAchievedTitle", { defaultValue: "Goal Achieved!" }),
-        message: t("notifications.samples.goalAchievedMessage", {
-          defaultValue: "You crushed your 10k step goal. That's a 5-day streak. Keep it up."
-        }),
-        time: t("notifications.time.twoHoursAgoShort", { defaultValue: "2h ago" }),
-        section: "today",
-        read: true
-      },
-      {
-        id: "missing-lunch-log",
-        tone: "warning",
-        icon: Utensils,
-        title: t("notifications.samples.missingLunchTitle", { defaultValue: "Missing Lunch Log" }),
-        message: t("notifications.samples.missingLunchMessage", {
-          defaultValue: "Don't forget to track your nutrition for accurate macro-nutrient insights."
-        }),
-        time: t("notifications.time.yesterday", { defaultValue: "Yesterday" }),
-        section: "yesterday",
-        read: true
-      },
-      {
-        id: "friend-followed",
-        tone: "friend",
-        icon: UserRound,
-        title: t("notifications.samples.friendFollowedTitle", { defaultValue: "Sarah followed you" }),
-        message: t("notifications.samples.friendFollowedMessage", {
-          defaultValue: "Your friend Sarah is now following your fitness journey. Want to follow back?"
-        }),
-        time: t("notifications.time.yesterday", { defaultValue: "Yesterday" }),
-        section: "yesterday",
-        read: true,
-        actionLabel: t("notifications.followBack", { defaultValue: "Follow Back" }),
-        imageUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&q=80"
-      }
-    ],
-    [t]
-  );
   const reminderPreferences = useMemo<ReminderPreference[]>(
     () => [
       {
@@ -170,6 +115,12 @@ export function NotificationsScreen() {
   );
   const [notifications, setNotifications] = useState<PeefitNotification[]>([]);
   const [followed, setFollowed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [preferenceFailed, setPreferenceFailed] = useState(false);
+  const [loadingNotifications, setLoadingNotifications] = useState(true);
+  const refreshNotifications = useRef<NotificationRequests | null>(null);
+  const savingPreference = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [preferences, setPreferences] = useState({ steps: true, meals: true, workouts: false });
 
   useEffect(() => {
@@ -192,7 +143,7 @@ export function NotificationsScreen() {
       });
     }
 
-    void loadPreferences();
+    void loadPreferences().catch(() => undefined);
 
     return () => {
       mounted = false;
@@ -200,21 +151,20 @@ export function NotificationsScreen() {
   }, [user?.id]);
 
   useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      try {
-        await deliverPendingPushNotifications();
-        const remote = await getRemoteNotifications(user?.id);
-        if (mounted) setNotifications(remote.map(mapRemoteNotification));
-      } catch {
-        if (mounted) setNotifications([]);
-      }
-    };
-    void load();
-    if (!supabase || !user?.id) return () => { mounted = false; };
+    setNotifications([]);
+    setLoadFailed(false);
+    setLoadingNotifications(true);
+    const requests = new NotificationRequests(
+      () => getRemoteNotifications(user?.id),
+      (rows) => { setNotifications((rows as RemoteNotification[]).map(mapRemoteNotification)); setLoadFailed(false); setLoadingNotifications(false); },
+      () => { setLoadFailed(true); setLoadingNotifications(false); }
+    );
+    refreshNotifications.current = requests;
+    void requests.refresh();
+    if (!supabase || !user?.id) return () => { requests.stop(); };
     const client = supabase;
-    const channel = client.channel(`notifications:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => { void load(); }).subscribe();
-    return () => { mounted = false; void client.removeChannel(channel); };
+    const channel = client.channel(`notifications:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => { void requests.refresh(); }).subscribe();
+    return () => { requests.stop(); void client.removeChannel(channel).catch(() => undefined); };
   }, [user?.id]);
 
   const todayNotifications = notifications.filter((notification) => notification.section === "today");
@@ -236,8 +186,7 @@ export function NotificationsScreen() {
 
   function clearAll() {
     HapticService.impactLight();
-    setNotifications([]);
-    void clearRemoteNotifications(user?.id).catch(() => undefined);
+    void clearRemoteNotifications(user?.id).then(() => refreshNotifications.current?.refresh()).catch(() => setLoadFailed(true));
   }
 
   const animatedStyle = { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] };
@@ -248,6 +197,9 @@ export function NotificationsScreen() {
   }
 
   async function updateReminderPreference(id: ReminderPreference["id"], value: boolean) {
+    if (savingPreference.current) return;
+    savingPreference.current = true;
+    setSaving(true);
     HapticService.selection();
     setPreferences((current) => ({ ...current, [id]: value }));
 
@@ -260,10 +212,12 @@ export function NotificationsScreen() {
 
     try {
       await saveNotificationPreferences(user?.id, patch);
-      await applyReminderPreferences(user?.id);
+      setPreferenceFailed(false);
+      await applyReminderPreferences(user?.id).catch(() => setPreferenceFailed(true));
     } catch {
       setPreferences((current) => ({ ...current, [id]: !value }));
-    }
+      setPreferenceFailed(true);
+    } finally { savingPreference.current = false; setSaving(false); }
   }
 
   if (!fontsLoaded) {
@@ -293,12 +247,16 @@ export function NotificationsScreen() {
 
       <Animated.View style={[styles.body, animatedStyle]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: 136 + insets.bottom }]}>
+        {loadFailed ? <View accessibilityLiveRegion="polite" style={{ padding: 16, gap: 8 }}><Text style={styles.emptySubtext}>{t("notifications.refreshFailed")}</Text><Pressable accessibilityRole="button" onPress={() => { void refreshNotifications.current?.refresh(); }} style={styles.iconButton}><Text>{t("common.retry")}</Text></Pressable></View> : null}
+        {preferenceFailed ? <Text accessibilityLiveRegion="polite" style={styles.emptySubtext}>{t("notifications.preferenceFailed")}</Text> : null}
+        {loadingNotifications ? <ActivityIndicator accessibilityLabel={t("notifications.title")} color="#6B38D4" /> : null}
         <Text style={styles.sectionTitle}>{t("notifications.reminderPreferences", { defaultValue: "Reminder Preferences" })}</Text>
         <View style={styles.preferencesCard}>
           {reminderPreferences.map((preference, index) => (
             <PreferenceRow
               key={preference.id}
               preference={preference}
+              disabled={saving}
               value={preferences[preference.id]}
               last={index === reminderPreferences.length - 1}
               onValueChange={(value) => {
@@ -325,7 +283,7 @@ export function NotificationsScreen() {
               onFollowBack={followBack}
             />
           </>
-        ) : (
+        ) : !loadingNotifications && !loadFailed ? (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIcon}>
               <BellOff color="#817B88" size={40} strokeWidth={2.2} />
@@ -333,7 +291,7 @@ export function NotificationsScreen() {
             <Text style={styles.emptyTitle}>{t("notifications.allCaughtUp", { defaultValue: "All caught up!" })}</Text>
             <Text style={styles.emptySubtext}>{t("notifications.allCaughtUpSub", { defaultValue: "Check back later for new health insights and reminders." })}</Text>
           </View>
-        )}
+        ) : null}
       </ScrollView>
       </Animated.View>
 
@@ -353,10 +311,12 @@ export function NotificationsScreen() {
 
 function PreferenceRow({
   preference,
+  disabled,
   value,
   last,
   onValueChange
 }: {
+  disabled: boolean;
   preference: ReminderPreference;
   value: boolean;
   last: boolean;
@@ -377,6 +337,9 @@ function PreferenceRow({
         </View>
       </View>
       <Switch
+        accessibilityLabel={preference.title}
+        disabled={disabled}
+        accessibilityState={{ disabled, busy: disabled }}
         value={value}
         onValueChange={onValueChange}
         trackColor={{ false: "#D8D2DD", true: "#006A61" }}

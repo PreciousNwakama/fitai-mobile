@@ -1256,7 +1256,9 @@
     "templates": {
       "mealReminderTitle": "भोजन लॉग करने का समय",
       "mealReminderMessage": "सही रास्ते पर रहने के लिए रात का भोजन लॉग करना न भूलें।"
-    }
+    },
+    "refreshFailed": "सूचनाएँ अपडेट नहीं हो सकीं। फिर कोशिश करें।",
+    "preferenceFailed": "आपकी सूचना प्राथमिकता सेव नहीं हो सकी। फिर कोशिश करें।"
   },
   "workouts": {
     "detailTitle": "कसरत विवरण",

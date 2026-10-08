@@ -1256,7 +1256,9 @@
     "templates": {
       "mealReminderTitle": "Öğününü Kaydetme Zamanı",
       "mealReminderMessage": "Yolda kalmak i?in ak?am yeme?ini kaydetmeyi unutma."
-    }
+    },
+    "refreshFailed": "Bildirimler yenilenemedi. Tekrar deneyin.",
+    "preferenceFailed": "Bildirim tercihiniz kaydedilemedi. Tekrar deneyin."
   },
   "workouts": {
     "detailTitle": "Antrenman Detayı",

@@ -1252,7 +1252,9 @@
       "fourHoursAgo": "4 ore fa",
       "yesterday": "Ieri",
       "twoDaysAgo": "2 giorni fa"
-    }
+    },
+    "refreshFailed": "Impossibile aggiornare le notifiche. Riprova.",
+    "preferenceFailed": "Impossibile salvare la preferenza delle notifiche. Riprova."
   },
   "workouts": {
     "detailTitle": "Dettaglio allenamento",

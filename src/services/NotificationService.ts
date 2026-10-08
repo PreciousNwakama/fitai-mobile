@@ -368,10 +368,8 @@ export async function saveNotificationPreferences(userId: string | undefined, pr
     updatedAt: new Date().toISOString()
   };
 
-  await AsyncStorage.setItem(notificationPreferencesKey, JSON.stringify(next));
-
   if (supabase && userId) {
-    await supabase.from("notification_preferences").upsert({
+    const { error } = await supabase.from("notification_preferences").upsert({
       user_id: userId,
       step_reminder_enabled: next.stepReminderEnabled,
       step_reminder_time: next.stepReminderTime,
@@ -383,7 +381,9 @@ export async function saveNotificationPreferences(userId: string | undefined, pr
       community_notifications_enabled: next.communityNotificationsEnabled,
       updated_at: next.updatedAt
     }, { onConflict: "user_id" });
+    if (error) throw error;
   }
+  await AsyncStorage.setItem(notificationPreferencesKey, JSON.stringify(next));
 
   return next;
 }
@@ -603,7 +603,7 @@ export async function getRemoteNotifications(userId?: string, limit = 50): Promi
   if (!supabase || !userId) return [];
   const { data, error } = await supabase.from("notifications").select("id,type,title,message,actor_id,entity_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit);
   if (error || !data) throw error ?? new Error("Notifications could not be loaded.");
-  return data.map((row) => ({ id: row.id as string, type: row.type as string, title: row.title as string, message: row.message as string, actorId: row.actor_id as string | undefined, entityId: row.entity_id as string | undefined, readAt: row.read_at as string | undefined, createdAt: row.created_at as string }));
+  return data.filter((row) => typeof row.id === "string").map((row) => ({ id: row.id as string, type: typeof row.type === "string" ? row.type : "", title: typeof row.title === "string" ? row.title : "", message: typeof row.message === "string" ? row.message : "", actorId: typeof row.actor_id === "string" ? row.actor_id : undefined, entityId: typeof row.entity_id === "string" ? row.entity_id : undefined, readAt: typeof row.read_at === "string" ? row.read_at : undefined, createdAt: typeof row.created_at === "string" ? row.created_at : "" }));
 }
 
 export async function markRemoteNotificationRead(userId: string | undefined, notificationId: string) {
