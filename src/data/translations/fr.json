@@ -875,7 +875,8 @@
       "motivation": "Motivation",
       "discipline": "Discipline"
     },
-    "hubTitle": "Hub"
+    "hubTitle": "Hub",
+    "mediaLoadFailed": "Impossible de charger cette pièce jointe. Appuyez sur Réessayer pour la rouvrir."
   },
   "bodyReport": {
     "title": "Rapport corporel",

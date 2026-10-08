@@ -1,3 +1,4 @@
+import type { PostMediaItem } from "../../../utils/communityPostMedia";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../data/auth";
 import { loadChannels, type Channel } from "../../../data/channels";
@@ -10,7 +11,7 @@ import { clearPostFeedback, reportCommunityPost, setPostFeedback, type PostFeedb
 import { toggleFollow } from "../../../services/SocialService";
 
 export type HubComment = { id: string; userId?: string; authorName: string; authorHandle?: string; avatarUrl?: string; text: string; createdAt: string; parentCommentId?: string; likes?: number; liked?: boolean; pinned?: boolean; pinnedAt?: string };
-export type HubPost = { id: string; feedKey?: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; reposted?: boolean; repostedById?: string; repostedByName?: string; repostedByHandle?: string; repostedAt?: string; avatar?: string; mediaItems?: Array<{ type: "image" | "video"; uri: string }>; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection; commentItems?: HubComment[]; isPremium?: boolean; location?: SharedLocation; followingAuthor?: boolean; feedback?: PostFeedbackSignal; visibilitySource?: "following" | "friend" | "category" | "repost" | "community" };
+export type HubPost = { id: string; feedKey?: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; reposted?: boolean; repostedById?: string; repostedByName?: string; repostedByHandle?: string; repostedAt?: string; avatar?: string; mediaItems?: PostMediaItem[]; media?: { type: "image" | "video"; uri: string }; audience?: AudienceSelection; commentItems?: HubComment[]; isPremium?: boolean; location?: SharedLocation; followingAuthor?: boolean; feedback?: PostFeedbackSignal; visibilitySource?: "following" | "friend" | "category" | "repost" | "community" };
 export type HubThread = { id: string; name: string; role: string; message: string; unread: number; group?: boolean; avatar?: string; otherUserId?: string };
 export type HubStory = { id: string; userId: string; userName: string; avatar?: string; createdAt: number; mediaType: "image" | "video"; uri: string; mediaStoragePath?: string; caption?: string; viewed?: boolean; audience?: AudienceSelection; sharedPost?: HubPost };
 export type HubCreator = { id: string; name: string; category: string; avatar?: string; verified: boolean };
@@ -122,7 +123,22 @@ export function useHubData() {
   const editComment = useCallback(async (commentId: string, text: string) => { setPosts((await editCommunityComment(commentId, text)).map(mapPost)); }, []);
   const removeComment = useCallback(async (commentId: string, postId: string) => { setPosts((await deleteCommunityComment(commentId, postId)).map(mapPost)); }, []);
   const pinComment = useCallback(async (commentId: string, postId: string, pinned: boolean) => { setPosts((await setCommunityCommentPinned(commentId, postId, pinned)).map(mapPost)); }, []);
-  const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; onMediaProgress?: (completed: number, total: number) => void; mediaUris?: string[]; mediaTypes?: Array<"image" | "video">; mediaType?: "image" | "video" }) => { const body = input.body.trim(); setPosts((await createCommunityPost({ authorName: input.authorName, body, category: inferCategory(body), imageUris: input.mediaUris, onMediaProgress: input.onMediaProgress, mediaTypes: input.mediaTypes, mediaType: input.mediaType, audience: input.audience, isPremium: input.isPremium })).map(mapPost)); }, []);
+  const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; onMediaProgress?: (completed: number, total: number) => void; mediaUris?: string[]; mediaTypes?: Array<"image" | "video">; mediaType?: "image" | "video" }) => {
+    const body = input.body.trim();
+    commentRevision.current++;
+    const published = await createCommunityPost({
+      authorName: input.authorName, body, category: inferCategory(body), imageUris: input.mediaUris,
+      onMediaProgress: input.onMediaProgress, mediaTypes: input.mediaTypes, mediaType: input.mediaType,
+      audience: input.audience, isPremium: input.isPremium
+    });
+    commentRevision.current++;
+    setPosts(current => {
+      const returned = published.map(mapPost);
+      const ids = new Set(returned.map(post => post.id));
+      return published.some(post => post.publicationRefreshPending)
+        ? [...returned, ...current.filter(post => !ids.has(post.id))] : returned;
+    });
+  }, []);
   const createStory = useCallback(async (input: { mediaType: "image" | "video"; uri: string; caption?: string; audience?: AudienceSelection; fileSize?: number; durationMs?: number; mimeType?: string; onProgress?: (progress: number) => void }) => { const result = await createCommunityStory(input); if (result) { const viewed = new Set(await getViewedCommunityStoryIds(user?.id)); setStories(result.map((story) => mapStory(story, viewed))); } }, [user?.id]);
   const markStoryViewed = useCallback((storyId: string) => { setStories((current) => current.map((story) => story.id === storyId ? { ...story, viewed: true } : story)); void markCommunityStoryViewed(storyId, user?.id); }, [user?.id]);
   const pruneStories = useCallback(() => setStories((current) => activeStories(current)), []);

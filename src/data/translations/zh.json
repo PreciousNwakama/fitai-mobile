@@ -875,7 +875,8 @@
       "motivation": "Jili",
       "discipline": "Zilv"
     },
-    "hubTitle": "中心"
+    "hubTitle": "中心",
+    "mediaLoadFailed": "无法加载此附件。点击重试以重新打开。"
   },
   "bodyReport": {
     "title": "身体报告",

@@ -875,7 +875,8 @@
       "motivation": "Motivazione",
       "discipline": "Disciplina"
     },
-    "hubTitle": "Hub"
+    "hubTitle": "Hub",
+    "mediaLoadFailed": "Impossibile caricare questo allegato. Tocca Riprova per aprirlo di nuovo."
   },
   "bodyReport": {
     "title": "Report corporeo",

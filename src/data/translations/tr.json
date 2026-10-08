@@ -875,7 +875,8 @@
       "motivation": "Motivasyon",
       "discipline": "Disiplin"
     },
-    "hubTitle": "Merkez"
+    "hubTitle": "Merkez",
+    "mediaLoadFailed": "Bu ek yüklenemedi. Yeniden açmak için Tekrar dene seçeneğine dokunun."
   },
   "bodyReport": {
     "title": "Vücut Raporu",

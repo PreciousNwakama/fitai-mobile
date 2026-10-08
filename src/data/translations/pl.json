@@ -875,7 +875,8 @@
       "motivation": "Motywacja",
       "discipline": "Dyscyplina"
     },
-    "hubTitle": "Centrum"
+    "hubTitle": "Centrum",
+    "mediaLoadFailed": "Nie udało się wczytać załącznika. Stuknij Spróbuj ponownie, aby go otworzyć."
   },
   "bodyReport": {
     "title": "Raport ciała",

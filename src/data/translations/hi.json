@@ -875,7 +875,8 @@
       "motivation": "Prerna",
       "discipline": "Anushasan"
     },
-    "hubTitle": "हब"
+    "hubTitle": "हब",
+    "mediaLoadFailed": "यह अटैचमेंट लोड नहीं हो सका। इसे फिर खोलने के लिए दोबारा कोशिश करें पर टैप करें।"
   },
   "bodyReport": {
     "title": "शारीरिक रिपोर्ट",

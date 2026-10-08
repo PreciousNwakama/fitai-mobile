@@ -875,7 +875,8 @@
       "motivation": "Motivatsiya",
       "discipline": "Distsiplina"
     },
-    "hubTitle": "Хаб"
+    "hubTitle": "Хаб",
+    "mediaLoadFailed": "Не удалось загрузить вложение. Нажмите «Повторить», чтобы открыть его снова."
   },
   "bodyReport": {
     "title": "Отчет о состоянии тела",

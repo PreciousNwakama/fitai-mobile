@@ -875,7 +875,8 @@
       "motivation": "Motivation",
       "discipline": "Discipline"
     },
-    "hubTitle": "Hub"
+    "hubTitle": "Hub",
+    "mediaLoadFailed": "This attachment could not be loaded. Tap Retry to open it again."
   },
   "bodyReport": {
     "title": "Body Report",

@@ -1,3 +1,4 @@
+import { resolvePostMedia, type PostMediaItem } from "../utils/communityPostMedia";
 import { MAX_POST_MEDIA, uploadPostMediaBatch } from "../utils/postMedia";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
@@ -46,7 +47,8 @@ export type CommunityPost = {
   imageStoragePath?: string;
   imageTall?: boolean;
   mediaType?: "image" | "video";
-  mediaItems?: Array<{ type: "image" | "video"; uri: string }>;
+  mediaItems?: PostMediaItem[];
+  publicationRefreshPending?: boolean;
   repostedFrom?: string;
   reposted?: boolean;
   repostId?: string;
@@ -375,51 +377,43 @@ export async function createCommunityPost(input: {
   if (supabase && user) {
     const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType, input.mediaTypes, input.onMediaProgress);
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
-    const { data: insertedPost, error } = await supabase.from("community_posts").insert({
-      user_id: user.id,
+    const { data: postId, error } = await supabase.rpc("publish_community_post", { p_post: {
       content: `__peefit_body_v2__\n${input.body.trim()}`,
       location: input.location ?? null,
-      media_urls: mediaUrls.length ? mediaUrls : null,
+      media_urls: mediaUrls,
       category: toDbCategory(primaryCategory),
       post_type: toDbPostType(primaryCategory),
-      likes_count: 0,
-      comments_count: 0,
       audience_scope: input.audience?.scope ?? "friends",
       audience_exclusions: input.audience?.excludedFriendIds ?? [],
       audience_allowlist: input.audience?.allowedFriendIds ?? [],
-      is_premium: Boolean(input.isPremium),
-      updated_at: new Date().toISOString()
-    }).select("id").single();
-
-    if (!error) {
-      const selectedIds = input.audience?.scope === "friends_except" ? input.audience.excludedFriendIds ?? [] : input.audience?.allowedFriendIds ?? [];
-      const relationType = input.audience?.scope === "friends_except" ? "exclude" : "allow";
-      if (insertedPost?.id && selectedIds.length) {
-        await supabase.from("content_audience_members").insert(selectedIds.map((viewerId) => ({ content_type: "post", content_id: insertedPost.id, viewer_id: viewerId, relation_type: relationType })));
-      }
-      const assets = mediaUploads
-        .filter((upload): upload is { reference: string; objectPath: string } => Boolean(upload.objectPath))
-        .map((upload) => ({
-          object_path: upload.objectPath,
-          bucket_id: communityMediaBucket,
-          owner_id: user.id,
-          content_type: "post",
-          content_id: insertedPost.id
-        }));
-      if (assets.length) {
-        const { error: assetError } = await supabase.from("community_media_assets").insert(assets);
-        if (assetError) {
-          await supabase.from("community_posts").delete().eq("id", insertedPost.id);
-          await supabase.storage.from(communityMediaBucket).remove(assets.map((asset) => asset.object_path));
-          throw assetError;
-        }
-      }
-      return loadCommunityPosts();
+      is_premium: Boolean(input.isPremium)
+    } });
+    if (error || typeof postId !== "string") {
+      const paths = mediaUploads.map(upload => upload.objectPath).filter((path): path is string => Boolean(path));
+      // An uncertain network acknowledgement can mean the transaction committed.
+      // Only remove uploaded files on a definite server rejection.
+      if (error?.code && /^(?:[0-9A-Z]{5}|PGRST\d+)$/.test(error.code) && paths.length) await supabase.storage.from(communityMediaBucket).remove(paths);
+      throw new Error(requestErrorMessage(error, "Peefit could not publish this post."));
     }
-
-    const uploadedPaths = mediaUploads.map((upload) => upload.objectPath).filter((path): path is string => Boolean(path));
-    if (uploadedPaths.length) await supabase.storage.from(communityMediaBucket).remove(uploadedPaths);
-    throw new Error(error.message || "Peefit could not publish this post.");
+    const mediaItems = await resolvePostMedia(mediaUrls, resolveMediaReference);
+    const authorName = input.authorName.trim() || user.user_metadata?.full_name || "Peefit Member";
+    const published: CommunityPost = {
+      id: postId, userId: user.id, authorName, authorInitials: buildInitials(authorName),
+      authorHandle: user.user_metadata?.handle, avatarUrl: user.user_metadata?.avatar_url,
+      category: primaryCategory, categories: selectedCategories, title: input.title ?? "", body: input.body.trim(),
+      createdAt: new Date().toISOString(), likes: 0, comments: [], saved: false, liked: false,
+      accentColor: getCategoryAccent(primaryCategory), mediaItems, imageUrl: mediaItems[0]?.uri || undefined,
+      imageStoragePath: mediaItems[0]?.storagePath, mediaType: mediaItems[0]?.type,
+      audience: input.audience, isPremium: Boolean(input.isPremium), location: input.location
+    };
+    // Feed/identity refresh is independent from the confirmed publication.
+    let refreshPending = false;
+    const refreshed = await loadCommunityPosts().catch(() => { refreshPending = true; return [] as CommunityPost[]; });
+    published.publicationRefreshPending = refreshPending;
+    const existing = refreshed.find(post => post.id === postId);
+    const confirmed = existing ? { ...existing, authorName: existing.authorName === "Peefit Member" ? authorName : existing.authorName,
+      mediaItems: mediaItems.map((item,index) => existing.mediaItems?.[index]?.uri ? existing.mediaItems[index] : item) } : published;
+    return [confirmed, ...refreshed.filter(post => post.id !== postId)];
   }
 
   if (!allowDevelopmentSocialSeeds) throw new Error("Community posting requires an online Peefit account.");
@@ -838,7 +832,7 @@ async function loadRemoteCommunityPosts() {
     .order("created_at", { ascending: false });
 
   if (postError || !postRows) {
-    return null;
+    throw postError ?? new Error("Posts could not be loaded.");
   }
 
   if (postRows.length === 0) return [];
@@ -902,7 +896,7 @@ async function loadRemoteCommunityPosts() {
 
   const remotePosts: CommunityPost[] = await Promise.all(postRows.map(async (post) => {
     const authorProfile = profiles.get(post.user_id as string);
-    const authorName = authorProfile?.full_name ?? "Peefit Member";
+    const authorName = authorProfile?.full_name?.trim() || (post.user_id === user.id ? user.user_metadata?.full_name : undefined) || "Peefit Member";
     const category = fromDbCategory(post.category as string | null);
     const { title, body } = splitPostContent((post.content as string | null) ?? "");
     const postComments = (commentRows ?? [])
@@ -926,9 +920,10 @@ async function loadRemoteCommunityPosts() {
         };
       });
 
-    const mediaReference = getFirstMediaReference(post.media_urls);
-    const resolvedMedia = await resolveMediaReference(mediaReference);
-    const mediaItems = await Promise.all((Array.isArray(post.media_urls) ? post.media_urls : []).filter((value): value is string => typeof value === "string").map(async reference => { const resolved = reference === mediaReference ? resolvedMedia : await resolveMediaReference(reference); return resolved.imageUrl ? { type: /\.(mp4|mov|m4v)(?:\?|$)/i.test(reference) ? "video" as const : "image" as const, uri: resolved.imageUrl } : null; }));
+    const references = (Array.isArray(post.media_urls) ? post.media_urls : []).filter((value): value is string => typeof value === "string");
+    const mediaItems = await resolvePostMedia(references, resolveMediaReference);
+    const mediaReference = references[0];
+    const resolvedMedia = { imageUrl: mediaItems[0]?.uri || undefined, imageStoragePath: mediaItems[0]?.storagePath };
 
     return {
       id: post.id as string,
@@ -950,7 +945,7 @@ async function loadRemoteCommunityPosts() {
       avatarUrl: authorProfile?.avatar_url ?? undefined,
       imageUrl: resolvedMedia.imageUrl,
       imageStoragePath: resolvedMedia.imageStoragePath,
-      mediaItems: mediaItems.filter((item): item is { type: "image" | "video"; uri: string } => item !== null),
+      mediaItems,
       mediaType: post.post_type === "video" || /\.(mp4|mov|m4v)(?:\?|$)/i.test(mediaReference ?? "") ? "video" : resolvedMedia.imageUrl ? "image" : undefined,
       audience: { scope: (post.audience_scope as AudienceSelection["scope"]) ?? "everyone", excludedFriendIds: Array.isArray(post.audience_exclusions) ? post.audience_exclusions as string[] : undefined, allowedFriendIds: Array.isArray(post.audience_allowlist) ? post.audience_allowlist as string[] : undefined },
       isPremium: Boolean(post.is_premium)
@@ -989,6 +984,8 @@ async function loadPublicProfiles(ids: string[]) {
   if (!supabase || !ids.length) return [] as Array<{ id: string; full_name: string | null; avatar_url: string | null; handle?: string | null; bio?: string | null }>;
   const client = supabase;
   const results = await Promise.all(ids.map((profileId) => client.rpc("get_public_profile", { profile_id: profileId })));
+  const failed = results.find(result => result.error);
+  if (failed?.error) throw failed.error;
   const projectionRows = results.flatMap((result) => Array.isArray(result.data) ? result.data as Array<{ id: string; full_name: string | null; avatar_url: string | null; handle?: string | null; bio?: string | null }> : []);
   return projectionRows;
 }
@@ -1092,8 +1089,9 @@ async function resolveMediaReference(reference: string | undefined) {
   }
 
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 24 * 60 * 60);
+  const imageUrl = !error && data?.signedUrl ? data.signedUrl : await getCommunityMediaSignedUrl(objectPath).catch(() => undefined);
   return {
-    imageUrl: error ? undefined : data?.signedUrl,
+    imageUrl,
     imageStoragePath: objectPath
   };
 }

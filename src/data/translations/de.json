@@ -875,7 +875,8 @@
       "motivation": "Motivation",
       "discipline": "Disziplin"
     },
-    "hubTitle": "Hub"
+    "hubTitle": "Hub",
+    "mediaLoadFailed": "Dieser Anhang konnte nicht geladen werden. Tippe auf Wiederholen, um ihn erneut zu öffnen."
   },
   "bodyReport": {
     "title": "Körperbericht",
