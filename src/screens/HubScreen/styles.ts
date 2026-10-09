@@ -173,8 +173,6 @@ export const styles = StyleSheet.create({
   storyPickerText: { color: colors.primary, fontFamily: "BeVietnamProBold", fontSize: 11 },
   mediaCollapsedText: { color: colors.muted, fontFamily: "BeVietnamProBold", fontSize: 12, paddingVertical: 12 },
   storyCaptionInput: { minHeight: 76, textAlignVertical: "top", marginTop: 0 },
-  storyEmojiRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 11 },
-  storyEmoji: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "#F2EEF7" },
   storyViewer: { flex: 1, backgroundColor: "#171321", paddingTop: 54, paddingBottom: 34 },
   storyProgressRow: { flexDirection: "row", gap: 4, paddingHorizontal: 13 },
   storyProgressTrack: { flex: 1, height: 3, borderRadius: 2, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.32)" },

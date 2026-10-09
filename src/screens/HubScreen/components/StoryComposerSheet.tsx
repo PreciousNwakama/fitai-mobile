@@ -18,7 +18,6 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
   const [pickerOpen, setPickerOpen] = useState(false);
   const [posting, setPosting] = useState(false);
   const [progress, setProgress] = useState(0);
-  const emojis = ["💪", "🔥", "🥗", "🏃", "✨", "🙌"];
 
   const close = () => { setMedia(null); setCaption(""); setExpanded(false); setAudience(defaultAudience); onClose(); };
   const pickMedia = async (camera: boolean) => {
@@ -61,7 +60,6 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
           <View style={styles.storyPickerRow}><Pressable onPress={() => void pickMedia(true)} style={({ pressed }) => [styles.storyPicker, pressed && styles.pressed]}><ImagePlus color={colors.primary} size={19} /><Text style={styles.storyPickerText}>Take photo</Text></Pressable><Pressable onPress={() => void pickMedia(false)} style={({ pressed }) => [styles.storyPicker, pressed && styles.pressed]}><Video color={colors.secondary} size={19} /><Text style={[styles.storyPickerText, { color: colors.secondary }]}>Gallery / video</Text></Pressable></View>
           <Text style={styles.sheetFieldLabel}>Caption (optional)</Text>
           <TextInput value={caption} onChangeText={setCaption} multiline placeholder="Add a thought..." placeholderTextColor="#948D9D" style={[styles.input, styles.storyCaptionInput]} />
-          <View style={styles.storyEmojiRow}><Text style={styles.sheetFieldLabel}>Add feeling</Text>{emojis.map((emoji) => <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={`Add ${emoji}`} onPress={() => setCaption((value) => `${value}${value ? " " : ""}${emoji}`)} style={({ pressed }) => [styles.storyEmoji, pressed && styles.pressed]}><Text style={{ fontSize: 17 }}>{emoji}</Text></Pressable>)}</View>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 13 }}><Text style={styles.sheetFieldLabel}>Who can see this?</Text><AudienceChip value={audience} onPress={() => setPickerOpen(true)} /></View>
           {posting ? <View style={{ marginTop: 14 }}><View style={{ height: 6, borderRadius: 3, backgroundColor: "#E3D8F7", overflow: "hidden" }}><View style={{ height: "100%", width: `${Math.max(5, Math.round(progress * 100))}%`, backgroundColor: colors.primary }} /></View><Text style={[styles.sheetText, { marginTop: 7 }]}>Uploading story… {Math.round(progress * 100)}%</Text></View> : null}
           <Pressable disabled={posting} onPress={() => void submit()} style={({ pressed }) => [styles.primaryButton, (pressed || posting) && styles.pressed]}>{posting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Post story</Text>}</Pressable>
