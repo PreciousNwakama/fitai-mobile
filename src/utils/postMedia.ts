@@ -1,5 +1,17 @@
 export const MAX_POST_MEDIA = 10;
 
+export function postMediaTypes(uris: string[], types?: Array<"image" | "video">, fallback?: "image" | "video"): Array<"image" | "video"> {
+  if (types && types.length !== uris.length) throw Object.assign(new Error("Attachment types do not match the selection."), { code: "MEDIA_PREPARATION_FAILED" });
+  return uris.map((uri, index) => {
+    if (!uri || (types && types[index] !== "image" && types[index] !== "video")) throw Object.assign(new Error("Selected media is unavailable."), { code: "MEDIA_PREPARATION_FAILED" });
+    if (types) return types[index];
+    // A legacy post-wide video flag must not turn neighbouring photos into videos.
+    if (/\.(mp4|mov|m4v)(?:\?|$)/i.test(uri)) return "video";
+    if (/\.(jpe?g|png|webp|heic|heif)(?:\?|$)/i.test(uri)) return "image";
+    return fallback ?? "image";
+  });
+}
+
 /** Bounded uploads preserve carousel order and settle before cleanup on failure. */
 export async function uploadPostMediaBatch<T>(
   items: string[],

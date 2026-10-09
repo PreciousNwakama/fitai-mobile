@@ -25,6 +25,9 @@ async function run() {
   reset(); await uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4");
   assert.equal(calls.length,1); assert.equal(calls[0][2].httpMethod,"PUT"); assert.equal(calls[0][2].headers["Content-Type"],"video/mp4");
   reset(); info.exists=false; await assert.rejects(uploadCommunityFile("file:///missing","owner/video.mp4","video/mp4"),/no longer available/); assert.equal(calls.length,0);
+  for (const size of [0, -1, NaN, undefined]) {
+    reset(); info.size=size; await assert.rejects(uploadCommunityFile("file:///empty","owner/video.mp4","video/mp4"), error => error.code === "MEDIA_PREPARATION_FAILED"); assert.equal(calls.length,0);
+  }
   reset(); info.size=100*1024*1024+1; await assert.rejects(uploadCommunityFile("file:///large","owner/video.mp4","video/mp4"),/100 MB/); assert.equal(calls.length,0);
   reset(); signed={data:null,error:{message:"Permission denied"}}; await assert.rejects(uploadCommunityFile("file:///video","owner/video.mp4","video/mp4"),/Permission denied/); assert.equal(calls.length,0);
   reset(); response={status:413,body:'{"message":"Payload too large"}'}; await assert.rejects(uploadCommunityFile("file:///video","owner/video.mp4","video/mp4"),/too large/);
@@ -34,6 +37,6 @@ async function run() {
   assert.match(requestErrorMessage({message:"JWT expired"},"network"),/sign in again/);
   reset();const bytes=[];await uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4",value=>bytes.push(value));assert.deepEqual(bytes,[.5,1]);assert.equal(calls[0][2].httpMethod,"PUT");
   reset();response=undefined;await assert.rejects(uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4",()=>{}),/cancelled/);
-  console.log("PASS 11 media upload/error recovery scenarios including native upload-byte progress and cancellation");
+  console.log("PASS 15 media upload/error recovery scenarios including invalid/empty size, native upload-byte progress and cancellation");
 }
 run().catch(error => { console.error(error); process.exitCode=1; });

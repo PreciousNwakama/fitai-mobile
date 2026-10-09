@@ -1,3 +1,7 @@
+import { MAX_POST_MEDIA } from "../utils/postMedia";
+import { postPublicationErrorMessage } from "../utils/postPublicationError";
+import { chatT } from "../utils/chatLocalization";
+import { PostPublicationProgress, usePostPublicationProgress } from "../components/PostPublicationProgress";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
@@ -53,6 +57,9 @@ type CommunityFeedItem =
 type SavedCommunityItem =
   | { id: string; type: "post"; post: CommunityPost }
   | { id: string; type: "quote"; quote: MotivationQuote };
+
+type ComposerMedia = { uri: string; type: "image" | "video" };
+type ComposerInput = { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; media: ComposerMedia[]; audience: AudienceSelection } & Pick<Parameters<typeof createCommunityPost>[0], "preparationSignal" | "onPreparationProgress" | "onMediaProgress">;
 
 const feedTabs: Array<{ id: FeedTab; labelKey: string; defaultLabel: string }> = [
   { id: "posts", labelKey: "community.tabs.posts", defaultLabel: "Posts" },
@@ -300,13 +307,17 @@ export function CommunityScreen() {
     setCommentDrafts((current) => ({ ...current, [postId]: "" }));
   }
 
-  async function handleCreatePost(input: { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; images: string[]; audience: AudienceSelection }) {
+  async function handleCreatePost(input: ComposerInput) {
     const nextPosts = await createCommunityPost({
       authorName,
       title: input.title,
       body: input.body,
       categories: input.categories,
-      imageUris: input.images,
+      imageUris: input.media.map(item => item.uri),
+      mediaTypes: input.media.map(item => item.type),
+      preparationSignal: input.preparationSignal,
+      onPreparationProgress: input.onPreparationProgress,
+      onMediaProgress: input.onMediaProgress,
       audience: input.audience
     });
 
@@ -1148,13 +1159,15 @@ function CreatePostModal({
   visible: boolean;
   authorName: string;
   onClose: () => void;
-  onCreate: (input: { title: string; body: string; categories: Array<Exclude<CommunityCategory, "All">>; images: string[]; audience: AudienceSelection }) => Promise<void>;
+  onCreate: (input: ComposerInput) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [categories, setCategories] = useState<Array<Exclude<CommunityCategory, "All">>>(["Motivation"]);
-  const [images, setImages] = useState<string[]>([]);
+  const [media, setMedia] = useState<ComposerMedia[]>([]);
+  const publication = usePostPublicationProgress();
+  const submitLock = useRef(false);
   const [saving, setSaving] = useState(false);
   const { profile: currentProfile } = useProfile();
   const { settings: privacySettings } = usePrivacySettings(currentProfile.id);
@@ -1162,6 +1175,7 @@ function CreatePostModal({
   const [audiencePickerOpen, setAudiencePickerOpen] = useState(false);
 
   async function addImage() {
+    if (submitLock.current || media.length >= MAX_POST_MEDIA) return;
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       return;
@@ -1170,15 +1184,17 @@ function CreatePostModal({
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsMultipleSelection: true,
+      selectionLimit: MAX_POST_MEDIA - media.length,
       quality: 0.82
     });
 
     if (!result.canceled) {
-      setImages((current) => [...current, ...result.assets.map((asset) => asset.uri)].slice(0, 5));
+      setMedia((current) => [...current, ...result.assets.map((asset) => ({ uri: asset.uri, type: "image" as const }))].slice(0, MAX_POST_MEDIA));
     }
   }
 
   async function addVideo() {
+    if (submitLock.current || media.length >= MAX_POST_MEDIA) return;
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       Alert.alert(t("fuel.photoPermissionTitle", { defaultValue: "Photo access needed" }), t("fuel.photoPermissionMessage", { defaultValue: "Please allow photo access to choose meal images." }));
@@ -1187,12 +1203,13 @@ function CreatePostModal({
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["videos"],
-      allowsMultipleSelection: false,
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_POST_MEDIA - media.length,
       quality: 0.8
     });
 
     if (!result.canceled) {
-      Alert.alert(t("community.videoSelectedTitle", { defaultValue: "Video selected" }), t("community.videoSelectedMessage", { defaultValue: "Video posting is queued for the realtime media backend pass. You can still publish text and image posts now." }));
+      setMedia(current => [...current, ...result.assets.map(asset => ({ uri: asset.uri, type: "video" as const }))].slice(0, MAX_POST_MEDIA));
     }
   }
 
@@ -1213,31 +1230,37 @@ function CreatePostModal({
   }
 
   async function submit() {
-    if (!title.trim() || !body.trim()) {
+    if (submitLock.current || !title.trim() || !body.trim()) {
       return;
     }
 
+    submitLock.current = true;
     setSaving(true);
     try {
       await onCreate({
         title: title.trim(),
         body: body.trim(),
         categories,
-        images,
+        media,
+        ...publication.start(),
         audience
       });
       setTitle("");
       setBody("");
       setCategories(["Motivation"]);
-      setImages([]);
+      setMedia([]);
+    } catch (error) {
+      Alert.alert(chatT("postPublishTitle"), postPublicationErrorMessage(error));
     } finally {
+      submitLock.current = false;
+      publication.finish();
       setSaving(false);
     }
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={styles.modalOverlay}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={saving ? () => undefined : onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={saving ? undefined : onClose} style={styles.modalOverlay}>
         <Pressable style={styles.modalCard}>
           <View style={styles.modalHandle} />
           <View style={styles.modalHeader}>
@@ -1245,7 +1268,7 @@ function CreatePostModal({
               <Text style={styles.modalTitle}>{t("community.createPost", { defaultValue: "Create Post" })}</Text>
               <Text style={styles.modalSubtitle}>{authorName}</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.modalClose, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" disabled={saving} onPress={onClose} style={({ pressed }) => [styles.modalClose, pressed && styles.pressed]}>
               <X color="#64748B" size={20} strokeWidth={2.6} />
             </Pressable>
           </View>
@@ -1269,16 +1292,17 @@ function CreatePostModal({
             ))}
           </View>
 
-          <TextInput value={title} onChangeText={setTitle} placeholder={t("community.postTitlePlaceholder", { defaultValue: "Post title" })} placeholderTextColor="#94A3B8" style={styles.input} />
-          <TextInput value={body} onChangeText={setBody} placeholder={t("community.postPlaceholder", { defaultValue: "Share a recipe, workout win, or motivation note..." })} placeholderTextColor="#94A3B8" multiline style={[styles.input, styles.bodyInput]} />
+          <TextInput editable={!saving} value={title} onChangeText={setTitle} placeholder={t("community.postTitlePlaceholder", { defaultValue: "Post title" })} placeholderTextColor="#94A3B8" style={styles.input} />
+          <TextInput editable={!saving} value={body} onChangeText={setBody} placeholder={t("community.postPlaceholder", { defaultValue: "Share a recipe, workout win, or motivation note..." })} placeholderTextColor="#94A3B8" multiline style={[styles.input, styles.bodyInput]} />
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}><Text style={{ color: "#475569", fontWeight: "700" }}>Who can see this?</Text><AudienceChip value={audience} onPress={() => setAudiencePickerOpen(true)} /></View>
 
-          {images.length ? (
+          <PostPublicationProgress status={publication.status} cancel={publication.cancel} />
+          {media.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.imagePreviewRow}>
-              {images.map((uri) => (
-                <View key={uri} style={styles.imagePreview}>
-                  <Image source={{ uri }} style={styles.imagePreviewImage} />
-                  <Pressable accessibilityRole="button" onPress={() => setImages((current) => current.filter((image) => image !== uri))} style={styles.imageRemove}>
+              {media.map((item, index) => (
+                <View key={item.uri + index} style={styles.imagePreview}>
+                  {item.type === "image" ? <Image source={{ uri: item.uri }} style={styles.imagePreviewImage} /> : <Video color="#7035D6" size={32} />}
+                  <Pressable accessibilityRole="button" disabled={saving} onPress={() => setMedia((current) => current.filter((_, i) => i !== index))} style={styles.imageRemove}>
                     <X color="#ffffff" size={13} strokeWidth={3} />
                   </Pressable>
                 </View>
@@ -1287,11 +1311,11 @@ function CreatePostModal({
           ) : null}
 
           <View style={styles.modalActions}>
-            <Pressable accessibilityRole="button" onPress={addImage} style={({ pressed }) => [styles.addImageButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" disabled={saving || media.length >= MAX_POST_MEDIA} onPress={addImage} style={({ pressed }) => [styles.addImageButton, pressed && styles.pressed]}>
               <ImagePlus color="#3B82F6" size={18} strokeWidth={2.4} />
               <Text style={styles.addImageText}>{t("community.addImages", { defaultValue: "Images" })}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={addVideo} style={({ pressed }) => [styles.addImageButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" disabled={saving || media.length >= MAX_POST_MEDIA} onPress={addVideo} style={({ pressed }) => [styles.addImageButton, pressed && styles.pressed]}>
               <Video color="#3B82F6" size={18} strokeWidth={2.4} />
               <Text style={styles.addImageText}>{t("community.addVideo", { defaultValue: "Video" })}</Text>
             </Pressable>

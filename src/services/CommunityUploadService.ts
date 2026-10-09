@@ -2,12 +2,16 @@ import * as FileSystem from "expo-file-system/legacy";
 import { supabase } from "../lib/supabase";
 import { requestErrorMessage } from "../utils/requestError";
 
+export async function validateCommunityFile(uri: string) {
+  const info = await FileSystem.getInfoAsync(uri);
+  if (!info.exists || !Number.isFinite(info.size) || info.size <= 0) throw Object.assign(new Error("The selected file is no longer available. Choose it again."), { code: "MEDIA_PREPARATION_FAILED" });
+  if (info.size > 100 * 1024 * 1024) throw Object.assign(new Error("Post and story files must be 100 MB or smaller."), { code: "MEDIA_TOO_LARGE" });
+}
+
 // Stream native files instead of allocating both a base64 string and an ArrayBuffer.
 export async function uploadCommunityFile(uri: string, path: string, contentType: string,onProgress?:(progress:number)=>void) {
   if (!supabase) throw new Error("Media uploads are unavailable.");
-  const info = await FileSystem.getInfoAsync(uri);
-  if (!info.exists) throw new Error("The selected file is no longer available. Choose it again.");
-  if (info.size > 100 * 1024 * 1024) throw new Error("Post and story files must be 100 MB or smaller.");
+  await validateCommunityFile(uri);
   const { data, error } = await supabase.storage.from("community-media").createSignedUploadUrl(path);
   if (error || !data) throw new Error(requestErrorMessage(error, "The upload could not be prepared."));
   const options = {

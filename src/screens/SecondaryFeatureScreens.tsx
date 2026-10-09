@@ -1,3 +1,7 @@
+import { MAX_POST_MEDIA } from "../utils/postMedia";
+import { postPublicationErrorMessage } from "../utils/postPublicationError";
+import { chatT } from "../utils/chatLocalization";
+import { PostPublicationProgress, usePostPublicationProgress } from "../components/PostPublicationProgress";
 import { DrawerResizeButton, DrawerCloseButton } from "../components/DrawerControls";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -919,7 +923,9 @@ export function CommunityFeedScreen() {
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
   const [draftCategory, setDraftCategory] = useState<Exclude<CommunityCategory, "All">>("Nutrition");
-  const [draftImages, setDraftImages] = useState<string[]>([]);
+  const [draftMedia, setDraftMedia] = useState<Array<{uri:string;type:"image"|"video"}>>([]);
+  const postPublication = usePostPublicationProgress();
+  const postSubmitLock = useRef(false);
   const [composerExpanded, setComposerExpanded] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [feedStatus, setFeedStatus] = useState<string>();
@@ -1009,6 +1015,7 @@ export function CommunityFeedScreen() {
   }, [loadFeed, user?.id]);
 
   async function handleCreatePost() {
+    if (postSubmitLock.current) return;
     const title = draftTitle.trim();
     const body = draftBody.trim();
 
@@ -1017,23 +1024,35 @@ export function CommunityFeedScreen() {
       return;
     }
 
-    const nextPosts = await createCommunityPost({
-      authorName,
-      category: draftCategory,
-      title,
-      body,
-      imageUris: draftImages
-    });
-    setPosts(shuffleCommunityPosts(nextPosts));
-    setDraftTitle("");
-    setDraftBody("");
-    setDraftImages([]);
-    closeComposer();
-    setSelectedCategory("All");
-    setFeedStatus(supabase && user ? "Posted to the community." : "Posted locally on this device.");
+    postSubmitLock.current = true;
+    try {
+      const nextPosts = await createCommunityPost({
+        authorName,
+        category: draftCategory,
+        title,
+        body,
+        imageUris: draftMedia.map(item => item.uri),
+        mediaTypes: draftMedia.map(item => item.type),
+        ...postPublication.start()
+      });
+      setPosts(shuffleCommunityPosts(nextPosts));
+      setDraftTitle("");
+      setDraftBody("");
+      setDraftMedia([]);
+      setComposerOpen(false);
+      setComposerExpanded(false);
+      setSelectedCategory("All");
+      setFeedStatus(supabase && user ? "Posted to the community." : "Posted locally on this device.");
+    } catch (error) {
+      Alert.alert(chatT("postPublishTitle"), postPublicationErrorMessage(error));
+    } finally {
+      postSubmitLock.current = false;
+      postPublication.finish();
+    }
   }
 
-  async function handleAddPostImage() {
+  async function handleAddPostImage(type: "image" | "video" = "image") {
+    if (postSubmitLock.current || draftMedia.length >= MAX_POST_MEDIA) return;
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       setFeedStatus(t("community.photoPermission", { defaultValue: "Photo access is needed to attach images to posts." }));
@@ -1041,8 +1060,9 @@ export function CommunityFeedScreen() {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
+      mediaTypes: type === "video" ? ["videos"] : ["images"],
       allowsMultipleSelection: true,
+      selectionLimit: MAX_POST_MEDIA - draftMedia.length,
       quality: 0.82
     });
 
@@ -1050,8 +1070,8 @@ export function CommunityFeedScreen() {
       return;
     }
 
-    const selectedImages = result.assets.map((asset) => asset.uri).filter(Boolean);
-    setDraftImages((current) => [...current, ...selectedImages].slice(0, 5));
+    const selected = result.assets.filter(asset => Boolean(asset.uri)).map(asset => ({ uri: asset.uri, type }));
+    setDraftMedia((current) => [...current, ...selected].slice(0, MAX_POST_MEDIA));
   }
 
   async function handleLike(postId: string) {
@@ -1104,6 +1124,7 @@ export function CommunityFeedScreen() {
   }
 
   function closeComposer() {
+    if (postSubmitLock.current) return;
     setComposerOpen(false);
     setComposerExpanded(false);
   }
@@ -1339,6 +1360,7 @@ export function CommunityFeedScreen() {
               ))}
             </ScrollView>
             <TextInput
+              editable={!postPublication.status}
               value={draftTitle}
               onChangeText={setDraftTitle}
               placeholder={t("community.postTitlePlaceholder", { defaultValue: "Post title" })}
@@ -1347,6 +1369,7 @@ export function CommunityFeedScreen() {
             />
             <TextInput
               multiline
+              editable={!postPublication.status}
               value={draftBody}
               onChangeText={setDraftBody}
               placeholder={t("community.postPlaceholder")}
@@ -1354,15 +1377,17 @@ export function CommunityFeedScreen() {
               style={[styles.communityDarkInput, styles.communityDarkBodyInput, composerExpanded && styles.communityDarkBodyInputExpanded]}
             />
             <View style={styles.communityImageComposer}>
-              <SecondaryButton onPress={handleAddPostImage}>
+              <SecondaryButton disabled={Boolean(postPublication.status) || draftMedia.length >= MAX_POST_MEDIA} onPress={() => void handleAddPostImage("image")}>
                 {t("community.addImages", { defaultValue: "Add Images" })}
               </SecondaryButton>
-              {draftImages.length ? (
+              <SecondaryButton disabled={Boolean(postPublication.status) || draftMedia.length >= MAX_POST_MEDIA} onPress={() => void handleAddPostImage("video")}>{t("community.addVideo", { defaultValue: "Video" })}</SecondaryButton>
+              <PostPublicationProgress status={postPublication.status} cancel={postPublication.cancel} />
+              {draftMedia.length ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityImagePreviewRow}>
-                  {draftImages.map((uri) => (
-                    <View key={uri} style={styles.communityComposerImagePreview}>
-                      <RNImage source={{ uri }} resizeMode="cover" style={styles.communityComposerImagePreviewImage} />
-                      <Pressable accessibilityRole="button" onPress={() => setDraftImages((current) => current.filter((imageUri) => imageUri !== uri))} style={styles.communityComposerImageRemove}>
+                  {draftMedia.map((item, index) => (
+                    <View key={item.uri + index} style={styles.communityComposerImagePreview}>
+                      {item.type === "image" ? <RNImage source={{ uri: item.uri }} resizeMode="cover" style={styles.communityComposerImagePreviewImage} /> : <Text style={{color:"#cebdff"}}>{t("community.addVideo", {defaultValue:"Video"})}</Text>}
+                      <Pressable accessibilityRole="button" disabled={Boolean(postPublication.status)} onPress={() => setDraftMedia((current) => current.filter((_, i) => i !== index))} style={styles.communityComposerImageRemove}>
                         <Text style={styles.communityComposerImageRemoveText}>x</Text>
                       </Pressable>
                     </View>
@@ -1374,7 +1399,7 @@ export function CommunityFeedScreen() {
               <SecondaryButton onPress={closeComposer} style={styles.communityModalButton}>
                 {t("common.cancel")}
               </SecondaryButton>
-              <PrimaryButton onPress={handleCreatePost} style={styles.communityModalButton}>
+              <PrimaryButton disabled={Boolean(postPublication.status)} onPress={handleCreatePost} style={styles.communityModalButton}>
                 {t("community.post")}
               </PrimaryButton>
             </View>

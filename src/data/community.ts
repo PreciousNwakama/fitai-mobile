@@ -1,10 +1,10 @@
 import { resolvePostMedia, type PostMediaItem } from "../utils/communityPostMedia";
-import { MAX_POST_MEDIA, uploadPostMediaBatch } from "../utils/postMedia";
+import { MAX_POST_MEDIA, postMediaTypes, uploadPostMediaBatch } from "../utils/postMedia";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 
 import { supabase } from "../lib/supabase";
-import { uploadCommunityFile } from "../services/CommunityUploadService";
+import { uploadCommunityFile, validateCommunityFile } from "../services/CommunityUploadService";
 import { preparePostVideo } from "../services/VideoPreparationService";
 import { requestErrorMessage } from "../utils/requestError";
 import type { AudienceSelection } from "./privacy";
@@ -374,6 +374,7 @@ export async function createCommunityPost(input: {
   location?: SharedLocation;
 }) {
   if ((input.imageUris?.length ?? 0) > MAX_POST_MEDIA) throw new Error(`Choose up to ${MAX_POST_MEDIA} photos or videos.`);
+  postMediaTypes(input.imageUris ?? [], input.mediaTypes, input.mediaType);
   if (input.location != null && !isSharedLocation(input.location)) {
     throw Object.assign(new Error("Invalid post location"), {code:"POST_LOCATION_INVALID"});
   }
@@ -1114,16 +1115,22 @@ function isLocalOnlyPostId(postId: string) {
 }
 
 async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video", mediaTypes?: Array<"image" | "video">, onProgress?: (completed: number, total: number) => void,onPreparationProgress?:(progress:number)=>void,preparationSignal?:AbortSignal): Promise<Array<{ reference: string; objectPath?: string }>> {
+  const types = postMediaTypes(imageUris, mediaTypes, mediaType);
   const client = supabase;
   if (!client || !imageUris.length) return imageUris.map(reference => ({ reference }));
   const preparedUris=[...imageUris],temporary:string[]=[];
   try {
-    const videoIndices=imageUris.map((uri,index)=>((mediaTypes?.[index]??mediaType)==="video"||/\.(mp4|mov|m4v)(?:\?|$)/i.test(uri))&&!/^https?:\/\//.test(uri)?index:-1).filter(index=>index>=0);
+    const videoIndices=imageUris.map((uri,index)=>types[index]==="video"&&!/^https?:\/\//.test(uri)?index:-1).filter(index=>index>=0);
     for(const [position,index] of videoIndices.entries()){
       onPreparationProgress?.(position/videoIndices.length);
       const prepared=await preparePostVideo(imageUris[index],{signal:preparationSignal,onProgress:progress=>onPreparationProgress?.((position+progress)/videoIndices.length)});
       preparedUris[index]=prepared.uri;if(prepared.temporary)temporary.push(prepared.uri);
       onPreparationProgress?.((position+1)/videoIndices.length);
+    }
+    // Validate the complete prepared selection before allocating any remote upload.
+    for (const uri of preparedUris) {
+      if(preparationSignal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
+      if (!/^https?:\/\//.test(uri)) await validateCommunityFile(uri);
     }
     if(preparationSignal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
     const fractions=preparedUris.map(()=>0);
@@ -1131,7 +1138,7 @@ async function uploadCommunityImages(imageUris: string[], userId: string, mediaT
     return await uploadPostMediaBatch<{ reference: string; objectPath?: string }>(preparedUris, async (uri, index) => {
       if (!uri) throw new Error("The selected file is unavailable. Choose it again.");
       if (uri.startsWith("http://") || uri.startsWith("https://")){fractions[index]=1;return { reference: uri };}
-      const extension = getFileExtension(uri, mediaTypes?.[index] ?? mediaType);
+      const extension = getFileExtension(uri, types[index]);
       const contentType = getImageContentType(extension);
       const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${index}.${extension}`;
       await uploadCommunityFile(uri, filePath, contentType,progress=>{fractions[index]=Math.max(fractions[index],progress);reportProgress();});fractions[index]=1;

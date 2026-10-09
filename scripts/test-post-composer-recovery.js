@@ -13,5 +13,13 @@ function flatten(node,rows=[]){if(Array.isArray(node)){node.forEach(item=>flatte
  assert.ok(button,'Find real composer publish button');button.props.onPress();await Promise.resolve();await Promise.resolve();await Promise.resolve();
  assert.equal(state[0],'Ten photos');assert.equal(state[4].length,10);assert.equal(state[1].scope,'only_me');assert.equal(state[2],true);assert.equal(state[5],false);assert.equal(closed,0);assert.equal(refs[0].current,false);assert.equal(submitted.mediaUris.length,10);assert.deepEqual(alert,['postPublishTitle','postPublishRetry']);
  const reopened=render();assert.equal(reopened.props.visible,true);assert.equal(flatten(reopened).filter(node=>node.type==='TextInput')[0].props.value,'Ten photos');
- console.log('PASS production post composer: failed publication preserves description, ten ordered selections, audience and Premium setting; keeps sheet open, releases submit lock and sanitizes error.');
+ for(const videoFirst of [true,false]){
+  const video={type:'video',uri:'file:///video.mov'},photos=Array.from({length:3},(_,index)=>({type:'image',uri:`file:///photo${index}.jpg`}));
+  state[0]='Mixed caption';state[4]=videoFirst?[video,...photos]:[...photos,video];
+  const publish=flatten(render()).find(node=>typeof node.props.onPress==='function'&&flatten(node).some(child=>child.props.children==='Post to Hub'));
+  publish.props.onPress();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+  assert.equal(state[4].length,4);assert.equal(state[0],'Mixed caption');assert.equal(closed,0);
+  assert.deepEqual(Array.from(submitted.mediaUris),state[4].map(item=>item.uri));assert.deepEqual(Array.from(submitted.mediaTypes),state[4].map(item=>item.type));
+ }
+ console.log('PASS production post composer: failed publication preserves description, ten ordered photos and video-first/image-first four-file selections, audience and Premium setting; keeps sheet open, releases submit lock and sanitizes error.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
