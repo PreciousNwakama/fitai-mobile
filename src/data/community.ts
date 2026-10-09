@@ -371,6 +371,9 @@ export async function createCommunityPost(input: {
   location?: SharedLocation;
 }) {
   if ((input.imageUris?.length ?? 0) > MAX_POST_MEDIA) throw new Error(`Choose up to ${MAX_POST_MEDIA} photos or videos.`);
+  if (input.location != null && !isSharedLocation(input.location)) {
+    throw Object.assign(new Error("Invalid post location"), {code:"POST_LOCATION_INVALID"});
+  }
   const selectedCategories = normalizePostCategories(input.categories?.length ? input.categories : input.category ? [input.category] : ["Motivation"]);
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
@@ -393,7 +396,7 @@ export async function createCommunityPost(input: {
       // An uncertain network acknowledgement can mean the transaction committed.
       // Only remove uploaded files on a definite server rejection.
       if (error?.code && /^(?:[0-9A-Z]{5}|PGRST\d+)$/.test(error.code) && paths.length) await supabase.storage.from(communityMediaBucket).remove(paths);
-      throw new Error(requestErrorMessage(error, "Peefit could not publish this post."));
+      throw Object.assign(new Error(requestErrorMessage(error, "Peefit could not publish this post.")), {code:error?.code});
     }
     const mediaItems = await resolvePostMedia(mediaUrls, resolveMediaReference);
     const authorName = input.authorName.trim() || user.user_metadata?.full_name || "Peefit Member";

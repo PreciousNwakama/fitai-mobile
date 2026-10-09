@@ -1,5 +1,7 @@
 import { reelMediaKey } from "../../utils/reelPlayback";
 import { MAX_POST_MEDIA } from "../../utils/postMedia";
+import { chatT } from "../../utils/chatLocalization";
+import { postPublicationErrorMessage } from "../../utils/postPublicationError";
 import { DrawerResizeButton, DrawerCloseButton } from "../../components/DrawerControls";
 import * as ImagePicker from "expo-image-picker";
 import { BlurView } from "expo-blur";
@@ -330,7 +332,7 @@ function PrivacyComposerSheet({ visible, initialMediaType, canPublishPremium, de
     } catch (error) {
       submitLock.current = false;
       setSubmitting(false);
-      Alert.alert("Post not published", error instanceof Error ? error.message : "Peefit could not publish this post. Please try again.");
+      Alert.alert(chatT("postPublishTitle"), postPublicationErrorMessage(error));
     }
   };
   const emojis = ["\u{1F4AA}", "\u{1F525}", "\u{1F957}", "\u{1F3C3}", "\u{2728}", "\u{1F64C}"];

@@ -2230,6 +2230,9 @@
     "reminderSaveError": "No se pudo guardar el recordatorio. Tu selección se conserva; inténtalo de nuevo.",
     "forwardComplete": "Reenviado",
     "forwardFailure": "No reenviado. Reintenta para enviar solo las entregas pendientes.",
-    "forwardPendingHelp": "Reenv?o guardado. Las entregas confirmadas no se volver?n a enviar."
+    "forwardPendingHelp": "Reenv?o guardado. Las entregas confirmadas no se volver?n a enviar.",
+    "postPublishTitle": "Publicación no publicada",
+    "postPublishRetry": "No se pudo publicar. Se conservan la descripción y los archivos seleccionados. Inténtalo de nuevo.",
+    "postInvalidLocation": "La ubicación no es válida. Elige una ubicación válida o elimínala antes de publicar. Se conserva el borrador."
   }
 }

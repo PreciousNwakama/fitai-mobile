@@ -2221,6 +2221,9 @@
     "reminderSaveError": "The reminder could not be saved. Your selection is kept; please try again.",
     "forwardComplete": "Forwarded",
     "forwardFailure": "Not forwarded. Retry to send only unfinished deliveries.",
-    "forwardPendingHelp": "Saved forwarding batch. Confirmed deliveries will not be sent again."
+    "forwardPendingHelp": "Saved forwarding batch. Confirmed deliveries will not be sent again.",
+    "postPublishTitle": "Post not published",
+    "postPublishRetry": "The post could not be published. Your description and selected media are kept. Please try again.",
+    "postInvalidLocation": "The location is invalid. Choose a valid location or remove it before posting. Your draft is kept."
   }
 }

@@ -2228,6 +2228,9 @@
     "reminderSaveError": "Die Erinnerung konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten; bitte versuche es erneut.",
     "forwardComplete": "Weitergeleitet",
     "forwardFailure": "Nicht weitergeleitet. Erneut versuchen, um nur ausstehende Zustellungen zu senden.",
-    "forwardPendingHelp": "Gespeicherte Weiterleitung. Best?tigte Zustellungen werden nicht erneut gesendet."
+    "forwardPendingHelp": "Gespeicherte Weiterleitung. Best?tigte Zustellungen werden nicht erneut gesendet.",
+    "postPublishTitle": "Beitrag nicht veröffentlicht",
+    "postPublishRetry": "Der Beitrag konnte nicht veröffentlicht werden. Beschreibung und ausgewählte Medien bleiben erhalten. Bitte versuche es erneut.",
+    "postInvalidLocation": "Der Standort ist ungültig. Wähle einen gültigen Standort oder entferne ihn vor dem Posten. Dein Entwurf bleibt erhalten."
   }
 }

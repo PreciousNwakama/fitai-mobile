@@ -2230,6 +2230,9 @@
     "reminderSaveError": "Impossibile salvare il promemoria. La selezione è conservata; riprova.",
     "forwardComplete": "Inoltrato",
     "forwardFailure": "Non inoltrato. Riprova per inviare solo le consegne incomplete.",
-    "forwardPendingHelp": "Inoltro salvato. Le consegne confermate non verranno inviate di nuovo."
+    "forwardPendingHelp": "Inoltro salvato. Le consegne confermate non verranno inviate di nuovo.",
+    "postPublishTitle": "Post non pubblicato",
+    "postPublishRetry": "Impossibile pubblicare il post. La descrizione e i contenuti selezionati sono conservati. Riprova.",
+    "postInvalidLocation": "La posizione non è valida. Scegli una posizione valida o rimuovila prima di pubblicare. La bozza è conservata."
   }
 }

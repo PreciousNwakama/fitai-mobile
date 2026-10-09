@@ -2239,6 +2239,9 @@
     "reminderSaveError": "Nie udało się zapisać przypomnienia. Twój wybór został zachowany; spróbuj ponownie.",
     "forwardComplete": "Przekazano",
     "forwardFailure": "Nie przekazano. Pon?w, aby wys?a? tylko niedoko?czone dostarczenia.",
-    "forwardPendingHelp": "Przekazywanie zapisane. Potwierdzone dostarczenia nie zostan? wys?ane ponownie."
+    "forwardPendingHelp": "Przekazywanie zapisane. Potwierdzone dostarczenia nie zostan? wys?ane ponownie.",
+    "postPublishTitle": "Nie opublikowano posta",
+    "postPublishRetry": "Nie udało się opublikować posta. Opis i wybrane multimedia zostały zachowane. Spróbuj ponownie.",
+    "postInvalidLocation": "Lokalizacja jest nieprawidłowa. Wybierz prawidłową lokalizację lub usuń ją przed publikacją. Wersja robocza została zachowana."
   }
 }

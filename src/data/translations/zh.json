@@ -2228,6 +2228,9 @@
     "reminderSaveError": "提醒无法保存。已保留你的选择，请重试。",
     "forwardComplete": "已转发",
     "forwardFailure": "未转发。重试仅发送尚未完成的内容。",
-    "forwardPendingHelp": "转发任务已保存。已确认送达的内容不会重复发送。"
+    "forwardPendingHelp": "转发任务已保存。已确认送达的内容不会重复发送。",
+    "postPublishTitle": "帖子未发布",
+    "postPublishRetry": "无法发布帖子。描述和所选媒体已保留，请重试。",
+    "postInvalidLocation": "位置信息无效。发布前请选择有效位置或移除位置信息。草稿已保留。"
   }
 }

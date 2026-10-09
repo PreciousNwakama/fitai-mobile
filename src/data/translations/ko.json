@@ -2235,6 +2235,9 @@
     "reminderSaveError": "알림을 저장하지 못했습니다. 선택한 시간은 유지됩니다. 다시 시도하세요.",
     "forwardComplete": "전달됨",
     "forwardFailure": "전달되지 않았습니다. 미완료 전송만 다시 시도하세요.",
-    "forwardPendingHelp": "전달 작업이 저장되었습니다. 확인된 전송은 다시 보내지 않습니다."
+    "forwardPendingHelp": "전달 작업이 저장되었습니다. 확인된 전송은 다시 보내지 않습니다.",
+    "postPublishTitle": "게시되지 않음",
+    "postPublishRetry": "게시물을 게시하지 못했습니다. 설명과 선택한 미디어는 유지됩니다. 다시 시도하세요.",
+    "postInvalidLocation": "위치가 올바르지 않습니다. 게시하기 전에 올바른 위치를 선택하거나 제거하세요. 초안은 유지됩니다."
   }
 }

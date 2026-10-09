@@ -2235,6 +2235,9 @@
     "reminderSaveError": "Hatırlatıcı kaydedilemedi. Seçiminiz korunuyor; tekrar deneyin.",
     "forwardComplete": "İletildi",
     "forwardFailure": "İletilemedi. Yalnızca tamamlanmamış teslimatları yeniden deneyin.",
-    "forwardPendingHelp": "İletim kaydedildi. Onaylanan teslimatlar tekrar gönderilmez."
+    "forwardPendingHelp": "İletim kaydedildi. Onaylanan teslimatlar tekrar gönderilmez.",
+    "postPublishTitle": "Gönderi yayımlanmadı",
+    "postPublishRetry": "Gönderi yayımlanamadı. Açıklamanız ve seçilen medya korunuyor. Lütfen tekrar deneyin.",
+    "postInvalidLocation": "Konum geçersiz. Yayımlamadan önce geçerli bir konum seçin veya kaldırın. Taslağınız korunuyor."
   }
 }

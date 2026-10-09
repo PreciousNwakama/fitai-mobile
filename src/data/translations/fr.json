@@ -2230,6 +2230,9 @@
     "reminderSaveError": "Impossible d’enregistrer le rappel. Votre sélection est conservée ; réessayez.",
     "forwardComplete": "Transf?r?",
     "forwardFailure": "Non transf?r?. R?essayez pour envoyer uniquement les livraisons restantes.",
-    "forwardPendingHelp": "Transfert enregistr?. Les livraisons confirm?es ne seront pas renvoy?es."
+    "forwardPendingHelp": "Transfert enregistr?. Les livraisons confirm?es ne seront pas renvoy?es.",
+    "postPublishTitle": "Publication non publiée",
+    "postPublishRetry": "La publication n’a pas pu être publiée. Votre description et les médias sélectionnés sont conservés. Réessayez.",
+    "postInvalidLocation": "Le lieu est invalide. Choisissez un lieu valide ou retirez-le avant de publier. Votre brouillon est conservé."
   }
 }
