@@ -2233,6 +2233,12 @@
     "forwardPendingHelp": "Reenv?o guardado. Las entregas confirmadas no se volver?n a enviar.",
     "postPublishTitle": "Publicación no publicada",
     "postPublishRetry": "No se pudo publicar. Se conservan la descripción y los archivos seleccionados. Inténtalo de nuevo.",
-    "postInvalidLocation": "La ubicación no es válida. Elige una ubicación válida o elimínala antes de publicar. Se conserva el borrador."
+    "postInvalidLocation": "La ubicación no es válida. Elige una ubicación válida o elimínala antes de publicar. Se conserva el borrador.",
+    "postPreparingVideo": "Preparando vídeo…",
+    "postUploading": "Subiendo archivos…",
+    "postPreparationFailed": "No se pudo preparar el vídeo. Se conserva la selección original. Inténtalo de nuevo.",
+    "postMediaTooLarge": "El vídeo preparado aún supera los 100 MB. Se conserva completo; elige uno más corto o pequeño.",
+    "postMediaUpdateRequired": "Instala la aplicación Peefit actualizada para preparar vídeos grandes. Se conserva el borrador.",
+    "postPreparationCancelled": "Preparación cancelada. Se conservan la descripción y los archivos originales."
   }
 }

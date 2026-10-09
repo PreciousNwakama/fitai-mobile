@@ -29,6 +29,7 @@ const { createCommunityPost } = load('src/data/community.ts', {
   '@react-native-async-storage/async-storage': {}, 'expo-file-system/legacy': {},
   '../lib/supabase': { supabase: client },
   '../services/CommunityUploadService': { uploadCommunityFile: async () => {} },
+  '../services/VideoPreparationService': {preparePostVideo:async uri=>({uri,temporary:false})},
   '../utils/requestError': errors, '../services/LocationSharingService': { isSharedLocation: value => Boolean(value && typeof value.latitude === 'number' && Number.isFinite(value.latitude) && typeof value.longitude === 'number' && Number.isFinite(value.longitude) && Math.abs(value.latitude)<=90 && Math.abs(value.longitude)<=180) }
 });
 async function main() {

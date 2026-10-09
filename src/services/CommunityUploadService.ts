@@ -3,18 +3,22 @@ import { supabase } from "../lib/supabase";
 import { requestErrorMessage } from "../utils/requestError";
 
 // Stream native files instead of allocating both a base64 string and an ArrayBuffer.
-export async function uploadCommunityFile(uri: string, path: string, contentType: string) {
+export async function uploadCommunityFile(uri: string, path: string, contentType: string,onProgress?:(progress:number)=>void) {
   if (!supabase) throw new Error("Media uploads are unavailable.");
   const info = await FileSystem.getInfoAsync(uri);
   if (!info.exists) throw new Error("The selected file is no longer available. Choose it again.");
   if (info.size > 100 * 1024 * 1024) throw new Error("Post and story files must be 100 MB or smaller.");
   const { data, error } = await supabase.storage.from("community-media").createSignedUploadUrl(path);
   if (error || !data) throw new Error(requestErrorMessage(error, "The upload could not be prepared."));
-  const result = await FileSystem.uploadAsync(data.signedUrl, uri, {
+  const options = {
     httpMethod: "PUT",
     uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
     headers: { "Content-Type": contentType, "x-upsert": "false" }
-  });
+  } as const;
+  const result = onProgress ? await FileSystem.createUploadTask(data.signedUrl,uri,options,progress=>{
+    if(progress.totalBytesExpectedToSend>0)onProgress(Math.max(0,Math.min(1,progress.totalBytesSent/progress.totalBytesExpectedToSend)));
+  }).uploadAsync() : await FileSystem.uploadAsync(data.signedUrl,uri,options);
+  if(!result)throw new Error("The upload was cancelled. Please try again.");
   if (result.status < 200 || result.status >= 300) {
     let message = "The upload did not complete. Please try again.";
     try { const body = JSON.parse(result.body) as { message?: string; error?: string }; message = body.message || body.error || message; } catch { /* A proxy may return non-JSON. */ }

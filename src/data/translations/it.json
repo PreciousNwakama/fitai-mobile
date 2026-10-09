@@ -2233,6 +2233,12 @@
     "forwardPendingHelp": "Inoltro salvato. Le consegne confermate non verranno inviate di nuovo.",
     "postPublishTitle": "Post non pubblicato",
     "postPublishRetry": "Impossibile pubblicare il post. La descrizione e i contenuti selezionati sono conservati. Riprova.",
-    "postInvalidLocation": "La posizione non è valida. Scegli una posizione valida o rimuovila prima di pubblicare. La bozza è conservata."
+    "postInvalidLocation": "La posizione non è valida. Scegli una posizione valida o rimuovila prima di pubblicare. La bozza è conservata.",
+    "postPreparingVideo": "Preparazione del video…",
+    "postUploading": "Caricamento dei contenuti…",
+    "postPreparationFailed": "Impossibile preparare il video. La selezione originale è conservata. Riprova.",
+    "postMediaTooLarge": "Il video preparato supera ancora 100 MB. Il video completo è conservato; scegline uno più breve o più piccolo.",
+    "postMediaUpdateRequired": "Installa Peefit aggiornato per preparare video grandi. La bozza è conservata.",
+    "postPreparationCancelled": "Preparazione annullata. La descrizione e i contenuti originali sono conservati."
   }
 }

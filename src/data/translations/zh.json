@@ -2231,6 +2231,12 @@
     "forwardPendingHelp": "转发任务已保存。已确认送达的内容不会重复发送。",
     "postPublishTitle": "帖子未发布",
     "postPublishRetry": "无法发布帖子。描述和所选媒体已保留，请重试。",
-    "postInvalidLocation": "位置信息无效。发布前请选择有效位置或移除位置信息。草稿已保留。"
+    "postInvalidLocation": "位置信息无效。发布前请选择有效位置或移除位置信息。草稿已保留。",
+    "postPreparingVideo": "正在准备视频…",
+    "postUploading": "正在上传媒体…",
+    "postPreparationFailed": "无法准备视频。原始选择已保留，请重试。",
+    "postMediaTooLarge": "准备后的视频仍超过100 MB。完整视频已保留，请选择较短或较小的视频。",
+    "postMediaUpdateRequired": "请安装更新后的Peefit应用以准备大型视频。草稿已保留。",
+    "postPreparationCancelled": "已取消准备。描述和原始媒体已保留。"
   }
 }

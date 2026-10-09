@@ -2231,6 +2231,12 @@
     "forwardPendingHelp": "Gespeicherte Weiterleitung. Best?tigte Zustellungen werden nicht erneut gesendet.",
     "postPublishTitle": "Beitrag nicht veröffentlicht",
     "postPublishRetry": "Der Beitrag konnte nicht veröffentlicht werden. Beschreibung und ausgewählte Medien bleiben erhalten. Bitte versuche es erneut.",
-    "postInvalidLocation": "Der Standort ist ungültig. Wähle einen gültigen Standort oder entferne ihn vor dem Posten. Dein Entwurf bleibt erhalten."
+    "postInvalidLocation": "Der Standort ist ungültig. Wähle einen gültigen Standort oder entferne ihn vor dem Posten. Dein Entwurf bleibt erhalten.",
+    "postPreparingVideo": "Video wird vorbereitet…",
+    "postUploading": "Medien werden hochgeladen…",
+    "postPreparationFailed": "Das Video konnte nicht vorbereitet werden. Die ursprüngliche Auswahl bleibt erhalten. Bitte erneut versuchen.",
+    "postMediaTooLarge": "Das vorbereitete Video ist weiterhin größer als 100 MB. Das vollständige Video bleibt erhalten; wähle ein kürzeres oder kleineres Video.",
+    "postMediaUpdateRequired": "Installiere die aktualisierte Peefit-App, um große Videos vorzubereiten. Dein Entwurf bleibt erhalten.",
+    "postPreparationCancelled": "Vorbereitung abgebrochen. Beschreibung und ursprüngliche Medien bleiben erhalten."
   }
 }

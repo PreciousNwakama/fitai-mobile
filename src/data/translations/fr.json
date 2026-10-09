@@ -2233,6 +2233,12 @@
     "forwardPendingHelp": "Transfert enregistr?. Les livraisons confirm?es ne seront pas renvoy?es.",
     "postPublishTitle": "Publication non publiée",
     "postPublishRetry": "La publication n’a pas pu être publiée. Votre description et les médias sélectionnés sont conservés. Réessayez.",
-    "postInvalidLocation": "Le lieu est invalide. Choisissez un lieu valide ou retirez-le avant de publier. Votre brouillon est conservé."
+    "postInvalidLocation": "Le lieu est invalide. Choisissez un lieu valide ou retirez-le avant de publier. Votre brouillon est conservé.",
+    "postPreparingVideo": "Préparation de la vidéo…",
+    "postUploading": "Envoi des médias…",
+    "postPreparationFailed": "La vidéo n’a pas pu être préparée. Votre sélection originale est conservée. Réessayez.",
+    "postMediaTooLarge": "La vidéo préparée dépasse encore 100 Mo. Elle est conservée intégralement ; choisissez une vidéo plus courte ou plus petite.",
+    "postMediaUpdateRequired": "Installez la nouvelle version de Peefit pour préparer de grandes vidéos. Votre brouillon est conservé.",
+    "postPreparationCancelled": "Préparation annulée. Votre description et vos médias originaux sont conservés."
   }
 }

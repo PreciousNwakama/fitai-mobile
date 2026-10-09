@@ -5,6 +5,7 @@ import * as FileSystem from "expo-file-system/legacy";
 
 import { supabase } from "../lib/supabase";
 import { uploadCommunityFile } from "../services/CommunityUploadService";
+import { preparePostVideo } from "../services/VideoPreparationService";
 import { requestErrorMessage } from "../utils/requestError";
 import type { AudienceSelection } from "./privacy";
 import { isSharedLocation, type SharedLocation } from "../services/LocationSharingService";
@@ -364,6 +365,8 @@ export async function createCommunityPost(input: {
   body: string;
   imageUris?: string[];
   onMediaProgress?: (completed: number, total: number) => void;
+  onPreparationProgress?: (progress:number)=>void;
+  preparationSignal?: AbortSignal;
   mediaTypes?: Array<"image" | "video">;
   mediaType?: "image" | "video";
   audience?: AudienceSelection;
@@ -378,7 +381,7 @@ export async function createCommunityPost(input: {
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
-    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType, input.mediaTypes, input.onMediaProgress);
+    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType, input.mediaTypes, input.onMediaProgress, input.onPreparationProgress, input.preparationSignal);
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
     const { data: postId, error } = await supabase.rpc("publish_community_post", { p_post: {
       content: `__peefit_body_v2__\n${input.body.trim()}`,
@@ -1110,23 +1113,35 @@ function isLocalOnlyPostId(postId: string) {
   return postId.startsWith("local-") || postId.startsWith("repost-") || mockCommunityPosts.some((post) => post.id === postId);
 }
 
-async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video", mediaTypes?: Array<"image" | "video">, onProgress?: (completed: number, total: number) => void): Promise<Array<{ reference: string; objectPath?: string }>> {
+async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video", mediaTypes?: Array<"image" | "video">, onProgress?: (completed: number, total: number) => void,onPreparationProgress?:(progress:number)=>void,preparationSignal?:AbortSignal): Promise<Array<{ reference: string; objectPath?: string }>> {
   const client = supabase;
   if (!client || !imageUris.length) return imageUris.map(reference => ({ reference }));
+  const preparedUris=[...imageUris],temporary:string[]=[];
   try {
-    return await uploadPostMediaBatch<{ reference: string; objectPath?: string }>(imageUris, async (uri, index) => {
+    const videoIndices=imageUris.map((uri,index)=>((mediaTypes?.[index]??mediaType)==="video"||/\.(mp4|mov|m4v)(?:\?|$)/i.test(uri))&&!/^https?:\/\//.test(uri)?index:-1).filter(index=>index>=0);
+    for(const [position,index] of videoIndices.entries()){
+      onPreparationProgress?.(position/videoIndices.length);
+      const prepared=await preparePostVideo(imageUris[index],{signal:preparationSignal,onProgress:progress=>onPreparationProgress?.((position+progress)/videoIndices.length)});
+      preparedUris[index]=prepared.uri;if(prepared.temporary)temporary.push(prepared.uri);
+      onPreparationProgress?.((position+1)/videoIndices.length);
+    }
+    if(preparationSignal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
+    const fractions=preparedUris.map(()=>0);
+    const reportProgress=()=>onProgress?.(fractions.reduce((sum,value)=>sum+value,0),preparedUris.length);
+    return await uploadPostMediaBatch<{ reference: string; objectPath?: string }>(preparedUris, async (uri, index) => {
       if (!uri) throw new Error("The selected file is unavailable. Choose it again.");
-      if (uri.startsWith("http://") || uri.startsWith("https://")) return { reference: uri };
+      if (uri.startsWith("http://") || uri.startsWith("https://")){fractions[index]=1;return { reference: uri };}
       const extension = getFileExtension(uri, mediaTypes?.[index] ?? mediaType);
       const contentType = getImageContentType(extension);
       const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${index}.${extension}`;
-      await uploadCommunityFile(uri, filePath, contentType);
+      await uploadCommunityFile(uri, filePath, contentType,progress=>{fractions[index]=Math.max(fractions[index],progress);reportProgress();});fractions[index]=1;
       return { reference: `storage://${communityMediaBucket}/${filePath}`, objectPath: filePath };
     }, async uploads => {
       const paths = uploads.map(upload => upload.objectPath).filter((path): path is string => Boolean(path));
       if (paths.length) await client.storage.from(communityMediaBucket).remove(paths);
-    }, onProgress);
-  } catch (error) { throw new Error(requestErrorMessage(error, "Your media could not be uploaded. Please try posting again.")); }
+    }, reportProgress);
+  } catch (error) { throw Object.assign(new Error(requestErrorMessage(error, "Your media could not be uploaded. Please try posting again.")),{code:(error as {code?:string})?.code}); }
+  finally{await Promise.all(temporary.map(uri=>FileSystem.deleteAsync(uri,{idempotent:true}).catch(()=>undefined)));}
 }
 
 function getFileExtension(uri: string, mediaType?: "image" | "video") {

@@ -12,7 +12,8 @@ let info, signed, response, calls;
 const fileSystem = {
   FileSystemUploadType: { BINARY_CONTENT: 0 },
   getInfoAsync: async () => info,
-  uploadAsync: async (...args) => { calls.push(args); return response; }
+  uploadAsync: async (...args) => { calls.push(args); return response; },
+  createUploadTask:(url,uri,options,onProgress)=>({uploadAsync:async()=>{calls.push([url,uri,options]);onProgress({totalBytesSent:50,totalBytesExpectedToSend:100});onProgress({totalBytesSent:100,totalBytesExpectedToSend:100});return response;}})
 };
 const { uploadCommunityFile } = load("src/services/CommunityUploadService.ts", {
   "expo-file-system/legacy": fileSystem,
@@ -31,6 +32,8 @@ async function run() {
   reset(); response={status:502,body:'<html>Bad gateway</html>'}; await assert.rejects(uploadCommunityFile("file:///video","owner/video.mp4","video/mp4"),/did not complete/);
   assert.match(requestErrorMessage({code:"PGRST205"},"network"),/feature is currently unavailable/);
   assert.match(requestErrorMessage({message:"JWT expired"},"network"),/sign in again/);
-  console.log("PASS 9 media upload and error recovery scenarios");
+  reset();const bytes=[];await uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4",value=>bytes.push(value));assert.deepEqual(bytes,[.5,1]);assert.equal(calls[0][2].httpMethod,"PUT");
+  reset();response=undefined;await assert.rejects(uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4",()=>{}),/cancelled/);
+  console.log("PASS 11 media upload/error recovery scenarios including native upload-byte progress and cancellation");
 }
 run().catch(error => { console.error(error); process.exitCode=1; });

@@ -2242,6 +2242,12 @@
     "forwardPendingHelp": "Przekazywanie zapisane. Potwierdzone dostarczenia nie zostan? wys?ane ponownie.",
     "postPublishTitle": "Nie opublikowano posta",
     "postPublishRetry": "Nie udało się opublikować posta. Opis i wybrane multimedia zostały zachowane. Spróbuj ponownie.",
-    "postInvalidLocation": "Lokalizacja jest nieprawidłowa. Wybierz prawidłową lokalizację lub usuń ją przed publikacją. Wersja robocza została zachowana."
+    "postInvalidLocation": "Lokalizacja jest nieprawidłowa. Wybierz prawidłową lokalizację lub usuń ją przed publikacją. Wersja robocza została zachowana.",
+    "postPreparingVideo": "Przygotowywanie filmu…",
+    "postUploading": "Przesyłanie multimediów…",
+    "postPreparationFailed": "Nie udało się przygotować filmu. Oryginalny wybór został zachowany. Spróbuj ponownie.",
+    "postMediaTooLarge": "Przygotowany film nadal przekracza 100 MB. Cały film został zachowany; wybierz krótszy lub mniejszy.",
+    "postMediaUpdateRequired": "Zainstaluj zaktualizowaną aplikację Peefit, aby przygotować duże filmy. Wersja robocza została zachowana.",
+    "postPreparationCancelled": "Przygotowanie anulowano. Opis i oryginalne multimedia zostały zachowane."
   }
 }

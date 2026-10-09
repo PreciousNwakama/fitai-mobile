@@ -2224,6 +2224,12 @@
     "forwardPendingHelp": "Saved forwarding batch. Confirmed deliveries will not be sent again.",
     "postPublishTitle": "Post not published",
     "postPublishRetry": "The post could not be published. Your description and selected media are kept. Please try again.",
-    "postInvalidLocation": "The location is invalid. Choose a valid location or remove it before posting. Your draft is kept."
+    "postInvalidLocation": "The location is invalid. Choose a valid location or remove it before posting. Your draft is kept.",
+    "postPreparingVideo": "Preparing video…",
+    "postUploading": "Uploading media…",
+    "postPreparationFailed": "The video could not be prepared. Your original selection is kept. Please try again.",
+    "postMediaTooLarge": "The prepared video still exceeds 100 MB. Your full video is kept; choose a shorter or smaller video.",
+    "postMediaUpdateRequired": "Install the updated Peefit app to prepare large videos. Your draft is kept.",
+    "postPreparationCancelled": "Preparation cancelled. Your description and original media are kept."
   }
 }

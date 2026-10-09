@@ -10,6 +10,8 @@ android/
 !modules/*/android/
 !modules/*/android/**
 ios/
+!modules/*/ios/
+!modules/*/ios/**
 
 # Native/build outputs
 build/

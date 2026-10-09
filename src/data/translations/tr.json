@@ -2238,6 +2238,12 @@
     "forwardPendingHelp": "İletim kaydedildi. Onaylanan teslimatlar tekrar gönderilmez.",
     "postPublishTitle": "Gönderi yayımlanmadı",
     "postPublishRetry": "Gönderi yayımlanamadı. Açıklamanız ve seçilen medya korunuyor. Lütfen tekrar deneyin.",
-    "postInvalidLocation": "Konum geçersiz. Yayımlamadan önce geçerli bir konum seçin veya kaldırın. Taslağınız korunuyor."
+    "postInvalidLocation": "Konum geçersiz. Yayımlamadan önce geçerli bir konum seçin veya kaldırın. Taslağınız korunuyor.",
+    "postPreparingVideo": "Video hazırlanıyor…",
+    "postUploading": "Medya yükleniyor…",
+    "postPreparationFailed": "Video hazırlanamadı. Orijinal seçiminiz korunuyor. Tekrar deneyin.",
+    "postMediaTooLarge": "Hazırlanan video hâlâ 100 MB sınırını aşıyor. Videonun tamamı korunuyor; daha kısa veya küçük bir video seçin.",
+    "postMediaUpdateRequired": "Büyük videoları hazırlamak için güncellenmiş Peefit uygulamasını yükleyin. Taslağınız korunuyor.",
+    "postPreparationCancelled": "Hazırlık iptal edildi. Açıklama ve orijinal medya korunuyor."
   }
 }

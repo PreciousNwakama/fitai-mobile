@@ -123,12 +123,12 @@ export function useHubData() {
   const editComment = useCallback(async (commentId: string, text: string) => { setPosts((await editCommunityComment(commentId, text)).map(mapPost)); }, []);
   const removeComment = useCallback(async (commentId: string, postId: string) => { setPosts((await deleteCommunityComment(commentId, postId)).map(mapPost)); }, []);
   const pinComment = useCallback(async (commentId: string, postId: string, pinned: boolean) => { setPosts((await setCommunityCommentPinned(commentId, postId, pinned)).map(mapPost)); }, []);
-  const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; onMediaProgress?: (completed: number, total: number) => void; mediaUris?: string[]; mediaTypes?: Array<"image" | "video">; mediaType?: "image" | "video" }) => {
+  const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; onPreparationProgress?:(progress:number)=>void; preparationSignal?:AbortSignal; onMediaProgress?: (completed: number, total: number) => void; mediaUris?: string[]; mediaTypes?: Array<"image" | "video">; mediaType?: "image" | "video" }) => {
     const body = input.body.trim();
     commentRevision.current++;
     const published = await createCommunityPost({
       authorName: input.authorName, body, category: inferCategory(body), imageUris: input.mediaUris,
-      onMediaProgress: input.onMediaProgress, mediaTypes: input.mediaTypes, mediaType: input.mediaType,
+      onPreparationProgress:input.onPreparationProgress,preparationSignal:input.preparationSignal,onMediaProgress: input.onMediaProgress, mediaTypes: input.mediaTypes, mediaType: input.mediaType,
       audience: input.audience, isPremium: input.isPremium
     });
     commentRevision.current++;
