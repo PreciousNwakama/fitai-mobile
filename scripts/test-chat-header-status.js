@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
+const exported={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/utils/chatHeaderStatus.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:exported});
+const {chatHeaderStatus}=exported;
+const base={messages:[{id:'saved'}],pending:[],loading:false,loadingOlder:false,offline:false,revision:0,hasMore:false};
+assert.equal(chatHeaderStatus(base,false,false,false),undefined);
+assert.equal(chatHeaderStatus({...base,loading:true},false,false,false),undefined,'Background polling must not flicker the header');
+assert.equal(chatHeaderStatus({...base,offline:true,loading:true},false,false,false),'statusReconnecting');
+assert.equal(chatHeaderStatus({...base,error:'load',failure:'session'},false,false,false),'statusSession');
+assert.equal(chatHeaderStatus({...base,error:'load',failure:'unavailable'},false,false,false),'chatUnavailable');
+assert.equal(chatHeaderStatus({...base,error:'sync',failure:'unknown'},false,false,false),'statusLoadFailed');
+assert.equal(chatHeaderStatus({...base,error:'read'},false,false,false),'statusReadPending');
+assert.equal(chatHeaderStatus(base,false,true,false),'statusStorage');
+assert.equal(chatHeaderStatus(base,'connection',false,false),'statusConnection');
+const screen=fs.readFileSync('src/screens/ChatDetailScreen.tsx','utf8');
+assert.ok(!screen.includes('styles.connectionBanner'),'Full-width warning banner must not return');
+assert.ok(screen.includes('onPress={retryConversationLoad}'),'Compact recovery remains actionable');
+console.log('Chat header tests passed: quiet background refresh, compact recovery, classified failures, storage/read status and banner removal.');

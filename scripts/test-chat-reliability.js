@@ -37,6 +37,11 @@ let passed = 0;
 async function test(name, fn) { await fn();passed++;console.log(`PASS ${name}`); }
 
 async function controllerTests() {
+  await test("History errors distinguish connection, session and permission failures and clear on recovery",async()=>{
+    for(const [error,failure] of [[{code:"PGRST301"},"session"],[{code:"42501"},"unavailable"],[Error("offline"),"connection"],[{code:"42703"},"unknown"]]) {
+      const f=fixture();const c=f.make();await c.start();const original=f.deps.page;f.deps.page=async()=>{throw error;};await c.sync();assert.equal(c.getSnapshot().failure,failure);assert.equal(c.getSnapshot().offline,failure==="connection");assert.equal(c.getSnapshot().messages.length,2);f.deps.page=original;await c.sync();assert.equal(c.getSnapshot().error,undefined);assert.equal(c.getSnapshot().failure,undefined);assert.equal(c.getSnapshot().offline,false);c.stop();
+    }
+  });
   await test("Enqueue waits for disk hydration and preserves a preexisting outgoing queue",async()=>{
     const f=fixture();f.source.offline=true;const gate=deferred();f.deps.storage.getItem=()=>gate.promise;const c=f.make();const starting=c.start();const sending=c.enqueue({clientMessageId:id(61),threadId:thread,senderId:user,content:"new"});gate.resolve(JSON.stringify({messages:[],pending:[{clientMessageId:id(60),threadId:thread,senderId:user,content:"saved",createdAt:"2026-10-05T08:00:00Z",status:"sending"}]}));await starting;await sending;await c.retryPending();assert.deepEqual(clone(c.getSnapshot().pending).map(r=>r.clientMessageId),[id(60),id(61)]);c.stop();
   });

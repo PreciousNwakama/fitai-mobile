@@ -2,7 +2,7 @@ import { chatSendFailure } from "../utils/chatSendError";
 import type { DirectMessage, DirectMessageInput, DirectMessagePage, DirectThread, MessageChange, MessageCursor, ThreadUserState } from "../services/MessagingService";
 
 export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; status: "pending" | "sending" | "failed"; failure?: ReturnType<typeof chatSendFailure> };
-export type ConversationSnapshot = { messages: DirectMessage[]; pending: PendingMessage[]; state?: ThreadUserState; loading: boolean; loadingOlder: boolean; hasMore: boolean; offline: boolean; error?: "load" | "older" | "sync" | "storage" | "read"; revision: number };
+export type ConversationSnapshot = { messages: DirectMessage[]; pending: PendingMessage[]; state?: ThreadUserState; loading: boolean; loadingOlder: boolean; hasMore: boolean; offline: boolean; failure?: ReturnType<typeof chatSendFailure>; error?: "load" | "older" | "sync" | "storage" | "read"; revision: number };
 export type ConversationDependencies = {
   storage: { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> };
   page(thread: string, user: string, before?: MessageCursor): Promise<DirectMessagePage>;
@@ -155,12 +155,12 @@ export class ReliableConversation {
       const delivered = new Set(messages.map(message => message.id));
       const cutoff = this.cutoff();
       const discarded = this.snapshot.pending.filter(message => delivered.has(message.clientMessageId) || cutoff && compareTimestamps(message.createdAt, cutoff) <= 0);
-      this.update({ messages, pending: this.snapshot.pending.filter(message => !discarded.includes(message)), loading: false, hasMore: page.hasMore, offline: false });
+      this.update({ messages, pending: this.snapshot.pending.filter(message => !discarded.includes(message)), loading: false, hasMore: page.hasMore, offline: false, error: undefined, failure: undefined });
       this.saveCache();
       discarded.forEach(message => { void this.deps.release?.(message).catch(() => undefined); });
       void this.markRead();
       void this.retryPending();
-    } catch { this.update({ loading: false, offline: true, error: this.snapshot.messages.length ? "sync" : "load" }); }
+    } catch (error) { if (this.active) { const failure = chatSendFailure(error); this.update({ loading: false, offline: failure === "connection", failure, error: this.snapshot.messages.length ? "sync" : "load" }); } }
   }
   loadOlder = async () => {
     if (!this.active || this.snapshot.loading || this.snapshot.loadingOlder || !this.snapshot.hasMore) return;
@@ -175,9 +175,9 @@ export class ReliableConversation {
       if (epoch !== this.syncEpoch) { this.update({ loadingOlder: false }); return; }
       // Previously visible/realtime messages win over a stale older-page result.
       const older = page.messages.filter(message => !existingIds.has(message.id) && !this.events.has(message.id));
-      this.update({ messages: this.merge([...older, ...this.snapshot.messages], this.events.values()), hasMore: page.hasMore, loadingOlder: false, offline: false });
+      this.update({ messages: this.merge([...older, ...this.snapshot.messages], this.events.values()), hasMore: page.hasMore, loadingOlder: false, offline: false, error: undefined, failure: undefined });
       this.saveCache();
-    } catch { this.update({ loadingOlder: false, offline: true, error: "older" }); }
+    } catch (error) { if (this.active) { const failure = chatSendFailure(error); this.update({ loadingOlder: false, offline: failure === "connection", failure, error: "older" }); } }
   };
   applyClearedHistory = async (cutoff: string) => {
     if (!this.active || !Number.isFinite(Date.parse(cutoff))) return;

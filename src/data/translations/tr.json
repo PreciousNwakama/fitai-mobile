@@ -2218,6 +2218,12 @@
     "broadcastSent": "{{count}} alıcıya iletildi",
     "broadcastMessage": "Yayın mesajı",
     "selectedMembers": "Üyeler: {{count}}",
-    "draft": "Taslak"
+    "draft": "Taslak",
+    "statusConnection": "Bağlantı bekleniyor",
+    "statusReconnecting": "Yeniden bağlanılıyor…",
+    "statusSession": "Eşitlemek için tekrar giriş yapın",
+    "statusLoadFailed": "Sohbet yenilenemedi",
+    "statusStorage": "Taslak kaydedilemedi",
+    "statusReadPending": "Okundu durumu bekliyor"
   }
 }

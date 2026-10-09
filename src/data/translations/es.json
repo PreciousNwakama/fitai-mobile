@@ -2213,6 +2213,12 @@
     "broadcastSent": "Entregado a {{count}} destinatarios",
     "broadcastMessage": "Mensaje de difusión",
     "selectedMembers": "Miembros: {{count}}",
-    "draft": "Borrador"
+    "draft": "Borrador",
+    "statusConnection": "Esperando conexión",
+    "statusReconnecting": "Reconectando…",
+    "statusSession": "Inicia sesión de nuevo para sincronizar",
+    "statusLoadFailed": "No se pudo actualizar el chat",
+    "statusStorage": "No se pudo guardar el borrador",
+    "statusReadPending": "Estado de lectura pendiente"
   }
 }

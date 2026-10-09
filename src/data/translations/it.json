@@ -2213,6 +2213,12 @@
     "broadcastSent": "Consegnato a {{count}} destinatari",
     "broadcastMessage": "Messaggio broadcast",
     "selectedMembers": "Membri: {{count}}",
-    "draft": "Bozza"
+    "draft": "Bozza",
+    "statusConnection": "In attesa della connessione",
+    "statusReconnecting": "Riconnessione…",
+    "statusSession": "Accedi di nuovo per sincronizzare",
+    "statusLoadFailed": "Impossibile aggiornare la chat",
+    "statusStorage": "Impossibile salvare la bozza",
+    "statusReadPending": "Stato di lettura in attesa"
   }
 }

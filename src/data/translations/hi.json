@@ -2218,6 +2218,12 @@
     "broadcastSent": "{{count}} प्राप्तकर्ताओं को भेजा गया",
     "broadcastMessage": "प्रसारण संदेश",
     "selectedMembers": "सदस्य: {{count}}",
-    "draft": "मसौदा"
+    "draft": "मसौदा",
+    "statusConnection": "कनेक्शन की प्रतीक्षा है",
+    "statusReconnecting": "फिर से कनेक्ट हो रहा है…",
+    "statusSession": "सिंक करने के लिए फिर से साइन इन करें",
+    "statusLoadFailed": "चैट अपडेट नहीं हो सकी",
+    "statusStorage": "ड्राफ़्ट सहेजा नहीं जा सका",
+    "statusReadPending": "पढ़ने की स्थिति लंबित है"
   }
 }

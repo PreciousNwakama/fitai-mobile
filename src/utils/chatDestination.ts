@@ -1,10 +1,12 @@
 import type { PendingMessage } from "../data/chatReliability";
+import { chatSendFailure } from "./chatSendError";
 
 type Destination = { id: string; group: boolean; recipientId?: string };
 type Dependencies = {
   load(id: string, user: string): Promise<{ group: boolean; recipientId?: string }>;
   profile(id: string): Promise<unknown>;
   create(user: string, recipient: string): Promise<string | null>;
+  cached?(id: string, user: string): Promise<{ group: boolean; recipientId?: string } | undefined>;
 };
 /** Profile UUIDs and thread UUIDs belong to different namespaces. */
 export async function resolveChatDestination(user: string, thread: string, recipient: string | undefined, group: boolean, deps: Dependencies): Promise<Destination> {
@@ -19,6 +21,10 @@ export async function resolveChatDestination(user: string, thread: string, recip
   if (!group && recipient && thread === recipient) return create(recipient);
   try { return { id: thread, ...await deps.load(thread, user) }; }
   catch (error) {
+    if (chatSendFailure(error) === "connection" && deps.cached) {
+      const saved = await deps.cached(thread, user);
+      if (saved && (!recipient || saved.recipientId === recipient) && (!group || saved.group)) return {id:thread,...saved};
+    }
     // Only a missing row can be a legacy profile route. Never reinterpret a
     // timeout, expired session or permission failure as a different destination.
     if (group || (error as { code?: string }).code !== "PGRST116") throw error;

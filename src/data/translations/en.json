@@ -2204,6 +2204,12 @@
     "broadcastSent": "Delivered to {{count}} recipients",
     "broadcastMessage": "Broadcast message",
     "selectedMembers": "Members: {{count}}",
-    "draft": "Draft"
+    "draft": "Draft",
+    "statusConnection": "Waiting for connection",
+    "statusReconnecting": "Reconnecting…",
+    "statusSession": "Sign in again to sync",
+    "statusLoadFailed": "Could not refresh chat",
+    "statusStorage": "Draft could not be saved",
+    "statusReadPending": "Read status pending"
   }
 }

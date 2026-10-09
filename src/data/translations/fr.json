@@ -2213,6 +2213,12 @@
     "broadcastSent": "Distribué à {{count}} destinataires",
     "broadcastMessage": "Message de diffusion",
     "selectedMembers": "Membres : {{count}}",
-    "draft": "Brouillon"
+    "draft": "Brouillon",
+    "statusConnection": "En attente de connexion",
+    "statusReconnecting": "Reconnexion…",
+    "statusSession": "Reconnectez-vous pour synchroniser",
+    "statusLoadFailed": "Impossible d’actualiser la discussion",
+    "statusStorage": "Impossible d’enregistrer le brouillon",
+    "statusReadPending": "Confirmation de lecture en attente"
   }
 }

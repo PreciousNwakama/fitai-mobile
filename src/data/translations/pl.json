@@ -2222,6 +2222,12 @@
     "broadcastSent": "Dostarczono do {{count}} odbiorców",
     "broadcastMessage": "Wiadomość do rozesłania",
     "selectedMembers": "Członkowie: {{count}}",
-    "draft": "Wersja robocza"
+    "draft": "Wersja robocza",
+    "statusConnection": "Oczekiwanie na połączenie",
+    "statusReconnecting": "Ponowne łączenie…",
+    "statusSession": "Zaloguj się ponownie, aby zsynchronizować",
+    "statusLoadFailed": "Nie udało się odświeżyć czatu",
+    "statusStorage": "Nie udało się zapisać wersji roboczej",
+    "statusReadPending": "Status odczytu oczekuje"
   }
 }

@@ -2211,6 +2211,12 @@
     "broadcastSent": "已发送给 {{count}} 位收件人",
     "broadcastMessage": "广播消息",
     "selectedMembers": "成员：{{count}}",
-    "draft": "草稿"
+    "draft": "草稿",
+    "statusConnection": "等待连接",
+    "statusReconnecting": "正在重新连接…",
+    "statusSession": "请重新登录以同步",
+    "statusLoadFailed": "无法刷新聊天",
+    "statusStorage": "草稿无法保存",
+    "statusReadPending": "已读状态待同步"
   }
 }

@@ -2211,6 +2211,12 @@
     "broadcastSent": "An {{count}} Empfänger zugestellt",
     "broadcastMessage": "Broadcast-Nachricht",
     "selectedMembers": "Mitglieder: {{count}}",
-    "draft": "Entwurf"
+    "draft": "Entwurf",
+    "statusConnection": "Warten auf Verbindung",
+    "statusReconnecting": "Verbindung wird hergestellt…",
+    "statusSession": "Zum Synchronisieren erneut anmelden",
+    "statusLoadFailed": "Chat konnte nicht aktualisiert werden",
+    "statusStorage": "Entwurf konnte nicht gespeichert werden",
+    "statusReadPending": "Lesestatus ausstehend"
   }
 }

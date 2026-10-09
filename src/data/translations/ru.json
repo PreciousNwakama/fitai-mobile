@@ -2222,6 +2222,12 @@
     "broadcastSent": "Доставлено {{count}} получателям",
     "broadcastMessage": "Сообщение рассылки",
     "selectedMembers": "Участники: {{count}}",
-    "draft": "Черновик"
+    "draft": "Черновик",
+    "statusConnection": "Ожидание подключения",
+    "statusReconnecting": "Переподключение…",
+    "statusSession": "Войдите снова для синхронизации",
+    "statusLoadFailed": "Не удалось обновить чат",
+    "statusStorage": "Не удалось сохранить черновик",
+    "statusReadPending": "Статус прочтения ожидает синхронизации"
   }
 }
