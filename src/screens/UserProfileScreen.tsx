@@ -114,7 +114,7 @@ export function UserProfileScreen() {
           </View>
 
           <View style={styles.utilityRow}>
-            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ChatDetail", { threadId: userId, recipientName: profile.name })} style={({ pressed }) => [styles.utilityButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ChatDetail", { recipientUserId: userId, recipientName: profile.name })} style={({ pressed }) => [styles.utilityButton, pressed && styles.pressed]}>
               <MessageCircle color={colors.primary} size={18} strokeWidth={2.6} />
               <Text style={styles.utilityText}>{t("newFeatures.userProfile.message", { defaultValue: "Message" })}</Text>
             </Pressable>

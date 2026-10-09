@@ -69,6 +69,7 @@ export async function loadChatThread(threadId: string, userId: string) {
   if (!supabase) throw new Error("Messaging unavailable");
   const { data, error } = await supabase.from("message_threads").select("thread_type,user1_id,user2_id,title").eq("id",threadId).single();
   if (error) throw error;
+  if (data.thread_type !== "group" && data.user1_id !== userId && data.user2_id !== userId) throw new Error("Conversation unavailable");
   return { group:data.thread_type === "group", recipientId:data.thread_type === "group" ? undefined : data.user1_id === userId ? data.user2_id as string : data.user1_id as string };
 }
 

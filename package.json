@@ -36,7 +36,8 @@
     "test:reel-playback": "node scripts/test-reel-playback.js && node scripts/test-video-thumbnails.js",
     "test:network-fetch": "node scripts/test-network-fetch.js",
     "test:comment-likes": "node scripts/test-comment-likes.js",
-    "test:chat-inbox": "node scripts/test-chat-inbox.js"
+    "test:chat-inbox": "node scripts/test-chat-inbox.js",
+    "test:chat-destination": "node scripts/test-chat-destination.js"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",

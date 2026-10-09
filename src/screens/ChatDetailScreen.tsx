@@ -1,4 +1,5 @@
 import { localChatInbox } from "../data/localChatInbox";
+import { moveLegacyChatOutbox, resolveChatDestination } from "../utils/chatDestination";
 import { requestErrorMessage } from "../utils/requestError";
 import { forwardChatAttachment } from "../services/ForwardChatAttachment";
 import { resolveChatAttachment } from "../services/ChatAttachmentSource";
@@ -112,7 +113,7 @@ export function ChatDetailScreen() {
   const route = useRoute<RouteProp<RootStackParamList, "ChatDetail">>();
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const threadId = route.params?.threadId ?? "sarah-fit";
+  const threadId = route.params?.threadId ?? route.params?.recipientUserId ?? "sarah-fit";
   const metadataScope=JSON.stringify([user?.id,threadId]);
   const [threadMetadata,setThreadMetadata]=useState<{scope:string;group:boolean;recipientId?:string}>({scope:"",group:false});
   const recipientUserId = route.params?.recipientUserId ?? (threadMetadata.scope === metadataScope ? threadMetadata.recipientId : undefined);
@@ -133,13 +134,12 @@ export function ChatDetailScreen() {
   }, [threadId, isGroup]);
   const showGroupMembers = () => Alert.alert(group?.title ?? route.params?.recipientName ?? chatT("group"), group?.members.map(member => member.name || chatT("member")).join("\n") || chatT("memberDetails"));
   const remoteEnabled = Boolean(user?.id && (isUuid(threadId) || recipientUserId && isUuid(recipientUserId)));
-  const scope = JSON.stringify([user?.id,threadId,recipientUserId]);
-  const [resolution,setResolution] = useState<{owner:string;id:string|null}>({owner:scope,id:isUuid(threadId)?threadId:null});
-  const resolvedThreadId = isUuid(threadId)?threadId:resolution.owner===scope?resolution.id:null;
+  const scope = JSON.stringify([user?.id,threadId,route.params?.recipientUserId]);
+  const [resolution,setResolution] = useState<{owner:string;id:string|null}>({owner:scope,id:null});
+  const resolvedThreadId = resolution.owner===scope?resolution.id:null;
   const setResolvedThreadId = (id:string|null) => setResolution({owner:scope,id});
   const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [resolveError, setResolveError] = useState(false);
-  useEffect(()=>{if(!isUuid(threadId)||!user?.id)return;let active=true;void loadChatThread(threadId,user.id).then(value=>{if(active){setThreadMetadata({scope:metadataScope,...value});setResolveError(false);}}).catch(()=>{if(active)setResolveError(true);});return()=>{active=false;};},[metadataScope,connectionAttempt]);
   const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id, {otherUserId:recipientUserId,threadType:isGroup?"group":"private",title:isGroup?group?.title??route.params?.recipientName:recipient.name,avatarUrl:recipient.avatar});
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>(() => []);
   const [translated, setTranslated] = useState<Record<string,string>>({});
@@ -201,14 +201,23 @@ export function ChatDetailScreen() {
   }, [recipientUserId]);
 
   useEffect(() => {
-    if (!remoteEnabled || !user?.id || !recipientUserId) return;
+    if (!remoteEnabled || !user?.id) return;
     let active = true;
     setResolveError(false);
-    if (isUuid(threadId)) { setResolvedThreadId(threadId); return; }
     setResolvedThreadId(null);
-    void getOrCreateDirectThread(user.id, recipientUserId).then(id => { if (active) { setResolvedThreadId(id); setResolveError(!id); } }).catch(() => { if (active) setResolveError(true); });
+    void resolveChatDestination(user.id, threadId, route.params?.recipientUserId, route.params?.threadType === "group", {
+      load: loadChatThread, profile: loadPublicChatProfile, create: getOrCreateDirectThread
+    }).then(async value => {
+      if (!active) return;
+      if (!value.group && value.recipientId && value.id !== threadId) {
+        await moveLegacyChatOutbox(AsyncStorage, user.id, threadId, value.id, value.recipientId);
+        if (!active) return;
+        await localChatInbox.forget(user.id, threadId);
+      }
+      if (active) { setThreadMetadata({scope:metadataScope,...value}); setResolvedThreadId(value.id); setResolveError(false); }
+    }).catch(error => { if (active) { setResolveError(true); console.warn("Chat destination failed", (error as {code?:string}).code ?? "unclassified"); } });
     return () => { active = false; };
-  }, [connectionAttempt, threadId, recipientUserId, remoteEnabled, user?.id]);
+  }, [connectionAttempt, threadId, route.params?.recipientUserId, route.params?.threadType, remoteEnabled, user?.id]);
   useEffect(() => { if (reliable.snapshot.state) setMuted(reliable.snapshot.state.muted); }, [reliable.snapshot.state]);
   const messageContentHeight = useRef(0);
   const messageScrollY = useRef(0);
