@@ -2222,6 +2222,9 @@
     "deleteSelected": "仅为我删除",
     "deleteSelectedConfirm": "仅从你的聊天中删除这些消息？其他成员仍保留各自的消息。",
     "recallSelectedConfirm": "为所有人撤回你选中的消息？仅可撤回你在最近两分钟内发送的消息。",
-    "bulkActionResult": "已处理：{{done, number}}。失败：{{failed, number}}。不符合条件：{{skipped, number}}。未处理的消息保持选中。仅可在发送后两分钟内撤回自己的消息。"
+    "bulkActionResult": "已处理：{{done, number}}。失败：{{failed, number}}。不符合条件：{{skipped, number}}。未处理的消息保持选中。仅可在发送后两分钟内撤回自己的消息。",
+    "savingReminder": "正在保存…",
+    "reminderFuture": "请选择未来的日期和时间。",
+    "reminderSaveError": "提醒无法保存。已保留你的选择，请重试。"
   }
 }

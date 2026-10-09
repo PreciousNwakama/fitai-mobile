@@ -2215,6 +2215,9 @@
     "deleteSelected": "Delete for me",
     "deleteSelectedConfirm": "Delete these messages from your chat only? Other members will keep their copies.",
     "recallSelectedConfirm": "Recall your selected messages for everyone? Only your messages sent within the last two minutes are eligible.",
-    "bulkActionResult": "Updated: {{done, number}}. Failed: {{failed, number}}. Not eligible: {{skipped, number}}. Unresolved messages remain selected. Recall is limited to your own messages sent within two minutes."
+    "bulkActionResult": "Updated: {{done, number}}. Failed: {{failed, number}}. Not eligible: {{skipped, number}}. Unresolved messages remain selected. Recall is limited to your own messages sent within two minutes.",
+    "savingReminder": "Saving…",
+    "reminderFuture": "Choose a future date and time.",
+    "reminderSaveError": "The reminder could not be saved. Your selection is kept; please try again."
   }
 }

@@ -2,6 +2,8 @@ import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Notifications from "expo-notifications";
+import { reminderTarget } from "../data/messageReminders";
 import { CalendarDays, CircleUserRound, Dumbbell, UsersRound, Utensils } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
@@ -219,9 +221,33 @@ export function AppNavigator() {
   const [initialNavigationState, setInitialNavigationState] = useState<InitialState>();
   const [navigationStateReady, setNavigationStateReady] = useState(false);
   const [navigationContainerReady, setNavigationContainerReady] = useState(false);
+  const [reminderResponse,setReminderResponse] = useState<Notifications.NotificationResponse|null>(null);
+  const handledReminderRef = useRef<string | undefined>(undefined);
   const isLoading = isAuthBypassEnabled ? !navigationStateReady : authLoading || (Boolean(session) && profileLoading) || !navigationStateReady;
   const needsOnboarding = isAuthBypassEnabled ? false : Boolean(session && !profile.onboardingCompleted);
   const needsAuthFlow = isAuthBypassEnabled ? false : !session || recoveringPassword || needsOnboarding;
+  useEffect(()=>{
+    if(Platform.OS==="web")return;
+    let active=true,live=false;
+    let subscription:ReturnType<typeof Notifications.addNotificationResponseReceivedListener>|undefined;
+    try{
+      subscription=Notifications.addNotificationResponseReceivedListener(response=>{live=true;if(active)setReminderResponse(response);});
+      void Notifications.getLastNotificationResponseAsync().then(response=>{if(active&&!live&&response)setReminderResponse(response);}).catch(()=>undefined);
+    }catch{/* Notification APIs may be unavailable in an old preview client. */}
+    return()=>{active=false;subscription?.remove();};
+  },[]);
+  useEffect(()=>{
+    if(!reminderResponse||isLoading||needsAuthFlow||!session||!navigationContainerReady||!navigationRef.isReady())return;
+    const target=reminderTarget(reminderResponse.notification.request.content.data);
+    if(!target||reminderResponse.actionIdentifier!==Notifications.DEFAULT_ACTION_IDENTIFIER){setReminderResponse(null);return;}
+    if(target.userId!==session.user.id)return;
+    const identifier=reminderResponse.notification.request.identifier;
+    if(handledReminderRef.current===identifier){setReminderResponse(null);return;}
+    handledReminderRef.current=identifier;
+    navigationRef.navigate("ChatDetail",{threadId:target.threadId,focusMessageId:target.messageId});
+    setReminderResponse(null);
+    void Notifications.clearLastNotificationResponseAsync().catch(()=>undefined);
+  },[reminderResponse,isLoading,needsAuthFlow,session,navigationContainerReady,navigationRef]);
 
   useEffect(() => {
     let mounted = true;

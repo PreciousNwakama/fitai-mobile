@@ -2224,6 +2224,9 @@
     "deleteSelected": "Eliminar para mí",
     "deleteSelectedConfirm": "¿Eliminar estos mensajes solo de tu chat? Los demás miembros conservarán sus copias.",
     "recallSelectedConfirm": "¿Retirar tus mensajes seleccionados para todos? Solo se permiten tus mensajes enviados en los últimos dos minutos.",
-    "bulkActionResult": "Actualizados: {{done, number}}. Fallidos: {{failed, number}}. No aptos: {{skipped, number}}. Los mensajes pendientes siguen seleccionados. Solo puedes retirar tus propios mensajes durante dos minutos."
+    "bulkActionResult": "Actualizados: {{done, number}}. Fallidos: {{failed, number}}. No aptos: {{skipped, number}}. Los mensajes pendientes siguen seleccionados. Solo puedes retirar tus propios mensajes durante dos minutos.",
+    "savingReminder": "Guardando…",
+    "reminderFuture": "Elige una fecha y hora futuras.",
+    "reminderSaveError": "No se pudo guardar el recordatorio. Tu selección se conserva; inténtalo de nuevo."
   }
 }

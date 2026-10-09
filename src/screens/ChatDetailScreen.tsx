@@ -17,14 +17,15 @@ import { useNavigation, useRoute, type RouteProp } from "@react-navigation/nativ
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
-import * as Notifications from "expo-notifications";
+import { scheduleChatReminder } from "../services/MessageReminderService";
+import { MessageReminderPicker } from "../components/chat/MessageReminderPicker";
 import * as Speech from "expo-speech";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import DateTimePicker from "@react-native-community/datetimepicker";
+
 import { LinearGradient } from "expo-linear-gradient";
 import { AlertCircle, Check, CheckCheck, Clock, Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RefreshCw, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ActivityIndicator, Alert, Modal, Keyboard, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Keyboard, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -197,6 +198,22 @@ export function ChatDetailScreen() {
   const [translationMessage, setTranslationMessage] = useState<ChatMessage | null>(null);
   const [reminderMessage, setReminderMessage] = useState<ChatMessage | null>(null);
   const [reminderAt, setReminderAt] = useState(() => new Date(Date.now() + 60 * 60 * 1000));
+  const reminderSavingRef = useRef(false);
+  const [reminderBusy,setReminderBusy] = useState(false);
+  useEffect(()=>{setReminderMessage(null);setReminderBusy(false);},[scope]);
+  async function saveMessageReminder(){
+    if(reminderSavingRef.current||!reminderMessage||!user?.id||!resolvedThreadId)return;
+    const owner=scope;
+    reminderSavingRef.current=true;setReminderBusy(true);
+    try{
+      await scheduleChatReminder({userId:user.id,threadId:resolvedThreadId,messageId:reminderMessage.id,remindAt:reminderAt.toISOString()});
+      if(currentScopeRef.current===owner){setReminderMessage(null);Alert.alert(chatT("reminderSet"),chatT("reminderSetBody"));}
+    }catch(error){
+      if(currentScopeRef.current!==owner)return;
+      const reason=(error as {reason?:string}).reason;
+      Alert.alert(chatT("setReminder"),chatT(reason==="permission"?"notificationsOffBody":reason==="past"?"reminderFuture":"reminderSaveError"),reason==="permission"?[{text:chatT("voiceSettings"),onPress:()=>void Linking.openSettings().catch(()=>undefined)},{text:chatT("cancel"),style:"cancel"}]:undefined);
+    }finally{reminderSavingRef.current=false;if(currentScopeRef.current===owner)setReminderBusy(false);}
+  }
 
   useEffect(() => {
     if (!recipientUserId) return;
@@ -628,7 +645,7 @@ export function ChatDetailScreen() {
         <MediaViewer attachment={activeMedia} onClose={() => setActiveMedia(null)} />
         <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
         <LanguagePicker message={translationMessage} onClose={() => setTranslationMessage(null)} onSelect={(language) => { if (translationMessage) void translateMessage(translationMessage, language.label, language.nativeName, update => { const next=typeof update === "function"?update(messages):update; setTranslated(current=>({...current,...Object.fromEntries(next.map(item=>[item.id,item.text]))})); }); setTranslationMessage(null); }} />
-        <ReminderPicker message={reminderMessage} value={reminderAt} onChange={setReminderAt} onClose={() => setReminderMessage(null)} onSet={() => { if (reminderMessage) void scheduleMessageReminderAt(reminderMessage, recipient.name, reminderAt); setReminderMessage(null); }} />
+        <MessageReminderPicker visible={Boolean(reminderMessage)} value={reminderAt} busy={reminderBusy} onChange={setReminderAt} onClose={() => setReminderMessage(null)} onSet={() => void saveMessageReminder()} />
       </KeyboardAvoidingView>
     </SafeAreaView></ChatReturnFocus.Provider>
   );
@@ -678,12 +695,6 @@ function MessageActions({ message, mine, onClose, onAction }: { message: ChatMes
   return <ChatModal title={chatT("messageActions")} visible={Boolean(message)} transparent animationType="fade" onRequestClose={onClose}><View style={styles.actionBackdrop}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose}/><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,alignItems:"center"}}><View style={styles.actionCard}>{actions.filter(action=>!message?.voiceUri||!["copy","translate","search","read"].includes(action.key)).map(({ key, label, icon: Icon }) => <Pressable accessibilityRole="button" accessibilityLabel={label} key={key} onPress={() => void onAction(key)} style={styles.actionItem}><Icon color={key === "delete" ? "#FF8A8A" : "#F4F4F5"} size={18} /><Text style={[styles.actionText, key === "delete" && { color: "#FF8A8A" }]}>{label}</Text></Pressable>)}</View></ScrollView></View></ChatModal>;
 }
 
-function ReminderPicker({ message, value, onChange, onClose, onSet }: { message: ChatMessage | null; value: Date; onChange: (date: Date) => void; onClose: () => void; onSet: () => void }) {
-  useTranslation();
-  const quick = [{ label: chatT("hourLater"), ms: 3600000 }, { label: chatT("dayLater"), ms: 86400000 }, { label: chatT("weekLater"), ms: 604800000 }, { label: chatT("monthLater"), ms: 2592000000 }];
-  return <ChatModal title={chatT("setReminder")} transparent visible={Boolean(message)} animationType="slide" onRequestClose={onClose}><View style={styles.reminderBackdrop}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} /><View style={styles.reminderCard}><Text style={styles.reminderTitle}>{chatT("setReminderTime")}</Text><View style={styles.pickers}><DateTimePicker locale={chatLocale()} accessibilityLabel={chatT("reminderDate")} value={value} mode="date" display="spinner" minimumDate={new Date()} onChange={(_, date) => date && onChange(new Date(date.getFullYear(), date.getMonth(), date.getDate(), value.getHours(), value.getMinutes()))} style={styles.datePicker} /><DateTimePicker accessibilityLabel={chatT("reminderTime")} value={value} mode="time" display="spinner" onChange={(_, date) => date && onChange(new Date(value.getFullYear(), value.getMonth(), value.getDate(), date.getHours(), date.getMinutes()))} style={styles.timePicker} /></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>{quick.map((item) => <Pressable accessibilityRole="button" accessibilityLabel={item.label} key={item.label} onPress={() => onChange(new Date(Date.now() + item.ms))} style={styles.quickButton}><Text style={styles.quickText}>{item.label}</Text></Pressable>)}</ScrollView><Text accessibilityLiveRegion="polite" style={styles.reminderSelection}>{value.toLocaleString(chatLocale(), { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text><View style={styles.reminderActions}><Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelReminder")} onPress={onClose} style={styles.reminderCancel}><Text style={styles.reminderCancelText}>{chatT("cancel")}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={chatT("setReminder")} onPress={onSet} style={styles.reminderSet}><Text style={styles.reminderSetText}>{chatT("set")}</Text></Pressable></View></View></View></ChatModal>;
-}
-
 function LanguagePicker({ message, onClose, onSelect }: { message: ChatMessage | null; onClose: () => void; onSelect: (language: typeof languageOptions[number]) => void }) {
   useTranslation();
   return <ChatModal title={chatT("translateTo")} visible={Boolean(message)} transparent animationType="slide" onRequestClose={onClose}>
@@ -701,14 +712,6 @@ async function translateMessage(message: ChatMessage, language: string, language
   const { data, error } = await supabase.functions.invoke<{ translation?: string }>("translate-message", { body: { text: message.text, targetLanguage: language } });
   if (error || !data?.translation) return Alert.alert(chatT("translationUnavailable"), chatT("connectionError"));
   setMessages((items) => items.map((item) => item.id === message.id ? { ...item, text: `${message.text}\n\n${languageName}: ${data.translation}` } : item));
-}
-
-async function scheduleMessageReminderAt(message: ChatMessage, senderName: string, date: Date) {
-  const permission = await Notifications.requestPermissionsAsync();
-  if (!permission.granted) return Alert.alert(chatT("notificationsOff"), chatT("notificationsOffBody"));
-  const seconds = Math.max(1, Math.round((date.getTime() - Date.now()) / 1000));
-  await Notifications.scheduleNotificationAsync({ content: { title: chatT("messageFrom", {name:senderName}), body: message.text || chatT("savedMessage"), sound: "default" }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds } });
-  Alert.alert(chatT("reminderSet"), chatT("reminderSetBody"));
 }
 
 const styles = StyleSheet.create({

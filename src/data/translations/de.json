@@ -2222,6 +2222,9 @@
     "deleteSelected": "Für mich löschen",
     "deleteSelectedConfirm": "Diese Nachrichten nur aus deinem Chat löschen? Andere Mitglieder behalten ihre Kopien.",
     "recallSelectedConfirm": "Deine ausgewählten Nachrichten für alle zurückrufen? Nur deine Nachrichten aus den letzten zwei Minuten sind berechtigt.",
-    "bulkActionResult": "Aktualisiert: {{done, number}}. Fehlgeschlagen: {{failed, number}}. Nicht berechtigt: {{skipped, number}}. Nicht erledigte Nachrichten bleiben ausgewählt. Zurückrufen ist nur für eigene Nachrichten innerhalb von zwei Minuten möglich."
+    "bulkActionResult": "Aktualisiert: {{done, number}}. Fehlgeschlagen: {{failed, number}}. Nicht berechtigt: {{skipped, number}}. Nicht erledigte Nachrichten bleiben ausgewählt. Zurückrufen ist nur für eigene Nachrichten innerhalb von zwei Minuten möglich.",
+    "savingReminder": "Wird gespeichert…",
+    "reminderFuture": "Wähle ein zukünftiges Datum und eine Uhrzeit.",
+    "reminderSaveError": "Die Erinnerung konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten; bitte versuche es erneut."
   }
 }

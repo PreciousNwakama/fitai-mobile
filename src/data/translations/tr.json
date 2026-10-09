@@ -2229,6 +2229,9 @@
     "deleteSelected": "Benden sil",
     "deleteSelectedConfirm": "Bu mesajlar yalnızca sizin sohbetinizden silinsin mi? Diğer üyelerin kopyaları kalır.",
     "recallSelectedConfirm": "Seçili kendi mesajlarınızı herkesten geri çekmek istiyor musunuz? Yalnızca son iki dakikada gönderdiğiniz mesajlar uygundur.",
-    "bulkActionResult": "Güncellenen: {{done, number}}. Başarısız: {{failed, number}}. Uygun olmayan: {{skipped, number}}. Çözümlenmeyen mesajlar seçili kalır. Yalnızca kendi mesajlarınızı iki dakika içinde geri çekebilirsiniz."
+    "bulkActionResult": "Güncellenen: {{done, number}}. Başarısız: {{failed, number}}. Uygun olmayan: {{skipped, number}}. Çözümlenmeyen mesajlar seçili kalır. Yalnızca kendi mesajlarınızı iki dakika içinde geri çekebilirsiniz.",
+    "savingReminder": "Kaydediliyor…",
+    "reminderFuture": "Gelecekte bir tarih ve saat seçin.",
+    "reminderSaveError": "Hatırlatıcı kaydedilemedi. Seçiminiz korunuyor; tekrar deneyin."
   }
 }

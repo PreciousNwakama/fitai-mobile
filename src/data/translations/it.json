@@ -2224,6 +2224,9 @@
     "deleteSelected": "Elimina per me",
     "deleteSelectedConfirm": "Eliminare questi messaggi solo dalla tua chat? Gli altri membri conserveranno le loro copie.",
     "recallSelectedConfirm": "Ritirare i tuoi messaggi selezionati per tutti? Sono idonei solo i tuoi messaggi inviati negli ultimi due minuti.",
-    "bulkActionResult": "Aggiornati: {{done, number}}. Non riusciti: {{failed, number}}. Non idonei: {{skipped, number}}. I messaggi irrisolti restano selezionati. Puoi ritirare i tuoi messaggi entro due minuti."
+    "bulkActionResult": "Aggiornati: {{done, number}}. Non riusciti: {{failed, number}}. Non idonei: {{skipped, number}}. I messaggi irrisolti restano selezionati. Puoi ritirare i tuoi messaggi entro due minuti.",
+    "savingReminder": "Salvataggio…",
+    "reminderFuture": "Scegli una data e un’ora future.",
+    "reminderSaveError": "Impossibile salvare il promemoria. La selezione è conservata; riprova."
   }
 }
