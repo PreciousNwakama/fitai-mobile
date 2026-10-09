@@ -20,6 +20,24 @@ export class VoiceRecordingSession {
   private generation = 0;
   private operation: Promise<void> = Promise.resolve();
   private prepared = false;
+  private held = false;
+  beginHold = () => {
+    if (this.snapshot.phase !== "idle") return this.operation;
+    this.held = true;
+    return this.start();
+  };
+  endHold = () => {
+    if (!this.held) return this.operation;
+    this.held = false;
+    if (this.snapshot.phase === "preparing") return this.cancel();
+    return this.finishAndSend();
+  };
+  finishRecording = () => this.held ? this.endHold() : this.finish();
+  private async finishAndSend() {
+    const generation = this.generation;
+    await this.finish();
+    if (generation === this.generation && this.snapshot.phase === "preview" && !this.snapshot.error) await this.send();
+  }
   getSnapshot = () => this.snapshot;
   listen = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
   constructor(private deps: VoiceDependencies) {}
@@ -58,7 +76,9 @@ export class VoiceRecordingSession {
         this.prepared = false;
         await this.deps.mode(false);
         if (generation !== this.generation) { await this.deps.remove(clip.uri); return; }
-        if (!Number.isFinite(clip.duration) || clip.duration < 0.5 || clip.duration > MAX_VOICE_SECONDS + 2 || !await this.deps.valid(clip.uri)) {
+        const valid = await this.deps.valid(clip.uri);
+        if (generation !== this.generation) { await this.deps.remove(clip.uri); return; }
+        if (!Number.isFinite(clip.duration) || clip.duration < 0.5 || clip.duration > MAX_VOICE_SECONDS + 2 || !valid) {
           await this.deps.remove(clip.uri);
           this.update({phase:"idle",error:"short"});
           return;
@@ -94,6 +114,7 @@ export class VoiceRecordingSession {
     await this.deps.mode(false).catch(()=>undefined);
   }
   cancel = () => {
+    this.held = false;
     const generation = ++this.generation;
     const clip = this.snapshot.clip;
     this.update({phase:"stopping"});

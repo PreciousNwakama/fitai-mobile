@@ -2224,6 +2224,7 @@
     "statusSession": "동기화하려면 다시 로그인하세요",
     "statusLoadFailed": "채팅을 새로고침할 수 없습니다",
     "statusStorage": "초안을 저장할 수 없습니다",
-    "statusReadPending": "읽음 상태 동기화 대기 중"
+    "statusReadPending": "읽음 상태 동기화 대기 중",
+    "voiceHoldHint": "길게 눌러 녹음하고 손을 떼면 전송됩니다. 왼쪽으로 밀면 취소됩니다. 화면 읽기 기능 사용 시 활성화하여 시작하거나 중지한 뒤 전송을 선택하세요."
   }
 }

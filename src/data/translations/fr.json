@@ -2219,6 +2219,7 @@
     "statusSession": "Reconnectez-vous pour synchroniser",
     "statusLoadFailed": "Impossible d’actualiser la discussion",
     "statusStorage": "Impossible d’enregistrer le brouillon",
-    "statusReadPending": "Confirmation de lecture en attente"
+    "statusReadPending": "Confirmation de lecture en attente",
+    "voiceHoldHint": "Maintenez pour enregistrer, relâchez pour envoyer. Glissez à gauche pour annuler. Avec un lecteur d’écran, activez pour démarrer ou arrêter, puis choisissez Envoyer."
   }
 }

@@ -2219,6 +2219,7 @@
     "statusSession": "Accedi di nuovo per sincronizzare",
     "statusLoadFailed": "Impossibile aggiornare la chat",
     "statusStorage": "Impossibile salvare la bozza",
-    "statusReadPending": "Stato di lettura in attesa"
+    "statusReadPending": "Stato di lettura in attesa",
+    "voiceHoldHint": "Tieni premuto per registrare, rilascia per inviare. Scorri a sinistra per annullare. Con un lettore di schermo, attiva per iniziare o interrompere, poi scegli Invia."
   }
 }

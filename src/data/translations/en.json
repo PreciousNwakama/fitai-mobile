@@ -2210,6 +2210,7 @@
     "statusSession": "Sign in again to sync",
     "statusLoadFailed": "Could not refresh chat",
     "statusStorage": "Draft could not be saved",
-    "statusReadPending": "Read status pending"
+    "statusReadPending": "Read status pending",
+    "voiceHoldHint": "Hold to record, release to send. Slide left to cancel. With a screen reader, activate to start or stop, then choose Send."
   }
 }

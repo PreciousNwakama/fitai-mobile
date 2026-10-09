@@ -2217,6 +2217,7 @@
     "statusSession": "请重新登录以同步",
     "statusLoadFailed": "无法刷新聊天",
     "statusStorage": "草稿无法保存",
-    "statusReadPending": "已读状态待同步"
+    "statusReadPending": "已读状态待同步",
+    "voiceHoldHint": "按住录音，松开发送。向左滑动取消。使用屏幕阅读器时，激活以开始或停止，再选择发送。"
   }
 }

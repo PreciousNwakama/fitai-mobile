@@ -2217,6 +2217,7 @@
     "statusSession": "Zum Synchronisieren erneut anmelden",
     "statusLoadFailed": "Chat konnte nicht aktualisiert werden",
     "statusStorage": "Entwurf konnte nicht gespeichert werden",
-    "statusReadPending": "Lesestatus ausstehend"
+    "statusReadPending": "Lesestatus ausstehend",
+    "voiceHoldHint": "Zum Aufnehmen gedrückt halten, zum Senden loslassen. Zum Abbrechen nach links ziehen. Mit Screenreader zum Starten oder Stoppen aktivieren, dann Senden wählen."
   }
 }

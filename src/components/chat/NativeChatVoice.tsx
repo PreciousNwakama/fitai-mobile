@@ -17,7 +17,10 @@ export function NativeVoiceComposer({enabled,onSend,compact,onActiveChange}:Voic
   const focused = useIsFocused();
   const sessionRef = useRef<VoiceRecordingSession | undefined>(undefined);
   const durationRef = useRef(0);
-  const recorder = useAudioRecorder({...RecordingPresets.HIGH_QUALITY,numberOfChannels:1,bitRate:64000},status=>{const session=sessionRef.current;const phase=session?.getSnapshot().phase;if((status.hasError||status.mediaServicesDidReset)&&(phase==="recording"||phase==="preparing"))void session?.interrupt();else if(status.isFinished&&phase==="recording")void session?.finish();});
+  const holdX = useRef<number | undefined>(undefined);
+  const [screenReader,setScreenReader] = useState(false);
+  useEffect(()=>{let active=true;void AccessibilityInfo.isScreenReaderEnabled().then(value=>{if(active)setScreenReader(value);});const listener=AccessibilityInfo.addEventListener("screenReaderChanged",setScreenReader);return()=>{active=false;listener.remove();};},[]);
+  const recorder = useAudioRecorder({...RecordingPresets.HIGH_QUALITY,numberOfChannels:1,bitRate:64000},status=>{const session=sessionRef.current;const phase=session?.getSnapshot().phase;if((status.hasError||status.mediaServicesDidReset)&&(phase==="recording"||phase==="preparing"))void session?.interrupt();else if(status.isFinished&&phase==="recording")void session?.finishRecording();});
   const recorderState = useAudioRecorderState(recorder,200);
   if(recorderState.isRecording&&recorderState.url===recorder.uri)durationRef.current=recorderState.durationMillis/1000;
   const onSendRef = useRef(onSend); onSendRef.current = onSend;
@@ -43,22 +46,33 @@ export function NativeVoiceComposer({enabled,onSend,compact,onActiveChange}:Voic
     return ()=>subscription.remove();
   },[focused,enabled,session]);
   useEffect(()=>{
-    if(snapshot.phase==="recording"&&recorderState.url===recorder.uri&&recorderState.durationMillis>=MAX_VOICE_SECONDS*1000)void session?.finish();
+    if(snapshot.phase==="recording"&&recorderState.url===recorder.uri&&recorderState.durationMillis>=MAX_VOICE_SECONDS*1000)void session?.finishRecording();
     if(snapshot.phase==="recording"&&recorderState.url===recorder.uri&&recorderState.mediaServicesDidReset)void session?.interrupt();
   },[recorderState.durationMillis,recorderState.mediaServicesDidReset,recorderState.url,recorder,snapshot.phase,session]);
   useEffect(()=>{onActiveChange?.(snapshot.phase!=="idle" || Boolean(snapshot.error));},[snapshot.phase,snapshot.error,onActiveChange]);
   const busy=["preparing","stopping","sending"].includes(snapshot.phase);
   const error=snapshot.error?({permission:"voicePermission",record:"voiceRecordError",short:"voiceTooShort",send:"voiceSaveError"} as const)[snapshot.error]:undefined;
   useEffect(()=>{if(error){if(Platform.OS==="ios")AccessibilityInfo.announceForAccessibility(chatT(error));}else if(snapshot.phase==="recording")AccessibilityInfo.announceForAccessibility(chatT("voiceRecording"));else if(snapshot.phase==="preview")AccessibilityInfo.announceForAccessibility(chatT("voiceSend"));},[snapshot.phase,error]);
-  return <View style={styles.composer}>
-    {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{chatT(error)}</Text>:null}
-    {snapshot.error==="permission"?<Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceSettings")} style={styles.button} onPress={()=>void Linking.openSettings().catch(()=>undefined)}><Text>{chatT("voiceSettings")}</Text></Pressable>:null}
-    <View style={styles.row}>
-      {snapshot.phase==="idle"?<Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceRecord")} accessibilityHint={chatT("voiceHint")} accessibilityState={{disabled:!enabled||!session}} disabled={!enabled||!session} onPress={()=>void session?.start()} style={styles.button}><Mic color="#6D35DB" size={20}/>{!compact ? <Text style={styles.label}>{chatT("voiceRecord")}</Text> : null}</Pressable>:null}
+  return <View pointerEvents="box-none" style={[styles.composer,compact&&{paddingVertical:0,flex:1}]}>
+    <View pointerEvents="box-none" style={[styles.row,compact&&{flex:1}]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={chatT(snapshot.phase==="recording"?"voiceStop":"voiceRecord")} accessibilityHint={chatT("voiceHoldHint")} accessibilityActions={[{name:"activate",label:chatT(snapshot.phase==="recording"?"voiceStop":"voiceRecord")}]}
+        onAccessibilityAction={()=>{ if(snapshot.phase==="idle")void session?.start();else if(snapshot.phase==="recording")void session?.finish(); }}
+        accessibilityState={{disabled:!enabled||!session||["stopping","sending","preview"].includes(snapshot.phase)}} disabled={!enabled||!session||["stopping","sending","preview"].includes(snapshot.phase)}
+        onPress={screenReader?()=>{if(snapshot.phase==="idle")void session?.start();else if(snapshot.phase==="recording")void session?.finish();}:undefined}
+        onPressIn={event=>{if(screenReader)return;holdX.current=event.nativeEvent.pageX;void session?.beginHold();}}
+        onPressMove={event=>{if(holdX.current!==undefined&&holdX.current-event.nativeEvent.pageX>60){holdX.current=undefined;void session?.cancel();}}}
+        onPressOut={()=>{if(screenReader)return;holdX.current=undefined;void session?.endHold();}}
+        onTouchCancel={()=>{holdX.current=undefined;void session?.cancel();}}
+        pressRetentionOffset={{left:110,right:30,top:30,bottom:30}}
+        style={[styles.button,compact&&{position:"absolute",bottom:0,right:0}]}><Mic color={snapshot.phase==="recording"?"#BA1A1A":"#6D35DB"} size={20}/>{!compact ? <Text style={styles.label}>{chatT("voiceRecord")}</Text> : null}</Pressable>
+      {snapshot.phase!=="idle"||error?<View style={[styles.row,compact&&{position:"absolute",bottom:56,right:0,width:240,padding:12,borderRadius:16,backgroundColor:"#FFFDF9",borderWidth:1,borderColor:"#E7DBFF",zIndex:10}]}>
+      {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{chatT(error)}</Text>:null}
+      {snapshot.error==="permission"?<Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceSettings")} style={styles.button} onPress={()=>void Linking.openSettings().catch(()=>undefined)}><Text>{chatT("voiceSettings")}</Text></Pressable>:null}
       {snapshot.phase==="recording"?<><Text accessibilityLiveRegion="none" style={styles.label}>{chatT("voiceRecording")} {clock(recorderState.durationMillis/1000)}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceStop")} onPress={()=>void session?.finish()} style={styles.button}><Square color="#BA1A1A" size={18}/><Text>{chatT("voiceStop")}</Text></Pressable></>:null}
       {snapshot.clip&&snapshot.phase==="preview"?<><NativeVoicePlayer uri={snapshot.clip.uri}/><Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceSend")} onPress={()=>{pauseVoicePlayers();void session?.send();}} style={styles.button}><Send color="#6D35DB" size={20}/><Text>{chatT("voiceSend")}</Text></Pressable></>:null}
       {busy?<><ActivityIndicator accessibilityLabel={chatT(snapshot.phase==="sending"?"sending":"voicePreparing")}/><Text accessibilityLiveRegion="polite">{chatT(snapshot.phase==="sending"?"sending":"voicePreparing")}</Text></>:null}
-      {snapshot.phase!=="idle"?<Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceDiscard")} accessibilityState={{disabled:snapshot.phase==="sending"||snapshot.phase==="stopping"}} disabled={snapshot.phase==="sending"||snapshot.phase==="stopping"} onPress={()=>{pauseVoicePlayers();void session?.cancel();}} style={styles.button}><Trash2 color="#64748B" size={20}/><Text>{chatT("voiceDiscard")}</Text></Pressable>:null}
+      {snapshot.phase!=="idle"||error?<Pressable accessibilityRole="button" accessibilityLabel={chatT("voiceDiscard")} accessibilityState={{disabled:snapshot.phase==="sending"||snapshot.phase==="stopping"}} disabled={snapshot.phase==="sending"||snapshot.phase==="stopping"} onPress={()=>{pauseVoicePlayers();void session?.cancel();}} style={styles.button}><Trash2 color="#64748B" size={20}/><Text>{chatT("voiceDiscard")}</Text></Pressable>:null}
+      </View>:null}
     </View>
   </View>;
 }

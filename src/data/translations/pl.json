@@ -2228,6 +2228,7 @@
     "statusSession": "Zaloguj się ponownie, aby zsynchronizować",
     "statusLoadFailed": "Nie udało się odświeżyć czatu",
     "statusStorage": "Nie udało się zapisać wersji roboczej",
-    "statusReadPending": "Status odczytu oczekuje"
+    "statusReadPending": "Status odczytu oczekuje",
+    "voiceHoldHint": "Przytrzymaj, aby nagrać, puść, aby wysłać. Przesuń w lewo, aby anulować. Z czytnikiem ekranu aktywuj, aby rozpocząć lub zatrzymać, a potem wybierz Wyślij."
   }
 }
