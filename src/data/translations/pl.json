@@ -2248,6 +2248,22 @@
     "postPreparationFailed": "Nie udało się przygotować filmu. Oryginalny wybór został zachowany. Spróbuj ponownie.",
     "postMediaTooLarge": "Przygotowany film nadal przekracza 100 MB. Cały film został zachowany; wybierz krótszy lub mniejszy.",
     "postMediaUpdateRequired": "Zainstaluj zaktualizowaną aplikację Peefit, aby przygotować duże filmy. Wersja robocza została zachowana.",
-    "postPreparationCancelled": "Przygotowanie anulowano. Opis i oryginalne multimedia zostały zachowane."
+    "postPreparationCancelled": "Przygotowanie anulowano. Opis i oryginalne multimedia zostały zachowane.",
+    "manageInterests": "Zarządzaj zainteresowaniami",
+    "interestsHelp": "Kategorie pochodzą z postów oznaczonych jako Interesuje mnie. Usunięcie kategorii usuwa te pozytywne opinie; wybory Nie interesuje mnie pozostają zapisane.",
+    "interestsEmpty": "Brak zapisanych zainteresowań. Oznacz post jako Interesuje mnie, aby zobaczyć tu jego kategorię.",
+    "interestsError": "Nie udało się wczytać lub zmienić zainteresowań. Spróbuj ponownie.",
+    "interestRemove": "Usuń zainteresowanie",
+    "interestRemoveConfirm": "Usunąć Twoje opinie Interesuje mnie dla {{category}}?",
+    "interestGeneral": "Ogólne",
+    "feedWhyTitle": "Dlaczego widzisz ten post",
+    "feedWhyFilter": "Ten post pasuje do filtra {{category}}.",
+    "feedWhyRepost": "{{author}} udostępnił(a) ponownie ten post.",
+    "feedWhyInterested": "Oznaczono ten post jako Interesuje mnie.",
+    "feedWhyFollow": "Obserwujesz {{author}}.",
+    "feedWhyFriend": "{{author}} jest Twoim znajomym w Peefit.",
+    "feedWhyCategory": "Oznaczono post z kategorii {{category}} jako Interesuje mnie.",
+    "feedWhyAuthor": "Oznaczono post użytkownika {{author}} jako Interesuje mnie.",
+    "feedWhyCommunity": "Ten post jest dostępny w Twoim kanale Peefit."
   }
 }

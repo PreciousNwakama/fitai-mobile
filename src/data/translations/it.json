@@ -2239,6 +2239,22 @@
     "postPreparationFailed": "Impossibile preparare il video. La selezione originale è conservata. Riprova.",
     "postMediaTooLarge": "Il video preparato supera ancora 100 MB. Il video completo è conservato; scegline uno più breve o più piccolo.",
     "postMediaUpdateRequired": "Installa Peefit aggiornato per preparare video grandi. La bozza è conservata.",
-    "postPreparationCancelled": "Preparazione annullata. La descrizione e i contenuti originali sono conservati."
+    "postPreparationCancelled": "Preparazione annullata. La descrizione e i contenuti originali sono conservati.",
+    "manageInterests": "Gestisci interessi",
+    "interestsHelp": "Le categorie provengono dai post segnati Mi interessa. Rimuovere una categoria cancella quei giudizi positivi; Non mi interessa resta salvato.",
+    "interestsEmpty": "Nessuna categoria di interesse salvata. Segna un post Mi interessa per vedere qui la sua categoria.",
+    "interestsError": "Impossibile caricare o aggiornare i tuoi interessi. Riprova.",
+    "interestRemove": "Rimuovi interesse",
+    "interestRemoveConfirm": "Rimuovere i tuoi giudizi Mi interessa per {{category}}?",
+    "interestGeneral": "Generale",
+    "feedWhyTitle": "Perché vedi questo post",
+    "feedWhyFilter": "Questo post corrisponde al tuo filtro {{category}}.",
+    "feedWhyRepost": "{{author}} ha ricondiviso questo post.",
+    "feedWhyInterested": "Hai segnato questo post Mi interessa.",
+    "feedWhyFollow": "Segui {{author}}.",
+    "feedWhyFriend": "{{author}} è tuo amico su Peefit.",
+    "feedWhyCategory": "Hai segnato un post di {{category}} Mi interessa.",
+    "feedWhyAuthor": "Hai segnato un post di {{author}} Mi interessa.",
+    "feedWhyCommunity": "Questo post è disponibile nel tuo feed Peefit."
   }
 }

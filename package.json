@@ -34,6 +34,7 @@
     "test:post-media": "node scripts/test-post-media.js",
     "test:video-preparation": "node scripts/test-video-preparation.js",
     "test:mixed-posts": "node scripts/test-mixed-post-publication.js && node scripts/test-legacy-post-composers.js",
+    "test:category-interests": "node scripts/test-category-interests.js && node scripts/test-interests-screen.js",
     "test:post-publication": "node scripts/test-post-publication.js && node scripts/test-post-composer-recovery.js",
     "test:reel-playback": "node scripts/test-reel-playback.js && node scripts/test-video-thumbnails.js",
     "test:network-fetch": "node scripts/test-network-fetch.js",

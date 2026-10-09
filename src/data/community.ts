@@ -63,7 +63,7 @@ export type CommunityPost = {
   location?: SharedLocation;
   followingAuthor?: boolean;
   feedback?: "interested" | "not_interested";
-  visibilitySource?: "following" | "friend" | "category" | "repost" | "community";
+  visibilitySource?: "following" | "friend" | "category" | "repost" | "author_interest" | "community";
 };
 
 export type CommunityStory = {
@@ -959,7 +959,7 @@ async function loadRemoteCommunityPosts() {
       ,location: isSharedLocation(post.location) ? post.location : undefined,
       followingAuthor: followedAuthorIds.has(String(post.user_id)),
       feedback: feedbackByPost.get(String(post.id)),
-      visibilitySource: followedAuthorIds.has(String(post.user_id)) ? "following" : friendIds.has(String(post.user_id)) ? "friend" : interestedCategories.has(String(post.category)) ? "category" : "community"
+      visibilitySource: followedAuthorIds.has(String(post.user_id)) ? "following" : friendIds.has(String(post.user_id)) ? "friend" : interestedCategories.has(String(post.category)) ? "category" : interestedAuthors.has(String(post.user_id)) ? "author_interest" : "community"
     } satisfies CommunityPost;
   }));
 

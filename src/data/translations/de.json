@@ -2237,6 +2237,22 @@
     "postPreparationFailed": "Das Video konnte nicht vorbereitet werden. Die ursprüngliche Auswahl bleibt erhalten. Bitte erneut versuchen.",
     "postMediaTooLarge": "Das vorbereitete Video ist weiterhin größer als 100 MB. Das vollständige Video bleibt erhalten; wähle ein kürzeres oder kleineres Video.",
     "postMediaUpdateRequired": "Installiere die aktualisierte Peefit-App, um große Videos vorzubereiten. Dein Entwurf bleibt erhalten.",
-    "postPreparationCancelled": "Vorbereitung abgebrochen. Beschreibung und ursprüngliche Medien bleiben erhalten."
+    "postPreparationCancelled": "Vorbereitung abgebrochen. Beschreibung und ursprüngliche Medien bleiben erhalten.",
+    "manageInterests": "Interessen verwalten",
+    "interestsHelp": "Kategorien stammen aus Beiträgen, die du als interessant markiert hast. Beim Entfernen einer Kategorie werden diese positiven Rückmeldungen gelöscht; Nicht interessiert bleibt gespeichert.",
+    "interestsEmpty": "Noch keine gespeicherten Kategorieinteressen. Markiere einen Beitrag als interessant, um seine Kategorie hier zu sehen.",
+    "interestsError": "Deine Interessen konnten nicht geladen oder aktualisiert werden. Versuche es erneut.",
+    "interestRemove": "Interesse entfernen",
+    "interestRemoveConfirm": "Deine Interessiert-Rückmeldungen für {{category}} entfernen?",
+    "interestGeneral": "Allgemein",
+    "feedWhyTitle": "Warum du diesen Beitrag siehst",
+    "feedWhyFilter": "Dieser Beitrag passt zu deinem Feedfilter {{category}}.",
+    "feedWhyRepost": "{{author}} hat diesen Beitrag erneut geteilt.",
+    "feedWhyInterested": "Du hast diesen Beitrag als interessant markiert.",
+    "feedWhyFollow": "Du folgst {{author}}.",
+    "feedWhyFriend": "{{author}} ist dein Peefit-Freund.",
+    "feedWhyCategory": "Du hast einen Beitrag aus {{category}} als interessant markiert.",
+    "feedWhyAuthor": "Du hast einen Beitrag von {{author}} als interessant markiert.",
+    "feedWhyCommunity": "Dieser Beitrag ist in deinem Peefit-Feed verfügbar."
   }
 }

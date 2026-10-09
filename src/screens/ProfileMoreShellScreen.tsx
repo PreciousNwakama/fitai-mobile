@@ -1,3 +1,4 @@
+import { chatT } from "../utils/chatLocalization";
 import { useOpenNotifications } from "../hooks/useOpenNotifications";
 import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -333,6 +334,7 @@ export function ProfileMoreShellScreen() {
         <Animated.View entering={FadeInUp.delay(360).duration(500)} style={styles.section}>
           <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
           <View style={styles.menuCard}>
+            <MenuItem tone="purple" icon={<Sparkles color={profileColors.purple} size={19} />} title={chatT("manageInterests")} onPress={() => navigation.navigate("ManageInterests")} />
             <MenuItem tone="blue" icon={<Pencil color={profileColors.accent} size={19} />} title={t("profile.editProfileInfo", { defaultValue: "Edit Profile Info" })} subtitle={t("profile.editProfileInfoSubtitle", { defaultValue: "Update your personal details and fitness preferences" })} onPress={() => navigation.navigate("EditProfile")} />
             <MenuItem tone="purple" icon={<Sparkles color={profileColors.purple} size={19} />} title={t("profile.previewOnboarding", { defaultValue: "Preview Onboarding" })} subtitle={t("profile.previewOnboardingSubtitle", { defaultValue: "Review the personalization questions and plan preview" })} onPress={() => navigation.navigate("EditOnboarding")} />
             <MenuItem tone="purple" icon={<Scale color={profileColors.purple} size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />

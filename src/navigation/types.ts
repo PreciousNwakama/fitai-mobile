@@ -53,6 +53,7 @@ export type RootStackParamList = {
   LiveWorkout: { streamId?: string } | undefined;
   Referral: undefined;
   Settings: undefined;
+  ManageInterests: undefined;
   FoodScanner: undefined;
   NutritionAnalysis: undefined;
   WorkoutDetail: { routineId: string };

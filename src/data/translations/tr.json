@@ -2244,6 +2244,22 @@
     "postPreparationFailed": "Video hazırlanamadı. Orijinal seçiminiz korunuyor. Tekrar deneyin.",
     "postMediaTooLarge": "Hazırlanan video hâlâ 100 MB sınırını aşıyor. Videonun tamamı korunuyor; daha kısa veya küçük bir video seçin.",
     "postMediaUpdateRequired": "Büyük videoları hazırlamak için güncellenmiş Peefit uygulamasını yükleyin. Taslağınız korunuyor.",
-    "postPreparationCancelled": "Hazırlık iptal edildi. Açıklama ve orijinal medya korunuyor."
+    "postPreparationCancelled": "Hazırlık iptal edildi. Açıklama ve orijinal medya korunuyor.",
+    "manageInterests": "İlgi alanlarını yönet",
+    "interestsHelp": "Kategoriler İlgileniyorum olarak işaretlediğiniz gönderilerden gelir. Bir kategoriyi kaldırmak bu olumlu geri bildirimleri siler; İlgilenmiyorum seçimleri saklanır.",
+    "interestsEmpty": "Henüz kayıtlı ilgi kategorisi yok. Bir gönderiyi İlgileniyorum olarak işaretleyerek kategorisini burada görebilirsiniz.",
+    "interestsError": "İlgi alanlarınız yüklenemedi veya güncellenemedi. Tekrar deneyin.",
+    "interestRemove": "İlgi alanını kaldır",
+    "interestRemoveConfirm": "{{category}} için İlgileniyorum geri bildirimleriniz kaldırılsın mı?",
+    "interestGeneral": "Genel",
+    "feedWhyTitle": "Bu gönderiyi neden görüyorsunuz",
+    "feedWhyFilter": "Bu gönderi {{category}} akış filtrenizle eşleşiyor.",
+    "feedWhyRepost": "{{author}} bu gönderiyi yeniden paylaştı.",
+    "feedWhyInterested": "Bu gönderiyi İlgileniyorum olarak işaretlediniz.",
+    "feedWhyFollow": "{{author}} kişisini takip ediyorsunuz.",
+    "feedWhyFriend": "{{author}} sizin Peefit arkadaşınız.",
+    "feedWhyCategory": "Bir {{category}} gönderisini İlgileniyorum olarak işaretlediniz.",
+    "feedWhyAuthor": "{{author}} tarafından paylaşılan bir gönderiyi İlgileniyorum olarak işaretlediniz.",
+    "feedWhyCommunity": "Bu gönderi Peefit akışınızda görüntülenebilir."
   }
 }

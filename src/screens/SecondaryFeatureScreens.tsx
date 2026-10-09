@@ -2019,6 +2019,8 @@ export function SettingsScreen() {
           />
         </SettingsSection>
 
+        <SettingsSection title={chatT("manageInterests")}><SettingsMenuItem tone="purple" icon={Sparkles} label={chatT("manageInterests")} onPress={() => navigation.navigate("ManageInterests")} /></SettingsSection>
+
         <SettingsSection title="Privacy & audience">
           <SettingsMenuItem tone="purple" icon={LockKeyhole} label="Profile visibility" subtitle="Choose who can view your public profile" rightText={profileVisibilityLabels[privacySettings.profileVisibility]} onPress={() => {
             const order: ProfileVisibility[] = ["friends", "public", "private"];

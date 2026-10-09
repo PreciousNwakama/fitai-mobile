@@ -2244,6 +2244,22 @@
     "postPreparationFailed": "동영상을 준비하지 못했습니다. 원래 선택은 유지됩니다. 다시 시도하세요.",
     "postMediaTooLarge": "준비된 동영상이 여전히 100 MB를 초과합니다. 전체 동영상은 유지됩니다. 더 짧거나 작은 동영상을 선택하세요.",
     "postMediaUpdateRequired": "큰 동영상을 준비하려면 업데이트된 Peefit 앱을 설치하세요. 초안은 유지됩니다.",
-    "postPreparationCancelled": "준비가 취소되었습니다. 설명과 원본 미디어는 유지됩니다."
+    "postPreparationCancelled": "준비가 취소되었습니다. 설명과 원본 미디어는 유지됩니다.",
+    "manageInterests": "관심사 관리",
+    "interestsHelp": "관심 있음으로 표시한 게시물에서 카테고리를 가져옵니다. 카테고리를 삭제하면 해당 긍정적 피드백이 지워지며 관심 없음 선택은 유지됩니다.",
+    "interestsEmpty": "저장된 관심 카테고리가 없습니다. 게시물에 관심 있음을 표시하면 여기에 카테고리가 나타납니다.",
+    "interestsError": "관심사를 불러오거나 변경하지 못했습니다. 다시 시도해 주세요.",
+    "interestRemove": "관심사 삭제",
+    "interestRemoveConfirm": "{{category}}에 대한 관심 있음 피드백을 삭제할까요?",
+    "interestGeneral": "일반",
+    "feedWhyTitle": "이 게시물이 표시되는 이유",
+    "feedWhyFilter": "이 게시물은 {{category}} 피드 필터와 일치합니다.",
+    "feedWhyRepost": "{{author}}님이 이 게시물을 다시 공유했습니다.",
+    "feedWhyInterested": "이 게시물에 관심 있음을 표시했습니다.",
+    "feedWhyFollow": "{{author}}님을 팔로우하고 있습니다.",
+    "feedWhyFriend": "{{author}}님은 Peefit 친구입니다.",
+    "feedWhyCategory": "{{category}} 게시물에 관심 있음을 표시했습니다.",
+    "feedWhyAuthor": "{{author}}님의 게시물에 관심 있음을 표시했습니다.",
+    "feedWhyCommunity": "Peefit 피드에서 볼 수 있는 게시물입니다."
   }
 }

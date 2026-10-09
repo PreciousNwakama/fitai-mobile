@@ -2239,6 +2239,22 @@
     "postPreparationFailed": "La vidéo n’a pas pu être préparée. Votre sélection originale est conservée. Réessayez.",
     "postMediaTooLarge": "La vidéo préparée dépasse encore 100 Mo. Elle est conservée intégralement ; choisissez une vidéo plus courte ou plus petite.",
     "postMediaUpdateRequired": "Installez la nouvelle version de Peefit pour préparer de grandes vidéos. Votre brouillon est conservé.",
-    "postPreparationCancelled": "Préparation annulée. Votre description et vos médias originaux sont conservés."
+    "postPreparationCancelled": "Préparation annulée. Votre description et vos médias originaux sont conservés.",
+    "manageInterests": "Gérer les centres d’intérêt",
+    "interestsHelp": "Les catégories viennent des publications marquées Cela m’intéresse. Supprimer une catégorie efface ces avis positifs ; Pas intéressé reste enregistré.",
+    "interestsEmpty": "Aucun centre d’intérêt enregistré. Marquez une publication Cela m’intéresse pour voir sa catégorie ici.",
+    "interestsError": "Impossible de charger ou de modifier vos centres d’intérêt. Réessayez.",
+    "interestRemove": "Supprimer cet intérêt",
+    "interestRemoveConfirm": "Supprimer vos avis Cela m’intéresse pour {{category}} ?",
+    "interestGeneral": "Général",
+    "feedWhyTitle": "Pourquoi cette publication apparaît",
+    "feedWhyFilter": "Cette publication correspond à votre filtre {{category}}.",
+    "feedWhyRepost": "{{author}} a repartagé cette publication.",
+    "feedWhyInterested": "Vous avez marqué cette publication Cela m’intéresse.",
+    "feedWhyFollow": "Vous suivez {{author}}.",
+    "feedWhyFriend": "{{author}} est votre ami sur Peefit.",
+    "feedWhyCategory": "Vous avez marqué une publication de {{category}} Cela m’intéresse.",
+    "feedWhyAuthor": "Vous avez marqué une publication de {{author}} Cela m’intéresse.",
+    "feedWhyCommunity": "Cette publication est disponible dans votre fil Peefit."
   }
 }

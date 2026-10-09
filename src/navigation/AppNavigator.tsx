@@ -1,3 +1,4 @@
+import { ManageInterestsScreen } from "../screens/ManageInterestsScreen";
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef, type InitialState, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
@@ -402,6 +403,7 @@ export function AppNavigator() {
             <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />
             <RootStack.Screen name="Referral" component={ReferralScreen} options={modalOptions} />
             <RootStack.Screen name="Settings" component={SettingsScreen} options={modalOptions} />
+            <RootStack.Screen name="ManageInterests" component={ManageInterestsScreen} options={modalOptions} />
             <RootStack.Screen name="FoodScanner" component={FoodScannerScreen} options={modalOptions} />
             <RootStack.Screen name="NutritionAnalysis" component={NutritionAnalysisScreen} options={modalOptions} />
             <RootStack.Screen name="WorkoutDetail" component={WorkoutDetailScreen} options={modalOptions} />
@@ -487,6 +489,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       LiveWorkout: "live-workout/:streamId",
       Referral: "rewards",
       Settings: "settings",
+      ManageInterests: "manage-interests",
       FoodScanner: "food-scanner",
       NutritionAnalysis: "nutrition-analysis",
       WorkoutDetail: "workouts/:routineId",

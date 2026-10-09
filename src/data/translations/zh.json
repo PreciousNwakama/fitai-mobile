@@ -2237,6 +2237,22 @@
     "postPreparationFailed": "无法准备视频。原始选择已保留，请重试。",
     "postMediaTooLarge": "准备后的视频仍超过100 MB。完整视频已保留，请选择较短或较小的视频。",
     "postMediaUpdateRequired": "请安装更新后的Peefit应用以准备大型视频。草稿已保留。",
-    "postPreparationCancelled": "已取消准备。描述和原始媒体已保留。"
+    "postPreparationCancelled": "已取消准备。描述和原始媒体已保留。",
+    "manageInterests": "管理兴趣",
+    "interestsHelp": "分类来自你标记为感兴趣的帖子。移除分类会清除该分类的感兴趣反馈；不感兴趣的选择仍会保留。",
+    "interestsEmpty": "尚未保存兴趣分类。将帖子标记为感兴趣后，其分类会显示在这里。",
+    "interestsError": "无法加载或更新你的兴趣。请重试。",
+    "interestRemove": "移除兴趣",
+    "interestRemoveConfirm": "移除你对{{category}}的感兴趣反馈？",
+    "interestGeneral": "综合",
+    "feedWhyTitle": "为什么会看到此帖子",
+    "feedWhyFilter": "此帖子符合你的{{category}}动态筛选条件。",
+    "feedWhyRepost": "{{author}}转发了此帖子。",
+    "feedWhyInterested": "你将此帖子标记为感兴趣。",
+    "feedWhyFollow": "你关注了{{author}}。",
+    "feedWhyFriend": "{{author}}是你的Peefit好友。",
+    "feedWhyCategory": "你将一个{{category}}帖子标记为感兴趣。",
+    "feedWhyAuthor": "你将{{author}}发布的一个帖子标记为感兴趣。",
+    "feedWhyCommunity": "此帖子可在你的Peefit动态中查看。"
   }
 }
