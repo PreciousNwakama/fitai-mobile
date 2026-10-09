@@ -36,6 +36,7 @@ export type DirectMessagePage = { messages: DirectMessage[]; hasMore: boolean };
 export type MessageChange = { kind: "upsert"; message: DirectMessage } | { kind: "delete"; id: string };
 
 export type DirectMessage = {
+  attachments?: { type: "image" | "video" | "file"; uri: string; storagePath?: string }[];
   id: string;
   threadId: string;
   senderId: string;
@@ -43,7 +44,7 @@ export type DirectMessage = {
   content: string;
   mediaUrl?: string;
   mediaType?: "image" | "video" | "file" | "voice";
-  messageType: "text" | "image" | "video" | "voice" | "location" | "shared_post";
+  messageType: "text" | "image" | "video" | "voice" | "location" | "shared_post" | "album";
   sharedPostId?: string;
   sharedPost?: CommunityPost;
   location?: SharedLocation;
@@ -119,7 +120,7 @@ export async function loadDirectThreads(userId: string): Promise<DirectThread[]>
       threadType === "private" ? countUnreadThread(row.id as string, userId, cutoff) : countUnreadGroup(row.id as string, userId, [cutoff,state?.last_read_at].filter(Boolean).sort().at(-1) as string | undefined),
       threadType === "private" ? loadPublicChatProfile(otherUserId as string) : Promise.resolve(null)
     ]);
-    return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: liveProfile?.name ?? row.title as string | undefined, avatarUrl: liveProfile?.avatarUrl ?? row.avatar_url as string | undefined, handle: liveProfile?.handle, lastMessage: latest?.message_type === "voice" ? chatT("voiceMessage") : latest?.message_type === "location" ? chatT("sharedLocationPreview") : latest?.message_type === "shared_post" ? chatT("sharedPostPreview") : latest?.message_type === "video" ? chatT("video") : latest?.message_type === "image" ? chatT("photo") : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: state?.marked_unread ? Math.max(1, unread) : unread, archived: Boolean(state?.archived_at), muted: Boolean(state?.muted_until && new Date(String(state.muted_until)).getTime() > Date.now()), pinned: Boolean(state?.pinned_at), markedUnread: Boolean(state?.marked_unread), clearedBefore: state?.cleared_before as string | undefined, deletedAt: state?.deleted_at as string | undefined };
+    return { id: row.id as string, otherUserId: otherUserId as string, threadType, title: liveProfile?.name ?? row.title as string | undefined, avatarUrl: liveProfile?.avatarUrl ?? row.avatar_url as string | undefined, handle: liveProfile?.handle, lastMessage: latest?.message_type === "voice" ? chatT("voiceMessage") : latest?.message_type === "location" ? chatT("sharedLocationPreview") : latest?.message_type === "shared_post" ? chatT("sharedPostPreview") : latest?.message_type === "video" ? chatT("video") : latest?.message_type === "image" ? chatT("photo") : latest?.message_type === "album" ? latest?.content || chatT("photo") : latest?.content ?? undefined, lastMessageAt: (latest?.created_at as string | undefined) ?? (row.last_message_at as string), unread: state?.marked_unread ? Math.max(1, unread) : unread, archived: Boolean(state?.archived_at), muted: Boolean(state?.muted_until && new Date(String(state.muted_until)).getTime() > Date.now()), pinned: Boolean(state?.pinned_at), markedUnread: Boolean(state?.marked_unread), clearedBefore: state?.cleared_before as string | undefined, deletedAt: state?.deleted_at as string | undefined };
   }));
   return threads.filter((thread) => !thread.deletedAt || new Date(thread.lastMessageAt).getTime() > new Date(thread.deletedAt).getTime()).sort((a, b) => Number(b.pinned) - Number(a.pinned) || new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
 }
@@ -158,7 +159,7 @@ export async function loadDirectMessages(threadId: string, userId?: string): Pro
   if (!supabase || !threadId) return [];
   let cutoff: string | undefined;
   if (userId) { const { data } = await supabase.from("message_thread_user_state").select("cleared_before,deleted_at").eq("thread_id", threadId).eq("user_id", userId).maybeSingle(); cutoff = [data?.cleared_before, data?.deleted_at].filter(Boolean).sort().at(-1); }
-  let messageQuery = supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at,reply_to_id,recalled_at,shared_post_id").eq("thread_id", threadId).is("deleted_at", null);
+  let messageQuery = supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at,reply_to_id,recalled_at,shared_post_id,media_attachments").eq("thread_id", threadId).is("deleted_at", null);
   if (cutoff) messageQuery = messageQuery.gt("created_at", cutoff);
   const rich = await messageQuery.order("created_at", { ascending: true });
   if (!rich.error) {
@@ -185,7 +186,7 @@ export async function loadDirectMessagePage(threadId: string, userId?: string, b
     if (error) throw error;
     cutoff = [data?.cleared_before, data?.deleted_at].filter(Boolean).sort().at(-1);
   }
-  let query = supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at,reply_to_id,recalled_at,shared_post_id").eq("thread_id", threadId).is("deleted_at", null);
+  let query = supabase.from("messages").select("id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at,reply_to_id,recalled_at,shared_post_id,media_attachments").eq("thread_id", threadId).is("deleted_at", null);
   if (cutoff) query = query.gt("created_at", cutoff);
   if (before) {
     if (!isUuid(before.id) || !Number.isFinite(Date.parse(before.createdAt)) || !/^[0-9TZ:+.\-]+$/.test(before.createdAt)) throw new Error("Invalid message cursor");
@@ -227,8 +228,8 @@ export async function loadThreadUserState(threadId: string, userId: string): Pro
   };
 }
 
-const messageColumns = "id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at,reply_to_id,recalled_at,shared_post_id";
-export type DirectMessageInput = { threadId: string; senderId: string; receiverId?: string; content?: string; mediaUrl?: string; mediaType?: DirectMessage["mediaType"]; messageType?: DirectMessage["messageType"]; location?: SharedLocation; replyToId?: string; sharedPostId?: string; clientMessageId?: string };
+const messageColumns = "id,thread_id,sender_id,receiver_id,content,media_url,media_type,message_type,location,created_at,read_at,reply_to_id,recalled_at,shared_post_id,media_attachments";
+export type DirectMessageInput = { threadId: string; senderId: string; receiverId?: string; content?: string; attachments?: DirectMessage["attachments"]; mediaUrl?: string; mediaType?: DirectMessage["mediaType"]; messageType?: DirectMessage["messageType"]; location?: SharedLocation; replyToId?: string; sharedPostId?: string; clientMessageId?: string };
 
 export function createMessageId() {
   // A message identifier, never an authentication token. The database primary
@@ -256,9 +257,9 @@ export async function sendDirectMessage(input: DirectMessageInput) {
   const receiverId = thread.group ? null : thread.recipientId;
   if (!thread.group && (!receiverId || !isUuid(receiverId))) throw new Error("Conversation unavailable");
   const content = input.content?.trim() || null;
-  if (!content && !input.mediaUrl && !input.location && !input.sharedPostId) throw new Error("Message cannot be empty.");
-  const messageType = input.sharedPostId ? "shared_post" : input.location ? "location" : input.messageType ?? (input.mediaType === "voice" ? "voice" : input.mediaType === "video" ? "video" : input.mediaType === "image" ? "image" : "text");
-  const row = { id, thread_id: input.threadId, sender_id: input.senderId, receiver_id: receiverId, content, media_url: input.mediaUrl ?? null, media_type: input.mediaType ?? null, message_type: messageType, location: input.location ?? null, reply_to_id: input.replyToId ?? null, shared_post_id: input.sharedPostId ?? null };
+  if (!content && !input.mediaUrl && !input.attachments?.length && !input.location && !input.sharedPostId) throw new Error("Message cannot be empty.");
+  const messageType = input.attachments?.length ? "album" : input.sharedPostId ? "shared_post" : input.location ? "location" : input.messageType ?? (input.mediaType === "voice" ? "voice" : input.mediaType === "video" ? "video" : input.mediaType === "image" ? "image" : "text");
+  const row = { id, thread_id: input.threadId, sender_id: input.senderId, receiver_id: receiverId, content, media_url: input.mediaUrl ?? null, media_type: input.mediaType ?? null, message_type: messageType, location: input.location ?? null, reply_to_id: input.replyToId ?? null, shared_post_id: input.sharedPostId ?? null, ...(input.attachments?.length ? {media_attachments:input.attachments} : {}) };
   const { data, error } = await supabase.from("messages").insert(row).select(messageColumns).single();
   if (error) {
     // Never retry an INSERT with a fresh id or a reduced payload on network/RLS
@@ -361,5 +362,5 @@ export function subscribeToUserThreads(userId: string, onChange: () => void, onC
 }
 
 function mapMessage(row: Record<string, unknown>): DirectMessage {
-  return { id: row.id as string, threadId: row.thread_id as string, senderId: row.sender_id as string, receiverId: row.receiver_id as string | undefined, content: (row.content as string | null) ?? "", mediaUrl: row.media_url as string | undefined, mediaType: row.media_type as DirectMessage["mediaType"], messageType: (row.message_type as DirectMessage["messageType"]) ?? "text", location: isSharedLocation(row.location) ? row.location : undefined, createdAt: row.created_at as string, readAt: row.read_at as string | undefined, replyToId: row.reply_to_id as string | undefined, recalledAt: row.recalled_at as string | undefined, sharedPostId: row.shared_post_id as string | undefined };
+  return { attachments: Array.isArray(row.media_attachments) ? row.media_attachments as DirectMessage["attachments"] : undefined, id: row.id as string, threadId: row.thread_id as string, senderId: row.sender_id as string, receiverId: row.receiver_id as string | undefined, content: (row.content as string | null) ?? "", mediaUrl: row.media_url as string | undefined, mediaType: row.media_type as DirectMessage["mediaType"], messageType: (row.message_type as DirectMessage["messageType"]) ?? "text", location: isSharedLocation(row.location) ? row.location : undefined, createdAt: row.created_at as string, readAt: row.read_at as string | undefined, replyToId: row.reply_to_id as string | undefined, recalledAt: row.recalled_at as string | undefined, sharedPostId: row.shared_post_id as string | undefined };
 }

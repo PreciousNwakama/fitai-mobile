@@ -37,6 +37,9 @@ let passed = 0;
 async function test(name, fn) { await fn();passed++;console.log(`PASS ${name}`); }
 
 async function controllerTests() {
+  await test("A queued album survives offline restart as one message with three ordered local files",async()=>{
+    const f=fixture();f.source.offline=true;let c=f.make();await c.start();await c.enqueue({clientMessageId:id(73),threadId:thread,senderId:user,content:"one note",localAttachments:[0,1,2].map(n=>({type:"image",uri:`document://album-${n}`}))});await c.retryPending();await tick();c.stop();c=f.make();await c.start();assert.equal(c.getSnapshot().pending.length,1);assert.equal(c.getSnapshot().pending[0].content,"one note");assert.deepEqual(clone(c.getSnapshot().pending[0].localAttachments).map(item=>item.uri),["document://album-0","document://album-1","document://album-2"]);c.stop();
+  });
   await test("History errors distinguish connection, session and permission failures and clear on recovery",async()=>{
     for(const [error,failure] of [[{code:"PGRST301"},"session"],[{code:"42501"},"unavailable"],[Error("offline"),"connection"],[{code:"42703"},"unknown"]]) {
       const f=fixture();const c=f.make();await c.start();const original=f.deps.page;f.deps.page=async()=>{throw error;};await c.sync();assert.equal(c.getSnapshot().failure,failure);assert.equal(c.getSnapshot().offline,failure==="connection");assert.equal(c.getSnapshot().messages.length,2);f.deps.page=original;await c.sync();assert.equal(c.getSnapshot().error,undefined);assert.equal(c.getSnapshot().failure,undefined);assert.equal(c.getSnapshot().offline,false);c.stop();
@@ -212,11 +215,11 @@ async function serviceTests() {
   });
 }
 async function mediaTests(){
-  const files=new Map([["cache://photo","photo"]]);let uploads=0,findResult,failSend=true,sends=0;const objects=new Set();
+  const files=new Map([["cache://photo","photo"]]);let uploads=0,findResult,failSend=true,sends=0,failAlbumUpload=false;const objects=new Set();
   const service=load("src/services/ChatMediaService.ts",{
     "expo-file-system/legacy":{documentDirectory:"document://",EncodingType:{Base64:"base64"},makeDirectoryAsync:async()=>{},copyAsync:async({from,to})=>{assert.ok(files.has(from));files.set(to,files.get(from));},readAsStringAsync:async uri=>{if(!files.has(uri))throw Error("missing file");return files.get(uri);},deleteAsync:async uri=>files.delete(uri)},
-    "base64-arraybuffer":{decode:value=>value},"../lib/supabase":{supabase:{storage:{from:()=>({upload:async path=>{uploads++;if(objects.has(path))return {error:{statusCode:"409"}};objects.add(path);return {error:null};},createSignedUrl:async path=>({data:{signedUrl:`signed://${path}`},error:null})})}}},
-    "./MessagingService":{isUuid:value=>/^[0-9a-f-]{36}$/.test(value),findSentMessage:async()=>findResult,sendDirectMessage:async message=>{sends++;if(failSend)throw Error("offline after upload");return {...row(70),id:message.clientMessageId,mediaUrl:message.mediaUrl};}}
+    "base64-arraybuffer":{decode:value=>value},"../lib/supabase":{supabase:{storage:{from:()=>({upload:async path=>{uploads++;if(failAlbumUpload && path.endsWith("_1.jpg")){failAlbumUpload=false;throw Error("offline during album upload");}if(objects.has(path))return {error:{statusCode:"409"}};objects.add(path);return {error:null};},createSignedUrl:async path=>({data:{signedUrl:`signed://${path}`},error:null})})}}},
+    "./MessagingService":{isUuid:value=>/^[0-9a-f-]{36}$/.test(value),findSentMessage:async()=>findResult,sendDirectMessage:async message=>{sends++;if(failSend)throw Error("offline after upload");return {...row(70),id:message.clientMessageId,mediaUrl:message.mediaUrl,attachments:message.attachments,content:message.content};}}
   });
   const pending={clientMessageId:id(70),threadId:thread,senderId:user,createdAt:"2026-10-05T09:00:00Z",status:"pending",mediaLocalUri:"cache://photo",mediaType:"image"};
   await test("Attachment survives picker-cache eviction and retries the same uploaded object",async()=>{
@@ -224,6 +227,19 @@ async function mediaTests(){
   });
   await test("Acknowledged attachment does not require an evicted file; cleanup stays in private storage",async()=>{
     findResult={...row(70),id:id(70)};assert.equal((await service.deliverChatMessage(pending)).id,id(70));files.set("other://photo","protected");await service.releaseChatMedia({...pending,mediaLocalUri:"other://photo"});assert.equal(files.has("other://photo"),true);
+  });
+  await test("Album stages three files, preserves order/caption and retries atomically after upload failure",async()=>{
+    findResult=undefined;failSend=false;failAlbumUpload=true;
+    const localAttachments=Array.from({length:3},(_,index)=>{const uri=`cache://album-${index}`;files.set(uri,`photo-${index}`);return {type:"image",uri};});
+    const album=await service.stageChatMedia({...pending,clientMessageId:id(71),mediaLocalUri:undefined,localAttachments,content:"one caption"});
+    localAttachments.forEach(item=>files.delete(item.uri));
+    const beforeSends=sends;await assert.rejects(service.deliverChatMessage(album));assert.equal(sends,beforeSends,'A partial upload never publishes an album');
+    failSend=false;const sent=await service.deliverChatMessage(album);
+    assert.equal(sent.id,id(71));assert.equal(sent.content,"one caption");assert.equal(sent.attachments.length,3);
+    sent.attachments.forEach((item,index)=>assert.ok(item.storagePath.endsWith(`_${index}.jpg`)));
+    assert.equal([...objects].filter(path=>path.includes(id(71))).length,3,'Retry reuses the same three objects');
+    findResult=sent;await service.releaseChatMedia(album);assert.equal((await service.deliverChatMessage(album)).id,id(71),'Lost acknowledgement succeeds even after local cleanup');
+    assert.ok(album.localAttachments.every(item=>!files.has(item.uri)));
   });
 }
 (async()=>{await controllerTests();await serviceTests();await mediaTests();console.log(`\nPASS Chat reliability: ${passed} behavior scenarios using the production controller and service code; no live data mutated.`);})().catch(error=>{console.error(error);process.exitCode=1;});

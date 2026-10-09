@@ -1,0 +1,11 @@
+# Chat repair 3: one photo album and caption
+
+Multiple selected images now enqueue as one message with an ordered attachment list, one caption and one delivery/retry status. The same renderer shows a thumbnail grid in private/group conversations; tapping a thumbnail opens the existing full-screen viewer. Picker and durable staging limits are aligned at ten items. Legacy single-image/video/voice messages remain supported.
+
+All selected files are staged in private local storage before enqueue completes. Uploads use deterministic per-message/index paths, and publication occurs as a single database row only after every upload and signed URL succeeds. Mid-upload failure retains the local album for retry; existing objects and the same message ID are reused. A committed acknowledgment is checked before touching local files. Acknowledgment/discard releases the staged local files.
+
+The deployed and recorded migration `20261018000000` adds ordered JSON attachment metadata, validates type/count/sender/thread/message paths and existing storage objects, and allows recipient access only through thread membership and an unrecalled message. Recall clears album metadata. No backend message fixtures were retained.
+
+Validation: TypeScript, translation audits and Expo dependency checks pass; existing general translation warnings are unchanged. Reliability tests cover mid-album upload failure without publication, ordered retry, stable paths/IDs, acknowledged-file eviction, cleanup and offline album restart. Destination, header and inbox tests pass. Strict integration smoke: 18 passed, zero warnings/failures. Live rolled-back tests under two existing account identities passed private/group three-image publication, single row/caption, order, rejected invalid ownership without partial rows, recipient storage access and unrelated-account denial. Storage fixtures validate metadata/permissions, not actual phone image decoding.
+
+Phone acceptance pending an explicitly approved replacement APK: select three photos, add one note, send, and confirm one album/one note in sender and recipient private/group chats. Open each image, test a connection interruption and retry, and restart without duplicates. Forwarding changes remain item 7; voice recording remains item 4. Stop for feedback before item 4.
