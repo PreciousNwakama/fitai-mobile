@@ -37,6 +37,9 @@ let passed = 0;
 async function test(name, fn) { await fn();passed++;console.log(`PASS ${name}`); }
 
 async function controllerTests() {
+  await test("Confirmed bulk hide/recall updates persisted cache and beats an older history response",async()=>{
+    const f=fixture();const c=f.make();await c.start();const waiting=deferred();f.deps.page=()=>waiting.promise;const syncing=c.sync();await tick();c.applyConfirmedAction(id(10),"delete");c.applyConfirmedAction(id(11),"recall");waiting.resolve({messages:f.source.rows,hasMore:false});await syncing;await tick();const rows=c.getSnapshot().messages;assert.equal(rows.length,1);assert.equal(rows[0].id,id(11));assert.ok(rows[0].recalledAt);assert.equal(rows[0].content,"");const saved=JSON.parse(f.disk.get(c.cacheKey));assert.equal(saved.messages.length,1);assert.ok(saved.messages[0].recalledAt);c.stop();
+  });
   await test("A queued album survives offline restart as one message with three ordered local files",async()=>{
     const f=fixture();f.source.offline=true;let c=f.make();await c.start();await c.enqueue({clientMessageId:id(73),threadId:thread,senderId:user,content:"one note",localAttachments:[0,1,2].map(n=>({type:"image",uri:`document://album-${n}`}))});await c.retryPending();await tick();c.stop();c=f.make();await c.start();assert.equal(c.getSnapshot().pending.length,1);assert.equal(c.getSnapshot().pending[0].content,"one note");assert.deepEqual(clone(c.getSnapshot().pending[0].localAttachments).map(item=>item.uri),["document://album-0","document://album-1","document://album-2"]);c.stop();
   });

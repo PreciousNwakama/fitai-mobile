@@ -283,6 +283,15 @@ export class ReliableConversation {
     catch { this.update({ pending: previous, error: "storage" }); return; }
     await this.deps.release?.(message);
   };
+  applyConfirmedAction = (id: string, action: "delete" | "recall") => {
+    if (!this.active) return;
+    const message = this.snapshot.messages.find(row=>row.id===id);
+    if (!message) return;
+    const change: MessageChange = action === "delete" ? {kind:"delete",id} : {kind:"upsert",message:{...message,content:"",mediaUrl:undefined,mediaType:undefined,attachments:undefined,location:undefined,sharedPostId:undefined,sharedPost:undefined,recalledAt:new Date().toISOString()}};
+    this.events.set(id,change);
+    this.update({messages:this.merge(this.snapshot.messages,[change])});
+    this.saveCache();
+  };
   ensureVisible = async (id: string) => {
     await this.hydration;
     if (!this.active) return false;

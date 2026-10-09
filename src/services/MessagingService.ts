@@ -278,7 +278,7 @@ export async function sendDirectMessage(input: DirectMessageInput) {
 }
 
 export async function deleteDirectMessage(messageId: string) {
-  if (!supabase) return;
+  if (!supabase) throw new Error("Messaging unavailable");
   const { error } = await supabase.rpc("hide_chat_message", { target: messageId });
   if (error) throw error;
 }

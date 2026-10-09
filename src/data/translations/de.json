@@ -2218,6 +2218,10 @@
     "statusLoadFailed": "Chat konnte nicht aktualisiert werden",
     "statusStorage": "Entwurf konnte nicht gespeichert werden",
     "statusReadPending": "Lesestatus ausstehend",
-    "voiceHoldHint": "Zum Aufnehmen gedrückt halten, zum Senden loslassen. Zum Abbrechen nach links ziehen. Mit Screenreader zum Starten oder Stoppen aktivieren, dann Senden wählen."
+    "voiceHoldHint": "Zum Aufnehmen gedrückt halten, zum Senden loslassen. Zum Abbrechen nach links ziehen. Mit Screenreader zum Starten oder Stoppen aktivieren, dann Senden wählen.",
+    "deleteSelected": "Für mich löschen",
+    "deleteSelectedConfirm": "Diese Nachrichten nur aus deinem Chat löschen? Andere Mitglieder behalten ihre Kopien.",
+    "recallSelectedConfirm": "Deine ausgewählten Nachrichten für alle zurückrufen? Nur deine Nachrichten aus den letzten zwei Minuten sind berechtigt.",
+    "bulkActionResult": "Aktualisiert: {{done, number}}. Fehlgeschlagen: {{failed, number}}. Nicht berechtigt: {{skipped, number}}. Nicht erledigte Nachrichten bleiben ausgewählt. Zurückrufen ist nur für eigene Nachrichten innerhalb von zwei Minuten möglich."
   }
 }

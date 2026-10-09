@@ -109,7 +109,7 @@ async function main() {
       }
     }
     for (const key of keys) {
-      const value = instance.t(key, { count: 5, name: "Zoë 王", title: "Alex", label: "Photo.jpg", section: "Test", letter: "A", channel: "Fitness", message: "Hello <3", time: "09:00", action: "Reply", type: "Image", latitude: "1", longitude: "2", coordinates: "1, 2", direction: "North", place: "Park", unread: "5", state: "", preview: "Hi", people: 3, groups: 4, messages: 5, steps: 1000, calories: 2000, goal: "Run", elapsed: "0:12", duration: "1:30" });
+      const value = instance.t(key, { count: 5, name: "Zoë 王", title: "Alex", label: "Photo.jpg", section: "Test", letter: "A", channel: "Fitness", message: "Hello <3", time: "09:00", action: "Reply", type: "Image", latitude: "1", longitude: "2", coordinates: "1, 2", direction: "North", place: "Park", unread: "5", state: "", preview: "Hi", people: 3, groups: 4, messages: 5, done: 2, failed: 1, skipped: 3, steps: 1000, calories: 2000, goal: "Run", elapsed: "0:12", duration: "1:30" });
       assert.ok(!value.includes("{{"), `${lang}: unresolved interpolation ${key}`);
     }
     assert.ok(copy.chatT("messageLabel", { name: "Zoë 王", message: "Hello <3", time: "09:00" }).includes("Zoë 王"), `${lang}: user name changed`);

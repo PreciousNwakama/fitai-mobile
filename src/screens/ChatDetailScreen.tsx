@@ -2,6 +2,7 @@ import { localChatInbox } from "../data/localChatInbox";
 import { moveLegacyChatOutbox, resolveChatDestination } from "../utils/chatDestination";
 import { chatSendFailure } from "../utils/chatSendError";
 import { chatHeaderStatus } from "../utils/chatHeaderStatus";
+import { applyBulkMessageAction } from "../utils/chatBulkActions";
 import { requestErrorMessage } from "../utils/requestError";
 import { forwardChatAttachment } from "../services/ForwardChatAttachment";
 import { resolveChatAttachment } from "../services/ChatAttachmentSource";
@@ -187,6 +188,10 @@ export function ChatDetailScreen() {
   const [activeMessage, setActiveMessage] = useState<ChatMessage | null>(null);
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const bulkActionRef = useRef(false);
+  const [bulkBusy,setBulkBusy] = useState(false);
+  const currentScopeRef = useRef(scope);currentScopeRef.current = scope;
+  useEffect(()=>{setBulkBusy(false);},[scope]);
   useEffect(() => { if (selectedIds.length) AccessibilityInfo.announceForAccessibility(chatT("selected", {count:selectedIds.length})); }, [selectedIds.length, i18n.language]);
   useEffect(() => { if (replyingTo) AccessibilityInfo.announceForAccessibility(chatT("replyingTo", {message:chatMessageText(replyingTo)||chatT("attachment")})); }, [replyingTo?.id, i18n.language]);
   const [translationMessage, setTranslationMessage] = useState<ChatMessage | null>(null);
@@ -362,6 +367,31 @@ export function ChatDetailScreen() {
     if (!threads.length) return Alert.alert(chatT("noOtherChats"), chatT("forwardHelp"));
     Alert.alert(chatT("forwardMessages"), chatT("chooseConversation"), [...threads.map((thread) => ({ text: thread.title || chatT("member"), onPress: () => void Promise.all(selected.map((item) => item.voiceUri ? forwardVoiceMessage({threadId:thread.id,senderId:user.id,receiverId:thread.otherUserId,content:item.text,mediaUrl:item.voiceUri}) : (item.attachments?.[0]?.uri ? forwardChatAttachment : sendDirectMessage)({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: item.text, mediaUrl: item.attachments?.[0]?.uri, mediaType: item.attachments?.[0]?.type, location: item.location }))).then(() => setSelectedIds([])).catch(() => Alert.alert(chatT("updateFailed"), chatT("connectionError"))) })), { text: chatT("cancel"), style: "cancel" }]);
     } catch { Alert.alert(chatT("updateFailed"), chatT("connectionError")); }
+  }
+
+  function confirmBulkAction(action: "delete" | "recall") {
+    if (!user?.id || !selectedIds.length || bulkActionRef.current) return;
+    const selected = messages.filter(item=>selectedIds.includes(item.id));
+    const owner = scope;
+    const controller = reliable.controller;
+    if (!controller) return;
+    bulkActionRef.current = true;
+    let started = false;
+    const cancel = () => {if(!started)bulkActionRef.current=false;};
+    Alert.alert(chatT(action === "delete" ? "deleteSelected" : "recall"),chatT(action === "delete" ? "deleteSelectedConfirm" : "recallSelectedConfirm"),[
+      {text:chatT("cancel"),style:"cancel",onPress:cancel},
+      {text:chatT(action === "delete" ? "deleteSelected" : "recall"),style:"destructive",onPress:()=>{
+        started=true;
+        if(currentScopeRef.current!==owner){bulkActionRef.current=false;return;}
+        setBulkBusy(true);
+        void applyBulkMessageAction(action,selected,user.id,{remove:deleteDirectMessage,recall:recallDirectMessage,active:()=>currentScopeRef.current===owner,confirmed:controller.applyConfirmedAction}).then(result=>{
+          if(currentScopeRef.current!==owner)return;
+          setSelectedIds(ids=>ids.filter(id=>!result.succeeded.includes(id)));
+          if(result.failed.length||result.ineligible.length)Alert.alert(chatT("updateFailed"),chatT("bulkActionResult",{done:result.succeeded.length,failed:result.failed.length,skipped:result.ineligible.length}));
+          void controller.sync();
+        }).catch(()=>{if(currentScopeRef.current===owner)Alert.alert(chatT("updateFailed"),chatT("tryAgain"));}).finally(()=>{bulkActionRef.current=false;if(currentScopeRef.current===owner)setBulkBusy(false);});
+      }}
+    ],{cancelable:true,onDismiss:cancel});
   }
 
   function addAttachment(attachment: Omit<ChatAttachment, "id">) {
@@ -552,7 +582,11 @@ export function ChatDetailScreen() {
         </ScrollView>
 
         <View style={styles.composerWrap}>
-          {selectedIds.length ? <View style={styles.selectionBar}><Text accessibilityLiveRegion="polite" style={styles.selectionText}>{chatT("selected", {count:selectedIds.length})}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("forwardSelected")} onPress={() => void forwardSelected()} style={styles.selectionAction}><Share2 color="#FFFFFF" size={17} /><Text style={styles.selectionActionText}>{chatT("forward")}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelSelection")} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setSelectedIds([])}><X color="#64748B" size={20} /></Pressable></View> : null}
+{selectedIds.length ? <View style={[styles.selectionBar,{flexWrap:"wrap"}]}><Text accessibilityLiveRegion="polite" style={[styles.selectionText,{width:"100%"}]}>{chatT("selected", {count:selectedIds.length})}</Text>{[
+            {label:chatT("deleteSelected"),icon:Trash2,action:()=>confirmBulkAction("delete")},
+            {label:chatT("recall"),icon:RotateCcw,action:()=>confirmBulkAction("recall")},
+            {label:chatT("forward"),icon:Share2,action:()=>void forwardSelected()}
+          ].map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{disabled:bulkBusy,busy:bulkBusy}} disabled={bulkBusy} onPress={item.action} style={styles.selectionAction}><item.icon color="#FFFFFF" size={17}/><Text style={styles.selectionActionText}>{item.label}</Text></Pressable>)}<Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelSelection")} accessibilityState={{disabled:bulkBusy}} disabled={bulkBusy} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setSelectedIds([])}><X color="#64748B" size={20}/></Pressable></View> : null}
           {replyingTo ? <View style={styles.replyBar}><View style={{ flex: 1 }}><Text accessibilityLiveRegion="polite" style={styles.replyTitle}>{chatT("replying")}</Text><Text numberOfLines={1} style={styles.replyText}>{chatMessageText(replyingTo) || chatT("attachment")}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelReply")} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setReplyingTo(null)}><X color="#64748B" size={18} /></Pressable></View> : null}
           {pendingAttachments.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingAttachmentRow}>

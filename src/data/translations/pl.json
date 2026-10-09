@@ -2229,6 +2229,10 @@
     "statusLoadFailed": "Nie udało się odświeżyć czatu",
     "statusStorage": "Nie udało się zapisać wersji roboczej",
     "statusReadPending": "Status odczytu oczekuje",
-    "voiceHoldHint": "Przytrzymaj, aby nagrać, puść, aby wysłać. Przesuń w lewo, aby anulować. Z czytnikiem ekranu aktywuj, aby rozpocząć lub zatrzymać, a potem wybierz Wyślij."
+    "voiceHoldHint": "Przytrzymaj, aby nagrać, puść, aby wysłać. Przesuń w lewo, aby anulować. Z czytnikiem ekranu aktywuj, aby rozpocząć lub zatrzymać, a potem wybierz Wyślij.",
+    "deleteSelected": "Usuń dla mnie",
+    "deleteSelectedConfirm": "Usunąć te wiadomości tylko z Twojego czatu? Inni członkowie zachowają swoje kopie.",
+    "recallSelectedConfirm": "Wycofać Twoje wybrane wiadomości dla wszystkich? Można wycofać tylko własne wiadomości wysłane w ciągu ostatnich dwóch minut.",
+    "bulkActionResult": "Zaktualizowano: {{done, number}}. Błędy: {{failed, number}}. Nieuprawnione: {{skipped, number}}. Nierozwiązane wiadomości pozostają zaznaczone. Własne wiadomości można wycofać w ciągu dwóch minut."
   }
 }

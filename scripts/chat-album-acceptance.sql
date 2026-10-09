@@ -32,6 +32,8 @@ begin
     values(message,target,auth.uid(),case when kind='private' then current_setting('peefit.album_b')::uuid else null end,'one caption','album',items);
     if (select count(*) from messages where thread_id=target)<>1 then raise exception 'Album split into messages'; end if;
     if (select media_attachments->2->>'storagePath' from messages where id=message) not like '%_2.jpg' then raise exception 'Attachment order lost'; end if;
+    update messages set content=null where id=message;
+    if not exists(select 1 from messages where id=message and content is null and jsonb_array_length(media_attachments)=3) then raise exception 'Album without caption rejected'; end if;
     select count(*) into before_count from messages where thread_id=target;
     begin
       insert into messages(thread_id,sender_id,receiver_id,content,message_type,media_attachments) values(target,auth.uid(),case when kind='private' then current_setting('peefit.album_b')::uuid else null end,'invalid','album',items);
@@ -46,6 +48,15 @@ select set_config('request.jwt.claim.sub',current_setting('peefit.album_b'),true
 do $$ begin
   if (select count(*) from messages where id in (current_setting('peefit.message_private')::uuid,current_setting('peefit.message_group')::uuid))<>2 then raise exception 'Recipient cannot read both albums'; end if;
   if (select count(*) from storage.objects where bucket_id='message_media' and (storage.foldername(name))[2] in (current_setting('peefit.album_private'),current_setting('peefit.album_group')))<>6 then raise exception 'Recipient media visibility incomplete'; end if;
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('peefit.album_a'),true);
+do $$ begin
+  if not recall_direct_message(current_setting('peefit.message_private')::uuid) or not recall_direct_message(current_setting('peefit.message_group')::uuid) then raise exception 'Album recall failed'; end if;
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('peefit.album_b'),true);
+do $$ begin
+  if exists(select 1 from messages where id in (current_setting('peefit.message_private')::uuid,current_setting('peefit.message_group')::uuid) and media_attachments is not null) then raise exception 'Recall retained attachments'; end if;
+  if exists(select 1 from storage.objects where bucket_id='message_media' and (storage.foldername(name))[2] in (current_setting('peefit.album_private'),current_setting('peefit.album_group'))) then raise exception 'Recalled album remains renewable by recipient'; end if;
 end $$;
 select set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
 do $$ begin

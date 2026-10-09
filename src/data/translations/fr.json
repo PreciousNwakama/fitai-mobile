@@ -2220,6 +2220,10 @@
     "statusLoadFailed": "Impossible d’actualiser la discussion",
     "statusStorage": "Impossible d’enregistrer le brouillon",
     "statusReadPending": "Confirmation de lecture en attente",
-    "voiceHoldHint": "Maintenez pour enregistrer, relâchez pour envoyer. Glissez à gauche pour annuler. Avec un lecteur d’écran, activez pour démarrer ou arrêter, puis choisissez Envoyer."
+    "voiceHoldHint": "Maintenez pour enregistrer, relâchez pour envoyer. Glissez à gauche pour annuler. Avec un lecteur d’écran, activez pour démarrer ou arrêter, puis choisissez Envoyer.",
+    "deleteSelected": "Supprimer pour moi",
+    "deleteSelectedConfirm": "Supprimer ces messages uniquement de votre discussion ? Les autres membres garderont leurs copies.",
+    "recallSelectedConfirm": "Retirer vos messages sélectionnés pour tout le monde ? Seuls vos messages envoyés depuis moins de deux minutes sont admissibles.",
+    "bulkActionResult": "Mis à jour : {{done, number}}. Échecs : {{failed, number}}. Non admissibles : {{skipped, number}}. Les messages non traités restent sélectionnés. Vous pouvez retirer vos propres messages pendant deux minutes."
   }
 }
