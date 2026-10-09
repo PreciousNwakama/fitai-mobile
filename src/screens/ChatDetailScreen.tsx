@@ -4,9 +4,8 @@ import { chatSendFailure } from "../utils/chatSendError";
 import { chatHeaderStatus } from "../utils/chatHeaderStatus";
 import { applyBulkMessageAction } from "../utils/chatBulkActions";
 import { requestErrorMessage } from "../utils/requestError";
-import { forwardChatAttachment } from "../services/ForwardChatAttachment";
+import { ForwardMessagePicker } from "../components/chat/ForwardMessagePicker";
 import { resolveChatAttachment } from "../services/ChatAttachmentSource";
-import { forwardVoiceMessage } from "../services/ForwardVoiceMessage";
 import { ChatVoiceComposer, ChatVoicePlayer } from "../components/chat/ChatVoice";
 import { useReliableConversation } from "../data/useReliableConversation";
 import { useChatDraft } from "../data/useChatDraft";
@@ -34,7 +33,7 @@ import { languageOptions } from "../i18n";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
-import { clearThreadForUser, deleteDirectMessage, createMessageId, loadChatThread, getOrCreateDirectThread, isUuid, loadDirectThreads, loadPublicChatProfile, recallDirectMessage, sendDirectMessage, updateThreadState, type DirectMessage } from "../services/MessagingService";
+import { clearThreadForUser, deleteDirectMessage, createMessageId, loadChatThread, getOrCreateDirectThread, isUuid, loadPublicChatProfile, recallDirectMessage, updateThreadState, type DirectMessage } from "../services/MessagingService";
 import { loadChatGroup, type ChatGroup } from "../services/ChatCreationService";
 import { LocationMessageCard } from "../components/chat/LocationMessageCard";
 import { LocationPickerModal } from "../components/chat/LocationPickerModal";
@@ -196,6 +195,8 @@ export function ChatDetailScreen() {
   useEffect(() => { if (selectedIds.length) AccessibilityInfo.announceForAccessibility(chatT("selected", {count:selectedIds.length})); }, [selectedIds.length, i18n.language]);
   useEffect(() => { if (replyingTo) AccessibilityInfo.announceForAccessibility(chatT("replyingTo", {message:chatMessageText(replyingTo)||chatT("attachment")})); }, [replyingTo?.id, i18n.language]);
   const [translationMessage, setTranslationMessage] = useState<ChatMessage | null>(null);
+  const [forwardIds,setForwardIds] = useState<string[]>([]);
+  useEffect(()=>setForwardIds([]),[scope]);
   const [reminderMessage, setReminderMessage] = useState<ChatMessage | null>(null);
   const [reminderAt, setReminderAt] = useState(() => new Date(Date.now() + 60 * 60 * 1000));
   const reminderSavingRef = useRef(false);
@@ -365,11 +366,7 @@ export function ChatDetailScreen() {
     if (action === "favorite") { await AsyncStorage.setItem(`favorite-message:${message.id}`, JSON.stringify(message)); Alert.alert(chatT("favoriteAdded"), chatT("favoriteAddedBody")); }
     if (action === "search") { const matches = messages.filter((item) => item.text.toLowerCase().includes(message.text.trim().toLowerCase())).length; Alert.alert(chatT("searchMessages"), chatT("matching", {count:matches})); }
     if (action === "read") Speech.speak(message.text, { language: chatLocale() });
-    if (action === "forward" && user?.id) {
-      const threads = (await loadDirectThreads(user.id)).filter((item) => item.threadType === "private" && item.id !== resolvedThreadId).slice(0, 4);
-      if (!threads.length) return Alert.alert(chatT("noOtherChats"), chatT("forwardHelp"));
-      Alert.alert(chatT("forwardMessage"), chatT("chooseConversation"), [...threads.map((thread) => ({ text: thread.title || thread.handle || chatT("member"), onPress: () => void (message.voiceUri ? forwardVoiceMessage({threadId:thread.id,senderId:user.id,receiverId:thread.otherUserId,content:message.text,mediaUrl:message.voiceUri}) : (message.attachments?.[0]?.uri ? forwardChatAttachment : sendDirectMessage)({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: message.text, mediaUrl: message.attachments?.[0]?.uri, mediaType: message.attachments?.[0]?.type, location: message.location })).catch(() => Alert.alert(chatT("updateFailed"), chatT("connectionError"))) })), { text: chatT("cancel"), style: "cancel" }]);
-    }
+    if (action === "forward" && user?.id) setForwardIds([message.id]);
     if (action === "translate") {
       setTranslationMessage(message);
     }
@@ -378,12 +375,7 @@ export function ChatDetailScreen() {
 
   async function forwardSelected() {
     if (!user?.id || !selectedIds.length) return;
-    try {
-    const selected = messages.filter((item) => selectedIds.includes(item.id));
-    const threads = (await loadDirectThreads(user.id)).filter((item) => item.threadType === "private" && item.id !== resolvedThreadId).slice(0, 4);
-    if (!threads.length) return Alert.alert(chatT("noOtherChats"), chatT("forwardHelp"));
-    Alert.alert(chatT("forwardMessages"), chatT("chooseConversation"), [...threads.map((thread) => ({ text: thread.title || chatT("member"), onPress: () => void Promise.all(selected.map((item) => item.voiceUri ? forwardVoiceMessage({threadId:thread.id,senderId:user.id,receiverId:thread.otherUserId,content:item.text,mediaUrl:item.voiceUri}) : (item.attachments?.[0]?.uri ? forwardChatAttachment : sendDirectMessage)({ threadId: thread.id, senderId: user.id, receiverId: thread.otherUserId, content: item.text, mediaUrl: item.attachments?.[0]?.uri, mediaType: item.attachments?.[0]?.type, location: item.location }))).then(() => setSelectedIds([])).catch(() => Alert.alert(chatT("updateFailed"), chatT("connectionError"))) })), { text: chatT("cancel"), style: "cancel" }]);
-    } catch { Alert.alert(chatT("updateFailed"), chatT("connectionError")); }
+    setForwardIds(messages.filter(item=>selectedIds.includes(item.id)).map(item=>item.id));
   }
 
   function confirmBulkAction(action: "delete" | "recall") {
@@ -645,6 +637,7 @@ export function ChatDetailScreen() {
         <MediaViewer attachment={activeMedia} onClose={() => setActiveMedia(null)} />
         <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
         <LanguagePicker message={translationMessage} onClose={() => setTranslationMessage(null)} onSelect={(language) => { if (translationMessage) void translateMessage(translationMessage, language.label, language.nativeName, update => { const next=typeof update === "function"?update(messages):update; setTranslated(current=>({...current,...Object.fromEntries(next.map(item=>[item.id,item.text]))})); }); setTranslationMessage(null); }} />
+        {forwardIds.length > 0 && user?.id && resolvedThreadId ? <ForwardMessagePicker key={scope} userId={user.id} threadId={resolvedThreadId} sourceIds={forwardIds} onClose={()=>setForwardIds([])} onComplete={()=>{setForwardIds([]);setSelectedIds([]);}}/> : null}
         <MessageReminderPicker visible={Boolean(reminderMessage)} value={reminderAt} busy={reminderBusy} onChange={setReminderAt} onClose={() => setReminderMessage(null)} onSet={() => void saveMessageReminder()} />
       </KeyboardAvoidingView>
     </SafeAreaView></ChatReturnFocus.Provider>

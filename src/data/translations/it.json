@@ -2227,6 +2227,9 @@
     "bulkActionResult": "Aggiornati: {{done, number}}. Non riusciti: {{failed, number}}. Non idonei: {{skipped, number}}. I messaggi irrisolti restano selezionati. Puoi ritirare i tuoi messaggi entro due minuti.",
     "savingReminder": "Salvataggio…",
     "reminderFuture": "Scegli una data e un’ora future.",
-    "reminderSaveError": "Impossibile salvare il promemoria. La selezione è conservata; riprova."
+    "reminderSaveError": "Impossibile salvare il promemoria. La selezione è conservata; riprova.",
+    "forwardComplete": "Inoltrato",
+    "forwardFailure": "Non inoltrato. Riprova per inviare solo le consegne incomplete.",
+    "forwardPendingHelp": "Inoltro salvato. Le consegne confermate non verranno inviate di nuovo."
   }
 }

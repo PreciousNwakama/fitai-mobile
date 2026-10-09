@@ -2227,6 +2227,9 @@
     "bulkActionResult": "Mis à jour : {{done, number}}. Échecs : {{failed, number}}. Non admissibles : {{skipped, number}}. Les messages non traités restent sélectionnés. Vous pouvez retirer vos propres messages pendant deux minutes.",
     "savingReminder": "Enregistrement…",
     "reminderFuture": "Choisissez une date et une heure futures.",
-    "reminderSaveError": "Impossible d’enregistrer le rappel. Votre sélection est conservée ; réessayez."
+    "reminderSaveError": "Impossible d’enregistrer le rappel. Votre sélection est conservée ; réessayez.",
+    "forwardComplete": "Transf?r?",
+    "forwardFailure": "Non transf?r?. R?essayez pour envoyer uniquement les livraisons restantes.",
+    "forwardPendingHelp": "Transfert enregistr?. Les livraisons confirm?es ne seront pas renvoy?es."
   }
 }

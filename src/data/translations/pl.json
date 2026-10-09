@@ -2236,6 +2236,9 @@
     "bulkActionResult": "Zaktualizowano: {{done, number}}. Błędy: {{failed, number}}. Nieuprawnione: {{skipped, number}}. Nierozwiązane wiadomości pozostają zaznaczone. Własne wiadomości można wycofać w ciągu dwóch minut.",
     "savingReminder": "Zapisywanie…",
     "reminderFuture": "Wybierz przyszłą datę i godzinę.",
-    "reminderSaveError": "Nie udało się zapisać przypomnienia. Twój wybór został zachowany; spróbuj ponownie."
+    "reminderSaveError": "Nie udało się zapisać przypomnienia. Twój wybór został zachowany; spróbuj ponownie.",
+    "forwardComplete": "Przekazano",
+    "forwardFailure": "Nie przekazano. Pon?w, aby wys?a? tylko niedoko?czone dostarczenia.",
+    "forwardPendingHelp": "Przekazywanie zapisane. Potwierdzone dostarczenia nie zostan? wys?ane ponownie."
   }
 }

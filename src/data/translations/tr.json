@@ -2232,6 +2232,9 @@
     "bulkActionResult": "Güncellenen: {{done, number}}. Başarısız: {{failed, number}}. Uygun olmayan: {{skipped, number}}. Çözümlenmeyen mesajlar seçili kalır. Yalnızca kendi mesajlarınızı iki dakika içinde geri çekebilirsiniz.",
     "savingReminder": "Kaydediliyor…",
     "reminderFuture": "Gelecekte bir tarih ve saat seçin.",
-    "reminderSaveError": "Hatırlatıcı kaydedilemedi. Seçiminiz korunuyor; tekrar deneyin."
+    "reminderSaveError": "Hatırlatıcı kaydedilemedi. Seçiminiz korunuyor; tekrar deneyin.",
+    "forwardComplete": "İletildi",
+    "forwardFailure": "İletilemedi. Yalnızca tamamlanmamış teslimatları yeniden deneyin.",
+    "forwardPendingHelp": "İletim kaydedildi. Onaylanan teslimatlar tekrar gönderilmez."
   }
 }

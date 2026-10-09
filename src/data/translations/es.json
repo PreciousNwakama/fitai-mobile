@@ -2227,6 +2227,9 @@
     "bulkActionResult": "Actualizados: {{done, number}}. Fallidos: {{failed, number}}. No aptos: {{skipped, number}}. Los mensajes pendientes siguen seleccionados. Solo puedes retirar tus propios mensajes durante dos minutos.",
     "savingReminder": "Guardando…",
     "reminderFuture": "Elige una fecha y hora futuras.",
-    "reminderSaveError": "No se pudo guardar el recordatorio. Tu selección se conserva; inténtalo de nuevo."
+    "reminderSaveError": "No se pudo guardar el recordatorio. Tu selección se conserva; inténtalo de nuevo.",
+    "forwardComplete": "Reenviado",
+    "forwardFailure": "No reenviado. Reintenta para enviar solo las entregas pendientes.",
+    "forwardPendingHelp": "Reenv?o guardado. Las entregas confirmadas no se volver?n a enviar."
   }
 }

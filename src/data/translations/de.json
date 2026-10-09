@@ -2225,6 +2225,9 @@
     "bulkActionResult": "Aktualisiert: {{done, number}}. Fehlgeschlagen: {{failed, number}}. Nicht berechtigt: {{skipped, number}}. Nicht erledigte Nachrichten bleiben ausgewählt. Zurückrufen ist nur für eigene Nachrichten innerhalb von zwei Minuten möglich.",
     "savingReminder": "Wird gespeichert…",
     "reminderFuture": "Wähle ein zukünftiges Datum und eine Uhrzeit.",
-    "reminderSaveError": "Die Erinnerung konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten; bitte versuche es erneut."
+    "reminderSaveError": "Die Erinnerung konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten; bitte versuche es erneut.",
+    "forwardComplete": "Weitergeleitet",
+    "forwardFailure": "Nicht weitergeleitet. Erneut versuchen, um nur ausstehende Zustellungen zu senden.",
+    "forwardPendingHelp": "Gespeicherte Weiterleitung. Best?tigte Zustellungen werden nicht erneut gesendet."
   }
 }

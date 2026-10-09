@@ -40,7 +40,8 @@
     "test:chat-destination": "node scripts/test-chat-destination.js",
     "test:chat-header": "node scripts/test-chat-header-status.js",
     "test:chat-bulk": "node scripts/test-chat-bulk-actions.js",
-    "test:chat-reminders": "node scripts/test-message-reminders.js"
+    "test:chat-reminders": "node scripts/test-message-reminders.js",
+    "test:chat-forwarding": "node scripts/test-chat-forwarding.js"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",

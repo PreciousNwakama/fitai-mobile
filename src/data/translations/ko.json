@@ -2232,6 +2232,9 @@
     "bulkActionResult": "처리됨: {{done, number}}. 실패: {{failed, number}}. 대상 아님: {{skipped, number}}. 처리되지 않은 메시지는 선택된 상태로 유지됩니다. 내가 보낸 메시지만 2분 이내에 회수할 수 있습니다.",
     "savingReminder": "저장 중…",
     "reminderFuture": "미래 날짜와 시간을 선택하세요.",
-    "reminderSaveError": "알림을 저장하지 못했습니다. 선택한 시간은 유지됩니다. 다시 시도하세요."
+    "reminderSaveError": "알림을 저장하지 못했습니다. 선택한 시간은 유지됩니다. 다시 시도하세요.",
+    "forwardComplete": "전달됨",
+    "forwardFailure": "전달되지 않았습니다. 미완료 전송만 다시 시도하세요.",
+    "forwardPendingHelp": "전달 작업이 저장되었습니다. 확인된 전송은 다시 보내지 않습니다."
   }
 }
