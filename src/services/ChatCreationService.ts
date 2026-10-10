@@ -1,7 +1,7 @@
 import { supabase } from "../lib/supabase";
 export type BroadcastList = { id: string; title: string; recipients: string[] };
 export type ChatGroupMember = { id: string; name: string; handle?: string; avatarUrl?: string; alias?: string; role: string };
-export type ChatGroup = { title: string; members: ChatGroupMember[] };
+export type ChatGroup = { notice?:string; title: string; members: ChatGroupMember[] };
 export type ChatGroupMemberPage = {title:string;total:number;matching:number;members:ChatGroupMember[];nextOffset:number|null};
 export async function loadChatGroupMemberPage(id:string, searchTerm="", offset=0, pageSize=40):Promise<ChatGroupMemberPage> {
   if (!supabase) throw new Error("Messaging unavailable");

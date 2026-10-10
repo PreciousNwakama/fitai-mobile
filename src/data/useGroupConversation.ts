@@ -1,3 +1,4 @@
+import {listenGroupRevocation} from "../services/GroupManagementService";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,6 +20,7 @@ export function useGroupConversation(threadId: string, userId: string | undefine
     let identities: Record<string,ChatGroupMember> = {};
     let group: ChatGroup | null = null;
     const key = `peefit:group-identities:v1:${userId}:${threadId}`;
+    const unrevoked=listenGroupRevocation(userId,threadId,async()=>{group=null;identities={};setValue({scope,group:null,identities:{}});active=false;await AsyncStorage.removeItem(key);});
     const publish = () => { if (active) setValue({scope,group,identities:{...identities}}); };
     const refresh = async () => {
       if (!active) return;
@@ -27,6 +29,7 @@ export function useGroupConversation(threadId: string, userId: string | undefine
       try {
         const next = await loadChatGroup(threadId);
         if (!active) return;
+        if(!next){group=null;identities={};publish();await AsyncStorage.removeItem(key);return;}
         group = next;
         for (const member of next?.members ?? []) identities[member.id] = member;
         publish();
@@ -59,7 +62,7 @@ export function useGroupConversation(threadId: string, userId: string | undefine
       .on("postgres_changes", {event:"*",schema:"public",table:"message_thread_members",filter:`thread_id=eq.${threadId}`}, () => { void refresh(); })
       .on("postgres_changes", {event:"UPDATE",schema:"public",table:"message_threads",filter:`id=eq.${threadId}`}, () => { void refresh(); })
       .subscribe(status => { if (status === "SUBSCRIBED") void refresh(); });
-    return () => { active = false; refreshRef.current = () => undefined; foreground.remove(); clearInterval(interval); if (channel) void supabase?.removeChannel(channel); };
+    return () => { unrevoked(); active = false; refreshRef.current = () => undefined; foreground.remove(); clearInterval(interval); if (channel) void supabase?.removeChannel(channel); };
   }, [scope, threadId, userId, enabled]);
   useFocusEffect(useCallback(() => { refreshRef.current(); }, [scope]));
   useEffect(() => { refreshRef.current(); }, [scope, senderKey]);

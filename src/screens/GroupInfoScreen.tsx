@@ -1,3 +1,5 @@
+import {GroupDetailsControls} from "../components/chat/GroupDetailsControls";
+import {useGroupManagement} from "../data/useGroupManagement";
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ChevronLeft, ChevronDown, ChevronUp, Plus, Search } from "lucide-react-native";
@@ -79,6 +81,7 @@ function Status({loading,error,retry}:{loading:boolean;error:boolean;retry:()=>v
 export function GroupInfoScreen() {
   const navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {params}=useRoute<RouteProp<RootStackParamList,"GroupInfo">>();useTranslation();
+  useGroupManagement(params.threadId);
   const {width,fontScale}=useWindowDimensions();
   const columns=width>=390&&fontScale<=1.2?5:4;
   const [expanded,setExpanded]=useState(false);
@@ -90,13 +93,14 @@ export function GroupInfoScreen() {
     <FlatList key={columns} data={page?tiles:[]} numColumns={columns} keyExtractor={item=>typeof item==="string"?item:item.id} contentContainerStyle={s.grid} onRefresh={refresh} refreshing={loading&&Boolean(page)} onEndReached={()=>{if(expanded&&!error)more();}} onEndReachedThreshold={.3}
       ListHeaderComponent={page?<Text style={s.groupTitle}>{page.title}</Text>:null}
       renderItem={({item})=>typeof item==="string"?<View style={[s.tile,{width:`${100/columns}%`}]}><Pressable disabled accessibilityRole="button" accessibilityLabel={chatT("addGroupMembers")} accessibilityHint={chatT("groupInvitesLater")} accessibilityState={{disabled:true}} style={[s.add,s.avatar]}><Plus color={c.muted}/></Pressable><Text style={s.tileName}>{chatT("addGroupMembers")}</Text></View>:<Pressable accessibilityRole="button" accessibilityLabel={groupMemberName(item)} onPress={()=>navigation.navigate("UserProfile",{userId:item.id})} style={[s.tile,{width:`${100/columns}%`}]}><Avatar member={item}/><Text numberOfLines={1} style={s.tileName}>{groupMemberName(item)}</Text></Pressable>}
-      ListFooterComponent={<><Status loading={loading} error={error} retry={refresh}/>{page&&page.total>19?<Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>{setExpanded(!expanded);if(!expanded)more();}} style={s.expand}><Text style={s.link}>{chatT(expanded?"fewerGroupMembers":"moreGroupMembers")}</Text>{expanded?<ChevronUp color={c.primary} size={18}/>:<ChevronDown color={c.primary} size={18}/>}</Pressable>:null}{page?<><Text style={s.coming}>{chatT("groupInvitesLater")}</Text><GroupPersonalControls threadId={params.threadId} onChanged={refresh} onSearch={()=>navigation.navigate("GroupHistory",params)}/></>:null}</>}/>
+      ListFooterComponent={<><Status loading={loading} error={error} retry={refresh}/>{page&&page.total>19?<Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>{setExpanded(!expanded);if(!expanded)more();}} style={s.expand}><Text style={s.link}>{chatT(expanded?"fewerGroupMembers":"moreGroupMembers")}</Text>{expanded?<ChevronUp color={c.primary} size={18}/>:<ChevronDown color={c.primary} size={18}/>}</Pressable>:null}{page?<><Text style={s.coming}>{chatT("groupInvitesLater")}</Text><GroupDetailsControls threadId={params.threadId} onChanged={refresh}><GroupPersonalControls threadId={params.threadId} onChanged={refresh} onSearch={()=>navigation.navigate("GroupHistory",params)}/></GroupDetailsControls></>:null}</>}/>
   </SafeAreaView>;
 }
 
 export function GroupMembersScreen() {
   const navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {params}=useRoute<RouteProp<RootStackParamList,"GroupMembers">>();const {i18n}=useTranslation();
+  useGroupManagement(params.threadId);
   const [query,setQuery]=useState("");const {page,loading,error,refresh}=useMemberPages(params.threadId,query,true);
   const list=useRef<SectionList<ChatGroupMember>>(null);
   const jumpTarget=useRef<number|null>(null),jumpAttempts=useRef(0),jumpTimer=useRef<ReturnType<typeof setTimeout>|null>(null);

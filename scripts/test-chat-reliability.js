@@ -37,6 +37,18 @@ let passed = 0;
 async function test(name, fn) { await fn();passed++;console.log(`PASS ${name}`); }
 
 async function controllerTests() {
+  await test("Group authorization precedes cache hydration and never reveals revoked history",async()=>{
+    const f=fixture();f.disk.set(`peefit:chat:v1:${user}:${thread}`,JSON.stringify({messages:[row(10)],pending:[],state:state()}));f.deps.authorize=async()=>{throw {code:"42501"};};const c=f.make(),seen=[];c.listen(()=>seen.push(c.getSnapshot()));await c.start();assert.ok(c.getSnapshot().accessRevoked);assert.ok(seen.every(snapshot=>snapshot.messages.length===0));assert.equal(f.disk.get(c.cacheKey),"");assert.equal(f.source.sends,0);
+  });
+  await test("Group joining boundary filters cached, paged and realtime history",async()=>{
+    const f=fixture();f.deps.authorize=async()=>({visibleFrom:"2026-10-05T09:00:01Z"});f.source.rows=[row(10),row(11,"2026-10-05T09:01:00Z")];f.disk.set(`peefit:chat:v1:${user}:${thread}`,JSON.stringify({messages:[row(10)],pending:[],state:state()}));const c=f.make();await c.start();assert.deepEqual(clone(c.getSnapshot().messages).map(m=>m.id),[id(11)]);f.source.subscription.change({kind:"upsert",message:row(10)});assert.equal(c.getSnapshot().messages.length,1);c.stop();
+  });
+  await test("Revocation drains queued persistence, releases outbox and cannot resurrect on late send",async()=>{
+    const f=fixture(),c=f.make();await c.start();const sent=deferred();f.deps.send=()=>sent.promise;await c.enqueue({clientMessageId:id(89),threadId:thread,senderId:user,content:"unsent"});await tick();await c.revokeAccess();sent.resolve({...row(89),id:id(89)});await tick();assert.equal(c.getSnapshot().messages.length,0);assert.equal(c.getSnapshot().pending.length,0);assert.equal(f.disk.get(c.cacheKey),"");assert.equal(f.source.releases,1);await assert.rejects(c.enqueue({clientMessageId:id(90),threadId:thread,senderId:user,content:"blocked"}));
+  });
+  await test("Repeated group revocations wait for the same pending disk write",async()=>{
+    const f=fixture(),c=f.make();await c.start();await tick();const disk=deferred();f.deps.storage.setItem=async(key,value)=>{if(value)await disk.promise;f.disk.set(key,value);};const enqueue=c.enqueue({clientMessageId:id(88),threadId:thread,senderId:user,content:"pending disk"});await tick();const first=c.revokeAccess(),second=c.revokeAccess();assert.equal(first,second);disk.resolve();await Promise.all([enqueue,first,second]);assert.equal(f.disk.get(c.cacheKey),"");assert.equal(f.source.sends,0);
+  });
   await test("Recall conceals all payload and quote fields for either sender",async()=>{
     for(const sender of [user,id(3)]){
       const original={...row(10),senderId:sender,text:"private text",textKey:"old",voiceUri:"voice",mediaUrl:"media",mediaType:"image",attachments:[{uri:"photo"}],location:{latitude:1,longitude:2},sharedPostId:"post",sharedPost:{content:"preview"},replyToId:id(11)};

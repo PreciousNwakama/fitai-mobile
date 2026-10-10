@@ -1,3 +1,5 @@
+import {claimGroupAccessNotice} from "../services/GroupManagementService";
+import {useGroupManagement} from "../data/useGroupManagement";
 import { chatPalette } from "../theme/chatPalette";
 import { localChatInbox } from "../data/localChatInbox";
 import { moveLegacyChatOutbox, resolveChatDestination } from "../utils/chatDestination";
@@ -141,7 +143,9 @@ export function ChatDetailScreen() {
   const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id, {otherUserId:recipientUserId,threadType:isGroup?"group":"private",title:isGroup?route.params?.recipientName:recipient.name,avatarUrl:recipient.avatar});
   const {group, identities:groupIdentities} = useGroupConversation(threadId,user?.id,isGroup && isUuid(threadId),reliable.snapshot.messages.map(message=>message.senderId));
   const {background:groupBackground,settings:groupPersonal}=useGroupPersonalSettings(threadId,isGroup&&isUuid(threadId));
+  const groupManagement=useGroupManagement(threadId,isGroup&&isUuid(threadId));
   const showGroupMembers = () => navigation.navigate("GroupInfo", {threadId});
+  useEffect(()=>{if(reliable.snapshot.accessRevoked){if(user?.id&&claimGroupAccessNotice(user.id,threadId))Alert.alert(chatT("groupAccessLost"),chatT("groupDraftDiscarded"));navigation.popTo("DirectMessages");}},[reliable.snapshot.accessRevoked]);
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>(() => []);
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
@@ -160,7 +164,7 @@ export function ChatDetailScreen() {
   }, [messages, recipient.name]);
   const [draft, setDraft, draftError, draftReady] = useChatDraft(`peefit:chat-draft:${user?.id ?? "demo"}:${threadId}`);
   useEffect(() => {
-    if (!user?.id || !resolvedThreadId || !remoteEnabled || !draftReady) return;
+    if (!user?.id || !resolvedThreadId || !remoteEnabled || !draftReady || reliable.snapshot.accessRevoked) return;
     const last = reliable.snapshot.messages.at(-1);
     const thread = { id:resolvedThreadId, otherUserId:recipientUserId??"", threadType:isGroup?"group" as const:"private" as const,
       title:isGroup ? group?.title ?? route.params?.recipientName : recipient.name,
@@ -530,6 +534,7 @@ export function ChatDetailScreen() {
           </View>
         </View>
 
+        {isGroup&&groupManagement.data?.notice?<Pressable accessibilityRole="button" accessibilityLabel={chatT("groupNotice")} onPress={showGroupMembers} style={{paddingHorizontal:16,paddingVertical:10,backgroundColor:chatPalette.primarySoft}}><Text numberOfLines={2} style={{fontSize:12,lineHeight:18,color:chatPalette.text}}>{chatT("groupNotice")}: {groupManagement.data.notice}</Text></Pressable>:null}
         {menuOpen ? (
           <View style={styles.threadMenuOverlay} accessibilityViewIsModal>
             <Pressable accessibilityRole="button" accessibilityLabel={chatT("close")} onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />

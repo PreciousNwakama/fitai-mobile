@@ -4,10 +4,11 @@ function fixture(user='account-a'){
   let state,roster={title:'Training',members:[{id:'alice',name:'Alice',avatarUrl:'alice.jpg',role:'owner'},{id:'bob',name:'Bob',alias:'Coach B',role:'member'}]},fail=false,calls=0;
   const effects=[],events={},disk=new Map(),refs=[],cleanups=[];let refIndex=0;
   const dependencies={
+    "../services/GroupManagementService":{listenGroupRevocation:(_,__,fn)=>{events.revoked=fn;return()=>{};}},
     react:{useState:initial=>{state??=initial;return[state,value=>{state=value;}];},useRef:initial=>refs[refIndex++]??(refs[refIndex-1]={current:initial}),useEffect:fn=>effects.push(fn),useCallback:fn=>fn},
     '@react-navigation/native':{useFocusEffect:fn=>{events.focus=fn;}},
     'react-native':{AppState:{currentState:'active',addEventListener:(_,fn)=>{events.foreground=fn;return{remove:()=>{}};}}},
-    '@react-native-async-storage/async-storage':{getItem:async key=>disk.get(key)||null,setItem:async(key,value)=>disk.set(key,value)},
+    '@react-native-async-storage/async-storage':{getItem:async key=>disk.get(key)||null,setItem:async(key,value)=>disk.set(key,value),removeItem:async key=>disk.delete(key)},
     '../services/ChatCreationService':{loadChatGroup:async()=>{calls++;if(fail)throw Error('offline');return roster;}},
     '../services/MessagingService':{loadPublicChatProfile:async id=>({id,name:'Former sender',avatarUrl:'former.jpg'})},
     '../lib/supabase':{supabase:{channel:()=>{const channel={on:(_,filter,fn)=>{events[filter.table]=fn;return channel;},subscribe:fn=>{events.connected=fn;return channel;}};return channel;},removeChannel:()=>{}}}
@@ -24,6 +25,7 @@ function fixture(user='account-a'){
   const before=f.calls;f.events.focus();f.events.foreground('active');f.events.connected('SUBSCRIBED');await tick();assert.ok(f.calls>before);
   f.fail=true;f.events.poll();await tick();assert.equal(f.state.group.title,'Renamed');assert.equal(f.render('account-b').group,null,'Other accounts cannot see retained metadata');assert.equal(Object.keys(f.render('account-b').identities).length,0);
   const cached=JSON.parse(f.disk.get('peefit:group-identities:v1:account-a:thread'));assert.equal(cached.bob.name,'Bob');
+  await f.events.revoked();assert.equal(f.state.group,null);assert.equal(Object.keys(f.state.identities).length,0);assert.equal(f.disk.has("peefit:group-identities:v1:account-a:thread"),false);
   f.stop();const stopped=f.calls;f.events.foreground('active');await tick();assert.equal(f.calls,stopped);
   console.log('PASS group conversation: avatars/aliases, former senders, live count/name refresh, focus/foreground/reconnect, offline retention, account isolation and cleanup.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

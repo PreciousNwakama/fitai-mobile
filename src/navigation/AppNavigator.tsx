@@ -1,3 +1,5 @@
+import {useGroupRevocations} from "../data/useGroupRevocations";
+import {GroupManagementScreen} from "../screens/GroupManagementScreen";
 import { ManageInterestsScreen } from "../screens/ManageInterestsScreen";
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef, type InitialState, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -218,6 +220,7 @@ function MainTabNavigator() {
 export function AppNavigator() {
   const { theme, isDark } = useFitAITheme();
   const { recoveringPassword, session, loading: authLoading } = useAuth();
+  useGroupRevocations(session?.user.id);
   const { profile, loading: profileLoading } = useProfile();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const routeNameRef = useRef<string | undefined>(undefined);
@@ -400,6 +403,7 @@ export function AppNavigator() {
             <RootStack.Screen name="ChatDetail" component={ChatDetailScreen} options={modalOptions} />
             <RootStack.Screen name="GroupInfo" component={GroupInfoScreen} options={modalOptions} />
             <RootStack.Screen name="GroupMembers" component={GroupMembersScreen} options={modalOptions} />
+            <RootStack.Screen name="GroupManagement" component={GroupManagementScreen} options={modalOptions} />
             <RootStack.Screen name="GroupHistory" component={GroupHistoryScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileScanner" component={ProfileScannerScreen} options={modalOptions} />

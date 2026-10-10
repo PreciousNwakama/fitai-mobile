@@ -1,3 +1,4 @@
+import {useGroupManagement} from "../data/useGroupManagement";
 import DateTimePicker,{DateTimePickerAndroid} from "@react-native-community/datetimepicker";
 import { useFocusEffect,useNavigation,useRoute,type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -58,6 +59,7 @@ export function useGroupHistoryPages(threadId:string,filter:GroupHistoryFilter,i
 
 export function GroupHistoryScreen(){
   const navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();const {params}=useRoute<RouteProp<RootStackParamList,"GroupHistory">>();useTranslation();const {user}=useAuth();
+  useGroupManagement(params.threadId);
   const [term,setTerm]=useState(""),[mediaOnly,setMediaOnly]=useState(false),[sender,setSender]=useState<ChatGroupMember>(),[from,setFrom]=useState<Date>(),[until,setUntil]=useState<Date>();
   const [senderOpen,setSenderOpen]=useState(false),[senderQuery,setSenderQuery]=useState(""),[members,setMembers]=useState<ChatGroupMember[]>([]),[membersError,setMembersError]=useState(false),[memberAttempt,setMemberAttempt]=useState(0),[membersLoading,setMembersLoading]=useState(false);
   const [picker,setPicker]=useState<"from"|"until"|null>(null),pickerRef=useRef<"from"|"until"|null>(null),active=useRef(true);
