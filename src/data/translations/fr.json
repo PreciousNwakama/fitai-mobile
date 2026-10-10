@@ -2274,6 +2274,15 @@
     "commentLike": "Aimer le commentaire",
     "commentUnlike": "Retirer le J’aime",
     "commentLikeFailed": "J’aime non mis à jour",
-    "commentLikeRetry": "Veuillez réessayer. Les J’aime de vos autres commentaires restent inchangés."
+    "commentLikeRetry": "Veuillez réessayer. Les J’aime de vos autres commentaires restent inchangés.",
+    "groupInfo": "Informations du groupe",
+    "searchGroupMembers": "Rechercher des membres",
+    "groupOwner": "Propriétaire",
+    "groupAdmins": "Administrateurs",
+    "addGroupMembers": "Ajouter des membres",
+    "groupInvitesLater": "Les invitations ne sont pas encore disponibles.",
+    "moreGroupMembers": "Plus de membres",
+    "fewerGroupMembers": "Moins de membres",
+    "groupNoMembers": "Aucun membre correspondant"
   }
 }

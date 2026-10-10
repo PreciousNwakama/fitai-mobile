@@ -2272,6 +2272,15 @@
     "commentLike": "Kommentar liken",
     "commentUnlike": "Kommentar-Like entfernen",
     "commentLikeFailed": "Kommentar-Like nicht aktualisiert",
-    "commentLikeRetry": "Bitte erneut versuchen. Deine anderen Kommentar-Likes bleiben unverändert."
+    "commentLikeRetry": "Bitte erneut versuchen. Deine anderen Kommentar-Likes bleiben unverändert.",
+    "groupInfo": "Gruppeninfo",
+    "searchGroupMembers": "Gruppenmitglieder suchen",
+    "groupOwner": "Inhaber",
+    "groupAdmins": "Administratoren",
+    "addGroupMembers": "Mitglieder hinzufügen",
+    "groupInvitesLater": "Mitgliedereinladungen sind noch nicht verfügbar.",
+    "moreGroupMembers": "Mehr Gruppenmitglieder",
+    "fewerGroupMembers": "Weniger Gruppenmitglieder",
+    "groupNoMembers": "Keine passenden Mitglieder"
   }
 }

@@ -138,7 +138,7 @@ export function ChatDetailScreen() {
   const [resolveError, setResolveError] = useState<false | ReturnType<typeof chatSendFailure>>(false);
   const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id, {otherUserId:recipientUserId,threadType:isGroup?"group":"private",title:isGroup?route.params?.recipientName:recipient.name,avatarUrl:recipient.avatar});
   const {group, identities:groupIdentities} = useGroupConversation(threadId,user?.id,isGroup && isUuid(threadId),reliable.snapshot.messages.map(message=>message.senderId));
-  const showGroupMembers = () => Alert.alert(group?.title ?? route.params?.recipientName ?? chatT("group"), group?.members.map(member => member.name || chatT("member")).join("\n") || chatT("memberDetails"));
+  const showGroupMembers = () => navigation.navigate("GroupInfo", {threadId});
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>(() => []);
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
@@ -500,6 +500,7 @@ export function ChatDetailScreen() {
 
   function showThreadOptions() {
     HapticService.selection();
+    if (isGroup) { setMenuOpen(false); showGroupMembers(); return; }
     setMenuOpen((open) => !open);
   }
 
@@ -510,7 +511,7 @@ export function ChatDetailScreen() {
           <Pressable ref={screenFocusRef} accessibilityRole="button" accessibilityLabel={chatT("backToChats")} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <ChevronLeft color={chatPalette.muted} size={24} strokeWidth={2.6} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={chatT("viewProfileOf", {name:recipient.name})} accessibilityState={{disabled:!isGroup && !recipientUserId}} disabled={!isGroup && !recipientUserId} onPress={() => isGroup ? showGroupMembers() : recipientUserId && navigation.navigate("UserProfile", { userId: recipientUserId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={isGroup ? chatT("groupInfo") : chatT("viewProfileOf", {name:recipient.name})} accessibilityState={{disabled:!isGroup && !recipientUserId}} disabled={!isGroup && !recipientUserId} onPress={() => isGroup ? showGroupMembers() : recipientUserId && navigation.navigate("UserProfile", { userId: recipientUserId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
             {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
             <View style={styles.recipientCopy}>
               <View style={styles.recipientTitleRow}><Text style={[styles.recipientName,{flexShrink:1}]} numberOfLines={1}>{recipientDisplayName}</Text>{isGroup && group ? <Text style={styles.groupMemberCount}>({chatNumber(group.members.length)})</Text> : null}</View>
@@ -519,7 +520,7 @@ export function ChatDetailScreen() {
           </Pressable>
           <View style={styles.headerActions}>
             {errorKey && !draftError && reliable.snapshot.error !== "storage" ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("retryChat")} accessibilityState={{disabled:statusBusy,busy:statusBusy}} disabled={statusBusy} onPress={retryConversationLoad} style={styles.smallIconButton}>{statusBusy ? <ActivityIndicator color={chatPalette.primary} /> : <RefreshCw color={chatPalette.primary} size={20} />}</Pressable> : null}
-            <Pressable accessibilityRole="button" accessibilityLabel={chatT("conversationOptions")} accessibilityState={{expanded:menuOpen}} onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={isGroup ? chatT("groupInfo") : chatT("conversationOptions")} accessibilityState={{expanded:menuOpen}} onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
               <MoreHorizontal color={chatPalette.muted} size={20} strokeWidth={2.6} />
             </Pressable>
           </View>
@@ -528,7 +529,7 @@ export function ChatDetailScreen() {
         {menuOpen ? (
           <View style={styles.threadMenuOverlay} accessibilityViewIsModal>
             <Pressable accessibilityRole="button" accessibilityLabel={chatT("close")} onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
-            <Pressable accessibilityRole="button" accessibilityLabel={chatT("conversationOptions")} accessibilityState={{expanded:true}} onPress={showThreadOptions} style={[styles.smallIconButton, styles.threadMenuToggle]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={isGroup ? chatT("groupInfo") : chatT("conversationOptions")} accessibilityState={{expanded:true}} onPress={showThreadOptions} style={[styles.smallIconButton, styles.threadMenuToggle]}>
               <MoreHorizontal color={chatPalette.muted} size={20} strokeWidth={2.6} />
             </Pressable>
           <View style={styles.threadMenu}>

@@ -2265,6 +2265,15 @@
     "commentLike": "Like comment",
     "commentUnlike": "Unlike comment",
     "commentLikeFailed": "Comment like not updated",
-    "commentLikeRetry": "Please try again. Your other comment likes are unchanged."
+    "commentLikeRetry": "Please try again. Your other comment likes are unchanged.",
+    "groupInfo": "Group Info",
+    "searchGroupMembers": "Search group members",
+    "groupOwner": "Owner",
+    "groupAdmins": "Admins",
+    "addGroupMembers": "Add members",
+    "groupInvitesLater": "Member invitations are not available yet.",
+    "moreGroupMembers": "More Group Members",
+    "fewerGroupMembers": "Fewer Group Members",
+    "groupNoMembers": "No matching members"
   }
 }

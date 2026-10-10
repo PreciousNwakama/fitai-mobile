@@ -2283,6 +2283,15 @@
     "commentLike": "Поставить лайк комментарию",
     "commentUnlike": "Убрать лайк",
     "commentLikeFailed": "Лайк не обновлён",
-    "commentLikeRetry": "Повторите попытку. Лайки других комментариев не изменились."
+    "commentLikeRetry": "Повторите попытку. Лайки других комментариев не изменились.",
+    "groupInfo": "Информация о группе",
+    "searchGroupMembers": "Поиск участников группы",
+    "groupOwner": "Владелец",
+    "groupAdmins": "Администраторы",
+    "addGroupMembers": "Добавить участников",
+    "groupInvitesLater": "Приглашения пока недоступны.",
+    "moreGroupMembers": "Больше участников группы",
+    "fewerGroupMembers": "Меньше участников группы",
+    "groupNoMembers": "Совпадающих участников нет"
   }
 }

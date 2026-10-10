@@ -1,0 +1,13 @@
+# Group redesign milestone 2: Group Info and member directory
+
+The group header and three-dot control now open native Group Info instead of the member alert. The cream/lavender/purple screen displays the group name, member count and avatar/name grid, with five columns on wider screens and four on smaller screens or larger font settings. Initially up to 19 members are shown. More/Fewer expands/collapses the paginated grid; profile tiles open User Profile. The Add tile is explicitly disabled with localized feedback until the approved invitation milestone (5).
+
+Top-right Search opens a virtualized member directory with Owner, Admins and alphabetical sections, name/handle/alias search, Unicode initials and a scrollable jump index. Search replaces stale results, coalesces pagination and discards late responses after account/query changes or unmount. Offline errors retain loaded members with Retry; permission rejection removes the visible roster. Both screens refresh on focus, foreground and membership/thread changes, with foreground polling to reconcile missed events.
+
+Deployed and recorded migration 20261024000000 adds get_chat_group_member_page(uuid,text,integer,integer). It requires authenticated active group membership, limits pages to 100, orders owner/admin/member then display name and ID, and returns title, total, matching, members and nextOffset. It reads optional future membership aliases without adding editing or alias schema in this milestone. No existing group reader, message policy, private-chat menu or bottom tab changed.
+
+Validation: TypeScript and both translation audits passed: 11 languages, 518 chat keys, ten unchanged app-wide warning summaries. Production-hook/member-section checks passed paged expansion, concurrent paging, 250-member directory loading, roles/aliases/Unicode, offline/access errors, stale search/account isolation and cleanup. Group conversation, chat header, inbox/modal-focus, bulk-action and all 41 reliability checks passed. Strict integration smoke: 18 passed, zero warnings or failures.
+
+Live rolled-back database acceptance exercised owner/admin/member/outsider identities (temporary accounts included), missing-session rejection, 58 unique members across four pages, role ordering, name/handle/Unicode search, literal wildcard matching and invalid pagination. Fixtures were rolled back. The RPC migration remains deployed.
+
+Phone acceptance remains pending: two-member and large groups, grid expansion/collapse, search and letter jumps, profile navigation/back, larger text/small screens, refresh/retry and keyboard behavior. No APK built. Personal settings and history search are milestone 3; stop here and wait for approval.

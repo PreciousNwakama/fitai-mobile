@@ -2274,6 +2274,15 @@
     "commentLike": "Me gusta el comentario",
     "commentUnlike": "Quitar me gusta",
     "commentLikeFailed": "No se actualizó el me gusta",
-    "commentLikeRetry": "Inténtalo de nuevo. Los me gusta de tus otros comentarios no han cambiado."
+    "commentLikeRetry": "Inténtalo de nuevo. Los me gusta de tus otros comentarios no han cambiado.",
+    "groupInfo": "Información del grupo",
+    "searchGroupMembers": "Buscar miembros del grupo",
+    "groupOwner": "Propietario",
+    "groupAdmins": "Administradores",
+    "addGroupMembers": "Añadir miembros",
+    "groupInvitesLater": "Las invitaciones aún no están disponibles.",
+    "moreGroupMembers": "Más miembros del grupo",
+    "fewerGroupMembers": "Menos miembros del grupo",
+    "groupNoMembers": "No hay miembros coincidentes"
   }
 }

@@ -2279,6 +2279,15 @@
     "commentLike": "Yorumu beğen",
     "commentUnlike": "Beğeniyi kaldır",
     "commentLikeFailed": "Yorum beğenisi güncellenemedi",
-    "commentLikeRetry": "Lütfen tekrar deneyin. Diğer yorum beğenileriniz değişmedi."
+    "commentLikeRetry": "Lütfen tekrar deneyin. Diğer yorum beğenileriniz değişmedi.",
+    "groupInfo": "Grup bilgisi",
+    "searchGroupMembers": "Grup üyelerini ara",
+    "groupOwner": "Sahip",
+    "groupAdmins": "Yöneticiler",
+    "addGroupMembers": "Üye ekle",
+    "groupInvitesLater": "Üye davetleri henüz kullanılamıyor.",
+    "moreGroupMembers": "Daha fazla grup üyesi",
+    "fewerGroupMembers": "Daha az grup üyesi",
+    "groupNoMembers": "Eşleşen üye yok"
   }
 }

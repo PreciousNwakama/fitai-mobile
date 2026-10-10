@@ -35,6 +35,7 @@ import {
 } from "../screens/ChannelScreens";
 import { DirectMessagesScreen } from "../screens/DirectMessagesScreen";
 import { ChatDetailScreen } from "../screens/ChatDetailScreen";
+import { GroupInfoScreen, GroupMembersScreen } from "../screens/GroupInfoScreen";
 import { ProfileConnectionsScreen } from "../screens/ProfileConnectionsScreen";
 import { CommunityProfileScreen } from "../screens/CommunityProfileScreen";
 import { ProfileLinkScreen } from "../screens/ProfileLinkScreen";
@@ -396,6 +397,8 @@ export function AppNavigator() {
             <RootStack.Screen name="ChannelOwnerDashboard" component={ChannelOwnerDashboardScreen} options={modalOptions} />
             <RootStack.Screen name="DirectMessages" component={DirectMessagesScreen} options={modalOptions} />
             <RootStack.Screen name="ChatDetail" component={ChatDetailScreen} options={modalOptions} />
+            <RootStack.Screen name="GroupInfo" component={GroupInfoScreen} options={modalOptions} />
+            <RootStack.Screen name="GroupMembers" component={GroupMembersScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileScanner" component={ProfileScannerScreen} options={modalOptions} />
             <RootStack.Screen name="UserProfile" component={CommunityProfileScreen} options={modalOptions} />

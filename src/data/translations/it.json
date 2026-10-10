@@ -2274,6 +2274,15 @@
     "commentLike": "Mi piace al commento",
     "commentUnlike": "Rimuovi Mi piace",
     "commentLikeFailed": "Mi piace non aggiornato",
-    "commentLikeRetry": "Riprova. I Mi piace degli altri commenti sono invariati."
+    "commentLikeRetry": "Riprova. I Mi piace degli altri commenti sono invariati.",
+    "groupInfo": "Informazioni sul gruppo",
+    "searchGroupMembers": "Cerca membri del gruppo",
+    "groupOwner": "Proprietario",
+    "groupAdmins": "Amministratori",
+    "addGroupMembers": "Aggiungi membri",
+    "groupInvitesLater": "Gli inviti non sono ancora disponibili.",
+    "moreGroupMembers": "Altri membri del gruppo",
+    "fewerGroupMembers": "Meno membri del gruppo",
+    "groupNoMembers": "Nessun membro corrispondente"
   }
 }

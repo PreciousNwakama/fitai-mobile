@@ -2279,6 +2279,15 @@
     "commentLike": "टिप्पणी पसंद करें",
     "commentUnlike": "टिप्पणी की पसंद हटाएँ",
     "commentLikeFailed": "टिप्पणी की पसंद अपडेट नहीं हुई",
-    "commentLikeRetry": "कृपया फिर कोशिश करें। अन्य टिप्पणियों की आपकी पसंद नहीं बदली है।"
+    "commentLikeRetry": "कृपया फिर कोशिश करें। अन्य टिप्पणियों की आपकी पसंद नहीं बदली है।",
+    "groupInfo": "समूह की जानकारी",
+    "searchGroupMembers": "समूह के सदस्य खोजें",
+    "groupOwner": "मालिक",
+    "groupAdmins": "व्यवस्थापक",
+    "addGroupMembers": "सदस्य जोड़ें",
+    "groupInvitesLater": "सदस्यों को आमंत्रित करने की सुविधा अभी उपलब्ध नहीं है।",
+    "moreGroupMembers": "समूह के और सदस्य",
+    "fewerGroupMembers": "समूह के कम सदस्य",
+    "groupNoMembers": "कोई मेल खाता सदस्य नहीं"
   }
 }

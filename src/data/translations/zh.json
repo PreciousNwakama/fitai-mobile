@@ -2272,6 +2272,15 @@
     "commentLike": "点赞评论",
     "commentUnlike": "取消评论点赞",
     "commentLikeFailed": "评论点赞未更新",
-    "commentLikeRetry": "请重试。其他评论的点赞未受影响。"
+    "commentLikeRetry": "请重试。其他评论的点赞未受影响。",
+    "groupInfo": "群聊信息",
+    "searchGroupMembers": "搜索群成员",
+    "groupOwner": "群主",
+    "groupAdmins": "管理员",
+    "addGroupMembers": "添加成员",
+    "groupInvitesLater": "成员邀请功能暂未开放。",
+    "moreGroupMembers": "更多群成员",
+    "fewerGroupMembers": "收起群成员",
+    "groupNoMembers": "没有匹配的成员"
   }
 }

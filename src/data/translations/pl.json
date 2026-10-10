@@ -2283,6 +2283,15 @@
     "commentLike": "Polub komentarz",
     "commentUnlike": "Cofnij polubienie",
     "commentLikeFailed": "Nie zaktualizowano polubienia",
-    "commentLikeRetry": "Spróbuj ponownie. Polubienia pozostałych komentarzy pozostają bez zmian."
+    "commentLikeRetry": "Spróbuj ponownie. Polubienia pozostałych komentarzy pozostają bez zmian.",
+    "groupInfo": "Informacje o grupie",
+    "searchGroupMembers": "Szukaj członków grupy",
+    "groupOwner": "Właściciel",
+    "groupAdmins": "Administratorzy",
+    "addGroupMembers": "Dodaj członków",
+    "groupInvitesLater": "Zaproszenia nie są jeszcze dostępne.",
+    "moreGroupMembers": "Więcej członków grupy",
+    "fewerGroupMembers": "Mniej członków grupy",
+    "groupNoMembers": "Brak pasujących członków"
   }
 }

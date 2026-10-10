@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const files = [
   "src/screens/DirectMessagesScreen.tsx", "src/screens/ChatDetailScreen.tsx",
+  "src/screens/GroupInfoScreen.tsx",
   "src/screens/CommunityChatScreen.tsx", "src/components/chat/ChatModal.tsx", "src/components/chat/ChatCreationSheet.tsx",
   "src/components/chat/LocationPickerModal.tsx", "src/components/chat/LocationMessageCard.tsx",
   "src/components/chat/LocationDropMap.tsx", "src/components/chat/LocationDropMap.web.tsx",
