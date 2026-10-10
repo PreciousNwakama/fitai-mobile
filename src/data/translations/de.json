@@ -2268,6 +2268,10 @@
     "storyResume": "Story fortsetzen",
     "storyMute": "Story stummschalten",
     "storyUnmute": "Story-Ton einschalten",
-    "storyViewPost": "Beitrag ansehen"
+    "storyViewPost": "Beitrag ansehen",
+    "commentLike": "Kommentar liken",
+    "commentUnlike": "Kommentar-Like entfernen",
+    "commentLikeFailed": "Kommentar-Like nicht aktualisiert",
+    "commentLikeRetry": "Bitte erneut versuchen. Deine anderen Kommentar-Likes bleiben unverändert."
   }
 }

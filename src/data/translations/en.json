@@ -2261,6 +2261,10 @@
     "storyResume": "Resume story",
     "storyMute": "Mute story",
     "storyUnmute": "Unmute story",
-    "storyViewPost": "View post"
+    "storyViewPost": "View post",
+    "commentLike": "Like comment",
+    "commentUnlike": "Unlike comment",
+    "commentLikeFailed": "Comment like not updated",
+    "commentLikeRetry": "Please try again. Your other comment likes are unchanged."
   }
 }

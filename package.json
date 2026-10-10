@@ -41,7 +41,7 @@
     "test:post-publication": "node scripts/test-post-publication.js && node scripts/test-post-composer-recovery.js",
     "test:reel-playback": "node scripts/test-reel-playback.js && node scripts/test-video-thumbnails.js",
     "test:network-fetch": "node scripts/test-network-fetch.js",
-    "test:comment-likes": "node scripts/test-comment-likes.js",
+    "test:comment-likes": "node scripts/test-comment-likes.js && node scripts/test-comment-like-ui.js",
     "test:chat-inbox": "node scripts/test-chat-inbox.js",
     "test:chat-destination": "node scripts/test-chat-destination.js",
     "test:chat-header": "node scripts/test-chat-header-status.js",

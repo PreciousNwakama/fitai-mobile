@@ -2270,6 +2270,10 @@
     "storyResume": "Reanudar historia",
     "storyMute": "Silenciar historia",
     "storyUnmute": "Activar sonido",
-    "storyViewPost": "Ver publicación"
+    "storyViewPost": "Ver publicación",
+    "commentLike": "Me gusta el comentario",
+    "commentUnlike": "Quitar me gusta",
+    "commentLikeFailed": "No se actualizó el me gusta",
+    "commentLikeRetry": "Inténtalo de nuevo. Los me gusta de tus otros comentarios no han cambiado."
   }
 }

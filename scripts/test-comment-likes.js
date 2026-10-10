@@ -4,27 +4,28 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const exported = {};
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/utils/commentLikes.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: exported });
-const intents = new exported.CommentLikeIntents();
-const base = [{ id: 'A', liked: false, likes: 0 }, { id: 'B', liked: false, likes: 2 }];
-assert.equal(intents.begin(base[0], true), true);
-assert.equal(intents.begin(base[0], true), false);
-assert.equal(intents.begin(base[1], true), true);
-let shown = intents.merge(base);
-assert.equal(shown[0].likes, 1); assert.equal(shown[1].likes, 3);
-intents.finish('B', false); intents.finish('A', false);
-// An old response arriving after both writes must preserve both local intents.
-shown = intents.merge(base);
-assert.equal(shown[0].liked, true); assert.equal(shown[1].liked, true);
-assert.equal(intents.begin(shown[1], true), false); // Double tap never unlikes.
-assert.equal(intents.begin(shown[0], false), true);
-shown = intents.merge(shown);
-assert.equal(shown[0].likes, 0); assert.equal(shown[1].likes, 3);
-intents.finish('A', true);
-assert.equal(intents.merge(base.filter(c => c.id !== 'A'))[0].liked, true);
-assert.equal(intents.merge([{ id: 'B', liked: true, likes: 7 }])[0].likes, 7);
-assert.equal(intents.begin(shown[1], false), true);
-intents.finish('B', true, true);
-assert.equal(intents.merge(base)[1].liked, true); // Only failed target rolls back.
+async function testIntents() {
+  const base = [{ id: 'A', liked: false, likes: 0 }, { id: 'B', liked: false, likes: 2 }];
+  const calls = []; let errors = 0;
+  const intents = new exported.CommentLikeIntents(() => {}, () => errors++);
+  const write = (id, liked) => new Promise((resolve, reject) => calls.push({ id, liked, resolve, reject }));
+  const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+  intents.request(base[0], true, write); intents.request(base[1], true, write);
+  intents.request(base[0], false, write); intents.request(base[0], true, write); intents.request(base[0], false, write);
+  assert.equal(calls.length, 2, 'Concurrent comments, serialized writes within one comment');
+  let shown = intents.merge(base); assert.equal(shown[0].likes, 0); assert.equal(shown[1].likes, 3);
+  calls[0].resolve(); await flush(); assert.equal(calls.length, 3); assert.equal(calls[2].liked, false);
+  shown = intents.merge(base); assert.equal(shown[0].liked, false, 'Old success never reverts newer intent');
+  calls[1].resolve(); await flush(); calls[2].reject(Error('Offline')); await flush();
+  shown = intents.merge(base); assert.equal(shown[0].liked, true); assert.equal(shown[1].liked, true); assert.equal(errors, 1);
+  intents.request(shown[0], false, write); intents.request(shown[0], true, write); intents.request(shown[0], false, write);
+  calls[3].reject(Error('Old request failed')); await flush(); assert.equal(errors, 1); assert.equal(calls[4].liked, false);
+  calls[4].resolve(); await flush(); shown = intents.merge(base); assert.equal(shown[0].liked, false); assert.equal(shown[0].likePending, false);
+  assert.equal(intents.merge([{ id: 'B', liked: true, likes: 7 }])[0].likes, 7, 'Fresh counts retain other viewers');
+  const deleted = { id: 'C', liked: false, likes: 0 }; intents.request(deleted, true, write); intents.forget('C');
+  calls[5].resolve(); await flush(); assert.equal(intents.merge(base).length, 2, 'Deletion never resurrects a row');
+  assert.equal(intents.merge(base)[1].liked, true, 'Reopening and stale refresh preserve latest settled intent');
+}
 
 const source = fs.readFileSync('src/data/community.ts', 'utf8');
 const start = source.indexOf('export async function setCommunityCommentLike');
@@ -50,6 +51,7 @@ const client = { from(table) {
 const api = {};
 vm.runInNewContext(ts.transpileModule(source.slice(start, end), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: api, supabase: client, getCurrentSupabaseUser: async () => ({ id: 'viewer' }) });
 (async () => {
+  await testIntents();
   await api.setCommunityCommentLike('A', true);
   await api.setCommunityCommentLike('B', true);
   await api.setCommunityCommentLike('B', true);
@@ -57,6 +59,7 @@ vm.runInNewContext(ts.transpileModule(source.slice(start, end), { compilerOption
   assert.equal(rows.size, 1); assert.equal(rows.has('B:viewer'), true);
   rows.add('B:other'); await api.setCommunityCommentLike('B', false);
   assert.equal(rows.has('B:other'), true);
+  await assert.rejects(api.setCommunityCommentLike('B', true, 'different-account'), /session changed/);
   fail = true; await assert.rejects(api.setCommunityCommentLike('B', true), /Denied/);
-  console.log('PASS comment-like isolation, stale refresh, double-tap, rollback, idempotent writes and viewer-scoped deletion');
+  console.log('PASS immediate latest intent, per-comment serialization, independent comments, stale success/failure, offline rollback/retry, reopening, deletion, idempotent viewer-scoped writes and session ownership.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

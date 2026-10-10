@@ -1,3 +1,6 @@
+import { CommentLikeIntents } from "../../../utils/commentLikes";
+import { Alert } from "react-native";
+import { chatT } from "../../../utils/chatLocalization";
 import type { PostMediaItem } from "../../../utils/communityPostMedia";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -34,7 +37,7 @@ function mapStory(story: CommunityStory, viewedIds: Set<string>): HubStory { ret
 
 export function useHubData() {
   const { user } = useAuth();
-  const [posts, setPosts] = useState<HubPost[]>([]);
+  const [posts, setRawPosts] = useState<HubPost[]>([]);
   const [stories, setStories] = useState<HubStory[]>([]);
   const [threads, setThreads] = useState<HubThread[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -43,7 +46,22 @@ export function useHubData() {
   const [error, setError] = useState<string | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commentRevision = useRef(0);
-  const pendingCommentLikes = useRef(new Set<string>());
+  const account = useRef(user?.id); account.current = user?.id;
+  const postsRef = useRef(posts); postsRef.current = posts;
+  const likeOwner = useRef(user?.id);
+  const commentLikes = useRef<CommentLikeIntents | null>(null);
+  if (!commentLikes.current || likeOwner.current !== user?.id) {
+    const owner = user?.id;
+    const intents: CommentLikeIntents = new CommentLikeIntents(() => {
+      if (account.current !== owner || commentLikes.current !== intents) return;
+      commentRevision.current++;
+      setRawPosts(current => current.map(post => ({ ...post, commentItems: intents.merge(post.commentItems ?? []) })));
+    }, () => { if (account.current === owner && commentLikes.current === intents) Alert.alert(chatT("commentLikeFailed"), chatT("commentLikeRetry")); });
+    commentLikes.current = intents; likeOwner.current = owner;
+  }
+  const setPosts = useCallback((value: HubPost[] | ((current: HubPost[]) => HubPost[])) => {
+    setRawPosts(current => (typeof value === "function" ? value(current) : value).map(post => ({ ...post, commentItems: commentLikes.current!.merge(post.commentItems ?? []) })));
+  }, []);
   const pendingLikes = useRef(new Set<string>());
   const pendingSaves = useRef(new Set<string>());
   const pendingDeletes = useRef(new Set<string>());
@@ -56,7 +74,7 @@ export function useHubData() {
     try {
       const results = await Promise.allSettled([loadCommunityPosts(), loadCommunityStories(), getViewedCommunityStoryIds(user?.id), loadHubThreads(user?.id), loadChannels(user?.id), loadHubCreators()] as const);
       const [postResult, storyResult, viewedResult, threadResult, channelResult, creatorResult] = results;
-      if (postResult.status === "fulfilled" && revision === commentRevision.current && !pendingCommentLikes.current.size) setPosts(postResult.value.map(mapPost));
+      if (postResult.status === "fulfilled" && revision === commentRevision.current) setPosts(postResult.value.map(mapPost));
       if (storyResult.status === "fulfilled") setStories((storyResult.value ?? []).map(story => mapStory(story, new Set(viewedResult.status === "fulfilled" ? viewedResult.value : []))));
       if (threadResult.status === "fulfilled") setThreads(threadResult.value);
       if (channelResult.status === "fulfilled") setChannels(channelResult.value);
@@ -115,14 +133,26 @@ export function useHubData() {
   }, [user?.id]);
   const addComment = useCallback(async (id: string, text: string, authorName: string, parentCommentId?: string) => { const result = await addCommunityComment(id, authorName, text, parentCommentId); setPosts(result.posts.map(mapPost)); return result.comment ? { ...result.comment, likes: result.comment.likes ?? 0, liked: Boolean(result.comment.liked) } satisfies HubComment : undefined; }, []);
   const likeComment = useCallback(async (commentId: string, liked: boolean) => {
-    if (pendingCommentLikes.current.has(commentId)) return;
-    pendingCommentLikes.current.add(commentId); commentRevision.current++;
-    try { await setCommunityCommentLike(commentId, liked); }
-    finally { pendingCommentLikes.current.delete(commentId); commentRevision.current++; }
-    await refresh();
-  }, [refresh]);
+    const comment = postsRef.current.flatMap(post => post.commentItems ?? []).find(item => item.id === commentId);
+    if (!comment || !user?.id) throw new Error("Comment is unavailable");
+    const owner = user.id, intents = commentLikes.current!;
+    intents.request(comment, liked, async (id, desired) => {
+      if (account.current !== owner || commentLikes.current !== intents) throw new Error("Comment like session changed");
+      commentRevision.current++;
+      try { await setCommunityCommentLike(id, desired, owner); }
+      finally { commentRevision.current++; }
+    });
+  }, [user?.id]);
   const editComment = useCallback(async (commentId: string, text: string) => { setPosts((await editCommunityComment(commentId, text)).map(mapPost)); }, []);
-  const removeComment = useCallback(async (commentId: string, postId: string) => { setPosts((await deleteCommunityComment(commentId, postId)).map(mapPost)); }, []);
+  const removeComment = useCallback(async (commentId: string, postId: string) => {
+    const removed = postsRef.current.flatMap(post => post.commentItems ?? []).filter(comment => comment.id === commentId || comment.parentCommentId === commentId);
+    commentRevision.current++;
+    try {
+      const updated = await deleteCommunityComment(commentId, postId);
+      for (const comment of removed) commentLikes.current!.forget(comment.id);
+      setPosts(updated.map(mapPost));
+    } finally { commentRevision.current++; }
+  }, [setPosts]);
   const pinComment = useCallback(async (commentId: string, postId: string, pinned: boolean) => { setPosts((await setCommunityCommentPinned(commentId, postId, pinned)).map(mapPost)); }, []);
   const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; onPreparationProgress?:(progress:number)=>void; preparationSignal?:AbortSignal; onMediaProgress?: (completed: number, total: number) => void; mediaUris?: string[]; mediaTypes?: Array<"image" | "video">; mediaType?: "image" | "video" }) => {
     const body = input.body.trim();

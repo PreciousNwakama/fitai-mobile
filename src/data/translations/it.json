@@ -2270,6 +2270,10 @@
     "storyResume": "Riprendi storia",
     "storyMute": "Disattiva audio",
     "storyUnmute": "Attiva audio",
-    "storyViewPost": "Visualizza post"
+    "storyViewPost": "Visualizza post",
+    "commentLike": "Mi piace al commento",
+    "commentUnlike": "Rimuovi Mi piace",
+    "commentLikeFailed": "Mi piace non aggiornato",
+    "commentLikeRetry": "Riprova. I Mi piace degli altri commenti sono invariati."
   }
 }

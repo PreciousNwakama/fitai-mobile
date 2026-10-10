@@ -2279,6 +2279,10 @@
     "storyResume": "Продолжить историю",
     "storyMute": "Выключить звук",
     "storyUnmute": "Включить звук",
-    "storyViewPost": "Посмотреть публикацию"
+    "storyViewPost": "Посмотреть публикацию",
+    "commentLike": "Поставить лайк комментарию",
+    "commentUnlike": "Убрать лайк",
+    "commentLikeFailed": "Лайк не обновлён",
+    "commentLikeRetry": "Повторите попытку. Лайки других комментариев не изменились."
   }
 }

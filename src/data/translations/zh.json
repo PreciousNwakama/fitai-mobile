@@ -2268,6 +2268,10 @@
     "storyResume": "继续播放动态",
     "storyMute": "动态静音",
     "storyUnmute": "开启动态声音",
-    "storyViewPost": "查看帖子"
+    "storyViewPost": "查看帖子",
+    "commentLike": "点赞评论",
+    "commentUnlike": "取消评论点赞",
+    "commentLikeFailed": "评论点赞未更新",
+    "commentLikeRetry": "请重试。其他评论的点赞未受影响。"
   }
 }

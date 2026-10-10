@@ -2279,6 +2279,10 @@
     "storyResume": "Wznów relację",
     "storyMute": "Wycisz relację",
     "storyUnmute": "Włącz dźwięk",
-    "storyViewPost": "Zobacz post"
+    "storyViewPost": "Zobacz post",
+    "commentLike": "Polub komentarz",
+    "commentUnlike": "Cofnij polubienie",
+    "commentLikeFailed": "Nie zaktualizowano polubienia",
+    "commentLikeRetry": "Spróbuj ponownie. Polubienia pozostałych komentarzy pozostają bez zmian."
   }
 }

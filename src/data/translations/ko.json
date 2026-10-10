@@ -2275,6 +2275,10 @@
     "storyResume": "스토리 재개",
     "storyMute": "스토리 음소거",
     "storyUnmute": "스토리 음소거 해제",
-    "storyViewPost": "게시물 보기"
+    "storyViewPost": "게시물 보기",
+    "commentLike": "댓글 좋아요",
+    "commentUnlike": "댓글 좋아요 취소",
+    "commentLikeFailed": "댓글 좋아요를 업데이트하지 못했습니다",
+    "commentLikeRetry": "다시 시도해 주세요. 다른 댓글의 좋아요는 변경되지 않았습니다."
   }
 }

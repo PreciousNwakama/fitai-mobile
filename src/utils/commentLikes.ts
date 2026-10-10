@@ -1,28 +1,46 @@
 export type CommentLike = { id: string; liked?: boolean; likes?: number };
+type Intent = { desired: boolean; confirmed: boolean; revision: number; running: boolean };
 
-// Keep each local intent independent while older feed requests finish.
+/** Each comment has its own latest intent and at most one active write. */
 export class CommentLikeIntents {
-  private desired = new Map<string, boolean>();
-  private pending = new Set<string>();
+  private entries = new Map<string, Intent>();
+  constructor(private changed: () => void = () => undefined, private failed: () => void = () => undefined) {}
 
-  merge<T extends CommentLike>(comments: T[]): T[] {
+  merge<T extends CommentLike>(comments: T[]): Array<T & { likePending: boolean }> {
     return comments.map(comment => {
-      const liked = this.desired.get(comment.id);
-      if (liked === undefined) return { ...comment, likePending: this.pending.has(comment.id) };
-      const delta = Number(liked) - Number(Boolean(comment.liked));
-      return { ...comment, liked, likes: Math.max(0, (comment.likes ?? 0) + delta), likePending: this.pending.has(comment.id) };
+      const entry = this.entries.get(comment.id);
+      if (!entry) return { ...comment, likePending: false };
+      return { ...comment, liked: entry.desired, likes: Math.max(0, (comment.likes ?? 0) + Number(entry.desired) - Number(Boolean(comment.liked))), likePending: entry.running };
     });
   }
 
-  begin(comment: CommentLike, liked: boolean) {
-    if (this.pending.has(comment.id) || Boolean(comment.liked) === liked) return false;
-    this.pending.add(comment.id);
-    this.desired.set(comment.id, liked);
-    return true;
+  request(comment: CommentLike, desired: boolean, write: (id: string, liked: boolean) => Promise<void>) {
+    let entry = this.entries.get(comment.id);
+    if (!entry) { entry = { desired: Boolean(comment.liked), confirmed: Boolean(comment.liked), revision: 0, running: false }; this.entries.set(comment.id, entry); }
+    entry.desired = desired; entry.revision++;
+    if (entry.running) { this.changed(); return; }
+    entry.running = true; this.changed();
+    void this.drain(comment.id, entry, write);
   }
 
-  finish(id: string, previous: boolean, failed = false) {
-    this.pending.delete(id);
-    if (failed) this.desired.set(id, previous);
+  forget(id: string) { this.entries.delete(id); }
+
+  private async drain(id: string, entry: Intent, write: (id: string, liked: boolean) => Promise<void>) {
+    try {
+      while (this.entries.get(id) === entry && entry.desired !== entry.confirmed) {
+        const target = entry.desired, revision = entry.revision;
+        try { await write(id, target); entry.confirmed = target; }
+        catch {
+          if (this.entries.get(id) !== entry) return;
+          // A failed older request must not discard input received while it ran.
+          if (entry.revision !== revision) continue;
+          entry.desired = entry.confirmed; this.changed(); this.failed(); break;
+        }
+        if (this.entries.get(id) === entry) this.changed();
+      }
+    } finally {
+      entry.running = false;
+      if (this.entries.get(id) === entry) this.changed();
+    }
   }
 }

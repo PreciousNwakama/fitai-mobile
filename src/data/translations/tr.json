@@ -2275,6 +2275,10 @@
     "storyResume": "Hikayeyi sürdür",
     "storyMute": "Sesi kapat",
     "storyUnmute": "Sesi aç",
-    "storyViewPost": "Gönderiyi görüntüle"
+    "storyViewPost": "Gönderiyi görüntüle",
+    "commentLike": "Yorumu beğen",
+    "commentUnlike": "Beğeniyi kaldır",
+    "commentLikeFailed": "Yorum beğenisi güncellenemedi",
+    "commentLikeRetry": "Lütfen tekrar deneyin. Diğer yorum beğenileriniz değişmedi."
   }
 }

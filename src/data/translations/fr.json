@@ -2270,6 +2270,10 @@
     "storyResume": "Reprendre la story",
     "storyMute": "Couper le son",
     "storyUnmute": "Activer le son",
-    "storyViewPost": "Voir la publication"
+    "storyViewPost": "Voir la publication",
+    "commentLike": "Aimer le commentaire",
+    "commentUnlike": "Retirer le J’aime",
+    "commentLikeFailed": "J’aime non mis à jour",
+    "commentLikeRetry": "Veuillez réessayer. Les J’aime de vos autres commentaires restent inchangés."
   }
 }

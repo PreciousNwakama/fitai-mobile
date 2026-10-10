@@ -625,9 +625,10 @@ export async function addCommunityComment(postId: string, authorName: string, te
   return { posts: nextPosts, comment };
 }
 
-export async function setCommunityCommentLike(commentId: string, liked: boolean) {
+export async function setCommunityCommentLike(commentId: string, liked: boolean, expectedUserId?: string) {
   const user = await getCurrentSupabaseUser();
   if (!supabase || !user) throw new Error("Sign in to like comments.");
+  if (expectedUserId && user.id !== expectedUserId) throw new Error("Comment like session changed.");
   const result = liked
     ? await supabase.from("community_comment_likes").upsert({ comment_id: commentId, user_id: user.id }, { onConflict: "comment_id,user_id", ignoreDuplicates: true })
     : await supabase.from("community_comment_likes").delete().eq("comment_id", commentId).eq("user_id", user.id);
