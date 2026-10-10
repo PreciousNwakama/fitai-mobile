@@ -1,3 +1,4 @@
+import { chatPalette } from "../theme/chatPalette";
 import { localChatInbox } from "../data/localChatInbox";
 import { moveLegacyChatOutbox, resolveChatDestination } from "../utils/chatDestination";
 import { chatSendFailure } from "../utils/chatSendError";
@@ -494,7 +495,7 @@ export function ChatDetailScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.keyboardView}>
         <View style={styles.header}>
           <Pressable ref={screenFocusRef} accessibilityRole="button" accessibilityLabel={chatT("backToChats")} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-            <ChevronLeft color="#64748B" size={24} strokeWidth={2.6} />
+            <ChevronLeft color={chatPalette.muted} size={24} strokeWidth={2.6} />
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={chatT("viewProfileOf", {name:recipient.name})} accessibilityState={{disabled:!isGroup && !recipientUserId}} disabled={!isGroup && !recipientUserId} onPress={() => isGroup ? showGroupMembers() : recipientUserId && navigation.navigate("UserProfile", { userId: recipientUserId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
             {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
@@ -504,9 +505,9 @@ export function ChatDetailScreen() {
             </View>
           </Pressable>
           <View style={styles.headerActions}>
-            {errorKey && !draftError && reliable.snapshot.error !== "storage" ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("retryChat")} accessibilityState={{disabled:statusBusy,busy:statusBusy}} disabled={statusBusy} onPress={retryConversationLoad} style={styles.smallIconButton}>{statusBusy ? <ActivityIndicator color="#6D35DB" /> : <RefreshCw color="#6D35DB" size={20} />}</Pressable> : null}
+            {errorKey && !draftError && reliable.snapshot.error !== "storage" ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("retryChat")} accessibilityState={{disabled:statusBusy,busy:statusBusy}} disabled={statusBusy} onPress={retryConversationLoad} style={styles.smallIconButton}>{statusBusy ? <ActivityIndicator color={chatPalette.primary} /> : <RefreshCw color={chatPalette.primary} size={20} />}</Pressable> : null}
             <Pressable accessibilityRole="button" accessibilityLabel={chatT("conversationOptions")} accessibilityState={{expanded:menuOpen}} onPress={showThreadOptions} style={({ pressed }) => [styles.smallIconButton, pressed && styles.pressed]}>
-              <MoreHorizontal color="#64748B" size={20} strokeWidth={2.6} />
+              <MoreHorizontal color={chatPalette.muted} size={20} strokeWidth={2.6} />
             </Pressable>
           </View>
         </View>
@@ -544,8 +545,8 @@ export function ChatDetailScreen() {
         ) : null}
 
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ref={messageScrollRef} scrollEventThrottle={16} onLayout={event=>{messageViewportHeight.current=event.nativeEvent.layout.height;}} onScroll={event=>{messageScrollY.current=event.nativeEvent.contentOffset.y;shouldScrollLatest.current=messageContentHeight.current-messageScrollY.current-messageViewportHeight.current<120;}} onContentSizeChange={(_,height)=>{const snapshot=prependSnapshot.current;if(snapshot&&!reliable.snapshot.loadingOlder){prependSnapshot.current=undefined;requestAnimationFrame(()=>messageScrollRef.current?.scrollTo({y:Math.max(0,snapshot.y+height-snapshot.height),animated:false}));}else if(!snapshot&&shouldScrollLatest.current){requestAnimationFrame(()=>messageScrollRef.current?.scrollToEnd({animated:false}));}messageContentHeight.current=height;}} showsVerticalScrollIndicator={false} contentContainerStyle={styles.messagesContent}>
-          {reliable.snapshot.hasMore ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("loadOlder")} accessibilityState={{disabled:reliable.snapshot.loadingOlder||reliable.snapshot.loading,busy:reliable.snapshot.loadingOlder}} disabled={reliable.snapshot.loadingOlder||reliable.snapshot.loading} onPress={loadOlder} style={styles.loadOlderButton}><Text style={styles.loadOlderText}>{chatT("loadOlder")}</Text>{reliable.snapshot.loadingOlder?<ActivityIndicator color="#6D35DB"/>:null}</Pressable>:null}
-          {remoteEnabled && reliable.snapshot.loading && !messages.length ? <View style={styles.loadingMessages}><ActivityIndicator accessibilityLabel={chatT("loadingMessages")} color="#6D35DB"/><Text>{chatT("loadingMessages")}</Text></View>:null}
+          {reliable.snapshot.hasMore ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("loadOlder")} accessibilityState={{disabled:reliable.snapshot.loadingOlder||reliable.snapshot.loading,busy:reliable.snapshot.loadingOlder}} disabled={reliable.snapshot.loadingOlder||reliable.snapshot.loading} onPress={loadOlder} style={styles.loadOlderButton}><Text style={styles.loadOlderText}>{chatT("loadOlder")}</Text>{reliable.snapshot.loadingOlder?<ActivityIndicator color={chatPalette.primary}/>:null}</Pressable>:null}
+          {remoteEnabled && reliable.snapshot.loading && !messages.length ? <View style={styles.loadingMessages}><ActivityIndicator accessibilityLabel={chatT("loadingMessages")} color={chatPalette.primary}/><Text>{chatT("loadingMessages")}</Text></View>:null}
           <Text style={styles.datePill}>{groupedDate}</Text>
           {messages.length ? messages.map((message) => {
             const mine = message.sender === "me";
@@ -565,7 +566,7 @@ export function ChatDetailScreen() {
                             <ChatVideoPreview uri={attachment.uri} />
                           ) : (
                             <View style={styles.messageAttachmentFile}>
-                              {attachment.type === "video" ? <Video color={mine ? "#FFFFFF" : "#64748B"} size={18} strokeWidth={2.6} /> : <Paperclip color={mine ? "#FFFFFF" : "#64748B"} size={18} strokeWidth={2.6} />}
+                              {attachment.type === "video" ? <Video color={mine ? "#FFFFFF" : chatPalette.muted} size={18} strokeWidth={2.6} /> : <Paperclip color={mine ? "#FFFFFF" : chatPalette.muted} size={18} strokeWidth={2.6} />}
                               <Text style={[styles.messageAttachmentText, mine && styles.messageAttachmentTextMine]}>{attachmentLabel(attachment)}</Text>
                             </View>
                           )}
@@ -579,7 +580,7 @@ export function ChatDetailScreen() {
                   {displayText ? <Text accessible accessibilityLabel={chatT("messageLabel", {name:mine?chatT("you"):recipientDisplayName,message:displayText,time:message.createdAt?chatTime(message.createdAt):message.timestamp})} style={[styles.messageText, mine && styles.messageTextMine]}>{displayText}</Text> : null}
                   <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-end",gap:6}}><Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>{mine ? <Pressable accessibilityRole={message.delivery==="failed"?"button":undefined} accessibilityLabel={chatT(message.delivery==="failed"?"sendFailed":message.delivery==="sending"?"sending":message.delivery==="pending"?"deliveryPending":message.readAt?"read":"messageSent")} accessibilityLiveRegion="polite" disabled={message.delivery!=="failed"} onPress={()=>showFailedMessage(message)} style={{minWidth:message.delivery==="failed"?48:20,minHeight:message.delivery==="failed"?48:20,alignItems:"center",justifyContent:"center"}}>{message.delivery==="failed"?<AlertCircle color="#FDA4AF" size={18}/>:message.delivery==="sending"?<ActivityIndicator size="small" color="#CBD5E1"/>:message.delivery==="pending"?<Clock color="#CBD5E1" size={14}/>:message.readAt?<CheckCheck color="#A7F3D0" size={16}/>:<Check color="#CBD5E1" size={16}/>}</Pressable> : null}</View>
                 </Pressable>
-                {!message.delivery ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color="#64748B" size={20}/></Pressable> : null}</View>
+                {!message.delivery ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={chatPalette.muted} size={20}/></Pressable> : null}</View>
               </View>
             );
           }) : !errorKey && !reliable.snapshot.loading ? (
@@ -595,8 +596,8 @@ export function ChatDetailScreen() {
             {label:chatT("deleteSelected"),icon:Trash2,action:()=>confirmBulkAction("delete")},
             {label:chatT("recall"),icon:RotateCcw,action:()=>confirmBulkAction("recall")},
             {label:chatT("forward"),icon:Share2,action:()=>void forwardSelected()}
-          ].map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{disabled:bulkBusy,busy:bulkBusy}} disabled={bulkBusy} onPress={item.action} style={styles.selectionAction}><item.icon color="#FFFFFF" size={17}/><Text style={styles.selectionActionText}>{item.label}</Text></Pressable>)}<Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelSelection")} accessibilityState={{disabled:bulkBusy}} disabled={bulkBusy} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setSelectedIds([])}><X color="#64748B" size={20}/></Pressable></View> : null}
-          {replyingTo ? <View style={styles.replyBar}><View style={{ flex: 1 }}><Text accessibilityLiveRegion="polite" style={styles.replyTitle}>{chatT("replying")}</Text><Text numberOfLines={1} style={styles.replyText}>{chatMessageText(replyingTo) || chatT("attachment")}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelReply")} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setReplyingTo(null)}><X color="#64748B" size={18} /></Pressable></View> : null}
+          ].map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{disabled:bulkBusy,busy:bulkBusy}} disabled={bulkBusy} onPress={item.action} style={styles.selectionAction}><item.icon color="#FFFFFF" size={17}/><Text style={styles.selectionActionText}>{item.label}</Text></Pressable>)}<Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelSelection")} accessibilityState={{disabled:bulkBusy}} disabled={bulkBusy} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setSelectedIds([])}><X color={chatPalette.muted} size={20}/></Pressable></View> : null}
+          {replyingTo ? <View style={styles.replyBar}><View style={{ flex: 1 }}><Text accessibilityLiveRegion="polite" style={styles.replyTitle}>{chatT("replying")}</Text><Text numberOfLines={1} style={styles.replyText}>{chatMessageText(replyingTo) || chatT("attachment")}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelReply")} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setReplyingTo(null)}><X color={chatPalette.muted} size={18} /></Pressable></View> : null}
           {pendingAttachments.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingAttachmentRow}>
               {pendingAttachments.map((attachment) => (
@@ -605,7 +606,7 @@ export function ChatDetailScreen() {
                     <Image source={{ uri: attachment.uri }} style={styles.pendingAttachmentImage} />
                   ) : (
                     <View style={styles.pendingAttachmentFile}>
-                      {attachment.type === "video" ? <Video color="#64748B" size={18} strokeWidth={2.5} /> : <Paperclip color="#64748B" size={18} strokeWidth={2.5} />}
+                      {attachment.type === "video" ? <Video color={chatPalette.muted} size={18} strokeWidth={2.5} /> : <Paperclip color={chatPalette.muted} size={18} strokeWidth={2.5} />}
                     </View>
                   )}
                   <Text numberOfLines={1} style={styles.pendingAttachmentText}>{attachmentLabel(attachment)}</Text>
@@ -617,22 +618,22 @@ export function ChatDetailScreen() {
             </ScrollView>
           ) : null}
           <View style={[styles.composer,{flexWrap:"wrap",minHeight:voiceActive?320:48}]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={chatT("attachment")} accessibilityState={{expanded:attachmentDrawer,disabled:sending||voiceActive}} disabled={sending||voiceActive} onPress={()=>{Keyboard.dismiss();setAttachmentDrawer(true);}} style={styles.composerIcon}><Paperclip color="#6D35DB" size={21}/></Pressable>
-            <TextInput editable={!voiceActive} accessibilityLabel={chatT("message")} accessibilityHint={chatT("composerHint")} value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor="#94A3B8" style={styles.input} multiline />
+            <Pressable accessibilityRole="button" accessibilityLabel={chatT("attachment")} accessibilityState={{expanded:attachmentDrawer,disabled:sending||voiceActive}} disabled={sending||voiceActive} onPress={()=>{Keyboard.dismiss();setAttachmentDrawer(true);}} style={styles.composerIcon}><Paperclip color={chatPalette.primary} size={21}/></Pressable>
+            <TextInput editable={!voiceActive} accessibilityLabel={chatT("message")} accessibilityHint={chatT("composerHint")} value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor={chatPalette.muted} style={styles.input} multiline />
             <View style={{width:48,height:48}}/><View pointerEvents="box-none" style={{position:"absolute",bottom:0,right:draft.trim()||pendingAttachments.length?57:0,width:"100%",height:voiceActive?320:48}}><ChatVoiceComposer key={scope} compact onActiveChange={setVoiceActive} enabled={Boolean(remoteEnabled && reliable.controller)} onSend={async clip => { if (!user?.id || !resolvedThreadId || !reliable.controller) throw Error("Conversation unavailable"); await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,mediaType:"voice",mediaLocalUri:clip.uri,replyToId:replyingTo?.id});setReplyingTo(null);shouldScrollLatest.current=true;}}/></View>
             {draft.trim() || pendingAttachments.length ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendMessage")} accessibilityState={{disabled:sending || voiceActive || (!draft.trim() && !pendingAttachments.length),busy:sending}} onPress={sendMessage} disabled={sending || voiceActive || (!draft.trim() && !pendingAttachments.length)} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
-              <LinearGradient colors={["#3B82F6", "#8B5CF6"]} style={styles.sendGradient}>
+              <LinearGradient colors={[chatPalette.primary, "#8650E4"]} style={styles.sendGradient}>
                 <Send color="#FFFFFF" size={17} strokeWidth={2.7} />
               </LinearGradient>
             </Pressable> : null}
           </View>
         </View>
-        <Modal transparent visible={attachmentDrawer} animationType="slide" onRequestClose={()=>setAttachmentDrawer(false)}><View style={{flex:1,justifyContent:"flex-end",backgroundColor:"rgba(20,12,29,.35)"}}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={()=>setAttachmentDrawer(false)}/><SafeAreaView edges={["bottom"]} accessibilityViewIsModal style={{backgroundColor:"#FFFDF9",borderTopLeftRadius:24,borderTopRightRadius:24,padding:20}}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text accessibilityRole="header" style={{fontSize:18,fontWeight:"700",color:"#171225"}}>{chatT("attachment")}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("close")} onPress={()=>setAttachmentDrawer(false)} style={styles.composerIcon}><X color="#64748B" size={22}/></Pressable></View>{[
+        <Modal transparent visible={attachmentDrawer} animationType="slide" onRequestClose={()=>setAttachmentDrawer(false)}><View style={{flex:1,justifyContent:"flex-end",backgroundColor:"rgba(20,12,29,.35)"}}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={()=>setAttachmentDrawer(false)}/><SafeAreaView edges={["bottom"]} accessibilityViewIsModal style={{backgroundColor:"#FFFDF9",borderTopLeftRadius:24,borderTopRightRadius:24,padding:20}}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text accessibilityRole="header" style={{fontSize:18,fontWeight:"700",color:"#171225"}}>{chatT("attachment")}</Text><Pressable accessibilityRole="button" accessibilityLabel={chatT("close")} onPress={()=>setAttachmentDrawer(false)} style={styles.composerIcon}><X color={chatPalette.muted} size={22}/></Pressable></View>{[
           {label:chatT("takePhoto"),Icon:Camera,action:capturePhoto},
           {label:chatT("attachPhoto"),Icon:Paperclip,action:pickAttachment},
           {label:chatT("attachVideo"),Icon:Video,action:pickVideo},
           {label:chatT("shareLocation"),Icon:MapPin,action:()=>setLocationPickerOpen(true)}
-        ].map(({label,Icon,action})=><Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={()=>{setAttachmentDrawer(false);requestAnimationFrame(()=>{void Promise.resolve(action()).catch(error=>Alert.alert(chatT("updateFailed"),requestErrorMessage(error,chatT("tryAgain"))));});}} style={{minHeight:56,flexDirection:"row",alignItems:"center",gap:16}}><Icon color="#6D35DB" size={23}/><Text style={{fontSize:15,color:"#171225"}}>{label}</Text></Pressable>)}</SafeAreaView></View></Modal>
+        ].map(({label,Icon,action})=><Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={()=>{setAttachmentDrawer(false);requestAnimationFrame(()=>{void Promise.resolve(action()).catch(error=>Alert.alert(chatT("updateFailed"),requestErrorMessage(error,chatT("tryAgain"))));});}} style={{minHeight:56,flexDirection:"row",alignItems:"center",gap:16}}><Icon color={chatPalette.primary} size={23}/><Text style={{fontSize:15,color:"#171225"}}>{label}</Text></Pressable>)}</SafeAreaView></View></Modal>
         <LocationPickerModal visible={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSend={sendLocation} />
         <MediaViewer attachment={activeMedia} onClose={() => setActiveMedia(null)} />
         <MessageActions message={activeMessage} mine={activeMessage?.sender === "me"} onClose={() => setActiveMessage(null)} onAction={runMessageAction} />
@@ -664,7 +665,7 @@ function SharedPostMessageCard({ post, onPress }: { post?: CommunityPost; onPres
   </Pressable>;
 }
 
-const sharedStyles = StyleSheet.create({ card: { width: 230, borderRadius: 16, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.96)", borderWidth: 1, borderColor: "rgba(100,116,139,0.18)" }, authorRow: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10 }, avatar: { width: 32, height: 32, borderRadius: 16 }, avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#E7DBFF" }, initial: { color: "#6D35DB", fontWeight: "900" }, author: { color: "#172033", fontWeight: "900", fontSize: 12 }, handle: { color: "#64748B", fontSize: 10, marginTop: 1 }, mediaWrap: { height: 210, backgroundColor: "#111", position: "relative" }, media: { width: "100%", height: "100%" }, play: { position: "absolute", alignSelf: "center", top: "40%", width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }, caption: { color: "#283247", fontSize: 12, lineHeight: 17, paddingHorizontal: 10, paddingTop: 9 }, open: { color: "#6D35DB", fontSize: 11, fontWeight: "900", padding: 10 }, unavailable: { width: 220, borderRadius: 14, padding: 14, backgroundColor: "rgba(255,255,255,0.92)" }, unavailableTitle: { color: "#172033", fontWeight: "900", fontSize: 13 }, unavailableText: { color: "#64748B", fontSize: 11, lineHeight: 16, marginTop: 4 } });
+const sharedStyles = StyleSheet.create({ card: { width: 230, borderRadius: 16, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.96)", borderWidth: 1, borderColor: "rgba(100,116,139,0.18)" }, authorRow: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10 }, avatar: { width: 32, height: 32, borderRadius: 16 }, avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#E7DBFF" }, initial: { color: chatPalette.primary, fontWeight: "900" }, author: { color: "#172033", fontWeight: "900", fontSize: 12 }, handle: { color: chatPalette.muted, fontSize: 10, marginTop: 1 }, mediaWrap: { height: 210, backgroundColor: "#111", position: "relative" }, media: { width: "100%", height: "100%" }, play: { position: "absolute", alignSelf: "center", top: "40%", width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }, caption: { color: "#283247", fontSize: 12, lineHeight: 17, paddingHorizontal: 10, paddingTop: 9 }, open: { color: chatPalette.primary, fontSize: 11, fontWeight: "900", padding: 10 }, unavailable: { width: 220, borderRadius: 14, padding: 14, backgroundColor: "rgba(255,255,255,0.92)" }, unavailableTitle: { color: "#172033", fontWeight: "900", fontSize: 13 }, unavailableText: { color: chatPalette.muted, fontSize: 11, lineHeight: 16, marginTop: 4 } });
 
 function ChatVideoPreview({ uri }: { uri: string }) {
   return <VideoThumbnailPreview uri={uri} style={styles.messageAttachmentVideo} />;
@@ -708,15 +709,15 @@ async function translateMessage(message: ChatMessage, language: string, language
 }
 
 const styles = StyleSheet.create({
-  retryButton: {minHeight:48,minWidth:48,paddingHorizontal:12,justifyContent:"center",borderRadius:14,backgroundColor:"#6D35DB"},
+  retryButton: {minHeight:48,minWidth:48,paddingHorizontal:12,justifyContent:"center",borderRadius:14,backgroundColor:chatPalette.primary},
   retryText: {color:"#fff",fontWeight:"700"},
-  loadOlderButton: {minHeight:48,padding:12,alignSelf:"center",justifyContent:"center",borderRadius:14,backgroundColor:"#F0E9FF"},
-  loadOlderText: {color:"#6D35DB",fontWeight:"700"},
+  loadOlderButton: {minHeight:48,padding:12,alignSelf:"center",justifyContent:"center",borderRadius:14,backgroundColor:chatPalette.primarySoft},
+  loadOlderText: {color:chatPalette.primary,fontWeight:"700"},
   loadingMessages: {minHeight:160,alignItems:"center",justifyContent:"center",gap:12},
   pendingControls: {flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:8,padding:8},
   safeArea: {
     flex: 1,
-    backgroundColor: "#F0F4F8"
+    backgroundColor: chatPalette.background
   },
   keyboardView: {
     flex: 1
@@ -728,9 +729,9 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "rgba(255,255,255,0.94)",
+    backgroundColor: chatPalette.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.04)"
+    borderBottomColor: chatPalette.line
   },
   iconButton: {
     width: 48,
@@ -738,7 +739,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: chatPalette.primarySoft
   },
   recipientButton: {
     minHeight: 48,
@@ -753,20 +754,20 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 16
   },
-  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#EEE7FF" },
+  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: chatPalette.primarySoft },
   avatarEmoji: { fontSize: 23 },
   recipientCopy: {
     flex: 1,
     minWidth: 0
   },
   recipientName: {
-    color: "#0A1E3D",
+    color: chatPalette.text,
     fontSize: 15,
     fontWeight: "900",
     lineHeight: 19
   },
   recipientRole: {
-    color: "#64748B",
+    color: chatPalette.muted,
     marginTop: 2,
     fontSize: 11,
     fontWeight: "800",
@@ -782,7 +783,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 18,
-    backgroundColor: "rgba(59,130,246,0.08)"
+    backgroundColor: chatPalette.primarySoft
   },
   smallIconButtonActive: {
     backgroundColor: "rgba(16,185,129,0.14)"
@@ -797,8 +798,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.08)",
-    shadowColor: "#0A1E3D",
+    borderColor: chatPalette.line,
+    shadowColor: chatPalette.text,
     shadowOffset: { width: 0, height: 16 },
     shadowOpacity: 0.12,
     shadowRadius: 28,
@@ -809,10 +810,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(10,30,61,0.05)"
+    borderBottomColor: chatPalette.line
   },
   threadMenuText: {
-    color: "#0A1E3D",
+    color: chatPalette.text,
     fontSize: 13,
     fontWeight: "800"
   },
@@ -832,8 +833,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 22,
-    backgroundColor: "#0A1E3D",
-    shadowColor: "#0A1E3D",
+    backgroundColor: chatPalette.primary,
+    shadowColor: chatPalette.text,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.16,
     shadowRadius: 24,
@@ -887,7 +888,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
-    color: "#64748B",
+    color: chatPalette.muted,
     fontSize: 11,
     fontWeight: "900",
     marginBottom: 14
@@ -906,12 +907,12 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 7,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.05)"
+    borderColor: chatPalette.line
   },
   messageBubbleMine: {
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 7,
-    backgroundColor: "#0A1E3D"
+    backgroundColor: chatPalette.primary
   },
   messageBubbleSelected: { borderWidth: 3, borderColor: "#8B5CF6" },
   messageAttachmentGrid: {
@@ -940,7 +941,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(100,116,139,0.12)"
   },
   messageAttachmentText: {
-    color: "#64748B",
+    color: chatPalette.muted,
     fontSize: 12,
     fontWeight: "900"
   },
@@ -948,7 +949,7 @@ const styles = StyleSheet.create({
     color: "#FFFFFF"
   },
   messageText: {
-    color: "#0A1E3D",
+    color: chatPalette.text,
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20
@@ -957,10 +958,10 @@ const styles = StyleSheet.create({
     color: "#FFFFFF"
   },
   quotedMessage: { marginBottom: 7, paddingHorizontal: 8, paddingVertical: 6, borderLeftWidth: 3, borderLeftColor: "#8B5CF6", borderRadius: 7, backgroundColor: "rgba(139,92,246,.09)" },
-  replyLabel: { color: "#64748B", fontSize: 10, fontWeight: "800", lineHeight: 14 },
+  replyLabel: { color: chatPalette.muted, fontSize: 10, fontWeight: "800", lineHeight: 14 },
   replyLabelMine: { color: "rgba(255,255,255,.75)" },
   messageTime: {
-    color: "#94A3B8",
+    color: chatPalette.muted,
     marginTop: 6,
     fontSize: 10,
     fontWeight: "800",
@@ -978,12 +979,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF"
   },
   emptyChatTitle: {
-    color: "#0A1E3D",
+    color: chatPalette.text,
     fontSize: 18,
     fontWeight: "900"
   },
   emptyChatText: {
-    color: "#64748B",
+    color: chatPalette.muted,
     marginTop: 6,
     textAlign: "center",
     fontSize: 13,
@@ -994,16 +995,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: Platform.OS === "ios" ? 22 : 14,
-    backgroundColor: "rgba(255,255,255,0.94)",
+    backgroundColor: chatPalette.surface,
     borderTopWidth: 1,
-    borderTopColor: "rgba(10,30,61,0.04)"
+    borderTopColor: chatPalette.line
   },
-  replyBar: { width: "100%", maxWidth: 428, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, padding: 10, borderLeftWidth: 3, borderLeftColor: "#8B5CF6", borderRadius: 10, backgroundColor: "#F1EDFF" },
-  replyTitle: { color: "#6D36E8", fontSize: 11, fontWeight: "900" },
-  replyText: { color: "#64748B", marginTop: 2, fontSize: 11 },
-  selectionBar: { width: "100%", maxWidth: 428, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8, padding: 10, borderRadius: 14, backgroundColor: "#F1EDFF" },
+  replyBar: { width: "100%", maxWidth: 428, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, padding: 10, borderLeftWidth: 3, borderLeftColor: "#8B5CF6", borderRadius: 10, backgroundColor: chatPalette.primarySoft },
+  replyTitle: { color: chatPalette.primary, fontSize: 11, fontWeight: "900" },
+  replyText: { color: chatPalette.muted, marginTop: 2, fontSize: 11 },
+  selectionBar: { width: "100%", maxWidth: 428, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8, padding: 10, borderRadius: 14, backgroundColor: chatPalette.primarySoft },
   selectionText: { flex: 1, color: "#4C1D95", fontSize: 12, fontWeight: "900" },
-  selectionAction: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: "#6D36E8" },
+  selectionAction: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: chatPalette.primary },
   selectionActionText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   composerActions: {
     width: "100%",
@@ -1025,9 +1026,9 @@ const styles = StyleSheet.create({
     minHeight: 88,
     overflow: "hidden",
     borderRadius: 16,
-    backgroundColor: "#F0F4F8",
+    backgroundColor: chatPalette.primarySoft,
     borderWidth: 1,
-    borderColor: "rgba(10,30,61,0.06)"
+    borderColor: chatPalette.line
   },
   pendingAttachmentImage: {
     width: "100%",
@@ -1043,7 +1044,7 @@ const styles = StyleSheet.create({
   pendingAttachmentText: {
     paddingHorizontal: 8,
     paddingVertical: 5,
-    color: "#64748B",
+    color: chatPalette.muted,
     fontSize: 10,
     fontWeight: "900"
   },
@@ -1064,7 +1065,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#F0F4F8"
+    backgroundColor: chatPalette.primarySoft
   },
   composer: {
     width: "100%",
@@ -1081,8 +1082,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 12,
     borderRadius: 18,
-    color: "#0A1E3D",
-    backgroundColor: "#F0F4F8",
+    color: chatPalette.text,
+    backgroundColor: chatPalette.primarySoft,
     fontSize: 14,
     fontWeight: "700"
   },
@@ -1116,14 +1117,14 @@ const styles = StyleSheet.create({
   actionText: { color: "#F4F4F5", fontSize: 10, fontWeight: "700" },
   reminderBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5,8,18,.58)" },
   reminderCard: { paddingHorizontal: 18, paddingTop: 22, paddingBottom: Platform.OS === "ios" ? 34 : 22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: "#FFFFFF" },
-  reminderTitle: { color: "#0A1E3D", fontSize: 21, fontWeight: "900" },
-  pickers: { flexDirection: "row", alignItems: "center", height: 174, marginTop: 12, overflow: "hidden", borderRadius: 18, backgroundColor: "#F0F4F8" },
+  reminderTitle: { color: chatPalette.text, fontSize: 21, fontWeight: "900" },
+  pickers: { flexDirection: "row", alignItems: "center", height: 174, marginTop: 12, overflow: "hidden", borderRadius: 18, backgroundColor: chatPalette.primarySoft },
   datePicker: { flex: 1, height: 170 },
   timePicker: { width: 145, height: 170 },
   quickRow: { gap: 8, paddingVertical: 14 },
   quickButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 13, paddingVertical: 10, borderRadius: 11, backgroundColor: "#E8EDF4" },
-  quickText: { color: "#0A1E3D", fontSize: 11, fontWeight: "800" },
-  reminderSelection: { color: "#64748B", fontSize: 12, fontWeight: "700", textAlign: "center", marginBottom: 14 },
+  quickText: { color: chatPalette.text, fontSize: 11, fontWeight: "800" },
+  reminderSelection: { color: chatPalette.muted, fontSize: 12, fontWeight: "700", textAlign: "center", marginBottom: 14 },
   reminderActions: { flexDirection: "row", gap: 10 },
   reminderCancel: { flex: 1, minHeight: 50, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: "#E8EDF4" },
   reminderCancelText: { color: "#475569", fontSize: 14, fontWeight: "900" },
