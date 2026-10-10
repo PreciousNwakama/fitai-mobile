@@ -2257,6 +2257,17 @@
     "storyFrameCount": "Story-Abschnitte: {{count}}",
     "storyPreparing": "Story-Abschnitte werden vorbereitet…",
     "storyPublishTitle": "Story nicht veröffentlicht",
-    "storyPublishRetry": "Deine Story konnte nicht veröffentlicht werden. Deine Auswahl ist gespeichert. Versuche es erneut."
+    "storyPublishRetry": "Deine Story konnte nicht veröffentlicht werden. Deine Auswahl ist gespeichert. Versuche es erneut.",
+    "storyClose": "Story schließen",
+    "storyLoading": "Story wird geladen…",
+    "storyPlaybackError": "Diese Story konnte nicht geöffnet werden. Bitte erneut versuchen.",
+    "storyRetry": "Erneut versuchen",
+    "storyPrevious": "Vorherige Story",
+    "storyNext": "Nächste Story",
+    "storyPause": "Story pausieren",
+    "storyResume": "Story fortsetzen",
+    "storyMute": "Story stummschalten",
+    "storyUnmute": "Story-Ton einschalten",
+    "storyViewPost": "Beitrag ansehen"
   }
 }

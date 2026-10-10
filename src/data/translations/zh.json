@@ -2257,6 +2257,17 @@
     "storyFrameCount": "故事片段：{{count}}",
     "storyPreparing": "正在准备故事片段…",
     "storyPublishTitle": "故事未发布",
-    "storyPublishRetry": "无法发布你的故事。已保存你的选择，请重试。"
+    "storyPublishRetry": "无法发布你的故事。已保存你的选择，请重试。",
+    "storyClose": "关闭动态",
+    "storyLoading": "正在加载动态…",
+    "storyPlaybackError": "无法打开此动态，请重试。",
+    "storyRetry": "重试",
+    "storyPrevious": "上一条动态",
+    "storyNext": "下一条动态",
+    "storyPause": "暂停动态",
+    "storyResume": "继续播放动态",
+    "storyMute": "动态静音",
+    "storyUnmute": "开启动态声音",
+    "storyViewPost": "查看帖子"
   }
 }

@@ -2268,6 +2268,17 @@
     "storyFrameCount": "Segmenty relacji: {{count}}",
     "storyPreparing": "Przygotowywanie segmentów relacji…",
     "storyPublishTitle": "Relacja nie została opublikowana",
-    "storyPublishRetry": "Nie udało się opublikować relacji. Twój wybór został zapisany. Spróbuj ponownie."
+    "storyPublishRetry": "Nie udało się opublikować relacji. Twój wybór został zapisany. Spróbuj ponownie.",
+    "storyClose": "Zamknij relację",
+    "storyLoading": "Ładowanie relacji…",
+    "storyPlaybackError": "Nie udało się otworzyć tej relacji. Spróbuj ponownie.",
+    "storyRetry": "Spróbuj ponownie",
+    "storyPrevious": "Poprzednia relacja",
+    "storyNext": "Następna relacja",
+    "storyPause": "Wstrzymaj relację",
+    "storyResume": "Wznów relację",
+    "storyMute": "Wycisz relację",
+    "storyUnmute": "Włącz dźwięk",
+    "storyViewPost": "Zobacz post"
   }
 }

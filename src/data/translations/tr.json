@@ -2264,6 +2264,17 @@
     "storyFrameCount": "Hikâye bölümleri: {{count}}",
     "storyPreparing": "Hikâye bölümleri hazırlanıyor…",
     "storyPublishTitle": "Hikâye yayınlanmadı",
-    "storyPublishRetry": "Hikâyeniz yayınlanamadı. Seçiminiz kaydedildi. Tekrar deneyin."
+    "storyPublishRetry": "Hikâyeniz yayınlanamadı. Seçiminiz kaydedildi. Tekrar deneyin.",
+    "storyClose": "Hikayeyi kapat",
+    "storyLoading": "Hikaye yükleniyor…",
+    "storyPlaybackError": "Bu hikaye açılamadı. Lütfen tekrar deneyin.",
+    "storyRetry": "Tekrar dene",
+    "storyPrevious": "Önceki hikaye",
+    "storyNext": "Sonraki hikaye",
+    "storyPause": "Hikayeyi duraklat",
+    "storyResume": "Hikayeyi sürdür",
+    "storyMute": "Sesi kapat",
+    "storyUnmute": "Sesi aç",
+    "storyViewPost": "Gönderiyi görüntüle"
   }
 }

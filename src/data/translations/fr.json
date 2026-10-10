@@ -2259,6 +2259,17 @@
     "storyFrameCount": "Séquences de story : {{count}}",
     "storyPreparing": "Préparation des séquences de story…",
     "storyPublishTitle": "Story non publiée",
-    "storyPublishRetry": "Votre story n’a pas pu être publiée. Votre sélection est enregistrée. Réessayez."
+    "storyPublishRetry": "Votre story n’a pas pu être publiée. Votre sélection est enregistrée. Réessayez.",
+    "storyClose": "Fermer la story",
+    "storyLoading": "Chargement de la story…",
+    "storyPlaybackError": "Impossible d’ouvrir cette story. Veuillez réessayer.",
+    "storyRetry": "Réessayer",
+    "storyPrevious": "Story précédente",
+    "storyNext": "Story suivante",
+    "storyPause": "Mettre la story en pause",
+    "storyResume": "Reprendre la story",
+    "storyMute": "Couper le son",
+    "storyUnmute": "Activer le son",
+    "storyViewPost": "Voir la publication"
   }
 }

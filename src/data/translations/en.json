@@ -2250,6 +2250,17 @@
     "storyFrameCount": "Story frames: {{count}}",
     "storyPreparing": "Preparing story frames…",
     "storyPublishTitle": "Story not published",
-    "storyPublishRetry": "Your story could not be published. Your selection is saved. Please try again."
+    "storyPublishRetry": "Your story could not be published. Your selection is saved. Please try again.",
+    "storyClose": "Close story",
+    "storyLoading": "Loading story…",
+    "storyPlaybackError": "This story could not be opened. Please retry.",
+    "storyRetry": "Retry",
+    "storyPrevious": "Previous story",
+    "storyNext": "Next story",
+    "storyPause": "Pause story",
+    "storyResume": "Resume story",
+    "storyMute": "Mute story",
+    "storyUnmute": "Unmute story",
+    "storyViewPost": "View post"
   }
 }

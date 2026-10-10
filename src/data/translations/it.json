@@ -2259,6 +2259,17 @@
     "storyFrameCount": "Segmenti della storia: {{count}}",
     "storyPreparing": "Preparazione dei segmenti della storia…",
     "storyPublishTitle": "Storia non pubblicata",
-    "storyPublishRetry": "Impossibile pubblicare la storia. La selezione è salvata. Riprova."
+    "storyPublishRetry": "Impossibile pubblicare la storia. La selezione è salvata. Riprova.",
+    "storyClose": "Chiudi storia",
+    "storyLoading": "Caricamento della storia…",
+    "storyPlaybackError": "Impossibile aprire questa storia. Riprova.",
+    "storyRetry": "Riprova",
+    "storyPrevious": "Storia precedente",
+    "storyNext": "Storia successiva",
+    "storyPause": "Metti in pausa",
+    "storyResume": "Riprendi storia",
+    "storyMute": "Disattiva audio",
+    "storyUnmute": "Attiva audio",
+    "storyViewPost": "Visualizza post"
   }
 }

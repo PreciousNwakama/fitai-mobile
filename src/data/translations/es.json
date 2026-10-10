@@ -2259,6 +2259,17 @@
     "storyFrameCount": "Segmentos de historia: {{count}}",
     "storyPreparing": "Preparando segmentos de historia…",
     "storyPublishTitle": "Historia no publicada",
-    "storyPublishRetry": "No se pudo publicar tu historia. Tu selección está guardada. Inténtalo de nuevo."
+    "storyPublishRetry": "No se pudo publicar tu historia. Tu selección está guardada. Inténtalo de nuevo.",
+    "storyClose": "Cerrar historia",
+    "storyLoading": "Cargando historia…",
+    "storyPlaybackError": "No se pudo abrir esta historia. Inténtalo de nuevo.",
+    "storyRetry": "Reintentar",
+    "storyPrevious": "Historia anterior",
+    "storyNext": "Siguiente historia",
+    "storyPause": "Pausar historia",
+    "storyResume": "Reanudar historia",
+    "storyMute": "Silenciar historia",
+    "storyUnmute": "Activar sonido",
+    "storyViewPost": "Ver publicación"
   }
 }

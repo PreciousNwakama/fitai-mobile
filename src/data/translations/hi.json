@@ -2264,6 +2264,17 @@
     "storyFrameCount": "स्टोरी फ़्रेम: {{count}}",
     "storyPreparing": "स्टोरी फ़्रेम तैयार हो रहे हैं…",
     "storyPublishTitle": "स्टोरी प्रकाशित नहीं हुई",
-    "storyPublishRetry": "आपकी स्टोरी प्रकाशित नहीं हो सकी। आपका चयन सहेजा गया है। फिर कोशिश करें।"
+    "storyPublishRetry": "आपकी स्टोरी प्रकाशित नहीं हो सकी। आपका चयन सहेजा गया है। फिर कोशिश करें।",
+    "storyClose": "स्टोरी बंद करें",
+    "storyLoading": "स्टोरी लोड हो रही है…",
+    "storyPlaybackError": "यह स्टोरी नहीं खुल सकी। कृपया फिर कोशिश करें।",
+    "storyRetry": "फिर कोशिश करें",
+    "storyPrevious": "पिछली स्टोरी",
+    "storyNext": "अगली स्टोरी",
+    "storyPause": "स्टोरी रोकें",
+    "storyResume": "स्टोरी जारी रखें",
+    "storyMute": "स्टोरी का आवाज़ बंद करें",
+    "storyUnmute": "स्टोरी का आवाज़ चालू करें",
+    "storyViewPost": "पोस्ट देखें"
   }
 }
