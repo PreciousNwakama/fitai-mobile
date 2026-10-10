@@ -603,7 +603,7 @@ export function ChatDetailScreen() {
                   {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
                   {message.sharedPostId ? <SharedPostMessageCard post={message.sharedPost} onPress={() => navigation.navigate("Community", { postId: message.sharedPostId })} /> : null}
                   {displayText ? <Text accessible accessibilityLabel={chatT("messageLabel", {name:mine?chatT("you"):recipientDisplayName,message:displayText,time:message.createdAt?chatTime(message.createdAt):message.timestamp})} style={[styles.messageText, mine && styles.messageTextMine]}>{displayText}</Text> : null}
-                  <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-end",gap:6}}><Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>{mine ? <Pressable accessibilityRole={message.delivery==="failed"?"button":undefined} accessibilityLabel={chatT(message.delivery==="failed"?"sendFailed":message.delivery==="sending"?"sending":message.delivery==="pending"?"deliveryPending":message.readAt?"read":"messageSent")} accessibilityLiveRegion="polite" disabled={message.delivery!=="failed"} onPress={()=>showFailedMessage(message)} style={{minWidth:message.delivery==="failed"?48:20,minHeight:message.delivery==="failed"?48:20,alignItems:"center",justifyContent:"center"}}>{message.delivery==="failed"?<AlertCircle color="#FDA4AF" size={18}/>:message.delivery==="sending"?<ActivityIndicator size="small" color="#CBD5E1"/>:message.delivery==="pending"?<Clock color="#CBD5E1" size={14}/>:message.readAt?<CheckCheck color="#A7F3D0" size={16}/>:<Check color="#CBD5E1" size={16}/>}</Pressable> : null}</View>
+                  <View style={styles.messageMetadata}><Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>{mine ? <Pressable accessibilityRole={message.delivery==="failed"?"button":undefined} accessibilityLabel={chatT(message.delivery==="failed"?"sendFailed":message.delivery==="sending"?"sending":message.delivery==="pending"?"deliveryPending":message.readAt?"read":"messageSent")} accessibilityLiveRegion="polite" disabled={message.delivery!=="failed"} onPress={()=>showFailedMessage(message)} style={{minWidth:message.delivery==="failed"?48:16,minHeight:message.delivery==="failed"?48:16,alignItems:"center",justifyContent:"center"}}>{message.delivery==="failed"?<AlertCircle color="#FDA4AF" size={18}/>:message.delivery==="sending"?<ActivityIndicator size="small" color="#CBD5E1"/>:message.delivery==="pending"?<Clock color="#CBD5E1" size={14}/>:message.readAt?<CheckCheck color="#A7F3D0" size={16}/>:<Check color="#CBD5E1" size={16}/>}</Pressable> : null}</View>
                 </Pressable>
                 {!message.delivery ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={chatPalette.muted} size={20}/></Pressable> : null}</View>
               </View>
@@ -905,41 +905,45 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 428,
     alignSelf: "center",
-    padding: 16,
-    paddingBottom: 22
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 16
   },
   datePill: {
     alignSelf: "center",
     overflow: "hidden",
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 4,
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
     color: chatPalette.muted,
     fontSize: 11,
-    fontWeight: "900",
-    marginBottom: 14
+    fontWeight: "600",
+    marginBottom: 12
   },
   messageRow: {
     flexDirection: "row",
-    marginBottom: 10
+    alignItems: "center",
+    marginBottom: 6
   },
   messageRowMine: {
     justifyContent: "flex-end"
   },
-  messageBubble: { minHeight: 48,
+  messageBubble: {
     maxWidth: "78%",
-    padding: 13,
-    borderRadius: 20,
-    borderBottomLeftRadius: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderBottomLeftRadius: 4,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: chatPalette.line
   },
   messageBubbleMine: {
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 7,
-    backgroundColor: chatPalette.primary
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 4,
+    backgroundColor: chatPalette.primary,
+    borderColor: chatPalette.primary
   },
   messageBubbleSelected: { borderWidth: 3, borderColor: "#8B5CF6" },
   messageAttachmentGrid: {
@@ -978,24 +982,24 @@ const styles = StyleSheet.create({
   messageText: {
     color: chatPalette.text,
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "400",
     lineHeight: 20
   },
   messageTextMine: {
     color: "#FFFFFF"
   },
-  quotedMessage: { marginBottom: 7, paddingHorizontal: 8, paddingVertical: 6, borderLeftWidth: 3, borderLeftColor: "#8B5CF6", borderRadius: 7, backgroundColor: "rgba(139,92,246,.09)" },
+  quotedMessage: { marginBottom: 5, paddingHorizontal: 7, paddingVertical: 5, borderLeftWidth: 3, borderLeftColor: "#8B5CF6", borderRadius: 6, backgroundColor: "rgba(139,92,246,.09)" },
   replyLabel: { color: chatPalette.muted, fontSize: 10, fontWeight: "800", lineHeight: 14 },
   replyLabelMine: { color: "rgba(255,255,255,.75)" },
+  messageMetadata: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, marginTop: 3 },
   messageTime: {
     color: chatPalette.muted,
-    marginTop: 6,
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: "500",
     textAlign: "right"
   },
   messageTimeMine: {
-    color: "rgba(255,255,255,0.62)"
+    color: "rgba(255,255,255,0.85)"
   },
   emptyChatCard: {
     minHeight: 180,
