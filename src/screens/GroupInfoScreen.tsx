@@ -12,6 +12,7 @@ import { loadChatGroupMemberPage, type ChatGroupMember, type ChatGroupMemberPage
 import { chatT, chatNumber, chatDirectoryInitial, chatCompareNames } from "../utils/chatLocalization";
 import { getFruitEmoji } from "../utils/avatar";
 import { chatPalette as c } from "../theme/chatPalette";
+import { GroupPersonalControls } from "../components/chat/GroupPersonalControls";
 
 export function groupMemberName(member:ChatGroupMember) { return member.alias?.trim() || member.name || member.handle || chatT("member"); }
 export function groupMemberSections(members:ChatGroupMember[]) {
@@ -89,7 +90,7 @@ export function GroupInfoScreen() {
     <FlatList key={columns} data={page?tiles:[]} numColumns={columns} keyExtractor={item=>typeof item==="string"?item:item.id} contentContainerStyle={s.grid} onRefresh={refresh} refreshing={loading&&Boolean(page)} onEndReached={()=>{if(expanded&&!error)more();}} onEndReachedThreshold={.3}
       ListHeaderComponent={page?<Text style={s.groupTitle}>{page.title}</Text>:null}
       renderItem={({item})=>typeof item==="string"?<View style={[s.tile,{width:`${100/columns}%`}]}><Pressable disabled accessibilityRole="button" accessibilityLabel={chatT("addGroupMembers")} accessibilityHint={chatT("groupInvitesLater")} accessibilityState={{disabled:true}} style={[s.add,s.avatar]}><Plus color={c.muted}/></Pressable><Text style={s.tileName}>{chatT("addGroupMembers")}</Text></View>:<Pressable accessibilityRole="button" accessibilityLabel={groupMemberName(item)} onPress={()=>navigation.navigate("UserProfile",{userId:item.id})} style={[s.tile,{width:`${100/columns}%`}]}><Avatar member={item}/><Text numberOfLines={1} style={s.tileName}>{groupMemberName(item)}</Text></Pressable>}
-      ListFooterComponent={<><Status loading={loading} error={error} retry={refresh}/>{page&&page.total>19?<Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>{setExpanded(!expanded);if(!expanded)more();}} style={s.expand}><Text style={s.link}>{chatT(expanded?"fewerGroupMembers":"moreGroupMembers")}</Text>{expanded?<ChevronUp color={c.primary} size={18}/>:<ChevronDown color={c.primary} size={18}/>}</Pressable>:null}{page?<Text style={s.coming}>{chatT("groupInvitesLater")}</Text>:null}</>}/>
+      ListFooterComponent={<><Status loading={loading} error={error} retry={refresh}/>{page&&page.total>19?<Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>{setExpanded(!expanded);if(!expanded)more();}} style={s.expand}><Text style={s.link}>{chatT(expanded?"fewerGroupMembers":"moreGroupMembers")}</Text>{expanded?<ChevronUp color={c.primary} size={18}/>:<ChevronDown color={c.primary} size={18}/>}</Pressable>:null}{page?<><Text style={s.coming}>{chatT("groupInvitesLater")}</Text><GroupPersonalControls threadId={params.threadId} onChanged={refresh} onSearch={()=>navigation.navigate("GroupHistory",params)}/></>:null}</>}/>
   </SafeAreaView>;
 }
 

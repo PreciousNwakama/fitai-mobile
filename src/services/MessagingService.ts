@@ -30,7 +30,7 @@ export type ChatContact = PublicChatProfile & {
 };
 export type ChatMessageSearchResult = { messageId: string; threadId: string; content: string; createdAt: string };
 export type ThreadStatePatch = { archivedAt?: string | null; mutedUntil?: string | null; pinnedAt?: string | null; markedUnread?: boolean; clearedBefore?: string | null; deletedAt?: string | null };
-export type ThreadUserState = { archived: boolean; muted: boolean; pinned: boolean; markedUnread: boolean; clearedBefore?: string; deletedAt?: string };
+export type ThreadUserState = { archived: boolean; muted: boolean; pinned: boolean; markedUnread: boolean; clearedBefore?: string; deletedAt?: string; showNicknames?:boolean };
 export type MessageCursor = { createdAt: string; id: string };
 export type DirectMessagePage = { messages: DirectMessage[]; hasMore: boolean };
 export type MessageChange = { kind: "upsert"; message: DirectMessage } | { kind: "delete"; id: string };
@@ -216,12 +216,13 @@ export async function locateDirectMessage(threadId: string, userId: string, id: 
 
 export async function loadThreadUserState(threadId: string, userId: string): Promise<ThreadUserState> {
   if (!supabase) throw new Error("Messaging unavailable");
-  const { data, error } = await supabase.from("message_thread_user_state").select("archived_at,muted_until,pinned_at,marked_unread,cleared_before,deleted_at").eq("thread_id", threadId).eq("user_id", userId).maybeSingle();
+  const { data, error } = await supabase.from("message_thread_user_state").select("archived_at,muted_until,pinned_at,marked_unread,cleared_before,deleted_at,show_nicknames").eq("thread_id", threadId).eq("user_id", userId).maybeSingle();
   if (error) throw error;
   return {
     archived: Boolean(data?.archived_at),
     muted: Boolean(data?.muted_until && new Date(String(data.muted_until)).getTime() > Date.now()),
     pinned: Boolean(data?.pinned_at),
+    showNicknames: data?.show_nicknames !== false,
     markedUnread: Boolean(data?.marked_unread),
     clearedBefore: data?.cleared_before as string | undefined,
     deletedAt: data?.deleted_at as string | undefined

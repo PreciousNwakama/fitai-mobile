@@ -36,6 +36,8 @@ import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
 import { clearThreadForUser, deleteDirectMessage, createMessageId, loadChatThread, getOrCreateDirectThread, isUuid, loadPublicChatProfile, recallDirectMessage, updateThreadState, type DirectMessage } from "../services/MessagingService";
 import { useGroupConversation } from "../data/useGroupConversation";
+import { useGroupPersonalSettings } from "../data/useGroupPersonalSettings";
+import { groupBackgroundColors } from "../services/GroupPersonalService";
 import { LocationMessageCard } from "../components/chat/LocationMessageCard";
 import { LocationPickerModal } from "../components/chat/LocationPickerModal";
 import type { SharedLocation } from "../services/LocationSharingService";
@@ -138,6 +140,7 @@ export function ChatDetailScreen() {
   const [resolveError, setResolveError] = useState<false | ReturnType<typeof chatSendFailure>>(false);
   const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id, {otherUserId:recipientUserId,threadType:isGroup?"group":"private",title:isGroup?route.params?.recipientName:recipient.name,avatarUrl:recipient.avatar});
   const {group, identities:groupIdentities} = useGroupConversation(threadId,user?.id,isGroup && isUuid(threadId),reliable.snapshot.messages.map(message=>message.senderId));
+  const {background:groupBackground,settings:groupPersonal}=useGroupPersonalSettings(threadId,isGroup&&isUuid(threadId));
   const showGroupMembers = () => navigation.navigate("GroupInfo", {threadId});
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>(() => []);
   const [translated, setTranslated] = useState<Record<string,string>>({});
@@ -505,7 +508,8 @@ export function ChatDetailScreen() {
   }
 
   return (
-    <ChatReturnFocus.Provider value={screenFocusRef}><SafeAreaView style={styles.safeArea}>
+    <ChatReturnFocus.Provider value={screenFocusRef}><SafeAreaView style={[styles.safeArea,isGroup&&{backgroundColor:groupBackgroundColors[groupBackground.theme]}]}>
+      {isGroup&&groupBackground.uri?<View pointerEvents="none" style={StyleSheet.absoluteFill}><Image source={{uri:groupBackground.uri}} resizeMode="cover" style={StyleSheet.absoluteFill}/><View style={[StyleSheet.absoluteFill,{backgroundColor:"rgba(245,240,235,.82)"}]}/></View>:null}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.keyboardView}>
         <View style={styles.header} accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}>
           <Pressable ref={screenFocusRef} accessibilityRole="button" accessibilityLabel={chatT("backToChats")} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
@@ -577,7 +581,7 @@ export function ChatDetailScreen() {
               <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)}><View style={[styles.messageRow, mine && styles.messageRowMine]}>
                 {isGroup && !mine ? <View accessible={false} style={styles.senderAvatar}>{sender?.avatarUrl ? <Image source={{uri:sender.avatarUrl}} style={styles.senderAvatarImage}/> : <Text style={styles.senderAvatarFallback}>{getFruitEmoji(senderName)}</Text>}</View> : null}
                 <View style={isGroup && !mine ? styles.groupMessageContent : styles.messageContent}>
-                {isGroup && !mine ? <Text numberOfLines={1} style={styles.senderName}>{senderName}</Text> : null}
+                {isGroup && !mine && (reliable.snapshot.state?.showNicknames??groupPersonal?.showNicknames??true) ? <Text numberOfLines={1} style={styles.senderName}>{senderName}</Text> : null}
                 <Pressable accessible={false} onPress={() => message.delivery==="failed" ? showFailedMessage(message) : selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, isGroup && !mine && styles.groupMessageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
                   {!message.recalled && message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{chatMessageText(messages.find((item) => item.id === message.replyToId)) || chatT("originalMessage")}</Text></View> : null}
                   {message.attachments?.length ? (

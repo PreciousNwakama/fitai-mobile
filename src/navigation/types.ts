@@ -46,6 +46,7 @@ export type RootStackParamList = {
   DirectMessages: undefined;
   GroupInfo: {threadId:string};
   GroupMembers: {threadId:string};
+  GroupHistory: {threadId:string};
   ChatDetail: { threadId?: string; recipientName?: string; recipientUserId?: string; focusMessageId?: string; threadType?: "private" | "group" } | undefined;
   ProfileConnections: { initialTab?: "followers" | "following" | "subscribers" } | undefined;
   ProfileScanner: undefined;

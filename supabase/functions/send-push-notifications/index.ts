@@ -33,7 +33,7 @@ Deno.serve(async (request) => {
   const admin = createClient(url, serviceRoleKey);
   const { data: notifications, error: notificationError } = await admin
     .from("notifications")
-    .select("id,user_id,title,message")
+    .select("id,user_id,type,title,message")
     .eq("user_id", authData.user.id)
     .order("created_at", { ascending: true })
     .limit(100);
@@ -67,6 +67,12 @@ Deno.serve(async (request) => {
   for (const item of queue ?? []) {
     const notification = notificationById.get(item.notification_id);
     if (!notification) continue;
+    // Re-check current mute state for events queued before the user muted a group.
+    if (notification.type === "message") {
+      const {data:allowed,error:muteError}=await admin.rpc("chat_notification_push_allowed",{target:notification.id});
+      if(muteError)continue;
+      if(!allowed){await markQueue(admin,item.id,"sent",null);processed+=1;continue;}
+    }
 
     const { data: claimed } = await admin
       .from("notification_delivery_queue")
