@@ -1,3 +1,4 @@
+import { beginStoryBatchDraft, updateStoryBatchDraft, publishStoryBatch, type StoryBatchOptions } from "../services/StoryBatchService";
 import { resolvePostMedia, type PostMediaItem } from "../utils/communityPostMedia";
 import { MAX_POST_MEDIA, postMediaTypes, uploadPostMediaBatch } from "../utils/postMedia";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -67,6 +68,9 @@ export type CommunityPost = {
 };
 
 export type CommunityStory = {
+  batchId?: string;
+  frameIndex?: number;
+  durationMs?: number;
   id: string;
   userId: string;
   userName: string;
@@ -683,9 +687,9 @@ export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
 
   const { data, error } = await supabase
     .from("community_stories")
-    .select("id,user_id,media_type,media_url,caption,created_at,expires_at,audience_scope,audience_exclusions,audience_allowlist,shared_post_id")
+    .select("id,user_id,media_type,media_url,caption,created_at,expires_at,audience_scope,audience_exclusions,audience_allowlist,shared_post_id,batch_id,frame_index,duration_ms")
     .gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true }).order("batch_id", { ascending: true, nullsFirst: true }).order("frame_index", { ascending: true, nullsFirst: true });
   if (error || !data) return null;
   if (!data.length) return [];
 
@@ -702,6 +706,9 @@ export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
     const profile = profileById.get(story.user_id as string);
     return {
       id: story.id as string,
+      batchId: (story.batch_id as string | null) ?? undefined,
+      frameIndex: story.frame_index == null ? undefined : Number(story.frame_index),
+      durationMs: story.duration_ms == null ? undefined : Number(story.duration_ms),
       userId: story.user_id as string,
       userName: profile?.full_name ?? "Peefit Member",
       avatarUrl: profile?.avatar_url ?? undefined,
@@ -722,82 +729,17 @@ export async function loadCommunityStories(): Promise<CommunityStory[] | null> {
   }));
 }
 
-export async function createCommunityStory(input: {
-  mediaType: "image" | "video";
-  uri: string;
-  caption?: string;
-  audience?: AudienceSelection;
-  fileSize?: number;
-  durationMs?: number;
-  mimeType?: string;
-  onProgress?: (progress: number) => void;
-}) {
+export async function createCommunityStory(input: { batchId?: string; mediaType: "image" | "video"; uri: string; caption?: string; audience?: AudienceSelection; fileSize?: number; durationMs?: number; mimeType?: string } & StoryBatchOptions) {
   const user = await getCurrentSupabaseUser();
-  if (!supabase || !user) return null;
-
-  const upload = await uploadStoryMedia(input, user.id);
-  input.onProgress?.(0.82);
-  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  if (!supabase || !user) throw new Error("Sign in to publish a story");
   const audience = input.audience ?? { scope: "friends" as const };
-  const { data: story, error } = await supabase.from("community_stories").insert({
-    user_id: user.id,
-    media_type: input.mediaType,
-    media_url: upload.reference,
-    caption: input.caption?.trim() || null,
-    expires_at: expiresAt,
-    audience_scope: audience.scope,
-    audience_exclusions: audience.excludedFriendIds ?? [],
-    audience_allowlist: audience.allowedFriendIds ?? [],
-    media_size_bytes: upload.sizeBytes,
-    duration_ms: input.durationMs ?? null,
-    mime_type: upload.mimeType
-  }).select("id").single();
-  if (error || !story) { await removeCommunityObject(upload.objectPath, upload.uploadId); throw error ?? new Error("Story could not be saved."); }
-
-  const selectedIds = audience.scope === "friends_except" ? audience.excludedFriendIds ?? [] : audience.allowedFriendIds ?? [];
-  if (selectedIds.length) {
-    const relationType = audience.scope === "friends_except" ? "exclude" : "allow";
-    const { error: audienceError } = await supabase.from("content_audience_members").insert(selectedIds.map((viewerId) => ({ content_type: "story", content_id: story.id, viewer_id: viewerId, relation_type: relationType })));
-    if (audienceError) { await rollbackStory(story.id, upload.objectPath, upload.uploadId); throw audienceError; }
-  }
-  if (upload.objectPath) {
-    const { error: assetError } = await supabase.from("community_media_assets").insert({ object_path: upload.objectPath, bucket_id: communityMediaBucket, owner_id: user.id, content_type: "story", content_id: story.id });
-    if (assetError) { await rollbackStory(story.id, upload.objectPath, upload.uploadId); throw assetError; }
-  }
-  await supabase.from("community_story_uploads").update({ status: "attached", story_id: story.id, attached_at: new Date().toISOString() }).eq("id", upload.uploadId);
-  input.onProgress?.(1);
-  return loadCommunityStories();
+  const id = input.batchId ?? (await beginStoryBatchDraft(user.id, { uri: input.uri, mediaType: input.mediaType, caption: input.caption, audience })).id;
+  await updateStoryBatchDraft(user.id, id, input.caption ?? "", audience);
+  await publishStoryBatch(user.id, id, input);
+  // A feed refresh is independent from the confirmed atomic publication.
+  return loadCommunityStories().catch(() => null);
 }
 
-async function uploadStoryMedia(input: { mediaType: "image" | "video"; uri: string; fileSize?: number; durationMs?: number; mimeType?: string; onProgress?: (progress: number) => void }, userId: string) {
-  if (!supabase) throw new Error("Story service is unavailable.");
-  const info = await FileSystem.getInfoAsync(input.uri);
-  if (!info.exists) throw new Error("The selected story file is no longer available.");
-  const sizeBytes = input.fileSize ?? info.size ?? 0;
-  if (sizeBytes > 100 * 1024 * 1024) throw new Error("Story files must be 100 MB or smaller.");
-  if (input.mediaType === "video" && (input.durationMs ?? 0) > 60_000) throw new Error("Story videos must be 60 seconds or shorter.");
-  const extension = getFileExtension(input.uri);
-  const mimeType = input.mimeType || getImageContentType(extension);
-  if (input.mediaType === "video" && !["video/mp4", "video/quicktime"].includes(mimeType)) throw new Error("Only MP4 and QuickTime story videos are supported.");
-  const objectPath = `${userId}/stories/${Date.now()}-${Math.random().toString(36).slice(2, 12)}.${extension}`;
-  const { data: trackedUpload, error: trackingError } = await supabase.from("community_story_uploads").insert({ owner_id: userId, object_path: objectPath }).select("id").single();
-  if (trackingError || !trackedUpload) throw new Error(trackingError?.message || "Story upload could not be prepared.");
-  input.onProgress?.(0.18);
-  input.onProgress?.(0.48);
-  try { await uploadCommunityFile(input.uri, objectPath, mimeType); } catch (error) { await supabase.from("community_story_uploads").delete().eq("id", trackedUpload.id); throw error; }
-  input.onProgress?.(0.75);
-  return { reference: `storage://${communityMediaBucket}/${objectPath}`, objectPath, sizeBytes, mimeType, uploadId: trackedUpload.id as string };
-}
-
-async function removeCommunityObject(objectPath?: string, uploadId?: string) {
-  if (supabase && objectPath) await supabase.storage.from(communityMediaBucket).remove([objectPath]);
-  if (supabase && uploadId) await supabase.from("community_story_uploads").delete().eq("id", uploadId);
-}
-
-async function rollbackStory(storyId: string, objectPath?: string, uploadId?: string) {
-  if (supabase) await supabase.from("community_stories").delete().eq("id", storyId);
-  await removeCommunityObject(objectPath, uploadId);
-}
 
 export function filterCommunityPosts(posts: CommunityPost[], category: CommunityCategory) {
   return category === "All" ? posts : posts.filter((post) => post.category === category);

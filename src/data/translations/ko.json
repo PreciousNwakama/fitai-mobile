@@ -2260,6 +2260,10 @@
     "feedWhyFriend": "{{author}}님은 Peefit 친구입니다.",
     "feedWhyCategory": "{{category}} 게시물에 관심 있음을 표시했습니다.",
     "feedWhyAuthor": "{{author}}님의 게시물에 관심 있음을 표시했습니다.",
-    "feedWhyCommunity": "Peefit 피드에서 볼 수 있는 게시물입니다."
+    "feedWhyCommunity": "Peefit 피드에서 볼 수 있는 게시물입니다.",
+    "storyFrameCount": "스토리 프레임: {{count}}",
+    "storyPreparing": "스토리 프레임 준비 중…",
+    "storyPublishTitle": "스토리가 게시되지 않았습니다",
+    "storyPublishRetry": "스토리를 게시하지 못했습니다. 선택한 항목은 저장되어 있습니다. 다시 시도해 주세요."
   }
 }

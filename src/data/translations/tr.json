@@ -2260,6 +2260,10 @@
     "feedWhyFriend": "{{author}} sizin Peefit arkadaşınız.",
     "feedWhyCategory": "Bir {{category}} gönderisini İlgileniyorum olarak işaretlediniz.",
     "feedWhyAuthor": "{{author}} tarafından paylaşılan bir gönderiyi İlgileniyorum olarak işaretlediniz.",
-    "feedWhyCommunity": "Bu gönderi Peefit akışınızda görüntülenebilir."
+    "feedWhyCommunity": "Bu gönderi Peefit akışınızda görüntülenebilir.",
+    "storyFrameCount": "Hikâye bölümleri: {{count}}",
+    "storyPreparing": "Hikâye bölümleri hazırlanıyor…",
+    "storyPublishTitle": "Hikâye yayınlanmadı",
+    "storyPublishRetry": "Hikâyeniz yayınlanamadı. Seçiminiz kaydedildi. Tekrar deneyin."
   }
 }

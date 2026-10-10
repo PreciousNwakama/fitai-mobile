@@ -31,7 +31,7 @@ const client = {
 const community = load('src/data/community.ts', {
   '../utils/communityPostMedia': load('src/utils/communityPostMedia.ts', {}), '../utils/postMedia': batch,
   '@react-native-async-storage/async-storage': {}, 'expo-file-system/legacy': { deleteAsync: async uri => temporary.push(uri) },
-  '../lib/supabase': { supabase: client }, '../utils/requestError': load('src/utils/requestError.ts', {}),
+  '../services/StoryBatchService':{},'../lib/supabase': { supabase: client }, '../utils/requestError': load('src/utils/requestError.ts', {}),
   '../services/LocationSharingService': { isSharedLocation: () => true },
   '../services/CommunityUploadService': {
     validateCommunityFile: async uri => { checked.push(uri); if (uri === invalid) throw Object.assign(Error('missing'), { code: 'MEDIA_PREPARATION_FAILED' }); },

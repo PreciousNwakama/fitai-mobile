@@ -52,10 +52,7 @@ class FitAIMediaPreparationModule : Module() {
     val job=jobs.remove(id)?:return
     job.transformer.cancel();job.output.delete();job.promise.reject(code,"Video preparation did not complete",error)
   }
-  override fun definition()=ModuleDefinition {
-    Name("FitAIMediaPreparation")
-    AsyncFunction("metadataAsync"){uri:String->metadata(uri)}
-    AsyncFunction("prepareAsync"){id:String,uri:String,output:String,bitrate:Int,promise:Promise->
+  private fun prepare(id:String,uri:String,output:String,bitrate:Int,startMs:Long?,endMs:Long?,promise:Promise){
       main.post {
         try{
           if(cancelled.remove(id)){promise.reject("MEDIA_CANCELLED","Preparation cancelled",null);return@post}
@@ -79,11 +76,22 @@ class FitAIMediaPreparationModule : Module() {
             override fun onError(composition:Composition,result:ExportResult,exception:ExportException){fail(id,"MEDIA_PREPARATION_FAILED",exception)}
           }).build()
           jobs[id]=Job(transformer,promise,file)
-          val item=EditedMediaItem.Builder(MediaItem.fromUri(uri)).setEffects(Effects(emptyList(),listOf(Presentation.createForWidthAndHeight(targetWidth,targetHeight,Presentation.LAYOUT_SCALE_TO_FIT)))).build()
+          val source=MediaItem.Builder().setUri(uri)
+          if(startMs!=null&&endMs!=null){
+            require(startMs>=0&&endMs>startMs&&endMs-startMs<=60000&&endMs<=(info["durationMs"] as Double).toLong()) {"Invalid clip range"}
+            source.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(startMs).setEndPositionMs(endMs).build())
+          }
+          val item=EditedMediaItem.Builder(source.build()).setEffects(Effects(emptyList(),listOf(Presentation.createForWidthAndHeight(targetWidth,targetHeight,Presentation.LAYOUT_SCALE_TO_FIT)))).build()
           transformer.start(item,file.absolutePath)
         }catch(error:Exception){if(jobs.containsKey(id))fail(id,"MEDIA_PREPARATION_FAILED",error)else promise.reject("MEDIA_PREPARATION_FAILED","Could not prepare video",error)}
       }
     }
+
+  override fun definition()=ModuleDefinition {
+    Name("FitAIMediaPreparation")
+    AsyncFunction("metadataAsync"){uri:String->metadata(uri)}
+    AsyncFunction("prepareAsync"){id:String,uri:String,output:String,bitrate:Int,promise:Promise->prepare(id,uri,output,bitrate,null,null,promise)}
+    AsyncFunction("prepareClipAsync"){id:String,uri:String,output:String,bitrate:Int,startMs:Long,endMs:Long,promise:Promise->prepare(id,uri,output,bitrate,startMs,endMs,promise)}
     AsyncFunction("progressAsync"){id:String,promise:Promise-> main.post {
       val job=jobs[id];if(job==null){promise.resolve(0.0);return@post}
       val holder=ProgressHolder();if(job.transformer.getProgress(holder)==Transformer.PROGRESS_STATE_AVAILABLE)job.progress=holder.progress/100.0

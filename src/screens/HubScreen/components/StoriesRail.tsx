@@ -21,7 +21,7 @@ function groupStories(stories: HubStory[]) {
     if (existing) existing.stories.push(story);
     else grouped.set(story.userId, { userId: story.userId, userName: story.userName, avatar: story.avatar, stories: [story] });
   });
-  return Array.from(grouped.values()).map((group) => ({ ...group, stories: group.stories.sort((a, b) => a.createdAt - b.createdAt) }));
+  return Array.from(grouped.values()).map((group) => ({ ...group, stories: group.stories.sort((a, b) => a.batchId && a.batchId === b.batchId ? (a.frameIndex ?? 0) - (b.frameIndex ?? 0) : a.createdAt - b.createdAt || (a.batchId ?? "").localeCompare(b.batchId ?? "")) }));
 }
 
 function Avatar({ avatar, name, size = 62 }: { avatar?: string; name: string; size?: number }) {

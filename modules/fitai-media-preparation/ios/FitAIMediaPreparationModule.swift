@@ -17,15 +17,17 @@ public class FitAIMediaPreparationModule: Module {
     let audio = try await asset.loadTracks(withMediaType: .audio)
     return ["durationMs": CMTimeGetSeconds(duration) * 1000, "width": Int(abs(rect.width)), "height": Int(abs(rect.height)), "hasAudio": !audio.isEmpty]
   }
-  public func definition() -> ModuleDefinition {
-    Name("FitAIMediaPreparation")
-    AsyncFunction("metadataAsync") { (uri: String) async throws -> [String: Any] in try await self.metadata(uri) }
-    AsyncFunction("prepareAsync") { (id: String, uri: String, output: String, bitrate: Int) async throws -> [String: Any] in
+  private func prepare(_ id: String, _ uri: String, _ output: String, _ startMs: Double? = nil, _ endMs: Double? = nil) async throws -> [String: Any] {
       guard let input = URL(string: uri), let destination = URL(string: output), destination.isFileURL,
         let cache = self.appContext?.config.cacheDirectory,
         destination.pathExtension == "mp4", destination.deletingLastPathComponent().standardizedFileURL == cache.appendingPathComponent("peefit-prepared").standardizedFileURL else { throw NSError(domain: "Media", code: 3) }
       try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
       guard let session = AVAssetExportSession(asset: AVURLAsset(url: input), presetName: AVAssetExportPreset1280x720) else { throw NSError(domain: "Media", code: 4) }
+      if let startMs, let endMs {
+        let info = try await self.metadata(uri)
+        guard startMs.isFinite, endMs.isFinite, startMs >= 0, endMs > startMs, endMs - startMs <= 60000, endMs <= (info["durationMs"] as? Double ?? 0) else { throw NSError(domain: "Media", code: 9) }
+        session.timeRange = CMTimeRange(start: CMTime(seconds: startMs / 1000, preferredTimescale: 1000), duration: CMTime(seconds: (endMs - startMs) / 1000, preferredTimescale: 1000))
+      }
       session.outputURL = destination; session.outputFileType = .mp4; session.shouldOptimizeForNetworkUse = true
       let wasCancelled = await MainActor.run { () -> Bool in
         if self.cancelled.remove(id) != nil { return true }
@@ -48,6 +50,12 @@ public class FitAIMediaPreparationModule: Module {
       }
       catch { try? FileManager.default.removeItem(at: destination); throw error }
     }
+
+  public func definition() -> ModuleDefinition {
+    Name("FitAIMediaPreparation")
+    AsyncFunction("metadataAsync") { (uri: String) async throws -> [String: Any] in try await self.metadata(uri) }
+    AsyncFunction("prepareAsync") { (id: String, uri: String, output: String, bitrate: Int) async throws -> [String: Any] in try await self.prepare(id, uri, output) }
+    AsyncFunction("prepareClipAsync") { (id: String, uri: String, output: String, bitrate: Int, startMs: Double, endMs: Double) async throws -> [String: Any] in try await self.prepare(id, uri, output, startMs, endMs) }
     AsyncFunction("progressAsync") { (id: String) async -> Double in await MainActor.run { Double(self.jobs[id]?.session.progress ?? 0) } }
     AsyncFunction("cancelAsync") { (id: String) async in await MainActor.run { if let job = self.jobs[id] { job.session.cancelExport() } else { self.cancelled.insert(id) } } }
     OnDestroy { Task { @MainActor in for job in self.jobs.values { job.session.cancelExport() }; self.jobs.removeAll(); self.cancelled.removeAll() } }

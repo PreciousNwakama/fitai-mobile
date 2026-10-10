@@ -226,7 +226,7 @@ export function HubScreen() {
   }, [user?.id]);
   const refreshHub = useCallback(async () => { await Promise.all([refresh(), refreshLiveSessions()]); }, [refresh, refreshLiveSessions]);
   const handleStoryPost = useCallback(async (draft: StoryDraft, onProgress: (progress: number) => void) => {
-    await createStory({ mediaType: draft.mediaType, uri: draft.uri, caption: draft.caption, audience: draft.audience, fileSize: draft.fileSize, durationMs: draft.durationMs, mimeType: draft.mimeType, onProgress });
+    await createStory({ ...draft, onProgress });
   }, [createStory]);
   const openStoryGroup = useCallback((group: StoryGroup, groups: StoryGroup[]) => {
     const groupIndex = groups.findIndex((item) => item.userId === group.userId);

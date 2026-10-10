@@ -2253,6 +2253,10 @@
     "feedWhyFriend": "{{author}} ist dein Peefit-Freund.",
     "feedWhyCategory": "Du hast einen Beitrag aus {{category}} als interessant markiert.",
     "feedWhyAuthor": "Du hast einen Beitrag von {{author}} als interessant markiert.",
-    "feedWhyCommunity": "Dieser Beitrag ist in deinem Peefit-Feed verfügbar."
+    "feedWhyCommunity": "Dieser Beitrag ist in deinem Peefit-Feed verfügbar.",
+    "storyFrameCount": "Story-Abschnitte: {{count}}",
+    "storyPreparing": "Story-Abschnitte werden vorbereitet…",
+    "storyPublishTitle": "Story nicht veröffentlicht",
+    "storyPublishRetry": "Deine Story konnte nicht veröffentlicht werden. Deine Auswahl ist gespeichert. Versuche es erneut."
   }
 }

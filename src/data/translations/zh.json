@@ -2253,6 +2253,10 @@
     "feedWhyFriend": "{{author}}是你的Peefit好友。",
     "feedWhyCategory": "你将一个{{category}}帖子标记为感兴趣。",
     "feedWhyAuthor": "你将{{author}}发布的一个帖子标记为感兴趣。",
-    "feedWhyCommunity": "此帖子可在你的Peefit动态中查看。"
+    "feedWhyCommunity": "此帖子可在你的Peefit动态中查看。",
+    "storyFrameCount": "故事片段：{{count}}",
+    "storyPreparing": "正在准备故事片段…",
+    "storyPublishTitle": "故事未发布",
+    "storyPublishRetry": "无法发布你的故事。已保存你的选择，请重试。"
   }
 }

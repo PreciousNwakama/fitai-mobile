@@ -1,55 +1,85 @@
 import { DrawerResizeButton, DrawerCloseButton } from "../../../components/DrawerControls";
 import * as ImagePicker from "expo-image-picker";
 import { ImagePlus, Play, Video } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "../../../data/auth";
+import { beginStoryBatchDraft, loadStoryBatchDraft, updateStoryBatchDraft, type StoryBatchDraft, type StoryBatchOptions } from "../../../services/StoryBatchService";
+import { chatT } from "../../../utils/chatLocalization";
+import { postPublicationErrorMessage } from "../../../utils/postPublicationError";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, styles } from "../styles";
 import { AudienceChip, AudiencePickerSheet } from "../../../components/privacy/AudiencePickerSheet";
 import type { AudienceSelection } from "../../../data/privacy";
 
-export type StoryDraft = { mediaType: "image" | "video"; uri: string; caption?: string; audience: AudienceSelection; fileSize?: number; durationMs?: number; mimeType?: string };
+export type StoryDraft = { batchId: string; signal?: AbortSignal; onStage?: StoryBatchOptions["onStage"]; mediaType: "image" | "video"; uri: string; caption?: string; audience: AudienceSelection; fileSize?: number; durationMs?: number; mimeType?: string };
 
 export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }: { visible: boolean; defaultAudience: AudienceSelection; onClose: () => void; onPost: (draft: StoryDraft, onProgress: (progress: number) => void) => Promise<void> }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const controller = useRef<AbortController | null>(null), epoch = useRef(0), postLock = useRef(false), pickerLock = useRef(false);
+  const [selecting, setSelecting] = useState(false);
+  const [stage, setStage] = useState<"preparing" | "uploading" | "publishing">("preparing");
+  const [draft, setDraft] = useState<StoryBatchDraft | null>(null);
+  const media = draft ? { type: draft.mediaType, uri: draft.uri } : null;
   const [expanded, setExpanded] = useState(false);
-  const [media, setMedia] = useState<{ type: "image" | "video"; uri: string; fileSize?: number; durationMs?: number; mimeType?: string } | null>(null);
   const [caption, setCaption] = useState("");
   const [audience, setAudience] = useState(defaultAudience);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [posting, setPosting] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  const close = () => { setMedia(null); setCaption(""); setExpanded(false); setAudience(defaultAudience); onClose(); };
-  const pickMedia = async (camera: boolean) => {
-    const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) { Alert.alert("Permission needed", camera ? "Allow camera access to capture a story." : "Allow photo access to choose story media."); return; }
-    const result = camera
-      ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images", "videos"], quality: 0.85, videoMaxDuration: 60 })
-      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images", "videos"], quality: 0.85 });
-    if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0];
-      const type = asset.type === "video" ? "video" : "image";
-      if (type === "video" && (asset.duration ?? 0) > 60_000) { Alert.alert("Video is too long", "Choose a story video that is 60 seconds or shorter."); return; }
-      if ((asset.fileSize ?? 0) > 100 * 1024 * 1024) { Alert.alert("Video is too large", "Story files must be 100 MB or smaller."); return; }
-      if (type === "video" && asset.mimeType && !["video/mp4", "video/quicktime"].includes(asset.mimeType)) { Alert.alert("Unsupported video", "Choose an MP4 or QuickTime video."); return; }
-      setMedia({ type, uri: asset.uri, fileSize: asset.fileSize, durationMs: asset.duration ?? undefined, mimeType: asset.mimeType });
+  const fail = (reason: unknown) => {
+    const code = (reason as {code?:unknown})?.code;
+    Alert.alert(chatT("storyPublishTitle"), typeof code === "string" && code.startsWith("MEDIA_") ? postPublicationErrorMessage(reason) : chatT("storyPublishRetry"));
+  };
+  useEffect(() => {
+    const ticket = ++epoch.current;
+    if (visible && user?.id) {
+      pickerLock.current = true; setSelecting(true);
+      setDraft(null); setCaption(""); setAudience(defaultAudience);
+      void loadStoryBatchDraft(user.id).then(saved => { if (ticket === epoch.current && saved) { setDraft(saved); setCaption(saved.caption); setAudience(saved.audience); } }).catch(reason => { if (ticket === epoch.current) fail(reason); }).finally(() => { if (ticket === epoch.current) { pickerLock.current = false; setSelecting(false); } });
     }
+    return () => { epoch.current++; };
+  }, [visible, user?.id]);
+  useEffect(() => () => controller.current?.abort(), []);
+  const close = async () => {
+    if (postLock.current || pickerLock.current) return;
+    try { if (draft && user?.id) await updateStoryBatchDraft(user.id, draft.id, caption, audience); }
+    catch (reason) { fail(reason); return; }
+    epoch.current++; setExpanded(false); onClose();
+  };
+  const pickMedia = async (camera: boolean) => {
+    if (!user?.id || postLock.current || pickerLock.current) return;
+    pickerLock.current = true; setSelecting(true); const ticket = epoch.current;
+    try {
+      const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) { Alert.alert(chatT("permission"), chatT(camera ? "cameraPermissionBody" : "libraryPermissionBody")); return; }
+      const result = camera
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images", "videos"], quality: .85 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images", "videos"], quality: .85 });
+      if (!result.canceled && result.assets[0] && ticket === epoch.current) {
+        const asset = result.assets[0];
+        const saved = await beginStoryBatchDraft(user.id, { uri: asset.uri, mediaType: asset.type === "video" ? "video" : "image", caption, audience });
+        if (ticket === epoch.current) setDraft(saved);
+      }
+    } catch (reason) { if (ticket === epoch.current) fail(reason); }
+    finally { if (ticket === epoch.current) { pickerLock.current = false; setSelecting(false); } }
   };
   const submit = async () => {
-    if (!media) { Alert.alert("Add a photo or video", "Choose a moment to share before posting your story."); return; }
-    if (posting) return;
-    setPosting(true); setProgress(0.05);
+    if (!draft || postLock.current || pickerLock.current) return;
+    postLock.current = true; setPosting(true); setProgress(0); setStage("preparing"); controller.current = new AbortController();
     try {
-      await onPost({ mediaType: media.type, uri: media.uri, caption: caption.trim() || undefined, audience, fileSize: media.fileSize, durationMs: media.durationMs, mimeType: media.mimeType }, setProgress);
-      close();
-    } catch (reason) {
-      Alert.alert("Story not posted", reason instanceof Error ? reason.message : "Check your connection and try again.");
-    } finally { setPosting(false); setProgress(0); }
+      await onPost({ batchId: draft.id, mediaType: draft.mediaType, uri: draft.uri, caption: caption.trim() || undefined, audience, signal: controller.current.signal, onStage: setStage }, setProgress);
+      setDraft(null); setCaption(""); setAudience(defaultAudience); setExpanded(false); onClose();
+    } catch (reason) { fail(reason); }
+    finally { postLock.current = false; setPosting(false); setProgress(0); controller.current = null; }
   };
 
-  return <Modal transparent visible={visible} animationType="slide" onRequestClose={close}>
+  return <Modal transparent visible={visible} animationType="slide" onRequestClose={() => void close()}>
     <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}>
-      <Pressable style={{ flex: 1 }} onPress={close} />
+      <Pressable style={{ flex: 1 }} onPress={() => void close()} />
       <View style={[styles.sheet, styles.storySheet, expanded && styles.storySheetExpanded]}>
         <View style={styles.grabber} />
         <View style={styles.row}><View style={{ flex: 1 }} /><DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse story composer" : "Expand story composer"} onPress={() => setExpanded((value) => !value)} style={styles.sheetExpand} /><DrawerCloseButton accessibilityLabel="Close story composer" onPress={close} style={styles.iconButton} /></View>
@@ -57,12 +87,15 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
           <Text style={styles.sheetTitle}>Add to your story</Text>
           <Text style={styles.sheetText}>Share a moment with the Peefit community. Stories disappear after 24 hours.</Text>
           <View style={styles.storyComposerPreview}>{media?.type === "image" ? <Image source={{ uri: media.uri }} style={styles.storyComposerImage} resizeMode="cover" /> : media?.type === "video" ? <LinearGradient colors={["#211742", "#7A4CE0", "#EF8752"]} style={styles.storyComposerImage}><View style={styles.storyVideoPlaceholder}><Play color="#fff" size={26} fill="#fff" /><Text style={styles.storyVideoText}>Video ready to share</Text></View></LinearGradient> : <><ImagePlus color={colors.primary} size={31} /><Text style={styles.storyPreviewText}>Choose a photo or video</Text></>}</View>
-          <View style={styles.storyPickerRow}><Pressable onPress={() => void pickMedia(true)} style={({ pressed }) => [styles.storyPicker, pressed && styles.pressed]}><ImagePlus color={colors.primary} size={19} /><Text style={styles.storyPickerText}>Take photo</Text></Pressable><Pressable onPress={() => void pickMedia(false)} style={({ pressed }) => [styles.storyPicker, pressed && styles.pressed]}><Video color={colors.secondary} size={19} /><Text style={[styles.storyPickerText, { color: colors.secondary }]}>Gallery / video</Text></Pressable></View>
+          {selecting ? <ActivityIndicator accessibilityLabel={chatT("loading")} color={colors.primary} /> : null}
+          {draft ? <Text accessibilityLiveRegion="polite" style={styles.sheetText}>{chatT("storyFrameCount", {count: draft.frames.length})}</Text> : null}
+          <View style={styles.storyPickerRow}><Pressable disabled={posting || selecting} onPress={() => void pickMedia(true)} style={({ pressed }) => [styles.storyPicker, pressed && styles.pressed]}><ImagePlus color={colors.primary} size={19} /><Text style={styles.storyPickerText}>Take photo</Text></Pressable><Pressable disabled={posting || selecting} onPress={() => void pickMedia(false)} style={({ pressed }) => [styles.storyPicker, pressed && styles.pressed]}><Video color={colors.secondary} size={19} /><Text style={[styles.storyPickerText, { color: colors.secondary }]}>Gallery / video</Text></Pressable></View>
           <Text style={styles.sheetFieldLabel}>Caption (optional)</Text>
-          <TextInput value={caption} onChangeText={setCaption} multiline placeholder="Add a thought..." placeholderTextColor="#948D9D" style={[styles.input, styles.storyCaptionInput]} />
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 13 }}><Text style={styles.sheetFieldLabel}>Who can see this?</Text><AudienceChip value={audience} onPress={() => setPickerOpen(true)} /></View>
-          {posting ? <View style={{ marginTop: 14 }}><View style={{ height: 6, borderRadius: 3, backgroundColor: "#E3D8F7", overflow: "hidden" }}><View style={{ height: "100%", width: `${Math.max(5, Math.round(progress * 100))}%`, backgroundColor: colors.primary }} /></View><Text style={[styles.sheetText, { marginTop: 7 }]}>Uploading story… {Math.round(progress * 100)}%</Text></View> : null}
-          <Pressable disabled={posting} onPress={() => void submit()} style={({ pressed }) => [styles.primaryButton, (pressed || posting) && styles.pressed]}>{posting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Post story</Text>}</Pressable>
+          <TextInput editable={!posting && !selecting} value={caption} onChangeText={setCaption} multiline placeholder="Add a thought..." placeholderTextColor="#948D9D" style={[styles.input, styles.storyCaptionInput]} />
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 13 }}><Text style={styles.sheetFieldLabel}>Who can see this?</Text><AudienceChip value={audience} onPress={() => { if (!posting && !selecting) setPickerOpen(true); }} /></View>
+          {posting ? <View style={{ marginTop: 14 }}><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress * 100)}} style={{ height: 6, borderRadius: 3, backgroundColor: "#E3D8F7", overflow: "hidden" }}><View style={{ height: "100%", width: `${Math.max(0, Math.min(100, Math.round(progress * 100)))}%`, backgroundColor: colors.primary }} /></View><Text accessibilityLiveRegion="polite" style={[styles.sheetText, { marginTop: 7 }]}>{stage === "preparing" ? chatT("storyPreparing") : stage === "publishing" ? t("common.saving") : chatT("postUploading")} {Math.round(progress * 100)}%</Text></View> : null}
+          {posting && stage === "preparing" ? <Pressable accessibilityRole="button" onPress={() => controller.current?.abort()} style={{minHeight:44,justifyContent:"center"}}><Text style={styles.moreText}>{chatT("cancel")}</Text></Pressable> : null}
+          <Pressable accessibilityRole="button" disabled={posting || selecting || !draft} onPress={() => void submit()} style={({ pressed }) => [styles.primaryButton, (pressed || posting) && styles.pressed]}>{posting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Post story</Text>}</Pressable>
         </ScrollView>
       </View>
     </KeyboardAvoidingView>

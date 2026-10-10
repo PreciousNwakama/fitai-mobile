@@ -2246,6 +2246,10 @@
     "feedWhyFriend": "{{author}} is your Peefit friend.",
     "feedWhyCategory": "You marked a {{category}} post as Interested.",
     "feedWhyAuthor": "You marked a post by {{author}} as Interested.",
-    "feedWhyCommunity": "This post is available in your Peefit feed."
+    "feedWhyCommunity": "This post is available in your Peefit feed.",
+    "storyFrameCount": "Story frames: {{count}}",
+    "storyPreparing": "Preparing story frames…",
+    "storyPublishTitle": "Story not published",
+    "storyPublishRetry": "Your story could not be published. Your selection is saved. Please try again."
   }
 }

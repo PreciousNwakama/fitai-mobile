@@ -2260,6 +2260,10 @@
     "feedWhyFriend": "{{author}} आपके Peefit मित्र हैं।",
     "feedWhyCategory": "आपने {{category}} की एक पोस्ट को रुचि है चिह्नित किया था।",
     "feedWhyAuthor": "आपने {{author}} की एक पोस्ट को रुचि है चिह्नित किया था।",
-    "feedWhyCommunity": "यह पोस्ट आपके Peefit फ़ीड में उपलब्ध है।"
+    "feedWhyCommunity": "यह पोस्ट आपके Peefit फ़ीड में उपलब्ध है।",
+    "storyFrameCount": "स्टोरी फ़्रेम: {{count}}",
+    "storyPreparing": "स्टोरी फ़्रेम तैयार हो रहे हैं…",
+    "storyPublishTitle": "स्टोरी प्रकाशित नहीं हुई",
+    "storyPublishRetry": "आपकी स्टोरी प्रकाशित नहीं हो सकी। आपका चयन सहेजा गया है। फिर कोशिश करें।"
   }
 }

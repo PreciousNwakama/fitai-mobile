@@ -4,6 +4,7 @@ export type PreparedVideo=VideoMetadata&{uri:string};
 export type MediaPreparationModule={
   metadataAsync(uri:string):Promise<VideoMetadata>;
   prepareAsync(id:string,uri:string,output:string,bitrate:number):Promise<PreparedVideo>;
+  prepareClipAsync?(id:string,uri:string,output:string,bitrate:number,startMs:number,endMs:number):Promise<PreparedVideo>;
   progressAsync(id:string):Promise<number>;
   cancelAsync(id:string):Promise<void>;
 };

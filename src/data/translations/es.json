@@ -2255,6 +2255,10 @@
     "feedWhyFriend": "{{author}} es tu amigo en Peefit.",
     "feedWhyCategory": "Marcaste una publicación de {{category}} como Me interesa.",
     "feedWhyAuthor": "Marcaste una publicación de {{author}} como Me interesa.",
-    "feedWhyCommunity": "Esta publicación está disponible en tu feed de Peefit."
+    "feedWhyCommunity": "Esta publicación está disponible en tu feed de Peefit.",
+    "storyFrameCount": "Segmentos de historia: {{count}}",
+    "storyPreparing": "Preparando segmentos de historia…",
+    "storyPublishTitle": "Historia no publicada",
+    "storyPublishRetry": "No se pudo publicar tu historia. Tu selección está guardada. Inténtalo de nuevo."
   }
 }
