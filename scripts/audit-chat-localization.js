@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const files = [
   "src/screens/DirectMessagesScreen.tsx", "src/screens/ChatDetailScreen.tsx",
-  "src/screens/GroupInfoScreen.tsx",
+  "src/screens/GroupInfoScreen.tsx", "src/screens/GroupInvitationScreens.tsx", "src/screens/ProfileScannerScreen.tsx",
   "src/screens/GroupHistoryScreen.tsx", "src/screens/GroupManagementScreen.tsx", "src/components/chat/GroupDetailsControls.tsx", "src/components/chat/GroupPersonalControls.tsx",
   "src/screens/CommunityChatScreen.tsx", "src/components/chat/ChatModal.tsx", "src/components/chat/ChatCreationSheet.tsx",
   "src/components/chat/LocationPickerModal.tsx", "src/components/chat/LocationMessageCard.tsx",
@@ -112,7 +112,7 @@ async function main() {
       }
     }
     for (const key of keys) {
-      const value = instance.t(key, { count: 5, name: "Zoë 王", title: "Alex", label: "Photo.jpg", section: "Test", letter: "A", channel: "Fitness", message: "Hello <3", time: "09:00", action: "Reply", type: "Image", latitude: "1", longitude: "2", coordinates: "1, 2", direction: "North", place: "Park", unread: "5", state: "", preview: "Hi", people: 3, groups: 4, messages: 5, done: 2, failed: 1, skipped: 3, steps: 1000, calories: 2000, goal: "Run", elapsed: "0:12", duration: "1:30", category: "Nutrition", author: "Alex" });
+      const value = instance.t(key, { count: 5, total: "5", date: "Oct 10", group: "Fitness", name: "Zoë 王", title: "Alex", label: "Photo.jpg", section: "Test", letter: "A", channel: "Fitness", message: "Hello <3", time: "09:00", action: "Reply", type: "Image", latitude: "1", longitude: "2", coordinates: "1, 2", direction: "North", place: "Park", unread: "5", state: "", preview: "Hi", people: 3, groups: 4, messages: 5, done: 2, failed: 1, skipped: 3, steps: 1000, calories: 2000, goal: "Run", elapsed: "0:12", duration: "1:30", category: "Nutrition", author: "Alex" });
       assert.ok(!value.includes("{{"), `${lang}: unresolved interpolation ${key}`);
     }
     assert.ok(copy.chatT("messageLabel", { name: "Zoë 王", message: "Hello <3", time: "09:00" }).includes("Zoë 王"), `${lang}: user name changed`);

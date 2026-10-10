@@ -32,7 +32,7 @@ export async function revokeLocalGroup(userId:string,threadId:string){
  await Promise.all([...listeners.get(`${userId}:${threadId}`)??[]].map(fn=>Promise.resolve(fn())));
  await Promise.all(pending.map(p=>releaseChatMedia(p).catch(()=>undefined)));
  // Controllers finish queued persistence before these removals.
- await AsyncStorage.multiRemove([cache,`peefit:chat-destination:v1:${userId}:${threadId}`,`peefit:chat-draft:${userId}:${threadId}`,`peefit:chat-clear:v1:${userId}:${threadId}`,`peefit:group-identities:v1:${userId}:${threadId}`]);
+ await AsyncStorage.multiRemove([cache,`peefit:group-invite-batch:v1:${userId}:${threadId}`,`peefit:chat-destination:v1:${userId}:${threadId}`,`peefit:chat-draft:${userId}:${threadId}`,`peefit:chat-clear:v1:${userId}:${threadId}`,`peefit:group-identities:v1:${userId}:${threadId}`]);
  const inboxKey=`peefit:inbox:v1:${userId}`;try{const rows=JSON.parse(await AsyncStorage.getItem(inboxKey)??"[]");if(Array.isArray(rows))await AsyncStorage.setItem(inboxKey,JSON.stringify(rows.filter(row=>row.id!==threadId)));}catch{/* Optional inbox cache. */}
  await localChatInbox.forget(userId,threadId);
  return hadDraft||pending.length>0;

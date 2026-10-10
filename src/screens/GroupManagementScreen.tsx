@@ -1,3 +1,4 @@
+import {supabase} from "../lib/supabase";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useFocusEffect,useNavigation,useRoute,type RouteProp} from "@react-navigation/native";
 import type {NativeStackNavigationProp} from "@react-navigation/native-stack";
@@ -24,6 +25,7 @@ export function GroupManagementScreen(){
   void(async()=>{try{let offset:number|null=0;const all:ChatGroupMember[]=[];while(offset!==null&&live){const page=await loadChatGroupMemberPage(params.threadId,"",offset,100);all.push(...page.members);offset=page.nextOffset;}const pending=await loadGroupRequests(params.threadId);if(live){setMembers([...new Map(all.map(m=>[m.id,m])).values()]);setRequests(pending);}}
   catch{if(live)setFailed(true);}finally{if(live)setLoading(false);}})();return()=>{live=false;};
  },[attempt,scope,data?.role,data?.total]);
+ useEffect(()=>{if(!user)return;const channel=supabase?.channel(`group-requests:${user.id}:${params.threadId}`).on("postgres_changes",{event:"*",schema:"public",table:"group_join_requests",filter:`thread_id=eq.${params.threadId}`},()=>setAttempt(n=>n+1)).subscribe();return()=>{if(channel)void supabase?.removeChannel(channel);};},[scope]);
  const run=async(operation:GroupOperation,options:{memberId?:string;enabled?:boolean;requestId?:string}={})=>{if(!user||lock.current)return;lock.current=true;setBusy(true);const owner=scope;
   try{await manageGroup(params.threadId,user.id,operation,options);if(active.current&&current.current===owner){if(operation==="disband"){Alert.alert(chatT("groupDisband"),chatT("groupDraftDiscarded"));navigation.popTo("DirectMessages");}else{reload();if(operation==="reset_qr")Alert.alert(chatT("groupResetQr"),chatT("groupQrResetDone"));}}}
   catch(error){if(active.current&&current.current===owner)Alert.alert(chatT("updateFailed"),chatT((error as {code?:string}).code==="54000"?"groupFull":"groupManagementError"));}

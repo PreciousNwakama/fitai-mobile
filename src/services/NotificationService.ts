@@ -589,6 +589,7 @@ function normalizePermissionStatus(status: string): NotificationPermissionResult
 }
 
 export type RemoteNotification = {
+  metadata?:Record<string,unknown>;
   id: string;
   type: string;
   title: string;
@@ -601,9 +602,9 @@ export type RemoteNotification = {
 
 export async function getRemoteNotifications(userId?: string, limit = 50): Promise<RemoteNotification[]> {
   if (!supabase || !userId) return [];
-  const { data, error } = await supabase.from("notifications").select("id,type,title,message,actor_id,entity_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit);
+  const { data, error } = await supabase.from("notifications").select("id,type,title,message,actor_id,entity_id,metadata,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit);
   if (error || !data) throw error ?? new Error("Notifications could not be loaded.");
-  return data.filter((row) => typeof row.id === "string").map((row) => ({ id: row.id as string, type: typeof row.type === "string" ? row.type : "", title: typeof row.title === "string" ? row.title : "", message: typeof row.message === "string" ? row.message : "", actorId: typeof row.actor_id === "string" ? row.actor_id : undefined, entityId: typeof row.entity_id === "string" ? row.entity_id : undefined, readAt: typeof row.read_at === "string" ? row.read_at : undefined, createdAt: typeof row.created_at === "string" ? row.created_at : "" }));
+  return data.filter((row) => typeof row.id === "string").map((row) => ({ metadata:row.metadata as Record<string,unknown>|undefined,id: row.id as string, type: typeof row.type === "string" ? row.type : "", title: typeof row.title === "string" ? row.title : "", message: typeof row.message === "string" ? row.message : "", actorId: typeof row.actor_id === "string" ? row.actor_id : undefined, entityId: typeof row.entity_id === "string" ? row.entity_id : undefined, readAt: typeof row.read_at === "string" ? row.read_at : undefined, createdAt: typeof row.created_at === "string" ? row.created_at : "" }));
 }
 
 export async function markRemoteNotificationRead(userId: string | undefined, notificationId: string) {

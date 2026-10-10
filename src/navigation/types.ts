@@ -46,6 +46,9 @@ export type RootStackParamList = {
   DirectMessages: undefined;
   GroupInfo: {threadId:string};
   GroupMembers: {threadId:string};
+  GroupQr: {threadId:string};
+  GroupInviteContacts: {threadId:string};
+  GroupInvitation: {token:string};
   GroupManagement: {threadId:string};
   GroupHistory: {threadId:string};
   ChatDetail: { threadId?: string; recipientName?: string; recipientUserId?: string; focusMessageId?: string; threadType?: "private" | "group" } | undefined;

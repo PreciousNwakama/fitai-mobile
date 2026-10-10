@@ -10,7 +10,7 @@ import { chatT, chatDate, chatTime, chatLocale, chatNumber, chatDirectoryInitial
 import { ChatModal, ChatReturnFocus } from "../components/chat/ChatModal";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Archive, Bell, BellOff, ChevronLeft, MessageCircle, Pin, Plus, Radio, Search, Trash2, UserPlus, UsersRound, Volume2, X } from "lucide-react-native";
+import { Archive, Bell, BellOff, ChevronLeft, MessageCircle, Pin, Plus, QrCode, Radio, Search, Trash2, UserPlus, UsersRound, Volume2, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type AlertButton } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
@@ -82,7 +82,7 @@ export function DirectMessagesScreen() {
     if (action === "clear" || action === "delete") Alert.alert(action === "clear" ? chatT("clearConfirm") : chatT("deleteConfirm"), action === "clear" ? chatT("clearConfirmBody") : chatT("deleteConfirmBody"), [{ text: chatT("cancel"), style: "cancel" }, { text: action === "clear" ? chatT("clear") : chatT("delete"), style: "destructive", onPress: () => void execute() }]); else await execute();
   }
   return <ChatReturnFocus.Provider value={screenFocusRef}><SafeAreaView style={s.safe} edges={["top"]}>
-    <View style={s.header}><IconButton label={chatT("back")} onPress={() => navigation.goBack()}><ChevronLeft color="#4C4658" size={24}/></IconButton><View style={{flex:1}}><Text ref={screenFocusRef} accessible accessibilityRole="header" style={s.title}>{chatT("chats")}</Text><Text style={s.subtitle}>{chatT("inboxSubtitle")}</Text></View><IconButton label={chatT("notifications")} onPress={() => navigation.navigate("Notifications")}><Bell color="#4C4658" size={20}/></IconButton></View>
+    <View style={s.header}><IconButton label={chatT("back")} onPress={() => navigation.goBack()}><ChevronLeft color="#4C4658" size={24}/></IconButton><View style={{flex:1}}><Text ref={screenFocusRef} accessible accessibilityRole="header" style={s.title}>{chatT("chats")}</Text><Text style={s.subtitle}>{chatT("inboxSubtitle")}</Text></View><IconButton label={chatT("groupScan")} onPress={()=>navigation.navigate("ProfileScanner")}><QrCode color={chatPalette.primary} size={20}/></IconButton><IconButton label={chatT("notifications")} onPress={() => navigation.navigate("Notifications")}><Bell color="#4C4658" size={20}/></IconButton></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content,{paddingBottom:insets.bottom+24}]}>
       <View style={s.search}><Search color="#777080" size={20}/><TextInput accessibilityLabel={chatT("search")} accessibilityHint={chatT("searchHint")} returnKeyType="search" value={query} onChangeText={setQuery} placeholder={chatT("search")} placeholderTextColor="#9C95A3" style={s.searchInput}/>{query ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("clearSearch")} style={s.iconButton} onPress={() => setQuery("")}><X color="#777080" size={18}/></Pressable> : null}<Pressable accessibilityRole="button" accessibilityLabel={chatT("startChat")} onPress={() => setNewChatOpen(true)} style={s.plus}><Plus color="#fff" size={22}/></Pressable></View>
       {reliable.snapshot.error?<ChatRetryBanner message="inboxError" busy={reliable.snapshot.loading} onRetry={()=>void refresh()}/>:null}

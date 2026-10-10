@@ -1,3 +1,5 @@
+import {GroupQrScreen,GroupInvitationScreen,GroupInviteContactsScreen} from "../screens/GroupInvitationScreens";
+import {readPendingGroupInvitation,clearPendingGroupInvitation,groupInvitationFromNotification} from "../services/GroupInvitationService";
 import {useGroupRevocations} from "../data/useGroupRevocations";
 import {GroupManagementScreen} from "../screens/GroupManagementScreen";
 import { ManageInterestsScreen } from "../screens/ManageInterestsScreen";
@@ -244,7 +246,14 @@ export function AppNavigator() {
   },[]);
   useEffect(()=>{
     if(!reminderResponse||isLoading||needsAuthFlow||!session||!navigationContainerReady||!navigationRef.isReady())return;
-    const target=reminderTarget(reminderResponse.notification.request.content.data);
+    if(reminderResponse.actionIdentifier!==Notifications.DEFAULT_ACTION_IDENTIFIER){setReminderResponse(null);return;}
+    const responseData=reminderResponse.notification.request.content.data;
+    const target=reminderTarget(responseData);
+    if(!target&&typeof responseData?.peefitNotificationId==="string"){
+      let active=true;
+      void groupInvitationFromNotification(responseData.peefitNotificationId,session.user.id).then(token=>{if(active&&token&&navigationRef.isReady()){navigationRef.navigate("GroupInvitation",{token});setReminderResponse(null);void Notifications.clearLastNotificationResponseAsync().catch(()=>undefined);}}).catch(()=>undefined);
+      return()=>{active=false;};
+    }
     if(!target||reminderResponse.actionIdentifier!==Notifications.DEFAULT_ACTION_IDENTIFIER){setReminderResponse(null);return;}
     if(target.userId!==session.user.id)return;
     const identifier=reminderResponse.notification.request.identifier;
@@ -319,6 +328,11 @@ export function AppNavigator() {
     });
     return () => { active = false; };
   }, [isLoading, navigationContainerReady, navigationRef, needsAuthFlow, session]);
+
+  useEffect(()=>{
+    if(isLoading||needsAuthFlow||!session||!navigationContainerReady||!navigationRef.isReady())return;let active=true;
+    void readPendingGroupInvitation().then(async pending=>{if(active&&pending&&navigationRef.isReady()){navigationRef.navigate("GroupInvitation",{token:pending.token});await clearPendingGroupInvitation(pending.id);}}).catch(()=>undefined);return()=>{active=false;};
+  },[isLoading,needsAuthFlow,session,navigationContainerReady,navigationRef]);
 
   if (isLoading) {
     return <BootLoadingScreen />;
@@ -404,6 +418,8 @@ export function AppNavigator() {
             <RootStack.Screen name="GroupInfo" component={GroupInfoScreen} options={modalOptions} />
             <RootStack.Screen name="GroupMembers" component={GroupMembersScreen} options={modalOptions} />
             <RootStack.Screen name="GroupManagement" component={GroupManagementScreen} options={modalOptions} />
+            <RootStack.Screen name="GroupQr" component={GroupQrScreen} options={modalOptions} />
+            <RootStack.Screen name="GroupInviteContacts" component={GroupInviteContactsScreen} options={modalOptions} />
             <RootStack.Screen name="GroupHistory" component={GroupHistoryScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileScanner" component={ProfileScannerScreen} options={modalOptions} />
@@ -420,6 +436,7 @@ export function AppNavigator() {
             <RootStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} options={modalOptions} />
           </>
         )}
+        <RootStack.Screen name="GroupInvitation" component={GroupInvitationScreen} options={modalOptions} />
         <RootStack.Screen name="ProfileLink" component={ProfileLinkScreen} options={modalOptions} />
       </RootStack.Navigator>
       {!needsAuthFlow ? <AICoachAssistant /> : null}
@@ -493,6 +510,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       ProfileConnections: "profile-connections/:initialTab",
       ProfileScanner: "profile/scan",
       ProfileLink: "profile/:userId",
+      GroupInvitation: "group-invite/:token",
       UserProfile: "member/:userId",
       CreatorProfile: "creator/:creatorId",
       LiveWorkout: "live-workout/:streamId",

@@ -68,7 +68,7 @@ Deno.serve(async (request) => {
     const notification = notificationById.get(item.notification_id);
     if (!notification) continue;
     // Re-check current mute state for events queued before the user muted a group.
-    if (notification.type === "message") {
+    if (notification.type === "message" || notification.type === "group_invite") {
       const {data:allowed,error:muteError}=await admin.rpc("chat_notification_push_allowed",{target:notification.id});
       if(muteError)continue;
       if(!allowed){await markQueue(admin,item.id,"sent",null);processed+=1;continue;}

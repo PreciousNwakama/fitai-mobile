@@ -11,5 +11,7 @@ async function fixture(allowed,type='message'){
   const muted=await fixture(false);assert.equal(muted.pushes,0);assert.equal(muted.rpcs,1);assert.ok(muted.writes.some(write=>write.value.status==='sent'),'Muted queued event is consumed without push');
   const allowed=await fixture(true);assert.equal(allowed.pushes,1);assert.equal(allowed.rpcs,1);
   const unrelated=await fixture(false,'follow');assert.equal(unrelated.pushes,1);assert.equal(unrelated.rpcs,0,'Group mute does not suppress unrelated alerts');
+  const staleInvite=await fixture(false,'group_invite');assert.equal(staleInvite.pushes,0);assert.equal(staleInvite.rpcs,1);
+  const currentInvite=await fixture(true,'group_invite');assert.equal(currentInvite.pushes,1);assert.equal(currentInvite.rpcs,1);
   console.log('PASS push dispatch: current message mute is checked before claim/send; muted events never call Expo; unmuted and unrelated events retain delivery.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

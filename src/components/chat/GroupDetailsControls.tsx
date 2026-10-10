@@ -27,6 +27,7 @@ export function GroupDetailsControls({threadId,onChanged,children}:{threadId:str
  return <View>{error?<Pressable onPress={refresh} style={s.row}><Text style={s.label}>{chatT("statusLoadFailed")}</Text><Text style={s.link}>{chatT("retry")}</Text></Pressable>:null}
   {data?<><Pressable accessibilityRole="button" disabled={!manager||busy} onPress={()=>{setText(data.title);setEditor("title");}} style={s.row}><Text style={s.label}>{chatT("groupName")}</Text><Text style={s.value} numberOfLines={2}>{data.title}</Text></Pressable>
   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setText(data.notice);setEditor("notice");}} style={s.row}><View style={{flex:1}}><Text style={s.label}>{chatT("groupNotice")}</Text><Text style={s.help} numberOfLines={3}>{data.notice||chatT("groupNoNotice")}</Text></View></Pressable>
+  <Pressable accessibilityRole="button" onPress={()=>navigation.navigate("GroupQr",{threadId})} style={s.row}><Text style={s.link}>{chatT("groupQr")}</Text></Pressable>
   {manager?<Pressable accessibilityRole="button" onPress={()=>navigation.navigate("GroupManagement",{threadId})} style={s.row}><Text style={s.link}>{chatT("groupManage")}</Text></Pressable>:null}
   {children}
   <Pressable accessibilityRole="button" disabled={busy} onPress={leave} style={s.row}><Text style={s.danger}>{chatT("groupLeave")}</Text></Pressable></>:null}

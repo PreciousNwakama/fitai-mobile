@@ -1,3 +1,5 @@
+import {chatT} from "../utils/chatLocalization";
+import {isGroupInviteToken} from "../utils/groupInviteLink";
 import { NotificationRequests } from "../utils/notificationRequests";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -46,6 +48,7 @@ type PeefitNotification = {
   actionLabel?: string;
   imageUrl?: string;
   actorId?: string;
+  groupToken?:string;groupTitle?:string;groupInviter?:string;
 };
 
 type ReminderPreference = {
@@ -77,7 +80,7 @@ function mapRemoteNotification(notification: RemoteNotification): PeefitNotifica
   const minutes = Math.max(1, Math.round((Date.now() - created.getTime()) / 60000));
   const time = minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : "Yesterday";
   const tone: NotificationTone = notification.type === "like" ? "friend" : notification.type === "comment" ? "ai" : notification.type === "follow" ? "purple" : "success";
-  return { id: notification.id, type: notification.type, tone, icon, title: notification.title, message: notification.message, time, section: dayLabel, read: Boolean(notification.readAt), actorId: notification.actorId, actionLabel: notification.type === "friend_request" ? "View request" : notification.type === "follow" ? "View profile" : undefined };
+  return { id: notification.id, type: notification.type, tone, icon, groupTitle:typeof notification.metadata?.groupTitle==="string"?notification.metadata.groupTitle:undefined,groupInviter:typeof notification.metadata?.actorName==="string"?notification.metadata.actorName:undefined,groupToken:isGroupInviteToken(notification.metadata?.groupToken)?notification.metadata.groupToken:undefined,title:notification.title,message:notification.message, time, section: dayLabel, read: Boolean(notification.readAt), actorId: notification.actorId, actionLabel: notification.type === "friend_request" ? "View request" : notification.type === "follow" ? "View profile" : undefined };
 }
 
 export function NotificationsScreen() {
@@ -179,6 +182,7 @@ export function NotificationsScreen() {
 
   function openNotification(notification: PeefitNotification) {
     markAsRead(notification.id);
+    if(notification.type==="group_invite"&&notification.groupToken){navigation.navigate("GroupInvitation",{token:notification.groupToken});return;}
     if (notification.actorId && (notification.type === "friend_request" || notification.type === "follow")) {
       navigation.navigate("UserProfile", { userId: notification.actorId });
     }
@@ -403,10 +407,10 @@ function NotificationCard({
 
       <View style={styles.notificationContent}>
         <View style={styles.notificationTop}>
-          <Text numberOfLines={1} style={styles.notificationTitle}>{notification.title}</Text>
+          <Text numberOfLines={1} style={styles.notificationTitle}>{notification.type==="group_invite"?chatT("groupInvitation"):notification.title}</Text>
           <Text style={[styles.notificationTime, !notification.read && styles.notificationTimeNow]}>{notification.time}</Text>
         </View>
-        <Text style={styles.notificationMessage}>{notification.message}</Text>
+        <Text style={styles.notificationMessage}>{notification.type==="group_invite"?chatT("groupInvitedBy",{name:notification.groupInviter??chatT("member"),group:notification.groupTitle??""}):notification.message}</Text>
         {notification.badge ? <Text style={styles.notificationBadge}>{notification.badge}</Text> : null}
         {notification.actionLabel ? (
           <Pressable accessibilityRole="button" disabled={!notification.actorId && followed} onPress={notification.actorId ? onPress : onFollowBack} style={({ pressed }) => [styles.followButton, !notification.actorId && followed && styles.followButtonDone, pressed && styles.pressed]}>
