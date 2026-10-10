@@ -25,7 +25,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { AlertCircle, Check, CheckCheck, Clock, Bell, Box, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RefreshCw, RotateCcw, Search, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ActivityIndicator, Alert, Modal, Keyboard, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, BackHandler, Modal, Keyboard, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -177,6 +177,14 @@ export function ChatDetailScreen() {
   const [voiceActive, setVoiceActive] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setMenuOpen(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [menuOpen]);
   const [muted, setMuted] = useState(false);
   const clearingRef = useRef(false);
   const sendingRef = useRef(false);
@@ -493,7 +501,7 @@ export function ChatDetailScreen() {
   return (
     <ChatReturnFocus.Provider value={screenFocusRef}><SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.keyboardView}>
-        <View style={styles.header}>
+        <View style={styles.header} accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}>
           <Pressable ref={screenFocusRef} accessibilityRole="button" accessibilityLabel={chatT("backToChats")} onPress={() => navigation.goBack()} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
             <ChevronLeft color={chatPalette.muted} size={24} strokeWidth={2.6} />
           </Pressable>
@@ -513,6 +521,11 @@ export function ChatDetailScreen() {
         </View>
 
         {menuOpen ? (
+          <View style={styles.threadMenuOverlay} accessibilityViewIsModal>
+            <Pressable accessibilityRole="button" accessibilityLabel={chatT("close")} onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
+            <Pressable accessibilityRole="button" accessibilityLabel={chatT("conversationOptions")} accessibilityState={{expanded:true}} onPress={showThreadOptions} style={[styles.smallIconButton, styles.threadMenuToggle]}>
+              <MoreHorizontal color={chatPalette.muted} size={20} strokeWidth={2.6} />
+            </Pressable>
           <View style={styles.threadMenu}>
             <Pressable accessibilityRole="button" onPress={() => {
               setMenuOpen(false);
@@ -541,6 +554,7 @@ export function ChatDetailScreen() {
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
               <Text style={styles.threadMenuDangerText}>{t("newFeatures.chatDetail.clearLocalChat")}</Text>
             </Pressable>
+          </View>
           </View>
         ) : null}
 
@@ -788,6 +802,8 @@ const styles = StyleSheet.create({
   smallIconButtonActive: {
     backgroundColor: "rgba(16,185,129,0.14)"
   },
+  threadMenuOverlay: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 30 },
+  threadMenuToggle: { position: "absolute", top: 12, right: 16 },
   threadMenu: {
     position: "absolute",
     top: 62,
