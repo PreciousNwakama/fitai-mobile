@@ -1,0 +1,9 @@
+# Chat polish item 5: conceal recalled content
+
+Recalled messages retain the neutral localized "Message recalled" tombstone, but no original text, translation, quoted preview, album, voice, location or shared-post preview. Remote mapping and conversation cache updates scrub payload fields, including old cached/event payload. A known recall cannot be undone by a stale history response. Single-message recall now applies the confirmed action immediately through the same persisted controller used by bulk recall.
+
+Receiving a recall also closes open attachment/message-action/translation/reminder previews and conceals a selected reply preview. Recalled-message actions cannot copy, forward, quote, translate or read stale content. Private and group conversations share this behavior. The existing server recall RPC already clears text/media/location/albums/shared-post data and enforces the sender's two-minute window; no database or policy change was needed.
+
+Validation: TypeScript and both translation audits passed (11 languages, 509 chat keys; ten unchanged app-wide warning summaries). All 41 production-controller/service reliability scenarios passed, including new sender/receiver payload concealment, receiver event/cache scrubbing, stale reload and offline restart checks. Inbox/modal-focus and bulk-action regressions passed. Strict integration smoke: 18 passed, zero warnings or failures. No live database acceptance transaction was rerun for this client-only change.
+
+Phone acceptance remains pending: two accounts in private/group chats, text and quoted messages, photos/albums/voice/location/shared posts, an open media viewer during recall, translated content, reconnect and restart. Confirm the recipient sees only the neutral tombstone and no original content. No APK built. Item 6 requires user approval.

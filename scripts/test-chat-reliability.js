@@ -15,7 +15,7 @@ function load(file, dependencies = {}) {
   vm.runInNewContext(source, { module, exports:module.exports, require:name=>{if(!(name in dependencies))throw Error(`Unexpected import ${name}`);return dependencies[name];}, Date, Intl, Math, Set, Map, Promise, JSON, setTimeout: (fn, delay) => { const id = ++timerId; readTimers.set(id, {fn, delay}); return id; }, clearTimeout: id => readTimers.delete(id) }, { filename:file });
   return module.exports;
 }
-const { ReliableConversation, ReliableInbox, compareMessages, compareTimestamps } = load("src/data/chatReliability.ts", {"../utils/chatSendError":load("src/utils/chatSendError.ts")});
+const { ReliableConversation, ReliableInbox, compareMessages, compareTimestamps, concealRecalledMessage } = load("src/data/chatReliability.ts", {"../utils/chatSendError":load("src/utils/chatSendError.ts")});
 const row = (n, time="2026-10-05T09:00:00.000000Z") => ({id:id(n),threadId:thread,senderId:user,receiverId:id(3),content:`message ${n}`,messageType:"text",createdAt:time});
 const state = () => ({archived:false,muted:false,pinned:false,markedUnread:false});
 function deferred() { let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject}; }
@@ -37,6 +37,25 @@ let passed = 0;
 async function test(name, fn) { await fn();passed++;console.log(`PASS ${name}`); }
 
 async function controllerTests() {
+  await test("Recall conceals all payload and quote fields for either sender",async()=>{
+    for(const sender of [user,id(3)]){
+      const original={...row(10),senderId:sender,text:"private text",textKey:"old",voiceUri:"voice",mediaUrl:"media",mediaType:"image",attachments:[{uri:"photo"}],location:{latitude:1,longitude:2},sharedPostId:"post",sharedPost:{content:"preview"},replyToId:id(11)};
+      assert.equal(concealRecalledMessage(original),original);
+      const hidden=concealRecalledMessage({...original,recalledAt:"2026-10-05T09:01:00Z"});
+      assert.equal(hidden.content,"");assert.equal(hidden.text,"");
+      for(const key of ["textKey","voiceUri","mediaUrl","mediaType","attachments","location","sharedPostId","sharedPost","replyToId"])assert.equal(hidden[key],undefined,key);
+    }
+  });
+  await test("Receiver recall event clears cached payload and stale reload cannot restore it",async()=>{
+    const f=fixture();const c=f.make();await c.start();
+    const recalled={...f.source.rows[0],recalledAt:"2026-10-05T09:01:00Z",replyToId:id(11),mediaUrl:"old-media",sharedPostId:"old-post"};
+    f.source.subscription.change({kind:"upsert",message:recalled});await tick();
+    await c.sync();await tick();
+    const hidden=c.getSnapshot().messages.find(message=>message.id===recalled.id);
+    assert.ok(hidden.recalledAt);assert.equal(hidden.content,"");assert.equal(hidden.replyToId,undefined);assert.equal(hidden.mediaUrl,undefined);assert.equal(hidden.sharedPostId,undefined);
+    const saved=JSON.parse(f.disk.get(c.cacheKey)).messages.find(message=>message.id===recalled.id);assert.equal(saved.content,"");assert.equal(saved.replyToId,undefined);c.stop();
+    f.source.offline=true;const reopened=f.make();await reopened.start();const restored=reopened.getSnapshot().messages.find(message=>message.id===recalled.id);assert.ok(restored.recalledAt);assert.equal(restored.content,"");assert.equal(restored.replyToId,undefined);reopened.stop();
+  });
   await test("Confirmed bulk hide/recall updates persisted cache and beats an older history response",async()=>{
     const f=fixture();const c=f.make();await c.start();const waiting=deferred();f.deps.page=()=>waiting.promise;const syncing=c.sync();await tick();c.applyConfirmedAction(id(10),"delete");c.applyConfirmedAction(id(11),"recall");waiting.resolve({messages:f.source.rows,hasMore:false});await syncing;await tick();const rows=c.getSnapshot().messages;assert.equal(rows.length,1);assert.equal(rows[0].id,id(11));assert.ok(rows[0].recalledAt);assert.equal(rows[0].content,"");const saved=JSON.parse(f.disk.get(c.cacheKey));assert.equal(saved.messages.length,1);assert.ok(saved.messages[0].recalledAt);c.stop();
   });

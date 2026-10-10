@@ -26,6 +26,14 @@ export function compareMessages(a: Pick<DirectMessage, "createdAt" | "id">, b: P
   return compareTimestamps(a.createdAt, b.createdAt) || a.id.localeCompare(b.id);
 }
 
+// A recall is a tombstone even when an older cache/event still carries payload.
+export function concealRecalledMessage<T extends { recalledAt?: string; recalled?: boolean }>(message: T): T {
+  if (!message.recalledAt && !message.recalled) return message;
+  return { ...message, content: "", text: "", textKey: undefined, mediaUrl: undefined,
+    mediaType: undefined, attachments: undefined, location: undefined, voiceUri: undefined,
+    sharedPostId: undefined, sharedPost: undefined, replyToId: undefined };
+}
+
 export class ReliableConversation {
   private snapshot: ConversationSnapshot = { messages: [], pending: [], loading: true, loadingOlder: false, hasMore: false, offline: false, revision: 0 };
   private listeners = new Set<() => void>();
@@ -54,7 +62,8 @@ export class ReliableConversation {
   listen = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
   private update(patch: Partial<ConversationSnapshot>) {
     if (!this.active) return;
-    this.snapshot = { ...this.snapshot, ...patch, revision: this.snapshot.revision + 1 };
+    const tombstones = new Map(this.snapshot.messages.filter(message => message.recalledAt).map(message => [message.id, message]));
+    this.snapshot = { ...this.snapshot, ...patch, ...(patch.messages ? {messages:patch.messages.map(message => concealRecalledMessage(!message.recalledAt && tombstones.has(message.id) ? tombstones.get(message.id)! : message))} : {}), revision: this.snapshot.revision + 1 };
     this.listeners.forEach(listener => listener());
   }
   private persist() {
@@ -75,7 +84,7 @@ export class ReliableConversation {
       if (change.kind === "delete") rows.delete(change.id);
       else if (this.allowed(change.message)) rows.set(change.message.id, change.message);
     }
-    return [...rows.values()].sort(compareMessages);
+    return [...rows.values()].map(concealRecalledMessage).sort(compareMessages);
   }
   async start() {
     try {

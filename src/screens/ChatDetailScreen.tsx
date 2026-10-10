@@ -10,7 +10,7 @@ import { resolveChatAttachment } from "../services/ChatAttachmentSource";
 import { ChatVoiceComposer, ChatVoicePlayer } from "../components/chat/ChatVoice";
 import { useReliableConversation } from "../data/useReliableConversation";
 import { useChatDraft } from "../data/useChatDraft";
-import { compareMessages } from "../data/chatReliability";
+import { compareMessages, concealRecalledMessage } from "../data/chatReliability";
 import { chatT, chatDate, chatTime, chatLocale, chatMessageText } from "../utils/chatLocalization";
 import { ChatModal, ChatReturnFocus } from "../components/chat/ChatModal";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
@@ -148,7 +148,7 @@ export function ChatDetailScreen() {
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>(() => []);
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
-    ...reliable.snapshot.messages.map(row => ({ ...mapRemoteMessage(row, user!.id), ...(translated[row.id] ? {text:translated[row.id]} : {}) })),
+    ...reliable.snapshot.messages.map(row => ({ ...mapRemoteMessage(row, user!.id), ...(!row.recalledAt && translated[row.id] ? {text:translated[row.id]} : {}) })),
     ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, failure: row.failure, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.localAttachments?.length ? row.localAttachments.map((item,index)=>({...item,id:`${row.clientMessageId}-${index}`,label:chatT("attachment")})) : row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
   ].sort((a,b)=>compareMessages({id:a.id,createdAt:a.createdAt??""},{id:b.id,createdAt:b.createdAt??""})) : localMessages;
   const setMessages: Dispatch<SetStateAction<ChatMessage[]>> = update => { if (remoteEnabled) void reliable.controller?.sync(); else setLocalMessages(update); };
@@ -207,6 +207,15 @@ export function ChatDetailScreen() {
   const [forwardIds,setForwardIds] = useState<string[]>([]);
   useEffect(()=>setForwardIds([]),[scope]);
   const [reminderMessage, setReminderMessage] = useState<ChatMessage | null>(null);
+  useEffect(() => {
+    const recalledIds = new Set(messages.filter(message => message.recalled).map(message => message.id));
+    if (!recalledIds.size) return;
+    if (activeMessage && recalledIds.has(activeMessage.id)) setActiveMessage(null);
+    if (translationMessage && recalledIds.has(translationMessage.id)) setTranslationMessage(null);
+    if (reminderMessage && recalledIds.has(reminderMessage.id)) setReminderMessage(null);
+    if (replyingTo && recalledIds.has(replyingTo.id) && !replyingTo.recalled) setReplyingTo(concealRecalledMessage({...replyingTo,recalled:true}));
+    if (activeMedia && [...recalledIds].some(id => activeMedia.id.startsWith(`${id}-`))) setActiveMedia(null);
+  }, [reliable.snapshot.messages, localMessages]);
   const [reminderAt, setReminderAt] = useState(() => new Date(Date.now() + 60 * 60 * 1000));
   const reminderSavingRef = useRef(false);
   const [reminderBusy,setReminderBusy] = useState(false);
@@ -358,6 +367,7 @@ export function ChatDetailScreen() {
     const message = activeMessage;
     if (!message) return;
     setActiveMessage(null);
+    if (messages.find(item => item.id === message.id)?.recalled && !["delete", "select"].includes(action)) return;
     try {
     if (action === "copy") await Clipboard.setStringAsync(message.text);
     if (action === "reply") setReplyingTo(message);
@@ -369,7 +379,10 @@ export function ChatDetailScreen() {
     if (action === "recall") {
       const recalled = await recallDirectMessage(message.id);
       if (!recalled) Alert.alert(chatT("recallExpired"), chatT("recallExpiredBody"));
-      else setMessages((items) => items.map((item) => item.id === message.id ? { ...item, text: chatT("recalled"), attachments: undefined, location: undefined, recalled: true } : item));
+      else {
+        reliable.controller?.applyConfirmedAction(message.id, "recall");
+        setMessages((items) => items.map((item) => item.id === message.id ? concealRecalledMessage({ ...item, recalled: true }) : item));
+      }
     }
     if (action === "remind") { setReminderAt(new Date(Date.now() + 60 * 60 * 1000)); setReminderMessage(message); }
     if (action === "read") Speech.speak(message.text, { language: chatLocale() });
@@ -567,7 +580,7 @@ export function ChatDetailScreen() {
               <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)}><View style={[styles.messageRow, mine && styles.messageRowMine]}>
                 <Pressable accessible={false} onPress={() => message.delivery==="failed" ? showFailedMessage(message) : selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
                   {isGroup && !mine ? <Text style={styles.replyLabel}>{group?.members.find(member => member.id === message.senderId)?.name || chatT("member")}</Text> : null}
-                  {message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{chatMessageText(messages.find((item) => item.id === message.replyToId)) || chatT("originalMessage")}</Text></View> : null}
+                  {!message.recalled && message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{chatMessageText(messages.find((item) => item.id === message.replyToId)) || chatT("originalMessage")}</Text></View> : null}
                   {message.attachments?.length ? (
                     <View style={[styles.messageAttachmentGrid,(message.attachments?.length ?? 0)>1 && {flexDirection:"row",flexWrap:"wrap",maxWidth:260}]}>
                       {message.attachments.map((attachment) => (
@@ -662,7 +675,7 @@ function attachmentLabel(attachment: ChatAttachment) {
 }
 
 function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
-  return { id: message.id, senderId: message.senderId, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? chatT("recalled") : message.content, voiceUri: message.mediaType === "voice" && !message.recalledAt ? message.mediaUrl : undefined, attachments: message.attachments?.length && !message.recalledAt ? message.attachments.map((item,index)=>({...item,id:`${message.id}-${index}`,label:chatT("attachment")})) : message.mediaUrl && message.mediaType !== "voice" && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, labelKey: message.mediaType === "video" ? "video" : "attachment", label: message.mediaType === "video" ? chatT("video") : chatT("attachment") }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: chatTime(message.createdAt), createdAt: message.createdAt, readAt: message.readAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId, sharedPostId: message.sharedPostId, sharedPost: message.sharedPost };
+  return concealRecalledMessage({ id: message.id, senderId: message.senderId, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? chatT("recalled") : message.content, voiceUri: message.mediaType === "voice" && !message.recalledAt ? message.mediaUrl : undefined, attachments: message.attachments?.length && !message.recalledAt ? message.attachments.map((item,index)=>({...item,id:`${message.id}-${index}`,label:chatT("attachment")})) : message.mediaUrl && message.mediaType !== "voice" && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, labelKey: message.mediaType === "video" ? "video" : "attachment", label: message.mediaType === "video" ? chatT("video") : chatT("attachment") }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: chatTime(message.createdAt), createdAt: message.createdAt, readAt: message.readAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId, sharedPostId: message.sharedPostId, sharedPost: message.sharedPost });
 }
 
 function SharedPostMessageCard({ post, onPress }: { post?: CommunityPost; onPress: () => void }) {
