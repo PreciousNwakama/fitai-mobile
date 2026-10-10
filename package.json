@@ -37,6 +37,7 @@
     "test:category-interests": "node scripts/test-category-interests.js && node scripts/test-interests-screen.js",
     "test:story-batches": "node scripts/test-story-batches.js && node scripts/test-story-composer.js",
     "test:story-playback": "node scripts/test-story-playback.js",
+    "test:carousel-paging": "node scripts/test-carousel-paging.js",
     "test:post-publication": "node scripts/test-post-publication.js && node scripts/test-post-composer-recovery.js",
     "test:reel-playback": "node scripts/test-reel-playback.js && node scripts/test-video-thumbnails.js",
     "test:network-fetch": "node scripts/test-network-fetch.js",
