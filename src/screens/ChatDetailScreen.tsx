@@ -11,7 +11,7 @@ import { ChatVoiceComposer, ChatVoicePlayer } from "../components/chat/ChatVoice
 import { useReliableConversation } from "../data/useReliableConversation";
 import { useChatDraft } from "../data/useChatDraft";
 import { compareMessages, concealRecalledMessage } from "../data/chatReliability";
-import { chatT, chatDate, chatTime, chatLocale, chatMessageText } from "../utils/chatLocalization";
+import { chatT, chatDate, chatTime, chatLocale, chatMessageText, chatNumber } from "../utils/chatLocalization";
 import { ChatModal, ChatReturnFocus } from "../components/chat/ChatModal";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -35,7 +35,7 @@ import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 import { useAuth } from "../data/auth";
 import { clearThreadForUser, deleteDirectMessage, createMessageId, loadChatThread, getOrCreateDirectThread, isUuid, loadPublicChatProfile, recallDirectMessage, updateThreadState, type DirectMessage } from "../services/MessagingService";
-import { loadChatGroup, type ChatGroup } from "../services/ChatCreationService";
+import { useGroupConversation } from "../data/useGroupConversation";
 import { LocationMessageCard } from "../components/chat/LocationMessageCard";
 import { LocationPickerModal } from "../components/chat/LocationPickerModal";
 import type { SharedLocation } from "../services/LocationSharingService";
@@ -129,14 +129,6 @@ export function ChatDetailScreen() {
     avatar: undefined
   };
   const [recipient, setRecipient] = useState(fallbackRecipient);
-  const [group, setGroup] = useState<ChatGroup | null>(null);
-  useEffect(() => {
-    if (!isGroup || !isUuid(threadId)) return;
-    let active = true;
-    void loadChatGroup(threadId).then(value => { if (active) setGroup(value); }).catch(() => undefined);
-    return () => { active = false; };
-  }, [threadId, isGroup]);
-  const showGroupMembers = () => Alert.alert(group?.title ?? route.params?.recipientName ?? chatT("group"), group?.members.map(member => member.name || chatT("member")).join("\n") || chatT("memberDetails"));
   const remoteEnabled = Boolean(user?.id && (isUuid(threadId) || recipientUserId && isUuid(recipientUserId)));
   const scope = JSON.stringify([user?.id,threadId,route.params?.recipientUserId]);
   const [resolution,setResolution] = useState<{owner:string;id:string|null}>({owner:scope,id:null});
@@ -144,7 +136,9 @@ export function ChatDetailScreen() {
   const setResolvedThreadId = (id:string|null) => setResolution({owner:scope,id});
   const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [resolveError, setResolveError] = useState<false | ReturnType<typeof chatSendFailure>>(false);
-  const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id, {otherUserId:recipientUserId,threadType:isGroup?"group":"private",title:isGroup?group?.title??route.params?.recipientName:recipient.name,avatarUrl:recipient.avatar});
+  const reliable = useReliableConversation(remoteEnabled ? resolvedThreadId : null, user?.id, {otherUserId:recipientUserId,threadType:isGroup?"group":"private",title:isGroup?route.params?.recipientName:recipient.name,avatarUrl:recipient.avatar});
+  const {group, identities:groupIdentities} = useGroupConversation(threadId,user?.id,isGroup && isUuid(threadId),reliable.snapshot.messages.map(message=>message.senderId));
+  const showGroupMembers = () => Alert.alert(group?.title ?? route.params?.recipientName ?? chatT("group"), group?.members.map(member => member.name || chatT("member")).join("\n") || chatT("memberDetails"));
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>(() => []);
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
@@ -519,8 +513,8 @@ export function ChatDetailScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel={chatT("viewProfileOf", {name:recipient.name})} accessibilityState={{disabled:!isGroup && !recipientUserId}} disabled={!isGroup && !recipientUserId} onPress={() => isGroup ? showGroupMembers() : recipientUserId && navigation.navigate("UserProfile", { userId: recipientUserId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
             {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
             <View style={styles.recipientCopy}>
-              <Text style={styles.recipientName} numberOfLines={1}>{recipientDisplayName}</Text>
-              {errorKey ? <Text accessibilityLiveRegion="polite" numberOfLines={2} style={styles.recipientRole}>{chatT(errorKey)}</Text> : <Text style={styles.recipientRole}>{recipientDisplayRole}</Text>}
+              <View style={styles.recipientTitleRow}><Text style={[styles.recipientName,{flexShrink:1}]} numberOfLines={1}>{recipientDisplayName}</Text>{isGroup && group ? <Text style={styles.groupMemberCount}>({chatNumber(group.members.length)})</Text> : null}</View>
+              {errorKey ? <Text accessibilityLiveRegion="polite" numberOfLines={2} style={styles.recipientRole}>{chatT(errorKey)}</Text> : !isGroup ? <Text style={styles.recipientRole}>{recipientDisplayRole}</Text> : null}
             </View>
           </Pressable>
           <View style={styles.headerActions}>
@@ -576,10 +570,14 @@ export function ChatDetailScreen() {
           {messages.length ? messages.map((message) => {
             const mine = message.sender === "me";
             const displayText = chatMessageText(message);
+            const sender = message.senderId ? groupIdentities[message.senderId] : undefined;
+            const senderName = sender?.alias?.trim() || sender?.name || chatT("member");
             return (
               <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)}><View style={[styles.messageRow, mine && styles.messageRowMine]}>
-                <Pressable accessible={false} onPress={() => message.delivery==="failed" ? showFailedMessage(message) : selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
-                  {isGroup && !mine ? <Text style={styles.replyLabel}>{group?.members.find(member => member.id === message.senderId)?.name || chatT("member")}</Text> : null}
+                {isGroup && !mine ? <View accessible={false} style={styles.senderAvatar}>{sender?.avatarUrl ? <Image source={{uri:sender.avatarUrl}} style={styles.senderAvatarImage}/> : <Text style={styles.senderAvatarFallback}>{getFruitEmoji(senderName)}</Text>}</View> : null}
+                <View style={isGroup && !mine ? styles.groupMessageContent : styles.messageContent}>
+                {isGroup && !mine ? <Text numberOfLines={1} style={styles.senderName}>{senderName}</Text> : null}
+                <Pressable accessible={false} onPress={() => message.delivery==="failed" ? showFailedMessage(message) : selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, isGroup && !mine && styles.groupMessageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
                   {!message.recalled && message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{chatMessageText(messages.find((item) => item.id === message.replyToId)) || chatT("originalMessage")}</Text></View> : null}
                   {message.attachments?.length ? (
                     <View style={[styles.messageAttachmentGrid,(message.attachments?.length ?? 0)>1 && {flexDirection:"row",flexWrap:"wrap",maxWidth:260}]}>
@@ -602,9 +600,10 @@ export function ChatDetailScreen() {
                   {message.voiceUri ? <ChatVoicePlayer uri={message.voiceUri} mine={mine}/> : null}
                   {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
                   {message.sharedPostId ? <SharedPostMessageCard post={message.sharedPost} onPress={() => navigation.navigate("Community", { postId: message.sharedPostId })} /> : null}
-                  {displayText ? <Text accessible accessibilityLabel={chatT("messageLabel", {name:mine?chatT("you"):recipientDisplayName,message:displayText,time:message.createdAt?chatTime(message.createdAt):message.timestamp})} style={[styles.messageText, mine && styles.messageTextMine]}>{displayText}</Text> : null}
+                  {displayText ? <Text accessible accessibilityLabel={chatT("messageLabel", {name:mine?chatT("you"):isGroup?senderName:recipientDisplayName,message:displayText,time:message.createdAt?chatTime(message.createdAt):message.timestamp})} style={[styles.messageText, mine && styles.messageTextMine]}>{displayText}</Text> : null}
                   <View style={styles.messageMetadata}><Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>{mine ? <Pressable accessibilityRole={message.delivery==="failed"?"button":undefined} accessibilityLabel={chatT(message.delivery==="failed"?"sendFailed":message.delivery==="sending"?"sending":message.delivery==="pending"?"deliveryPending":message.readAt?"read":"messageSent")} accessibilityLiveRegion="polite" disabled={message.delivery!=="failed"} onPress={()=>showFailedMessage(message)} style={{minWidth:message.delivery==="failed"?48:16,minHeight:message.delivery==="failed"?48:16,alignItems:"center",justifyContent:"center"}}>{message.delivery==="failed"?<AlertCircle color="#FDA4AF" size={18}/>:message.delivery==="sending"?<ActivityIndicator size="small" color="#CBD5E1"/>:message.delivery==="pending"?<Clock color="#CBD5E1" size={14}/>:message.readAt?<CheckCheck color="#A7F3D0" size={16}/>:<Check color="#CBD5E1" size={16}/>}</Pressable> : null}</View>
                 </Pressable>
+                </View>
                 {!message.delivery ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={chatPalette.muted} size={20}/></Pressable> : null}</View>
               </View>
             );
@@ -921,6 +920,15 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginBottom: 12
   },
+  recipientTitleRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  groupMemberCount: { flexShrink: 0, color: chatPalette.text, fontSize: 17, fontWeight: "700" },
+  senderAvatar: { width: 32, height: 32, alignSelf: "flex-start", marginTop: 3, marginRight: 8, borderRadius: 10, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: chatPalette.primarySoft },
+  senderAvatarImage: { width: 32, height: 32 },
+  senderAvatarFallback: { fontSize: 21 },
+  senderName: { color: chatPalette.muted, fontSize: 11, lineHeight: 16, marginBottom: 3 },
+  messageContent: { maxWidth: "78%", flexShrink: 1 },
+  groupMessageContent: { maxWidth: "70%", flexShrink: 1, alignItems: "flex-start" },
+  groupMessageBubble: { maxWidth: "100%" },
   messageRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -930,7 +938,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end"
   },
   messageBubble: {
-    maxWidth: "78%",
+    maxWidth: "100%",
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 12,

@@ -1,0 +1,11 @@
+# Group redesign milestone 1: conversation layout
+
+Group headers now show the name and localized member count on one row. The name can truncate while the count remains visible. Incoming group messages show a 32-point profile avatar (or consistent fruit fallback) and the sender's name above the compact bubble. Optional group aliases take precedence over profile names. Sent messages stay right-aligned. Accessibility message labels identify the actual sender.
+
+Extended the group member type to consume the avatar already returned by get_chat_group and accept an optional future alias. The account/thread-scoped roster hook refreshes on focus, foreground, membership/thread events and realtime reconnect, with a 30-second foreground fallback. Requests coalesce and late results are ignored after cleanup. Former sender identities remain in a scoped optional cache and missing historical senders resolve through the existing public profile interface; they do not affect active member counts.
+
+Validation: TypeScript, both translation audits (11 languages, 509 chat keys), the new production-hook group conversation checks, all 41 reliability scenarios, inbox/modal-focus and bulk-action regressions passed. Strict integration smoke: 18 passed, zero warnings or failures. Ten existing app-wide translation warning summaries remain unchanged. No new copy, database migration, policy change or APK build.
+
+Phone acceptance remains pending: several senders; missing avatars; long group and sender names; larger text; media, voice, replies, recall and selection; member updates; navigation away/back; offline restart. Alias editing is milestone 3. The plain member alert is replaced in milestone 2, which requires approval before work begins.
+
+Remaining approved sequence: 2 Group Info/member directory; 3 personal settings/history search; 4 management/access boundaries; 5 QR invitations; 6 reporting/device verification. QR expiry is seven days, invitation approval is configurable and defaults off, new members see messages from joining onward, and themes/photos affect only the selecting account/device. Each milestone stops after checks, commit and push. APK builds and phone acceptance are separate.

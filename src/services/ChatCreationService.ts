@@ -1,6 +1,7 @@
 import { supabase } from "../lib/supabase";
 export type BroadcastList = { id: string; title: string; recipients: string[] };
-export type ChatGroup = { title: string; members: Array<{ id: string; name: string; handle?: string; role: string }> };
+export type ChatGroupMember = { id: string; name: string; handle?: string; avatarUrl?: string; alias?: string; role: string };
+export type ChatGroup = { title: string; members: ChatGroupMember[] };
 export async function loadChatGroup(id: string): Promise<ChatGroup | null> {
   if (!supabase) return null;
   const { data, error } = await supabase.rpc("get_chat_group", { target: id });
