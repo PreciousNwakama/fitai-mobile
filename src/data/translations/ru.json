@@ -2390,5 +2390,13 @@
     "groupJoinApproved": "Заявка в группу одобрена",
     "groupJoinDeclined": "Заявка в группу отклонена",
     "groupNewMessage": "Новое сообщение в группе"
+  },
+  "profileCleanup": {
+    "posts": "Публикации",
+    "about": "О профиле",
+    "unavailable": "Профиль недоступен",
+    "loadError": "Не удалось загрузить профиль. Повторите попытку.",
+    "backHub": "Вернуться в HUB",
+    "emptyPosts": "Пока нет публикаций."
   }
 }

@@ -2386,5 +2386,13 @@
     "groupJoinApproved": "Grup isteği onaylandı",
     "groupJoinDeclined": "Grup isteği reddedildi",
     "groupNewMessage": "Yeni grup mesajı"
+  },
+  "profileCleanup": {
+    "posts": "Gönderiler",
+    "about": "Hakkında",
+    "unavailable": "Profil kullanılamıyor",
+    "loadError": "Bu profil yüklenemedi. Lütfen tekrar deneyin.",
+    "backHub": "HUB’a dön",
+    "emptyPosts": "Henüz gösterilecek gönderi yok."
   }
 }

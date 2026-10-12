@@ -8,7 +8,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { BadgeCheck, Bell, Bookmark, ChevronLeft, Edit3, Heart, LockKeyhole, MessageCircle, Play, Radio, Repeat2, Send, Share2, ShoppingBag, Sparkles, Star, Trash2, UserPlus, UsersRound } from "lucide-react-native";
+import { BadgeCheck, Bell, ChevronLeft, Edit3, Heart, LockKeyhole, MessageCircle, Play, Repeat2, Send, Share2, Star, Trash2, UserPlus, UsersRound } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -44,28 +44,10 @@ const colors = {
   white: "#FFFFFF"
 };
 
-type ProfileTab = "feed" | "exclusive" | "shop" | "live" | "community" | "about" | "saved" | "highlight";
-
-const creatorTabs: Array<{ id: ProfileTab; label: string; icon: typeof UsersRound }> = [
-  { id: "feed", label: "Feed", icon: UsersRound },
-  { id: "exclusive", label: "Exclusive", icon: LockKeyhole },
-  { id: "shop", label: "Shop", icon: ShoppingBag },
-  { id: "live", label: "Live", icon: Radio },
-  { id: "community", label: "Community", icon: MessageCircle },
-  { id: "saved", label: "Saved", icon: Bookmark },
-  { id: "highlight", label: "Highlight", icon: Sparkles }
-];
-
-const memberTabs: Array<{ id: ProfileTab; label: string; icon: typeof UsersRound }> = [
-  { id: "feed", label: "Feed", icon: UsersRound },
-  { id: "about", label: "About", icon: BadgeCheck },
-  { id: "saved", label: "Saved", icon: Bookmark },
-  { id: "highlight", label: "Highlight", icon: Sparkles }
-];
-
-const publicTabs: Array<{ id: ProfileTab; label: string; icon: typeof UsersRound }> = [
-  { id: "feed", label: "Feed", icon: UsersRound },
-  { id: "about", label: "About", icon: BadgeCheck }
+type ProfileTab = "posts" | "about";
+const profileTabs: Array<{ id: ProfileTab; labelKey: string; icon: typeof UsersRound }> = [
+  { id: "posts", labelKey: "profileCleanup.posts", icon: UsersRound },
+  { id: "about", labelKey: "profileCleanup.about", icon: BadgeCheck }
 ];
 
 export function CommunityProfileScreen() {
@@ -82,7 +64,8 @@ export function CommunityProfileScreen() {
   const isSelf = Boolean(ownId && profileId === ownId);
   const [loadedProfile, setLoadedProfile] = useState<CommunityProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<ProfileTab>("feed");
+  const profileLoadGeneration = useRef(0);
+  const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
   const [following, setFollowing] = useState(false);
   const [friendStatus, setFriendStatus] = useState<FriendRequestStatus>("none");
   const [friendRequestId, setFriendRequestId] = useState<string>();
@@ -92,7 +75,6 @@ export function CommunityProfileScreen() {
   const alertsPending = useRef(false);
   const [savingAlerts, setSavingAlerts] = useState(false);
   const [liked, setLiked] = useState<string[]>([]);
-  const [saved, setSaved] = useState<string[]>([]);
   const [selectedPost, setSelectedPost] = useState<CommunityProfilePost | null>(null);
   const [commentsPost, setCommentsPost] = useState<CommunityProfilePost | null>(null);
   const [qrVisible, setQrVisible] = useState(false);
@@ -127,25 +109,23 @@ export function CommunityProfileScreen() {
   }, [friendRequestId, friendStatus, profileId, user?.id]);
 
   const reload = useCallback(async () => {
+    const generation = ++profileLoadGeneration.current;
     setLoading(true);
+    setLoadedProfile(null);
     setLoadError(undefined);
     try {
       const next = await loadCommunityProfile(profileId, isSelf ? currentProfile.fullName : undefined);
+      if (generation !== profileLoadGeneration.current) return;
       setLoadedProfile(next);
-      if (!next) setLoadError("This profile is unavailable.");
+      if (!next) setLoadError(t("profileCleanup.unavailable"));
     } catch {
+      if (generation !== profileLoadGeneration.current) return;
       setLoadedProfile(null);
-      setLoadError("Peefit could not load this profile. Check your connection and try again.");
-    } finally { setLoading(false); }
-  }, [currentProfile.fullName, isSelf, profileId]);
+      setLoadError(t("profileCleanup.loadError"));
+    } finally { if (generation === profileLoadGeneration.current) setLoading(false); }
+  }, [currentProfile.fullName, isSelf, profileId, t]);
 
-  useEffect(() => { void reload(); }, [reload]);
-
-  useEffect(() => {
-    if (!loadedProfile) return;
-    setSaved((current) => current.length ? current : loadedProfile.posts.filter((_post, index) => index % 5 === 1).map((post) => post.id));
-    setLiked((current) => current.length ? current : loadedProfile.posts.filter((_post, index) => index % 4 === 0).map((post) => post.id));
-  }, [loadedProfile]);
+  useEffect(() => { void reload(); return () => { profileLoadGeneration.current++; }; }, [reload]);
 
   const profile = useMemo(() => {
     if (!loadedProfile) return null;
@@ -156,18 +136,9 @@ export function CommunityProfileScreen() {
   }, [currentProfile.avatarUrl, currentProfile.bio, currentProfile.fullName, currentProfile.handle, isSelf, loadedProfile, profileId, user?.user_metadata?.full_name]);
 
   const creator = Boolean(profile?.isCreator || (isCreatorRoute && !isValidProfileId(profileId)));
-  const tabs = isSelf ? (creator ? creatorTabs : memberTabs) : publicTabs;
-  useEffect(() => { if (!tabs.some((tab) => tab.id === activeTab)) setActiveTab("feed"); }, [activeTab, tabs]);
-  const visiblePosts = useMemo(() => {
-    if (!profile) return [];
-    if (activeTab === "exclusive") return profile.posts.filter((post) => post.locked);
-    if (activeTab === "shop") return profile.posts.filter((post) => post.category === "Shop");
-    if (activeTab === "live") return profile.posts.filter((post) => post.category === "Live");
-    if (activeTab === "community") return profile.posts.filter((post) => !post.locked);
-    if (activeTab === "saved") return profile.posts.filter((post) => saved.includes(post.id));
-    if (activeTab === "highlight") return profile.posts.filter((post) => liked.includes(post.id) || saved.includes(post.id));
-    return profile.posts;
-  }, [activeTab, liked, profile, saved]);
+  const tabs = profileTabs;
+  const visiblePosts = profile?.posts ?? [];
+  useEffect(() => { setActiveTab("posts"); setLiked([]); setSelectedPost(null); setCommentsPost(null); }, [profileId, user?.id]);
 
   const goBack = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack();
@@ -232,10 +203,10 @@ export function CommunityProfileScreen() {
   }, [alertsEnabled, creator, profileId, t, user]);
 
   if (!fontsLoaded || loading) {
-    return <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Loading profile...</Text></View>;
+    return <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>{t("profile.loading")}</Text></View>;
   }
 
-  if (!profile) return <SafeAreaView style={styles.safeArea}><View style={styles.unavailableCard}><LockKeyhole color={colors.primary} size={36} /><Text style={styles.sectionTitle}>Profile unavailable</Text><Text style={styles.bodyText}>{loadError ?? "This profile cannot be viewed."}</Text><Pressable onPress={goBack} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Back to HUB</Text></Pressable></View></SafeAreaView>;
+  if (!profile) return <SafeAreaView style={styles.safeArea}><View style={styles.unavailableCard}><LockKeyhole color={colors.primary} size={36} /><Text style={styles.sectionTitle}>{t("profileCleanup.unavailable")}</Text><Text style={styles.bodyText}>{loadError ?? t("profileCleanup.unavailable")}</Text><Pressable accessibilityRole="button" onPress={() => void reload()} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>{t("common.retry")}</Text></Pressable><Pressable accessibilityRole="button" onPress={goBack} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>{t("profileCleanup.backHub")}</Text></Pressable></View></SafeAreaView>;
 
   return <SafeAreaView edges={["top"]} style={styles.safeArea}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
@@ -262,12 +233,12 @@ export function CommunityProfileScreen() {
 
       {creator && profile.creatorStats ? <View style={styles.creatorStatsRow}>{Object.entries(profile.creatorStats).map(([label, value]) => <View key={label} style={styles.creatorStat}><Text style={styles.creatorStatValue}>{value}</Text><Text style={styles.creatorStatLabel}>{label.toUpperCase()}</Text></View>)}</View> : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRail}>{tabs.map(({ id, label, icon: Icon }) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: activeTab === id }} onPress={() => setActiveTab(id)} style={({ pressed }) => [styles.tab, activeTab === id && styles.tabActive, pressed && styles.pressed]}><Icon color={activeTab === id ? colors.white : colors.muted} size={16} /><Text style={[styles.tabText, activeTab === id && styles.tabTextActive]}>{label}</Text></Pressable>)}</ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRail}>{tabs.map(({ id, labelKey, icon: Icon }) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: activeTab === id }} onPress={() => setActiveTab(id)} style={({ pressed }) => [styles.tab, activeTab === id && styles.tabActive, pressed && styles.pressed]}><Icon color={activeTab === id ? colors.white : colors.muted} size={16} /><Text style={[styles.tabText, activeTab === id && styles.tabTextActive]}>{t(labelKey)}</Text></Pressable>)}</ScrollView>
 
-      {activeTab === "about" ? <Animated.View entering={FadeInUp.duration(450)} style={styles.aboutCard}><Text style={styles.sectionTitle}>About {profile.name}</Text><Text style={styles.bodyText}>{profile.bio}</Text><View style={styles.aboutLine}><Text style={styles.aboutLabel}>Community posts</Text><Text style={styles.aboutValue}>{profile.stats.posts}</Text></View><View style={styles.aboutLine}><Text style={styles.aboutLabel}>Profile visibility</Text><Text style={styles.aboutValue}>Peefit community</Text></View></Animated.View> : <><View style={styles.feedHeader}><Text style={styles.sectionTitle}>{tabs.find((tab) => tab.id === activeTab)?.label}</Text><Text style={styles.feedCount}>{visiblePosts.length} posts</Text></View>{visiblePosts.length ? <View style={styles.postGrid}>{visiblePosts.map((post, index) => <ProfilePostTile key={post.id} post={post} onOpen={() => setSelectedPost(post)} index={index} />)}</View> : <View style={styles.emptyCard}><Text style={styles.sectionTitle}>No posts yet</Text><Text style={styles.bodyText}>{activeTab === "saved" ? "Saved posts will appear here." : activeTab === "highlight" ? "Posts you react to will appear here." : `${profile.name} has not shared anything here.`}</Text></View>}</>}
+      {activeTab === "about" ? <Animated.View entering={FadeInUp.duration(450)} style={styles.aboutCard}><Text style={styles.sectionTitle}>{t("profileCleanup.about")}</Text><Text style={styles.bodyText}>{profile.bio}</Text><View style={styles.aboutLine}><Text style={styles.aboutLabel}>Community posts</Text><Text style={styles.aboutValue}>{profile.stats.posts}</Text></View><View style={styles.aboutLine}><Text style={styles.aboutLabel}>Profile visibility</Text><Text style={styles.aboutValue}>Peefit community</Text></View></Animated.View> : <><View style={styles.feedHeader}><Text style={styles.sectionTitle}>{t("profileCleanup.posts")}</Text><Text style={styles.feedCount}>{visiblePosts.length}</Text></View>{visiblePosts.length ? <View style={styles.postGrid}>{visiblePosts.map((post, index) => <ProfilePostTile key={post.id} post={post} onOpen={() => setSelectedPost(post)} index={index} />)}</View> : <View style={styles.emptyCard}><Text style={styles.sectionTitle}>{t("community.noPosts")}</Text><Text style={styles.bodyText}>{t("profileCleanup.emptyPosts")}</Text></View>}</>}
       <View style={{ height: 130 }} />
     </ScrollView>
-    <PostPreview post={selectedPost} creator={creator} subscribed={premium.isPremium} liked={Boolean(selectedPost && liked.includes(selectedPost.id))} saved={Boolean(selectedPost && saved.includes(selectedPost.id))} canDelete={isSelf && !selectedPost?.originalPostId} onDelete={() => selectedPost && confirmDeletePost(selectedPost)} onLike={() => selectedPost && setLiked((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onSave={() => selectedPost && setSaved((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onComments={() => { if (selectedPost) setCommentsPost(selectedPost); setSelectedPost(null); }} onRepost={() => selectedPost && handleRepost(selectedPost)} onShare={() => selectedPost && void Share.share({ title: selectedPost.title, message: selectedPost.body })} onSubscribe={() => { setSelectedPost(null); navigation.navigate("Pricing"); }} onClose={() => setSelectedPost(null)} />
+    <PostPreview post={selectedPost} creator={creator} subscribed={premium.isPremium} liked={Boolean(selectedPost && liked.includes(selectedPost.id))} canDelete={isSelf && !selectedPost?.originalPostId} onDelete={() => selectedPost && confirmDeletePost(selectedPost)} onLike={() => selectedPost && setLiked((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onComments={() => { if (selectedPost) setCommentsPost(selectedPost); setSelectedPost(null); }} onRepost={() => selectedPost && handleRepost(selectedPost)} onShare={() => selectedPost && void Share.share({ title: selectedPost.title, message: selectedPost.body })} onSubscribe={() => { setSelectedPost(null); navigation.navigate("Pricing"); }} onClose={() => setSelectedPost(null)} />
     <ProfileCommentsModal post={commentsPost} onClose={() => setCommentsPost(null)} />
     <Modal transparent visible={qrVisible} animationType="fade" onRequestClose={() => setQrVisible(false)}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={StyleSheet.absoluteFill} /><View style={styles.qrCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Share profile</Text><DrawerCloseButton accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={styles.closeButton} /></View><QRCode value={buildProfileUrl(profile.handle || profile.id)} size={190} color={colors.primary} backgroundColor="#FFFFFF" /><Text style={styles.qrHandle}>{profile.handle}</Text><Text style={styles.bodyText}>Scan to open this verified Peefit profile link.</Text><Pressable onPress={() => { setQrVisible(false); navigation.navigate("ProfileScanner"); }} style={styles.qrScanButton}><Text style={styles.subscribeCtaText}>Scan a profile</Text></Pressable></View></View></Modal>
   </SafeAreaView>;
@@ -339,12 +310,12 @@ function ProfileCommentsModal({ post, onClose }: { post: CommunityProfilePost | 
   </Modal>;
 }
 
-function PostPreview({ post, creator, subscribed, liked, saved, canDelete, onDelete, onLike, onSave, onComments, onRepost, onShare, onSubscribe, onClose }: { post: CommunityProfilePost | null; creator: boolean; subscribed: boolean; liked: boolean; saved: boolean; canDelete: boolean; onDelete: () => void; onLike: () => void; onSave: () => void; onComments: () => void; onRepost: () => void; onShare: () => void; onSubscribe: () => void; onClose: () => void }) {
+function PostPreview({ post, creator, subscribed, liked, canDelete, onDelete, onLike, onComments, onRepost, onShare, onSubscribe, onClose }: { post: CommunityProfilePost | null; creator: boolean; subscribed: boolean; liked: boolean; canDelete: boolean; onDelete: () => void; onLike: () => void; onComments: () => void; onRepost: () => void; onShare: () => void; onSubscribe: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   useEffect(() => { setExpanded(false); }, [post?.id]);
   if (!post) return null;
-  return <Modal transparent visible animationType="fade" onRequestClose={onClose}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close post preview" onPress={onClose} style={StyleSheet.absoluteFill} /><View style={[styles.previewCard, expanded && styles.previewCardExpanded]}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Post preview</Text><View style={styles.previewHeaderActions}>{canDelete ? <Pressable accessibilityRole="button" accessibilityLabel={t("community.deletePost")} onPress={onDelete} style={[styles.closeButton, styles.deleteButton]}><Trash2 color="#D14343" size={19} /></Pressable> : null}<DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse post preview" : "Expand post preview"} onPress={() => setExpanded((value) => !value)} style={styles.closeButton} /><DrawerCloseButton accessibilityLabel="Close post preview" onPress={onClose} style={styles.closeButton} /></View></View>{post.originalPostId ? <Text style={styles.repostPreviewMeta}>Reposted from {post.originalAuthorName ?? "Peefit Member"}</Text> : null}{post.imageUrl && post.mediaType === "video" ? <ProfileVideoPlayer uri={post.imageUrl} expanded={expanded} /> : post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={[styles.previewImage, expanded && styles.previewImageExpanded]} /> : null}{post.title ? <Text style={styles.previewTitle}>{post.title}</Text> : null}<Text style={styles.bodyText}>{post.body}</Text>{creator && post.locked && !subscribed ? <Pressable onPress={onSubscribe} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Subscribe to unlock</Text></Pressable> : <><View style={styles.previewActions}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike} style={styles.previewAction}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={18} /><Text style={styles.postActionText}>{post.likes + (liked ? 1 : 0)}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Open comments" onPress={onComments} style={styles.previewAction}><MessageCircle color={colors.muted} size={18} /><Text style={styles.postActionText}>{post.comments}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={post.reposted ? "Undo repost" : "Repost post"} accessibilityState={{ selected: Boolean(post.reposted) }} onPress={onRepost} style={styles.previewAction}><Repeat2 color={post.reposted ? colors.secondary : colors.muted} size={18} /><Text style={[styles.postActionText, post.reposted && { color: colors.secondary }]}>{post.reposted ? "Reposted" : "Repost"}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Save post" onPress={onSave} style={styles.previewAction}><Bookmark color={saved ? colors.primary : colors.muted} fill={saved ? colors.primary : "transparent"} size={18} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Share post" onPress={onShare} style={styles.previewAction}><Send color={colors.muted} size={18} /></Pressable></View></>}</View></View></Modal>;
+  return <Modal transparent visible animationType="fade" onRequestClose={onClose}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close post preview" onPress={onClose} style={StyleSheet.absoluteFill} /><View style={[styles.previewCard, expanded && styles.previewCardExpanded]}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Post preview</Text><View style={styles.previewHeaderActions}>{canDelete ? <Pressable accessibilityRole="button" accessibilityLabel={t("community.deletePost")} onPress={onDelete} style={[styles.closeButton, styles.deleteButton]}><Trash2 color="#D14343" size={19} /></Pressable> : null}<DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse post preview" : "Expand post preview"} onPress={() => setExpanded((value) => !value)} style={styles.closeButton} /><DrawerCloseButton accessibilityLabel="Close post preview" onPress={onClose} style={styles.closeButton} /></View></View>{post.originalPostId ? <Text style={styles.repostPreviewMeta}>Reposted from {post.originalAuthorName ?? "Peefit Member"}</Text> : null}{post.imageUrl && post.mediaType === "video" ? <ProfileVideoPlayer uri={post.imageUrl} expanded={expanded} /> : post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={[styles.previewImage, expanded && styles.previewImageExpanded]} /> : null}{post.title ? <Text style={styles.previewTitle}>{post.title}</Text> : null}<Text style={styles.bodyText}>{post.body}</Text>{creator && post.locked && !subscribed ? <Pressable onPress={onSubscribe} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Subscribe to unlock</Text></Pressable> : <><View style={styles.previewActions}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike} style={styles.previewAction}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={18} /><Text style={styles.postActionText}>{post.likes + (liked ? 1 : 0)}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Open comments" onPress={onComments} style={styles.previewAction}><MessageCircle color={colors.muted} size={18} /><Text style={styles.postActionText}>{post.comments}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={post.reposted ? "Undo repost" : "Repost post"} accessibilityState={{ selected: Boolean(post.reposted) }} onPress={onRepost} style={styles.previewAction}><Repeat2 color={post.reposted ? colors.secondary : colors.muted} size={18} /><Text style={[styles.postActionText, post.reposted && { color: colors.secondary }]}>{post.reposted ? "Reposted" : "Repost"}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Share post" onPress={onShare} style={styles.previewAction}><Send color={colors.muted} size={18} /></Pressable></View></>}</View></View></Modal>;
 }
 
 function ProfileVideoPlayer({ uri, expanded }: { uri: string; expanded: boolean }) {

@@ -2379,5 +2379,13 @@
     "groupJoinApproved": "入群申请已通过",
     "groupJoinDeclined": "入群申请已拒绝",
     "groupNewMessage": "新群消息"
+  },
+  "profileCleanup": {
+    "posts": "帖子",
+    "about": "简介",
+    "unavailable": "个人资料不可用",
+    "loadError": "无法加载个人资料，请重试。",
+    "backHub": "返回 HUB",
+    "emptyPosts": "暂无可显示的帖子。"
   }
 }

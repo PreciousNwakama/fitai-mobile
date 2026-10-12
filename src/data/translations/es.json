@@ -2381,5 +2381,13 @@
     "groupJoinApproved": "Solicitud de grupo aprobada",
     "groupJoinDeclined": "Solicitud de grupo rechazada",
     "groupNewMessage": "Nuevo mensaje de grupo"
+  },
+  "profileCleanup": {
+    "posts": "Publicaciones",
+    "about": "Acerca de",
+    "unavailable": "Perfil no disponible",
+    "loadError": "No se pudo cargar este perfil. Inténtalo de nuevo.",
+    "backHub": "Volver al HUB",
+    "emptyPosts": "Todavía no hay publicaciones."
   }
 }

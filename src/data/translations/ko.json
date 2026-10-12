@@ -2386,5 +2386,13 @@
     "groupJoinApproved": "그룹 가입 요청 승인됨",
     "groupJoinDeclined": "그룹 가입 요청 거절됨",
     "groupNewMessage": "새 그룹 메시지"
+  },
+  "profileCleanup": {
+    "posts": "게시물",
+    "about": "소개",
+    "unavailable": "프로필을 볼 수 없습니다",
+    "loadError": "프로필을 불러오지 못했습니다. 다시 시도해 주세요.",
+    "backHub": "HUB로 돌아가기",
+    "emptyPosts": "아직 표시할 게시물이 없습니다."
   }
 }

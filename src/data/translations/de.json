@@ -2379,5 +2379,13 @@
     "groupJoinApproved": "Gruppenanfrage genehmigt",
     "groupJoinDeclined": "Gruppenanfrage abgelehnt",
     "groupNewMessage": "Neue Gruppennachricht"
+  },
+  "profileCleanup": {
+    "posts": "Beiträge",
+    "about": "Über",
+    "unavailable": "Profil nicht verfügbar",
+    "loadError": "Dieses Profil konnte nicht geladen werden. Bitte erneut versuchen.",
+    "backHub": "Zurück zum HUB",
+    "emptyPosts": "Noch keine Beiträge vorhanden."
   }
 }

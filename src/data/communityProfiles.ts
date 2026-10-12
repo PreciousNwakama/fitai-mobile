@@ -140,7 +140,8 @@ export async function loadCommunityProfile(id: string, fallbackName?: string) {
     if (error || !row || row.access_status !== "available" || !row.id) return null;
     const name = String(row.full_name ?? fallbackName ?? "Peefit Member");
     const handle = row.handle ? String(row.handle) : name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member";
-    const { data: postRows } = await supabase.from("community_posts").select("id,content,category,created_at,likes_count,comments_count,is_premium,media_urls").eq("user_id", id).order("created_at", { ascending: false }).limit(50);
+    const { data: postRows, error: postsError } = await supabase.from("community_posts").select("id,content,category,created_at,likes_count,comments_count,is_premium,media_urls").eq("user_id", id).order("created_at", { ascending: false }).limit(50);
+    if (postsError) throw postsError;
     const mapProfilePost = async (post: Record<string, any>): Promise<CommunityProfilePost> => {
       const content = parsePostContent(String(post.content ?? ""));
       const mediaReference = getFirstMediaReference(post.media_urls);
@@ -154,11 +155,13 @@ export async function loadCommunityProfile(id: string, fallbackName?: string) {
     const viewerRepostedIds = new Set((viewerRepostResult.data ?? []).map((repost) => String(repost.post_id)));
     const ownPosts = await Promise.all((postRows ?? []).map(async (post) => ({ ...(await mapProfilePost(post)), reposted: viewerRepostedIds.has(String(post.id)) })));
     const repostResult = await supabase.from("community_reposts").select("id,post_id,created_at").eq("user_id", id).order("created_at", { ascending: false });
-    const repostRows = repostResult.error ? [] : (repostResult.data ?? []);
+    if (repostResult.error) throw repostResult.error;
+    const repostRows = repostResult.data ?? [];
     const repostIds = repostRows.map((repost) => String(repost.post_id));
     const viewerSharedRepostResult = authData.user?.id && repostIds.length ? await supabase.from("community_reposts").select("post_id").eq("user_id", authData.user.id).in("post_id", repostIds) : { data: [] };
     const viewerSharedRepostedIds = new Set((viewerSharedRepostResult.data ?? []).map((repost) => String(repost.post_id)));
-    const { data: repostPostRows } = repostIds.length ? await supabase.from("community_posts").select("id,user_id,content,category,created_at,likes_count,comments_count,is_premium,media_urls").in("id", repostIds) : { data: [] };
+    const { data: repostPostRows, error: repostPostsError } = repostIds.length ? await supabase.from("community_posts").select("id,user_id,content,category,created_at,likes_count,comments_count,is_premium,media_urls").in("id", repostIds) : { data: [], error: null };
+    if (repostPostsError) throw repostPostsError;
     const repostByPostId = new Map(repostRows.map((repost) => [String(repost.post_id), repost]));
     const originalAuthorIds = Array.from(new Set((repostPostRows ?? []).map((post) => String(post.user_id))));
     const originalProfiles = await Promise.all(originalAuthorIds.map(async (authorId) => {

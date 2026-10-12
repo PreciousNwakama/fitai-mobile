@@ -2386,5 +2386,13 @@
     "groupJoinApproved": "समूह अनुरोध स्वीकृत",
     "groupJoinDeclined": "समूह अनुरोध अस्वीकृत",
     "groupNewMessage": "नया समूह संदेश"
+  },
+  "profileCleanup": {
+    "posts": "पोस्ट",
+    "about": "परिचय",
+    "unavailable": "प्रोफ़ाइल उपलब्ध नहीं है",
+    "loadError": "प्रोफ़ाइल लोड नहीं हो सकी। फिर से कोशिश करें।",
+    "backHub": "HUB पर वापस जाएँ",
+    "emptyPosts": "अभी कोई पोस्ट नहीं है।"
   }
 }

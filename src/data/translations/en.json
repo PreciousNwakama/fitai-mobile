@@ -2372,5 +2372,13 @@
     "groupJoinApproved": "Group request approved",
     "groupJoinDeclined": "Group request declined",
     "groupNewMessage": "New group message"
+  },
+  "profileCleanup": {
+    "posts": "Posts",
+    "about": "About",
+    "unavailable": "Profile unavailable",
+    "loadError": "Could not load this profile. Please try again.",
+    "backHub": "Back to HUB",
+    "emptyPosts": "No posts to show yet."
   }
 }

@@ -2390,5 +2390,13 @@
     "groupJoinApproved": "Prośba o dołączenie zatwierdzona",
     "groupJoinDeclined": "Prośba o dołączenie odrzucona",
     "groupNewMessage": "Nowa wiadomość grupowa"
+  },
+  "profileCleanup": {
+    "posts": "Posty",
+    "about": "Informacje",
+    "unavailable": "Profil niedostępny",
+    "loadError": "Nie udało się wczytać profilu. Spróbuj ponownie.",
+    "backHub": "Wróć do HUB",
+    "emptyPosts": "Brak postów do wyświetlenia."
   }
 }
