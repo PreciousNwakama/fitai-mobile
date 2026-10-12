@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 import { getQuoteOfTheDay } from "../data/quotes";
 import { supabase } from "../lib/supabase";
 import { getTodaySteps } from "./HealthService";
+import {chatLocale} from "../utils/chatLocalization";
 
 export type NotificationPermissionResult = {
   granted: boolean;
@@ -562,23 +563,33 @@ async function loadLocalNotificationPreferences(): Promise<NotificationPreferenc
   }
 }
 
+const pushRegistrationKey = (userId: string) => 'peefit:push-device:v1:' + userId;
+let pushRegistrationWrites:Promise<unknown>=Promise.resolve();
+const pausedPushRegistrations=new Set<string>();
+export function resumePushRegistration(userId:string){pausedPushRegistrations.delete(userId);}
 async function savePushToken(userId: string, token: string) {
-  if (!supabase) {
-    return;
-  }
-
-  try {
-    await supabase.from("notification_push_tokens").upsert({
-      user_id: userId,
-      token,
-      platform: Platform.OS,
-      device_name: Constants.deviceName ?? Platform.OS,
-      updated_at: new Date().toISOString()
-    }, { onConflict: "user_id,token" });
-  } catch {
-    // Push tokens are best-effort; local notifications still work without backend storage.
-  }
+  const write=pushRegistrationWrites.catch(()=>undefined).then(async()=>{
+  if (!supabase) return;
+  if(pausedPushRegistrations.has(userId))throw Error('Registration cancelled');
+  await AsyncStorage.setItem(pushRegistrationKey(userId), token);
+  const result = await supabase.rpc('register_notification_token', { expected_user: userId, device_token: token, device_platform: Platform.OS, device_label: Constants.deviceName ?? Platform.OS, device_language:chatLocale().split('-')[0] });
+  if (result.error) throw Error('Push registration unavailable');
+  });
+  pushRegistrationWrites=write;await write;
 }
+export async function unregisterPushDevice(userId: string) {
+  pausedPushRegistrations.add(userId);
+  await pushRegistrationWrites.catch(()=>undefined);
+  if (!supabase) return;
+  const token = await AsyncStorage.getItem(pushRegistrationKey(userId));
+  if (!token) return;
+  const auth=await supabase.auth.getUser();
+  if(auth.error||auth.data.user?.id!==userId)throw Error('Session changed');
+  const { error } = await supabase.from('notification_push_tokens').delete().eq('user_id', userId).eq('token', token);
+  if (error) throw Error('Push device removal unavailable');
+  await AsyncStorage.removeItem(pushRegistrationKey(userId));
+}
+export async function syncPushDeviceLanguage(userId:string){const token=await AsyncStorage.getItem(pushRegistrationKey(userId));if(token)await savePushToken(userId,token);}
 
 function normalizePermissionStatus(status: string): NotificationPermissionResult["status"] {
   if (status === "granted" || status === "denied" || status === "undetermined") {
@@ -625,7 +636,7 @@ export async function deliverPendingPushNotifications() {
     const { error } = await supabase.functions.invoke("send-push-notifications", { body: {} });
     if (error) throw error;
   } catch {
-    // Delivery is retried on the next authenticated app open.
+    // Server cron retries independently; app opening also requests a scoped pass.
   }
 }
 

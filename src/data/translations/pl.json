@@ -2383,6 +2383,12 @@
     "groupScanHelp": "Profile i zaproszenia do grup",
     "groupScannerTrust": "Peefit weryfikuje kod. Dołączenie do grupy wymaga Twojego potwierdzenia.",
     "groupScanAnother": "Skanuj kolejny kod",
-    "groupInvitedBy": "{{name}} zaprosił Cię do {{group}}."
+    "groupInvitedBy": "{{name}} zaprosił Cię do {{group}}.",
+    "groupReportNotes": "Opcjonalne uwagi",
+    "groupReportSubmit": "Wyślij zgłoszenie",
+    "groupReportPrivate": "Tylko Ty i upoważnieni moderatorzy Peefit mogą zobaczyć Twoje zgłoszenie.",
+    "groupJoinApproved": "Prośba o dołączenie zatwierdzona",
+    "groupJoinDeclined": "Prośba o dołączenie odrzucona",
+    "groupNewMessage": "Nowa wiadomość grupowa"
   }
 }

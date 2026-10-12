@@ -2379,6 +2379,12 @@
     "groupScanHelp": "प्रोफ़ाइल और समूह निमंत्रण",
     "groupScannerTrust": "Peefit कोड की पुष्टि करता है। समूह में जुड़ने से पहले आपकी पुष्टि ज़रूरी है।",
     "groupScanAnother": "दूसरा कोड स्कैन करें",
-    "groupInvitedBy": "{{name}} ने आपको {{group}} में आमंत्रित किया।"
+    "groupInvitedBy": "{{name}} ने आपको {{group}} में आमंत्रित किया।",
+    "groupReportNotes": "वैकल्पिक नोट्स",
+    "groupReportSubmit": "रिपोर्ट भेजें",
+    "groupReportPrivate": "केवल आप और Peefit के अधिकृत समीक्षक आपकी रिपोर्ट देख सकते हैं।",
+    "groupJoinApproved": "समूह अनुरोध स्वीकृत",
+    "groupJoinDeclined": "समूह अनुरोध अस्वीकृत",
+    "groupNewMessage": "नया समूह संदेश"
   }
 }

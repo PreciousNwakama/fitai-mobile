@@ -2383,6 +2383,12 @@
     "groupScanHelp": "Профили и приглашения в группы",
     "groupScannerTrust": "Peefit проверяет код. Вступление в группу требует вашего подтверждения.",
     "groupScanAnother": "Сканировать другой код",
-    "groupInvitedBy": "{{name}} пригласил вас в {{group}}."
+    "groupInvitedBy": "{{name}} пригласил вас в {{group}}.",
+    "groupReportNotes": "Примечания (необязательно)",
+    "groupReportSubmit": "Отправить жалобу",
+    "groupReportPrivate": "Вашу жалобу видите только вы и уполномоченные модераторы Peefit.",
+    "groupJoinApproved": "Заявка в группу одобрена",
+    "groupJoinDeclined": "Заявка в группу отклонена",
+    "groupNewMessage": "Новое сообщение в группе"
   }
 }

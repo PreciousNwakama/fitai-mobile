@@ -13,6 +13,10 @@ export async function loadGroupManagement(threadId:string):Promise<GroupManageme
  const {data,error}=await supabase.rpc("get_group_management",{target:threadId});if(error)throw error;if(!data)throw {code:"42501"};const key=`${(await supabase.auth.getSession()).data.session?.user.id}:${threadId}`,boundary=String(data.historyVisibleFrom);if(accessSessions.get(key)!==boundary){accessNotices.delete(key);accessSessions.set(key,boundary);}return data;
 }
 async function authenticated(userId:string){if(!supabase)throw Error("Messaging unavailable");const {data,error}=await supabase.auth.getUser();if(error||data.user?.id!==userId)throw {code:"PGRST301"};return supabase;}
+export type GroupReportReason="spam"|"harassment"|"unsafe_content"|"other";
+export async function reportGroup(threadId:string,userId:string,reason:GroupReportReason,notes:string){
+ const client=await authenticated(userId);const {data,error}=await client.rpc("report_chat_group",{target:threadId,reason_code:reason,report_notes:notes.trim(),expected_user:userId});if(error)throw error;return data as string;
+}
 export async function updateGroupDetails(threadId:string,userId:string,patch:{title?:string;notice?:string}){
  const client=await authenticated(userId);const {data,error}=await client.rpc("update_group_details",{target:threadId,new_title:patch.title??null,new_notice:patch.notice??null});if(error)throw error;return data as GroupManagement;
 }

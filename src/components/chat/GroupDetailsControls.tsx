@@ -8,6 +8,7 @@ import {useAuth} from "../../data/auth";
 import {useGroupManagement} from "../../data/useGroupManagement";
 import {manageGroup,updateGroupDetails} from "../../services/GroupManagementService";
 import {ChatModal} from "./ChatModal";
+import {GroupReportControl} from "./GroupReportControl";
 import {chatT} from "../../utils/chatLocalization";
 import {chatPalette as c} from "../../theme/chatPalette";
 export function GroupDetailsControls({threadId,onChanged,children}:{threadId:string;onChanged:()=>void;children?:ReactNode}){
@@ -30,6 +31,7 @@ export function GroupDetailsControls({threadId,onChanged,children}:{threadId:str
   <Pressable accessibilityRole="button" onPress={()=>navigation.navigate("GroupQr",{threadId})} style={s.row}><Text style={s.link}>{chatT("groupQr")}</Text></Pressable>
   {manager?<Pressable accessibilityRole="button" onPress={()=>navigation.navigate("GroupManagement",{threadId})} style={s.row}><Text style={s.link}>{chatT("groupManage")}</Text></Pressable>:null}
   {children}
+  <GroupReportControl threadId={threadId}/>
   <Pressable accessibilityRole="button" disabled={busy} onPress={leave} style={s.row}><Text style={s.danger}>{chatT("groupLeave")}</Text></Pressable></>:null}
   <ChatModal title={chatT(editor==="title"?"groupName":"groupNotice")} visible={Boolean(editor)} transparent animationType="fade" onRequestClose={()=>{if(!busy)setEditor(null);}}><View style={s.modal}><Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={()=>{if(!busy)setEditor(null);}}/><ScrollView keyboardShouldPersistTaps="handled" style={s.sheet} contentContainerStyle={{padding:16,gap:12}}>{manager?<><TextInput accessibilityLabel={chatT(editor==="title"?"groupName":"groupNotice")} multiline={editor==="notice"} maxLength={editor==="title"?100:4000} value={text} onChangeText={setText} editable={!busy} style={[s.input,editor==="notice"&&{minHeight:140}]}/><Pressable accessibilityRole="button" disabled={busy||editor==="title"&&!text.trim()} onPress={()=>void save()} style={s.button}><Text style={{color:"white"}}>{chatT(editor==="notice"?"groupPublishNotice":"groupSave")}</Text></Pressable></>:<Text style={s.label}>{text||chatT("groupNoNotice")}</Text>}{busy?<ActivityIndicator color={c.primary}/>:null}</ScrollView></View></ChatModal>
  </View>;

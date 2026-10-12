@@ -2372,6 +2372,12 @@
     "groupScanHelp": "个人资料和群组邀请",
     "groupScannerTrust": "Peefit 会验证二维码。入群前必须由你确认。",
     "groupScanAnother": "扫描其他二维码",
-    "groupInvitedBy": "{{name}} 邀请你加入 {{group}}。"
+    "groupInvitedBy": "{{name}} 邀请你加入 {{group}}。",
+    "groupReportNotes": "备注（选填）",
+    "groupReportSubmit": "提交举报",
+    "groupReportPrivate": "只有您和获授权的 Peefit 审核人员可以查看您的举报。",
+    "groupJoinApproved": "入群申请已通过",
+    "groupJoinDeclined": "入群申请已拒绝",
+    "groupNewMessage": "新群消息"
   }
 }

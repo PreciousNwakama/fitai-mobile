@@ -2379,6 +2379,12 @@
     "groupScanHelp": "프로필 및 그룹 초대",
     "groupScannerTrust": "Peefit이 코드를 확인합니다. 그룹 가입 전에는 본인의 확인이 필요합니다.",
     "groupScanAnother": "다른 코드 스캔",
-    "groupInvitedBy": "{{name}}님이 {{group}}에 초대했습니다."
+    "groupInvitedBy": "{{name}}님이 {{group}}에 초대했습니다.",
+    "groupReportNotes": "선택 사항 메모",
+    "groupReportSubmit": "신고 보내기",
+    "groupReportPrivate": "본인과 권한이 있는 Peefit 검토자만 신고를 볼 수 있습니다.",
+    "groupJoinApproved": "그룹 가입 요청 승인됨",
+    "groupJoinDeclined": "그룹 가입 요청 거절됨",
+    "groupNewMessage": "새 그룹 메시지"
   }
 }

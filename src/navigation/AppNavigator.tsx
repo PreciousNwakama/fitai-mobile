@@ -1,5 +1,6 @@
+import {resolveChatNotification} from '../services/ChatNotificationService';
 import {GroupQrScreen,GroupInvitationScreen,GroupInviteContactsScreen} from "../screens/GroupInvitationScreens";
-import {readPendingGroupInvitation,clearPendingGroupInvitation,groupInvitationFromNotification} from "../services/GroupInvitationService";
+import {readPendingGroupInvitation,clearPendingGroupInvitation} from "../services/GroupInvitationService";
 import {useGroupRevocations} from "../data/useGroupRevocations";
 import {GroupManagementScreen} from "../screens/GroupManagementScreen";
 import { ManageInterestsScreen } from "../screens/ManageInterestsScreen";
@@ -251,7 +252,7 @@ export function AppNavigator() {
     const target=reminderTarget(responseData);
     if(!target&&typeof responseData?.peefitNotificationId==="string"){
       let active=true;
-      void groupInvitationFromNotification(responseData.peefitNotificationId,session.user.id).then(token=>{if(active&&token&&navigationRef.isReady()){navigationRef.navigate("GroupInvitation",{token});setReminderResponse(null);void Notifications.clearLastNotificationResponseAsync().catch(()=>undefined);}}).catch(()=>undefined);
+      void resolveChatNotification(responseData.peefitNotificationId,session.user.id).then(destination=>{if(!active||!destination||!navigationRef.isReady())return;if(destination.screen==="GroupInvitation")navigationRef.navigate(destination.screen,{token:destination.token});else if(destination.screen==="Notifications")navigationRef.navigate("Notifications");else if(destination.screen==="ChatDetail")navigationRef.navigate(destination.screen,{threadId:destination.threadId,focusMessageId:destination.focusMessageId});else navigationRef.navigate(destination.screen,{threadId:destination.threadId});setReminderResponse(null);void Notifications.clearLastNotificationResponseAsync().catch(()=>undefined);}).catch(()=>undefined);
       return()=>{active=false;};
     }
     if(!target||reminderResponse.actionIdentifier!==Notifications.DEFAULT_ACTION_IDENTIFIER){setReminderResponse(null);return;}

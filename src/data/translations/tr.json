@@ -2379,6 +2379,12 @@
     "groupScanHelp": "Profiller ve grup davetleri",
     "groupScannerTrust": "Peefit kodu doğrular. Gruba katılmadan önce onayınız gerekir.",
     "groupScanAnother": "Başka kod tara",
-    "groupInvitedBy": "{{name}} sizi {{group}} grubuna davet etti."
+    "groupInvitedBy": "{{name}} sizi {{group}} grubuna davet etti.",
+    "groupReportNotes": "İsteğe bağlı notlar",
+    "groupReportSubmit": "Şikayeti gönder",
+    "groupReportPrivate": "Şikayetinizi yalnızca siz ve yetkili Peefit inceleyicileri görebilir.",
+    "groupJoinApproved": "Grup isteği onaylandı",
+    "groupJoinDeclined": "Grup isteği reddedildi",
+    "groupNewMessage": "Yeni grup mesajı"
   }
 }

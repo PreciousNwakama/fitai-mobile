@@ -9,7 +9,9 @@ import { getEnabledSocialAuthProviders, getSupabaseConfigMessage, isSupabaseConf
 import { isAuthBypassEnabled, previewSession } from "../config/preview";
 import { captureApiError, setCrashReportingUser } from "../services/CrashReportingService";
 import { trackAppEvent } from "../services/EventTrackingService";
-import { deliverPendingPushNotifications, setupNotifications } from "../services/NotificationService";
+import { deliverPendingPushNotifications, setupNotifications, unregisterPushDevice, syncPushDeviceLanguage, resumePushRegistration } from "../services/NotificationService";
+import {chatT} from "../utils/chatLocalization";
+import i18n from "../i18n";
 
 type AuthContextValue = {
   session: Session | null;
@@ -93,7 +95,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session?.user.id) return;
+    resumePushRegistration(session.user.id);
     void setupNotifications(session.user.id).then(() => deliverPendingPushNotifications());
+    const userId=session.user.id;
+    const languageChanged=()=>{void syncPushDeviceLanguage(userId).catch(()=>undefined);};
+    i18n.on('languageChanged',languageChanged);
+    return()=>{i18n.off('languageChanged',languageChanged);};
   }, [session?.user.id]);
 
   useEffect(() => {
@@ -346,6 +353,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
+        if (session?.user.id) {
+          try { await unregisterPushDevice(session.user.id); }
+          catch { throw Error(chatT("tryAgain")); }
+        }
         const { error } = await supabase.auth.signOut();
         if (error) {
           captureApiError(error, {

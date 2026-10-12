@@ -74,7 +74,8 @@ begin
  insert into group_join_requests(id,thread_id,user_id) values(r,t,c);perform set_config('peefit.m4.request',r::text,true);
  if (select count(*) from message_thread_members where thread_id=t and role='owner')<>1 then raise exception 'Transfer broke owner invariant';end if;
  if not exists(select 1 from notifications where user_id=current_setting('peefit.m4.b')::uuid and entity_id=t::text) then raise exception 'Notice did not create notification';end if;
- if exists(select 1 from notification_delivery_queue q join notifications n on n.id=q.notification_id where n.user_id=current_setting('peefit.m4.b')::uuid and n.entity_id=t::text) then raise exception 'Muted notice pushed';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('peefit.m4.b'),true);
+ if exists(select 1 from notifications n where n.user_id=current_setting('peefit.m4.b')::uuid and n.entity_id=t::text and chat_notification_push_allowed(n.id)) then raise exception 'Muted notice eligible for push';end if;
  if not exists(select 1 from group_invitations where thread_id=t and expires_at-created_at=interval '7 days') then raise exception 'QR reset expiry incorrect';end if;
 end $$;
 set local role authenticated;

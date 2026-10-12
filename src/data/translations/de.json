@@ -2372,6 +2372,12 @@
     "groupScanHelp": "Profile und Gruppeneinladungen",
     "groupScannerTrust": "Peefit prüft den Code. Vor einem Gruppenbeitritt musst du bestätigen.",
     "groupScanAnother": "Weiteren Code scannen",
-    "groupInvitedBy": "{{name}} hat dich zu {{group}} eingeladen."
+    "groupInvitedBy": "{{name}} hat dich zu {{group}} eingeladen.",
+    "groupReportNotes": "Optionale Anmerkungen",
+    "groupReportSubmit": "Meldung senden",
+    "groupReportPrivate": "Nur du und autorisierte Peefit-Prüfer können deine Meldung sehen.",
+    "groupJoinApproved": "Gruppenanfrage genehmigt",
+    "groupJoinDeclined": "Gruppenanfrage abgelehnt",
+    "groupNewMessage": "Neue Gruppennachricht"
   }
 }
