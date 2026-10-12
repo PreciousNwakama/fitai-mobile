@@ -105,7 +105,7 @@ export function useHubData() {
     const current = mergePostLikes(owner, [post])[0];
     requestPostLike(owner, current, !current.liked, () => { if (account.current === owner) Alert.alert(i18n.t("common.error")); });
   }, [user?.id]);
-  useEffect(() => subscribeSavedPosts((owner, id, saved) => { if (account.current === owner) { saveRevision.current++; setPosts(current => current.map(post => post.id === id ? { ...post, saved } : post)); } }), [setPosts]);
+  useEffect(() => subscribeSavedPosts((owner, id, saved, kind) => { if (kind && kind !== "post") return; if (account.current === owner) { saveRevision.current++; setPosts(current => current.map(post => post.id === id ? { ...post, saved } : post)); } }), [setPosts]);
   const savePost = useCallback(async (id: string) => {
     const owner = user?.id;
     if (!owner) return;

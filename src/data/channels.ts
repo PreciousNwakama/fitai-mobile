@@ -579,38 +579,6 @@ export async function createChannelPost(input: ChannelPostInput) {
   return post;
 }
 
-export async function toggleChannelPostLike(postId: string) {
-  const posts = await loadRawPosts();
-  const next = posts.map((post) => post.id === postId
-    ? { ...post, liked: !post.liked, likes: post.liked ? Math.max(post.likes - 1, 0) : post.likes + 1 }
-    : post);
-  await AsyncStorage.setItem(channelPostsKey, JSON.stringify(next));
-  return next.find((post) => post.id === postId);
-}
-
-export async function toggleChannelPostSave(postId: string) {
-  const posts = await loadRawPosts();
-  const next = posts.map((post) => post.id === postId ? { ...post, saved: !post.saved } : post);
-  await AsyncStorage.setItem(channelPostsKey, JSON.stringify(next));
-  return next.find((post) => post.id === postId);
-}
-
-export async function addChannelComment(postId: string, authorName: string, text: string) {
-  const posts = await loadRawPosts();
-  const next = posts.map((post) => post.id === postId
-    ? {
-        ...post,
-        comments: [
-          ...post.comments,
-          { id: `comment-${Date.now()}`, authorName, text: text.trim(), createdAt: now() }
-        ]
-      }
-    : post);
-
-  await AsyncStorage.setItem(channelPostsKey, JSON.stringify(next));
-  return next.find((post) => post.id === postId);
-}
-
 export function getEducatorLevel(memberCount: number) {
   if (memberCount >= 1000) {
     return { name: "Peefit Educator", next: "Verified Educator", progress: 100, remaining: 0 };

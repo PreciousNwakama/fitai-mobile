@@ -2423,5 +2423,19 @@
     "retryDraft": "Tu borrador y foto están guardados. Inténtalo de nuevo.",
     "openImage": "Abrir imagen",
     "loadError": "No se pudo cargar este canal. Inténtalo de nuevo."
+  },
+  "channelEngagement": {
+    "postOptions": "Opciones de publicación",
+    "pinPost": "Fijar publicación",
+    "unpinPost": "Desfijar publicación",
+    "commentsOn": "Activar comentarios",
+    "commentsOff": "Desactivar comentarios",
+    "reportPost": "Denunciar publicación",
+    "deleteCommentConfirm": "¿Eliminar este comentario?",
+    "noComments": "Aún no hay comentarios.",
+    "commentsUnavailable": "Los comentarios no están disponibles para esta cuenta o publicación.",
+    "memberOnly": "Las reacciones y comentarios dependen de la membresía y los ajustes del canal.",
+    "unlike": "Quitar Me gusta",
+    "reportReceived": "Peefit revisará esta publicación."
   }
 }

@@ -2421,5 +2421,19 @@
     "retryDraft": "草稿和照片已保存，请重试。",
     "openImage": "打开图片",
     "loadError": "无法加载此频道，请重试。"
+  },
+  "channelEngagement": {
+    "postOptions": "帖子选项",
+    "pinPost": "置顶帖子",
+    "unpinPost": "取消置顶",
+    "commentsOn": "开启评论",
+    "commentsOff": "关闭评论",
+    "reportPost": "举报帖子",
+    "deleteCommentConfirm": "删除这条评论？",
+    "noComments": "暂无评论。",
+    "commentsUnavailable": "此账户或帖子暂不可评论。",
+    "memberOnly": "点赞和评论取决于成员身份及频道设置。",
+    "unlike": "取消点赞",
+    "reportReceived": "Peefit 将审核此帖子。"
   }
 }

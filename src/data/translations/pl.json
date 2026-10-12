@@ -2432,5 +2432,19 @@
     "retryDraft": "Szkic i zdjęcie zostały zapisane. Spróbuj ponownie.",
     "openImage": "Otwórz obraz",
     "loadError": "Nie udało się wczytać tego kanału. Spróbuj ponownie."
+  },
+  "channelEngagement": {
+    "postOptions": "Opcje posta",
+    "pinPost": "Przypnij post",
+    "unpinPost": "Odepnij post",
+    "commentsOn": "Włącz komentarze",
+    "commentsOff": "Wyłącz komentarze",
+    "reportPost": "Zgłoś post",
+    "deleteCommentConfirm": "Usunąć ten komentarz?",
+    "noComments": "Brak komentarzy.",
+    "commentsUnavailable": "Komentarze są niedostępne dla tego konta lub posta.",
+    "memberOnly": "Reakcje i komentarze zależą od członkostwa i ustawień kanału.",
+    "unlike": "Usuń polubienie",
+    "reportReceived": "Peefit sprawdzi ten post."
   }
 }

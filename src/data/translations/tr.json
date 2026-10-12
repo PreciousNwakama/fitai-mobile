@@ -2428,5 +2428,19 @@
     "retryDraft": "Taslağınız ve fotoğrafınız kaydedildi. Tekrar deneyin.",
     "openImage": "Görseli aç",
     "loadError": "Bu kanal yüklenemedi. Tekrar deneyin."
+  },
+  "channelEngagement": {
+    "postOptions": "Gönderi seçenekleri",
+    "pinPost": "Gönderiyi sabitle",
+    "unpinPost": "Gönderiyi sabitlemeyi kaldır",
+    "commentsOn": "Yorumları aç",
+    "commentsOff": "Yorumları kapat",
+    "reportPost": "Gönderiyi bildir",
+    "deleteCommentConfirm": "Bu yorum silinsin mi?",
+    "noComments": "Henüz yorum yok.",
+    "commentsUnavailable": "Bu hesap veya gönderi için yorumlar kullanılamıyor.",
+    "memberOnly": "Tepkiler ve yorumlar üyelik ve kanal ayarlarına bağlıdır.",
+    "unlike": "Beğeniyi kaldır",
+    "reportReceived": "Peefit bu gönderiyi inceleyecek."
   }
 }

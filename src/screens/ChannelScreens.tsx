@@ -1,3 +1,4 @@
+import { ChannelPostInteractions } from "../components/ChannelPostInteractions";
 import { useTranslation } from "react-i18next";
 import { createMessageId as randomUUID } from "../services/MessagingService";
 import { readChannelDraft, writeChannelDraft, publishChannelDraft, retainChannelPhoto } from "../services/ChannelPublicationService";
@@ -36,7 +37,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../data/auth";
 import {
-  addChannelComment,
   createChannel,
   createChannelPost,
   formatChannelCount,
@@ -50,8 +50,6 @@ import {
   loadChannels,
   resolveChannelJoinRequest,
   submitChannelJoinRequest,
-  toggleChannelPostLike,
-  toggleChannelPostSave,
   type Channel,
   type ChannelInput,
   type ChannelJoinRequest,
@@ -211,7 +209,7 @@ export function ChannelDetailScreen() {
   const [posts, setPosts] = useState<ChannelPost[]>([]);
   const [joinReasonOpen, setJoinReasonOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+
 
   const load = useCallback(async () => {
     const version = ++generation.current;
@@ -227,7 +225,7 @@ export function ChannelDetailScreen() {
   }, [channelId, userId]);
 
   useFocusEffect(useCallback(() => {
-    setChannel(null); setPosts([]); setCommentDrafts({}); void load();
+    setChannel(null); setPosts([]); void load();
     return () => { generation.current++; };
   }, [load]));
 
@@ -277,20 +275,6 @@ export function ChannelDetailScreen() {
     Alert.alert("Request sent", "The channel owner can approve your request from their owner tools.");
   }
 
-  async function refreshPost(postId: string) {
-    const nextPosts = await loadChannelPosts(channelId);
-    setPosts(nextPosts);
-    setCommentDrafts((current) => ({ ...current, [postId]: "" }));
-  }
-
-  async function handleAddComment(postId: string) {
-    const text = commentDrafts[postId]?.trim();
-    if (!text) {
-      return;
-    }
-    await addChannelComment(postId, authorName, text);
-    await refreshPost(postId);
-  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -345,19 +329,7 @@ export function ChannelDetailScreen() {
               <ChannelPostCard
                 post={pinnedPost}
                 onOpen={() => openPost(pinnedPost)} onImageOpen={() => navigation.navigate("ChannelPostDetail",{channelId,postId:pinnedPost.id,openImage:true})}
-                ownerCanManage={channel.isOwner}
-                canComment={channel.commentsEnabled && pinnedPost.commentsEnabled}
-                commentDraft={commentDrafts[pinnedPost.id] ?? ""}
-                onDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [pinnedPost.id]: text }))}
-                onLike={async () => {
-                  await toggleChannelPostLike(pinnedPost.id);
-                  await refreshPost(pinnedPost.id);
-                }}
-                onSave={async () => {
-                  await toggleChannelPostSave(pinnedPost.id);
-                  await refreshPost(pinnedPost.id);
-                }}
-                onComment={() => handleAddComment(pinnedPost.id)}
+                onChanged={() => void load()} onDeleted={() => void load()}
               />
             </>
           ) : null}
@@ -373,19 +345,7 @@ export function ChannelDetailScreen() {
               key={post.id}
               post={post}
               onOpen={() => openPost(post)} onImageOpen={() => navigation.navigate("ChannelPostDetail",{channelId,postId:post.id,openImage:true})}
-              ownerCanManage={channel.isOwner}
-              canComment={channel.commentsEnabled && post.commentsEnabled}
-              commentDraft={commentDrafts[post.id] ?? ""}
-              onDraftChange={(text) => setCommentDrafts((current) => ({ ...current, [post.id]: text }))}
-              onLike={async () => {
-                await toggleChannelPostLike(post.id);
-                await refreshPost(post.id);
-              }}
-              onSave={async () => {
-                await toggleChannelPostSave(post.id);
-                await refreshPost(post.id);
-              }}
-              onComment={() => handleAddComment(post.id)}
+              onChanged={() => void load()} onDeleted={() => void load()}
             />
           )) : !failed && !loading ? (
             <View style={styles.emptyState}>
@@ -747,19 +707,9 @@ function ChannelListRow({ channel, onPress, onRequests }: { channel: Channel; on
   );
 }
 
-function ChannelPostCard({ post, canComment, ownerCanManage, commentDraft, onDraftChange, onLike, onSave, onComment, onOpen, onImageOpen }: {
-  post: ChannelPost;
-  canComment: boolean;
-  ownerCanManage: boolean;
-  commentDraft: string;
-  onDraftChange: (text: string) => void;
-  onOpen: () => void;
-  onImageOpen: () => void;
-  onLike: () => void;
-  onSave: () => void;
-  onComment: () => void;
-}) {
+function ChannelPostCard({ post, onChanged, onDeleted, onOpen, onImageOpen }: { post: ChannelPost; onChanged: () => void; onDeleted: () => void; onOpen: () => void; onImageOpen: () => void }) {
   const { t } = useTranslation();
+  const [optionsRequest,setOptionsRequest]=useState(0);
   return (
     <Pressable accessible={false} onPress={onOpen} style={styles.postCard}>
       <View style={styles.postTop}>
@@ -767,7 +717,7 @@ function ChannelPostCard({ post, canComment, ownerCanManage, commentDraft, onDra
           {post.pinned ? <Pin color={purple} size={13} strokeWidth={2.6} /> : null}
           <Text style={styles.typeBadgeText}>{post.type}</Text>
         </View>
-        {ownerCanManage ? <MoreHorizontal color={muted} size={19} strokeWidth={2.6} /> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={t("channelEngagement.postOptions")} onPress={()=>setOptionsRequest(value=>value+1)} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={muted} size={22}/></Pressable>
       </View>
       <Pressable accessibilityRole="button" onPress={onOpen}><Text style={styles.latestCommentName}>{post.authorName || t("chatUi.member")}</Text><Text style={styles.postContent}>{post.content}</Text></Pressable>
       {post.mediaUrl ? <Pressable accessibilityRole="button" onPress={onImageOpen}><Image source={{ uri: post.mediaUrl }} style={styles.postImage} /></Pressable> : null}
@@ -776,31 +726,7 @@ function ChannelPostCard({ post, canComment, ownerCanManage, commentDraft, onDra
           {(post.pollOptions ?? ["Yes", "Not yet"]).map((option) => <Text key={option} style={styles.pollOption}>{option}</Text>)}
         </View>
       ) : null}
-      <View style={styles.postActions}>
-        <Pressable accessibilityRole="button" onPress={onLike} style={styles.postAction}>
-          <Heart color={post.liked ? "#EF4444" : muted} fill={post.liked ? "#EF4444" : "transparent"} size={18} strokeWidth={2.5} />
-          <Text style={styles.postActionText}>{formatChannelCount(post.likes)}</Text>
-        </Pressable>
-        <View style={styles.postAction}>
-          <MessageCircle color={muted} size={18} strokeWidth={2.5} />
-          <Text style={styles.postActionText}>{post.comments.length}</Text>
-        </View>
-        <Pressable accessibilityRole="button" onPress={onSave} style={styles.postAction}>
-          <Bookmark color={post.saved ? blue : muted} fill={post.saved ? blue : "transparent"} size={18} strokeWidth={2.5} />
-          <Text style={styles.postActionText}>{post.saved ? "Saved" : "Save"}</Text>
-        </Pressable>
-      </View>
-      {post.comments.at(-1) ? <Text style={styles.latestComment}><Text style={styles.latestCommentName}>{post.comments.at(-1)?.authorName}: </Text>{post.comments.at(-1)?.text}</Text> : null}
-      {canComment ? (
-        <View style={styles.commentBox}>
-          <TextInput value={commentDraft} onChangeText={onDraftChange} placeholder="Ask or react..." placeholderTextColor="#94A3B8" style={styles.commentInput} />
-          <Pressable accessibilityRole="button" onPress={onComment} style={styles.commentSend}>
-            <Send color="#FFFFFF" size={14} strokeWidth={2.7} />
-          </Pressable>
-        </View>
-      ) : (
-        <Text style={styles.commentsOff}>Comments are off for this post.</Text>
-      )}
+      <ChannelPostInteractions optionsRequest={optionsRequest} hideOptionsButton post={post} onChanged={onChanged} onDeleted={onDeleted} />
     </Pressable>
   );
 }

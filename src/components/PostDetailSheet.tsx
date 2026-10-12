@@ -54,7 +54,7 @@ export function PostDetailSheet({ postId, onClose, onDeleted }: { postId?: strin
   useEffect(() => {
     const owner = user?.id;
     const offLike = subscribePostLikes(account => { if (account === owner) redraw(value => value + 1); });
-    const offSave = subscribeSavedPosts((account, id, saved) => { if (account === owner && id === postId) setPost(current => current ? { ...current, saved } : current); });
+    const offSave = subscribeSavedPosts((account, id, saved, kind) => { if (kind && kind !== "post") return; if (account === owner && id === postId) setPost(current => current ? { ...current, saved } : current); });
     return () => { offLike(); offSave(); };
   }, [postId, user?.id]);
   const assertOwner = async () => {

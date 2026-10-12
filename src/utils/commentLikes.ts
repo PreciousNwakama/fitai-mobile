@@ -1,5 +1,5 @@
 export type CommentLike = { id: string; liked?: boolean; likes?: number };
-type Intent = { desired: boolean; confirmed: boolean; revision: number; running: boolean };
+type Intent = { desired: boolean; confirmed: boolean; revision: number; running: boolean; uncertain: boolean };
 
 /** Each comment has its own latest intent and at most one active write. */
 export class CommentLikeIntents {
@@ -16,7 +16,7 @@ export class CommentLikeIntents {
 
   request(comment: CommentLike, desired: boolean, write: (id: string, liked: boolean) => Promise<void>) {
     let entry = this.entries.get(comment.id);
-    if (!entry) { entry = { desired: Boolean(comment.liked), confirmed: Boolean(comment.liked), revision: 0, running: false }; this.entries.set(comment.id, entry); }
+    if (!entry) { entry = { desired: Boolean(comment.liked), confirmed: Boolean(comment.liked), revision: 0, running: false, uncertain: false }; this.entries.set(comment.id, entry); }
     entry.desired = desired; entry.revision++;
     if (entry.running) { this.changed(); return; }
     entry.running = true; this.changed();
@@ -27,13 +27,13 @@ export class CommentLikeIntents {
 
   private async drain(id: string, entry: Intent, write: (id: string, liked: boolean) => Promise<void>) {
     try {
-      while (this.entries.get(id) === entry && entry.desired !== entry.confirmed) {
+      while (this.entries.get(id) === entry && (entry.desired !== entry.confirmed || entry.uncertain)) {
         const target = entry.desired, revision = entry.revision;
-        try { await write(id, target); entry.confirmed = target; }
+        try { await write(id, target); entry.confirmed = target; entry.uncertain = false; }
         catch {
           if (this.entries.get(id) !== entry) return;
           // A failed older request must not discard input received while it ran.
-          if (entry.revision !== revision) continue;
+          if (entry.revision !== revision) { entry.uncertain = true; continue; }
           entry.desired = entry.confirmed; this.changed(); this.failed(); break;
         }
         if (this.entries.get(id) === entry) this.changed();

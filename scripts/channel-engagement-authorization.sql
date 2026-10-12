@@ -1,0 +1,74 @@
+begin;
+do $$
+declare a uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); n uuid:=gen_random_uuid(); template uuid; c text:=gen_random_uuid()::text; p text:=gen_random_uuid()::text; h uuid;
+begin
+ select id into template from profiles limit 1;
+ insert into auth.users(id,email,raw_user_meta_data) select x,x||'@fixture.invalid','{}' from unnest(array[a,m,b,n]) x;
+ insert into profiles(id,full_name,age,gender,height_cm,weight_kg,activity_level,fitness_goal,daily_calorie_goal)
+ select x,'Engagement fixture',p.age,p.gender,p.height_cm,p.weight_kg,p.activity_level,p.fitness_goal,p.daily_calorie_goal from profiles p cross join unnest(array[a,m,b,n]) x where p.id=template on conflict(id) do nothing;
+ update profiles set full_name='Engagement fixture' where id=any(array[a,m,b,n]);
+ insert into channels(id,owner_id,title,handle,visibility) values(c,a,'Fixture',c,'private');
+ insert into channel_members(channel_id,user_id,role) values(c,m,'moderator'),(c,b,'member');
+ insert into channel_posts(id,channel_id,author_id,content) values(p,c,a,'Fixture');
+ insert into community_posts(user_id,content) values(a,'Hub bookmark fixture') returning id into h;
+ perform set_config('e.owner',a::text,true);perform set_config('e.mod',m::text,true);perform set_config('e.member',b::text,true);perform set_config('e.nonmember',n::text,true);perform set_config('e.channel',c,true);perform set_config('e.post',p,true);perform set_config('e.hub',h::text,true);
+end $$;
+set local role authenticated;
+do $$
+declare a uuid:=current_setting('e.owner')::uuid; m uuid:=current_setting('e.mod')::uuid; b uuid:=current_setting('e.member')::uuid; n uuid:=current_setting('e.nonmember')::uuid; c text:=current_setting('e.channel'); p text:=current_setting('e.post'); h text:=current_setting('e.hub'); comment_id uuid:=gen_random_uuid(); actor uuid; state jsonb; rows integer;
+begin
+ foreach actor in array array[a,m,b] loop
+  perform set_config('request.jwt.claim.sub',actor::text,true);
+  insert into channel_post_likes(post_id,user_id) values(p,actor) on conflict do nothing;
+  insert into channel_post_likes(post_id,user_id) values(p,actor) on conflict do nothing;
+ end loop;
+ if (get_channel_post_state(p)->>'likes')::int<>3 then raise exception 'Reaction count or idempotency failed';end if;
+ if (select likes_count from channel_posts where id=p)<>3 then raise exception 'Stored count not reconciled';end if;
+ if (get_channel_post_state(p)->>'canManage')::boolean then raise exception 'Member can manage';end if;
+ update channel_posts set pinned=true where id=p;get diagnostics rows=row_count;if rows<>0 then raise exception 'Member pinned post';end if;
+ begin update channel_posts set likes_count=99 where id=p;raise exception 'Forged count allowed';exception when insufficient_privilege then null;end;
+ begin insert into channel_members(channel_id,user_id,role) values(c,n,'moderator');raise exception 'Role escalation allowed';exception when insufficient_privilege then null;end;
+ insert into channel_post_comments(id,post_id,user_id,text) values(comment_id,p,b,'Fixture comment') on conflict(id) do nothing;
+ insert into channel_post_comments(id,post_id,user_id,text) values(comment_id,p,b,'Fixture comment') on conflict(id) do nothing;
+ if (get_channel_post_state(p)->>'comments')::int<>1 then raise exception 'Duplicate comment';end if;
+ update channel_post_comments set text='Updated fixture' where id=comment_id;
+ if (select author_name from channel_post_comments where id=comment_id)<>'Engagement fixture' then raise exception 'Author snapshot missing';end if;
+ begin update channel_post_comments set user_id=a where id=comment_id;raise exception 'Comment ownership changed';exception when insufficient_privilege then null;end;
+ insert into user_saves(user_id,content_type,content_id) values(b,'post',h),(b,'channel_post',p),(b,'quote','fixture-quote') on conflict do nothing;
+ insert into user_saves(user_id,content_type,content_id) values(b,'channel_post',p) on conflict do nothing;
+ if (select count(*) from user_saves where user_id=b)<>3 then raise exception 'Existing bookmarks damaged or duplicate';end if;
+ insert into channel_post_reports(post_id,reporter_id,reason) values(p,b,'spam') on conflict do nothing;
+ perform set_config('request.jwt.claim.sub',m::text,true);
+ if not (get_channel_post_state(p)->>'canManage')::boolean then raise exception 'Moderator cannot manage';end if;
+ update channel_posts set content='Moderator caption',pinned=true,comments_enabled=false where id=p;
+ if (select author_id from channel_posts where id=p)<>a then raise exception 'Moderator changed author';end if;
+ update channel_post_comments set text='Unauthorized' where id=comment_id;get diagnostics rows=row_count;if rows<>0 then raise exception 'Moderator edited another author';end if;
+ if exists(select 1 from user_saves where user_id=b) or exists(select 1 from channel_post_reports where reporter_id=b) then raise exception 'Private records leaked to moderator';end if;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ begin insert into channel_post_comments(post_id,user_id,text) values(p,b,'Disabled');raise exception 'Disabled comments accepted';exception when insufficient_privilege then null;end;
+ delete from channel_post_likes where post_id=p and user_id=a;
+ if (get_channel_post_state(p)->>'likes')::int<>3 then raise exception 'Cross-account unlike accepted';end if;
+ perform set_config('request.jwt.claim.sub',n::text,true);
+ if get_channel_post_state(p) is not null or exists(select 1 from channel_post_comments where post_id=p) then raise exception 'Private post state leaked';end if;
+ begin insert into channel_post_likes(post_id,user_id) values(p,n);raise exception 'Nonmember reacted';exception when insufficient_privilege then null;end;
+ begin insert into user_saves(user_id,content_type,content_id) values(n,'channel_post',p);raise exception 'Nonmember bookmark accepted';exception when insufficient_privilege then null;end;
+ begin insert into channel_post_reports(post_id,reporter_id,reason) values(p,n,'spam');raise exception 'Private report accepted';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ delete from user_saves where user_id=b and content_type='channel_post' and content_id=p;
+ if not exists(select 1 from user_saves where user_id=b and content_type='post' and content_id=h) then raise exception 'HUB bookmark removed';end if;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ insert into user_saves(user_id,content_type,content_id) values(b,'channel_post',p);
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ if not (get_channel_post_state(p)->>'canManage')::boolean then raise exception 'Owner cannot manage';end if;
+ update channel_posts set comments_enabled=true where id=p;
+ perform set_config('request.jwt.claim.sub',m::text,true);
+ delete from channel_post_comments where id=comment_id;
+ if (get_channel_post_state(p)->>'comments')::int<>0 then raise exception 'Comment delete/count failed';end if;
+ delete from channel_posts where id=p;
+ if get_channel_post_state(p) is not null then raise exception 'Deleted post still available';end if;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ if not exists(select 1 from user_saves where user_id=b and content_type='channel_post' and content_id=p) then raise exception 'Unavailable bookmark disappeared';end if;
+ delete from user_saves where user_id=b and content_type='channel_post' and content_id=p;
+end $$;
+rollback;
+select 'PASS rolled-back owner/moderator/member/nonmember engagement, settings, privacy, idempotency, author integrity, counts and moderation' as result;

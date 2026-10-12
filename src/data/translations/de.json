@@ -2421,5 +2421,19 @@
     "retryDraft": "Entwurf und Foto sind gespeichert. Bitte erneut versuchen.",
     "openImage": "Bild öffnen",
     "loadError": "Dieser Kanal konnte nicht geladen werden. Bitte erneut versuchen."
+  },
+  "channelEngagement": {
+    "postOptions": "Beitragsoptionen",
+    "pinPost": "Beitrag anheften",
+    "unpinPost": "Beitrag lösen",
+    "commentsOn": "Kommentare aktivieren",
+    "commentsOff": "Kommentare deaktivieren",
+    "reportPost": "Beitrag melden",
+    "deleteCommentConfirm": "Diesen Kommentar löschen?",
+    "noComments": "Noch keine Kommentare.",
+    "commentsUnavailable": "Kommentare sind für dieses Konto oder diesen Beitrag nicht verfügbar.",
+    "memberOnly": "Reaktionen und Kommentare hängen von Mitgliedschaft und Kanaleinstellungen ab.",
+    "unlike": "Gefällt mir entfernen",
+    "reportReceived": "Peefit wird diesen Beitrag prüfen."
   }
 }

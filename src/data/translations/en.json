@@ -2414,5 +2414,19 @@
     "retryDraft": "Your draft and photo are saved. Please retry.",
     "openImage": "Open image",
     "loadError": "Could not load this channel. Please retry."
+  },
+  "channelEngagement": {
+    "postOptions": "Post options",
+    "pinPost": "Pin post",
+    "unpinPost": "Unpin post",
+    "commentsOn": "Enable comments",
+    "commentsOff": "Disable comments",
+    "reportPost": "Report post",
+    "deleteCommentConfirm": "Delete this comment?",
+    "noComments": "No comments yet.",
+    "commentsUnavailable": "Comments are unavailable for this account or post.",
+    "memberOnly": "Reactions and comments depend on membership and channel settings.",
+    "unlike": "Unlike",
+    "reportReceived": "Peefit will review this post."
   }
 }

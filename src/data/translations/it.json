@@ -2423,5 +2423,19 @@
     "retryDraft": "Bozza e foto salvate. Riprova.",
     "openImage": "Apri immagine",
     "loadError": "Impossibile caricare questo canale. Riprova."
+  },
+  "channelEngagement": {
+    "postOptions": "Opzioni del post",
+    "pinPost": "Fissa post",
+    "unpinPost": "Rimuovi post fissato",
+    "commentsOn": "Attiva commenti",
+    "commentsOff": "Disattiva commenti",
+    "reportPost": "Segnala post",
+    "deleteCommentConfirm": "Eliminare questo commento?",
+    "noComments": "Ancora nessun commento.",
+    "commentsUnavailable": "I commenti non sono disponibili per questo account o post.",
+    "memberOnly": "Reazioni e commenti dipendono dall’iscrizione e dalle impostazioni del canale.",
+    "unlike": "Rimuovi Mi piace",
+    "reportReceived": "Peefit esaminerà questo post."
   }
 }

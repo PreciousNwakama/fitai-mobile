@@ -2423,5 +2423,19 @@
     "retryDraft": "Votre brouillon et votre photo sont enregistrés. Réessayez.",
     "openImage": "Ouvrir l’image",
     "loadError": "Impossible de charger ce canal. Réessayez."
+  },
+  "channelEngagement": {
+    "postOptions": "Options de publication",
+    "pinPost": "Épingler la publication",
+    "unpinPost": "Désépingler la publication",
+    "commentsOn": "Activer les commentaires",
+    "commentsOff": "Désactiver les commentaires",
+    "reportPost": "Signaler la publication",
+    "deleteCommentConfirm": "Supprimer ce commentaire ?",
+    "noComments": "Aucun commentaire pour le moment.",
+    "commentsUnavailable": "Les commentaires sont indisponibles pour ce compte ou cette publication.",
+    "memberOnly": "Les réactions et commentaires dépendent de l’adhésion et des paramètres du canal.",
+    "unlike": "Retirer le J’aime",
+    "reportReceived": "Peefit examinera cette publication."
   }
 }
