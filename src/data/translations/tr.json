@@ -2394,5 +2394,17 @@
     "loadError": "Bu profil yüklenemedi. Lütfen tekrar deneyin.",
     "backHub": "HUB’a dön",
     "emptyPosts": "Henüz gösterilecek gönderi yok."
+  },
+  "savedPosts": {
+    "title": "Kaydedilenler",
+    "private": "Kaydettiğiniz gönderileri yalnızca siz görebilirsiniz.",
+    "failed": "Kaydedilen gönderiler güncellenemedi veya yüklenemedi. Lütfen tekrar deneyin.",
+    "unavailable": "Bu gönderi artık kullanılamıyor.",
+    "remove": "Kaydedilenlerden kaldır",
+    "save": "Gönderiyi kaydet",
+    "empty": "Henüz kaydedilen gönderi yok. HUB’dan bir gönderi kaydedin.",
+    "more": "Daha fazla yükle",
+    "openMedia": "Görseli aç",
+    "member": "Peefit üyesi"
   }
 }

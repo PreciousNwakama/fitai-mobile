@@ -2389,5 +2389,17 @@
     "loadError": "Impossibile caricare questo profilo. Riprova.",
     "backHub": "Torna a HUB",
     "emptyPosts": "Nessun post da mostrare."
+  },
+  "savedPosts": {
+    "title": "Salvati",
+    "private": "Solo tu puoi vedere i tuoi post salvati.",
+    "failed": "Impossibile aggiornare o caricare i post salvati. Riprova.",
+    "unavailable": "Questo post non è più disponibile.",
+    "remove": "Rimuovi dai salvati",
+    "save": "Salva post",
+    "empty": "Nessun post salvato. Salva un post di HUB per trovarlo qui.",
+    "more": "Carica altri",
+    "openMedia": "Apri immagine",
+    "member": "Membro Peefit"
   }
 }

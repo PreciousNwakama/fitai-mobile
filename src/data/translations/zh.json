@@ -2387,5 +2387,17 @@
     "loadError": "无法加载个人资料，请重试。",
     "backHub": "返回 HUB",
     "emptyPosts": "暂无可显示的帖子。"
+  },
+  "savedPosts": {
+    "title": "已收藏",
+    "private": "只有你可以查看收藏的帖子。",
+    "failed": "无法更新或加载收藏的帖子，请重试。",
+    "unavailable": "此帖子已不可用。",
+    "remove": "取消收藏",
+    "save": "收藏帖子",
+    "empty": "暂无收藏。收藏 HUB 帖子后可在此查看。",
+    "more": "加载更多",
+    "openMedia": "打开图片",
+    "member": "Peefit 成员"
   }
 }

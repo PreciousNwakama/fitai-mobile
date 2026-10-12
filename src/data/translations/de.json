@@ -2387,5 +2387,17 @@
     "loadError": "Dieses Profil konnte nicht geladen werden. Bitte erneut versuchen.",
     "backHub": "Zurück zum HUB",
     "emptyPosts": "Noch keine Beiträge vorhanden."
+  },
+  "savedPosts": {
+    "title": "Gespeichert",
+    "private": "Nur du kannst deine gespeicherten Beiträge sehen.",
+    "failed": "Gespeicherte Beiträge konnten nicht aktualisiert oder geladen werden. Bitte erneut versuchen.",
+    "unavailable": "Dieser Beitrag ist nicht mehr verfügbar.",
+    "remove": "Aus Gespeichert entfernen",
+    "save": "Beitrag speichern",
+    "empty": "Noch keine gespeicherten Beiträge. Speichere einen HUB-Beitrag hier.",
+    "more": "Mehr laden",
+    "openMedia": "Bild öffnen",
+    "member": "Peefit-Mitglied"
   }
 }

@@ -2389,5 +2389,17 @@
     "loadError": "Impossible de charger ce profil. Veuillez réessayer.",
     "backHub": "Retour au HUB",
     "emptyPosts": "Aucune publication à afficher."
+  },
+  "savedPosts": {
+    "title": "Enregistrés",
+    "private": "Vous seul pouvez voir vos publications enregistrées.",
+    "failed": "Impossible de mettre à jour ou charger les publications enregistrées. Veuillez réessayer.",
+    "unavailable": "Cette publication n’est plus disponible.",
+    "remove": "Retirer des enregistrements",
+    "save": "Enregistrer la publication",
+    "empty": "Aucune publication enregistrée. Enregistrez une publication du HUB ici.",
+    "more": "Charger plus",
+    "openMedia": "Ouvrir l’image",
+    "member": "Membre Peefit"
   }
 }

@@ -2380,5 +2380,17 @@
     "loadError": "Could not load this profile. Please try again.",
     "backHub": "Back to HUB",
     "emptyPosts": "No posts to show yet."
+  },
+  "savedPosts": {
+    "title": "Saved",
+    "private": "Only you can see your saved posts.",
+    "failed": "Could not update or load saved posts. Please try again.",
+    "unavailable": "This post is no longer available.",
+    "remove": "Remove from Saved",
+    "save": "Save post",
+    "empty": "No saved posts yet. Bookmark a HUB post to keep it here.",
+    "more": "Load more",
+    "openMedia": "Open image",
+    "member": "Peefit member"
   }
 }

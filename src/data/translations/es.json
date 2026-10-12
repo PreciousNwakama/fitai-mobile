@@ -2389,5 +2389,17 @@
     "loadError": "No se pudo cargar este perfil. Inténtalo de nuevo.",
     "backHub": "Volver al HUB",
     "emptyPosts": "Todavía no hay publicaciones."
+  },
+  "savedPosts": {
+    "title": "Guardados",
+    "private": "Solo tú puedes ver tus publicaciones guardadas.",
+    "failed": "No se pudieron actualizar o cargar los guardados. Inténtalo de nuevo.",
+    "unavailable": "Esta publicación ya no está disponible.",
+    "remove": "Quitar de Guardados",
+    "save": "Guardar publicación",
+    "empty": "Todavía no hay guardados. Guarda una publicación de HUB aquí.",
+    "more": "Cargar más",
+    "openMedia": "Abrir imagen",
+    "member": "Miembro de Peefit"
   }
 }

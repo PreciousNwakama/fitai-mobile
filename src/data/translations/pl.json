@@ -2398,5 +2398,17 @@
     "loadError": "Nie udało się wczytać profilu. Spróbuj ponownie.",
     "backHub": "Wróć do HUB",
     "emptyPosts": "Brak postów do wyświetlenia."
+  },
+  "savedPosts": {
+    "title": "Zapisane",
+    "private": "Tylko Ty widzisz swoje zapisane posty.",
+    "failed": "Nie udało się zaktualizować lub wczytać zapisanych postów. Spróbuj ponownie.",
+    "unavailable": "Ten post jest już niedostępny.",
+    "remove": "Usuń z zapisanych",
+    "save": "Zapisz post",
+    "empty": "Brak zapisanych postów. Zapisz post z HUB, aby znaleźć go tutaj.",
+    "more": "Wczytaj więcej",
+    "openMedia": "Otwórz obraz",
+    "member": "Członek Peefit"
   }
 }
