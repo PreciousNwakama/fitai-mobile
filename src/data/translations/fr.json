@@ -2413,5 +2413,15 @@
     "acceptFriend": "Accepter l’amitié",
     "addFriend": "Ajouter un ami",
     "alertsOn": "Notifications du créateur activées."
+  },
+  "channelsRepair": {
+    "channel": "Canal",
+    "pinned": "Épinglé",
+    "feed": "Publications du canal",
+    "publish": "Publier",
+    "notPublished": "Publication non publiée",
+    "retryDraft": "Votre brouillon et votre photo sont enregistrés. Réessayez.",
+    "openImage": "Ouvrir l’image",
+    "loadError": "Impossible de charger ce canal. Réessayez."
   }
 }

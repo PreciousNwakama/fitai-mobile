@@ -1,3 +1,4 @@
+import { ChannelPostDetailScreen } from "../screens/ChannelPostDetailScreen";
 import { SavedPostsScreen } from "../screens/SavedPostsScreen";
 import {resolveChatNotification} from '../services/ChatNotificationService';
 import {GroupQrScreen,GroupInvitationScreen,GroupInviteContactsScreen} from "../screens/GroupInvitationScreens";
@@ -410,6 +411,7 @@ export function AppNavigator() {
             <RootStack.Screen name="Community" component={HubScreen} options={modalOptions} />
             <RootStack.Screen name="CommunityChat" component={CommunityChatScreen} options={modalOptions} />
             <RootStack.Screen name="Channels" component={ChannelsScreen} options={modalOptions} />
+            <RootStack.Screen name="ChannelPostDetail" component={ChannelPostDetailScreen} options={modalOptions} />
             <RootStack.Screen name="ChannelDetail" component={ChannelDetailScreen} options={modalOptions} />
             <RootStack.Screen name="CreateChannel" component={CreateChannelScreen} options={modalOptions} />
             <RootStack.Screen name="ChannelComposer" component={ChannelComposerScreen} options={modalOptions} />

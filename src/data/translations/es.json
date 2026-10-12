@@ -2413,5 +2413,15 @@
     "acceptFriend": "Aceptar amistad",
     "addFriend": "Añadir amigo",
     "alertsOn": "Notificaciones del creador activadas."
+  },
+  "channelsRepair": {
+    "channel": "Canal",
+    "pinned": "Fijado",
+    "feed": "Publicaciones del canal",
+    "publish": "Publicar",
+    "notPublished": "Publicación no enviada",
+    "retryDraft": "Tu borrador y foto están guardados. Inténtalo de nuevo.",
+    "openImage": "Abrir imagen",
+    "loadError": "No se pudo cargar este canal. Inténtalo de nuevo."
   }
 }

@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { supabase } from "../lib/supabase";
 import { requestErrorMessage } from "../utils/requestError";
+import { uploadCommunityFile } from "../services/CommunityUploadService";
 
 export type ChannelVisibility = "open" | "approval" | "private";
 export type ChannelPostType = "text" | "image" | "video" | "poll" | "challenge" | "announcement";
@@ -77,6 +78,7 @@ export type ChannelInput = {
 };
 
 export type ChannelPostInput = {
+  id?: string;
   channelId: string;
   authorId: string;
   authorName: string;
@@ -532,7 +534,7 @@ export async function resolveChannelJoinRequest(requestId: string, status: "appr
 
 export async function createChannelPost(input: ChannelPostInput) {
   const post: ChannelPost = {
-    id: `channel-post-${Date.now()}`,
+    id: input.id ?? `channel-post-${Date.now()}`,
     channelId: input.channelId,
     authorId: input.authorId,
     authorName: input.authorName,
@@ -752,18 +754,43 @@ async function loadRemoteChannelPosts(channelId: string) {
     .order("pinned", { ascending: false })
     .order("created_at", { ascending: false });
 
-  if (error || !data) {
-    return null;
-  }
+  if (error) throw error;
+  if (!data) return [];
 
-  return data.map((row) => ({
+  return Promise.all(data.map(mapChannelPost));
+}
+
+async function mapChannelPost(row: any): Promise<ChannelPost> {
+  const { data: author } = await supabase!.rpc("get_linked_profile", { p_profile_id: row.author_id });
+  const identity = Array.isArray(author) ? author[0] : author;
+  let mediaUrl = Array.isArray(row.media_urls) ? row.media_urls[0] : undefined;
+  if (mediaUrl?.startsWith("storage://channel-media/")) { const signed = await supabase!.storage.from("channel-media").createSignedUrl(mediaUrl.slice("storage://channel-media/".length), 600); if (signed.error) throw signed.error; mediaUrl = signed.data.signedUrl; }
+  if (mediaUrl && /^(file|content):/.test(mediaUrl)) {
+    // Recover earlier phone-only publications on the original publisher's device.
+    // An unavailable local file must not hide the rest of the channel history.
+    const owner = (await supabase!.auth.getUser()).data.user?.id;
+    try {
+      if (owner !== row.author_id || row.post_type !== "image") throw new Error("Original publisher required");
+      const path = `${owner}/${row.channel_id}/legacy-${encodeURIComponent(row.id)}/photo.jpg`;
+      const files = await supabase!.storage.from("channel-media").list(`${owner}/${row.channel_id}/legacy-${encodeURIComponent(row.id)}`, { search: "photo.jpg" });
+      if (files.error) throw files.error;
+      if (!files.data?.some(file => file.name === "photo.jpg")) await uploadCommunityFile(mediaUrl, path, "image/jpeg", undefined, "channel-media");
+      const reference = `storage://channel-media/${path}`;
+      const update = await supabase!.from("channel_posts").update({ media_urls: [reference] }).eq("id", row.id).eq("channel_id", row.channel_id).eq("author_id", owner);
+      if (update.error) throw update.error;
+      const signed = await supabase!.storage.from("channel-media").createSignedUrl(path,600);
+      if (signed.error) throw signed.error;
+      mediaUrl = signed.data.signedUrl;
+    } catch { mediaUrl = undefined; }
+  }
+  return ({
     id: String(row.id),
     channelId: String(row.channel_id),
     authorId: String(row.author_id),
-    authorName: "Channel Owner",
+    authorName: identity?.full_name ?? "",
     type: toPostType(row.post_type),
     content: String(row.content ?? ""),
-    mediaUrl: Array.isArray(row.media_urls) && typeof row.media_urls[0] === "string" ? row.media_urls[0] : undefined,
+    mediaUrl,
     pinned: Boolean(row.pinned),
     commentsEnabled: row.comments_enabled !== false,
     likes: Number(row.likes_count ?? 0),
@@ -771,7 +798,7 @@ async function loadRemoteChannelPosts(channelId: string) {
     liked: false,
     saved: false,
     createdAt: String(row.created_at ?? now())
-  } satisfies ChannelPost));
+  } satisfies ChannelPost);
 }
 
 function toVisibility(value: unknown): ChannelVisibility {
@@ -780,4 +807,25 @@ function toVisibility(value: unknown): ChannelVisibility {
 
 function toPostType(value: unknown): ChannelPostType {
   return value === "image" || value === "video" || value === "poll" || value === "challenge" || value === "announcement" ? value : "text";
+}
+
+export type ChannelPostCursor = { time: string; id: string };
+export async function loadChannelPostPage(channelId: string, cursor?: ChannelPostCursor) {
+  if (!supabase) throw new Error("Channel service unavailable");
+  const owner = (await supabase.auth.getUser()).data.user?.id;
+  if (!owner) throw new Error("Sign in required");
+  const { data, error } = await supabase.rpc("get_channel_post_page", { target: channelId, before_time: cursor?.time ?? null, before_id: cursor?.id ?? null });
+  if (error || !data) throw error ?? new Error("Channel unavailable");
+  const rows = data.items as any[];
+  const posts = await Promise.all(rows.slice(0,20).map(mapChannelPost));
+  const pinned = data.pinned ? await mapChannelPost(data.pinned) : undefined;
+  if ((await supabase.auth.getUser()).data.user?.id !== owner) throw new Error("Account changed");
+  const last = rows[19];
+  return { posts, pinned, total: Number(data.total), next: rows.length > 20 ? { time: last.created_at, id: last.id } : undefined };
+}
+export async function loadChannelPost(channelId: string, id: string) {
+  if (!supabase) throw new Error("Channel service unavailable");
+  const { data, error } = await supabase.from("channel_posts").select("*").eq("channel_id",channelId).eq("id",id).maybeSingle();
+  if (error) throw error;
+  return data ? mapChannelPost(data) : null;
 }

@@ -2418,5 +2418,15 @@
     "acceptFriend": "Arkadaşlığı kabul et",
     "addFriend": "Arkadaş ekle",
     "alertsOn": "İçerik üreticisi bildirimleri açık."
+  },
+  "channelsRepair": {
+    "channel": "Kanal",
+    "pinned": "Sabitlendi",
+    "feed": "Kanal gönderileri",
+    "publish": "Yayınla",
+    "notPublished": "Gönderi yayınlanmadı",
+    "retryDraft": "Taslağınız ve fotoğrafınız kaydedildi. Tekrar deneyin.",
+    "openImage": "Görseli aç",
+    "loadError": "Bu kanal yüklenemedi. Tekrar deneyin."
   }
 }

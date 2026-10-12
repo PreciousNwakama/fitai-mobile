@@ -38,6 +38,7 @@ export type RootStackParamList = {
   Community: { postId?: string } | undefined;
   CommunityChat: { channelId?: string } | undefined;
   Channels: undefined;
+  ChannelPostDetail: { channelId: string; postId: string; openImage?: boolean };
   ChannelDetail: { channelId?: string } | undefined;
   CreateChannel: undefined;
   ChannelComposer: { channelId?: string } | undefined;

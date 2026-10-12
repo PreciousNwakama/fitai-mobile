@@ -2413,5 +2413,15 @@
     "acceptFriend": "Accetta amicizia",
     "addFriend": "Aggiungi amico",
     "alertsOn": "Notifiche del creator attivate."
+  },
+  "channelsRepair": {
+    "channel": "Canale",
+    "pinned": "In evidenza",
+    "feed": "Post del canale",
+    "publish": "Pubblica",
+    "notPublished": "Post non pubblicato",
+    "retryDraft": "Bozza e foto salvate. Riprova.",
+    "openImage": "Apri immagine",
+    "loadError": "Impossibile caricare questo canale. Riprova."
   }
 }

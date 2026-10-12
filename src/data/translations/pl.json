@@ -2422,5 +2422,15 @@
     "acceptFriend": "Akceptuj znajomość",
     "addFriend": "Dodaj znajomego",
     "alertsOn": "Powiadomienia twórcy włączone."
+  },
+  "channelsRepair": {
+    "channel": "Kanał",
+    "pinned": "Przypięte",
+    "feed": "Posty kanału",
+    "publish": "Opublikuj",
+    "notPublished": "Post nie został opublikowany",
+    "retryDraft": "Szkic i zdjęcie zostały zapisane. Spróbuj ponownie.",
+    "openImage": "Otwórz obraz",
+    "loadError": "Nie udało się wczytać tego kanału. Spróbuj ponownie."
   }
 }

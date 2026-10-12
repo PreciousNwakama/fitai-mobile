@@ -2411,5 +2411,15 @@
     "acceptFriend": "Freundschaft annehmen",
     "addFriend": "Freund hinzufügen",
     "alertsOn": "Benachrichtigungen für diesen Creator aktiviert."
+  },
+  "channelsRepair": {
+    "channel": "Kanal",
+    "pinned": "Angeheftet",
+    "feed": "Kanalbeiträge",
+    "publish": "Veröffentlichen",
+    "notPublished": "Beitrag nicht veröffentlicht",
+    "retryDraft": "Entwurf und Foto sind gespeichert. Bitte erneut versuchen.",
+    "openImage": "Bild öffnen",
+    "loadError": "Dieser Kanal konnte nicht geladen werden. Bitte erneut versuchen."
   }
 }

@@ -2404,5 +2404,15 @@
     "acceptFriend": "Accept friend",
     "addFriend": "Add friend",
     "alertsOn": "Creator notifications enabled."
+  },
+  "channelsRepair": {
+    "channel": "Channel",
+    "pinned": "Pinned",
+    "feed": "Channel feed",
+    "publish": "Publish",
+    "notPublished": "Post not published",
+    "retryDraft": "Your draft and photo are saved. Please retry.",
+    "openImage": "Open image",
+    "loadError": "Could not load this channel. Please retry."
   }
 }

@@ -9,10 +9,10 @@ export async function validateCommunityFile(uri: string) {
 }
 
 // Stream native files instead of allocating both a base64 string and an ArrayBuffer.
-export async function uploadCommunityFile(uri: string, path: string, contentType: string,onProgress?:(progress:number)=>void) {
+export async function uploadCommunityFile(uri: string, path: string, contentType: string,onProgress?:(progress:number)=>void, bucket = "community-media") {
   if (!supabase) throw new Error("Media uploads are unavailable.");
   await validateCommunityFile(uri);
-  const { data, error } = await supabase.storage.from("community-media").createSignedUploadUrl(path);
+  const { data, error } = await supabase.storage.from(bucket).createSignedUploadUrl(path);
   if (error || !data) throw new Error(requestErrorMessage(error, "The upload could not be prepared."));
   const options = {
     httpMethod: "PUT",
