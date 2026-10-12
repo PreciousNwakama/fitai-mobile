@@ -2412,5 +2412,15 @@
     "member": "Członek Peefit",
     "pageTitle": "Zapisane posty",
     "openPost": "Otwórz post"
+  },
+  "profilePolish": {
+    "postsReposts": "Posty i udostępnienia",
+    "noBio": "Nie dodano jeszcze biografii.",
+    "showQr": "Pokaż kod QR profilu",
+    "scanHelp": "Zeskanuj, aby otworzyć ten profil Peefit.",
+    "scanProfile": "Skanuj profil",
+    "acceptFriend": "Akceptuj znajomość",
+    "addFriend": "Dodaj znajomego",
+    "alertsOn": "Powiadomienia twórcy włączone."
   }
 }

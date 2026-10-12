@@ -2403,5 +2403,15 @@
     "member": "Miembro de Peefit",
     "pageTitle": "Publicaciones guardadas",
     "openPost": "Abrir publicación"
+  },
+  "profilePolish": {
+    "postsReposts": "Publicaciones y republicaciones",
+    "noBio": "Aún no hay biografía.",
+    "showQr": "Mostrar QR del perfil",
+    "scanHelp": "Escanea para abrir este perfil de Peefit.",
+    "scanProfile": "Escanear perfil",
+    "acceptFriend": "Aceptar amistad",
+    "addFriend": "Añadir amigo",
+    "alertsOn": "Notificaciones del creador activadas."
   }
 }

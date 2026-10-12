@@ -2394,5 +2394,15 @@
     "member": "Peefit member",
     "pageTitle": "Saved posts",
     "openPost": "Open post"
+  },
+  "profilePolish": {
+    "postsReposts": "Posts and reposts",
+    "noBio": "No bio added yet.",
+    "showQr": "Show profile QR code",
+    "scanHelp": "Scan to open this Peefit profile.",
+    "scanProfile": "Scan a profile",
+    "acceptFriend": "Accept friend",
+    "addFriend": "Add friend",
+    "alertsOn": "Creator notifications enabled."
   }
 }

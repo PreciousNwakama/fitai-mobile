@@ -142,18 +142,19 @@ export async function loadCommunityProfile(id: string, fallbackName?: string) {
   try {
     const { data, error } = await supabase.rpc("get_linked_profile", { p_profile_id: id });
     const row = Array.isArray(data) ? data[0] : data;
-    if (error || !row || row.access_status !== "available" || !row.id) return null;
+    if (error) throw error;
+    if (!row || row.access_status !== "available" || !row.id) return null;
     const name = String(row.full_name ?? fallbackName ?? "Peefit Member");
-    const handle = row.handle ? String(row.handle) : name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member";
+    const handle = row.handle ? String(row.handle) : "";
     const page = await loadProfilePostPage(id);
     const posts = page.posts;
     return {
       id,
       name,
-      handle: handle.startsWith("@") ? handle : `@${handle}`,
+      handle: !handle || handle.startsWith("@") ? handle : `@${handle}`,
       avatar: row.avatar_url ? String(row.avatar_url) : undefined,
       coverImage: row.cover_url ? String(row.cover_url) : undefined,
-      bio: row.bio ? String(row.bio) : "Peefit member",
+      bio: row.bio ? String(row.bio) : "",
       isCreator: Boolean(row.is_creator),
       isVerified: Boolean(row.is_verified),
       creatorCategory: row.creator_category ? String(row.creator_category) : undefined,

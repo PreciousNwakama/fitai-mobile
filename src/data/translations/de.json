@@ -2401,5 +2401,15 @@
     "member": "Peefit-Mitglied",
     "pageTitle": "Gespeicherte Beiträge",
     "openPost": "Beitrag öffnen"
+  },
+  "profilePolish": {
+    "postsReposts": "Beiträge und Reposts",
+    "noBio": "Noch keine Biografie.",
+    "showQr": "Profil-QR-Code anzeigen",
+    "scanHelp": "Scannen, um dieses Peefit-Profil zu öffnen.",
+    "scanProfile": "Profil scannen",
+    "acceptFriend": "Freundschaft annehmen",
+    "addFriend": "Freund hinzufügen",
+    "alertsOn": "Benachrichtigungen für diesen Creator aktiviert."
   }
 }

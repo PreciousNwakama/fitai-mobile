@@ -2408,5 +2408,15 @@
     "member": "Peefit सदस्य",
     "pageTitle": "सहेजी गई पोस्ट",
     "openPost": "पोस्ट खोलें"
+  },
+  "profilePolish": {
+    "postsReposts": "पोस्ट और रीपोस्ट",
+    "noBio": "अभी परिचय नहीं जोड़ा गया।",
+    "showQr": "प्रोफ़ाइल QR कोड दिखाएँ",
+    "scanHelp": "यह Peefit प्रोफ़ाइल खोलने के लिए स्कैन करें।",
+    "scanProfile": "प्रोफ़ाइल स्कैन करें",
+    "acceptFriend": "मित्रता स्वीकार करें",
+    "addFriend": "मित्र जोड़ें",
+    "alertsOn": "क्रिएटर सूचनाएँ चालू हैं।"
   }
 }

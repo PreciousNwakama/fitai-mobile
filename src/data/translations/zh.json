@@ -2401,5 +2401,15 @@
     "member": "Peefit 成员",
     "pageTitle": "收藏的帖子",
     "openPost": "打开帖子"
+  },
+  "profilePolish": {
+    "postsReposts": "帖子和转发",
+    "noBio": "尚未添加个人简介。",
+    "showQr": "显示个人资料二维码",
+    "scanHelp": "扫码打开此 Peefit 个人资料。",
+    "scanProfile": "扫描个人资料",
+    "acceptFriend": "接受好友请求",
+    "addFriend": "添加好友",
+    "alertsOn": "已开启创作者通知。"
   }
 }

@@ -2408,5 +2408,15 @@
     "member": "Peefit üyesi",
     "pageTitle": "Kaydedilen gönderiler",
     "openPost": "Gönderiyi aç"
+  },
+  "profilePolish": {
+    "postsReposts": "Gönderiler ve yeniden paylaşımlar",
+    "noBio": "Henüz biyografi eklenmedi.",
+    "showQr": "Profil QR kodunu göster",
+    "scanHelp": "Bu Peefit profilini açmak için tarayın.",
+    "scanProfile": "Profil tara",
+    "acceptFriend": "Arkadaşlığı kabul et",
+    "addFriend": "Arkadaş ekle",
+    "alertsOn": "İçerik üreticisi bildirimleri açık."
   }
 }

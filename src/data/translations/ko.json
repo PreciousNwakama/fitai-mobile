@@ -2408,5 +2408,15 @@
     "member": "Peefit 회원",
     "pageTitle": "저장한 게시물",
     "openPost": "게시물 열기"
+  },
+  "profilePolish": {
+    "postsReposts": "게시물 및 재게시물",
+    "noBio": "아직 소개가 없습니다.",
+    "showQr": "프로필 QR 코드 보기",
+    "scanHelp": "스캔하여 이 Peefit 프로필을 여세요.",
+    "scanProfile": "프로필 스캔",
+    "acceptFriend": "친구 수락",
+    "addFriend": "친구 추가",
+    "alertsOn": "크리에이터 알림이 켜져 있습니다."
   }
 }
