@@ -1,5 +1,6 @@
+import { mergePostLikes, subscribePostLikes } from "../services/PostLikeService";
+import { PostDetailSheet } from "../components/PostDetailSheet";
 import { SavedPostsCollection } from "../components/SavedPostsCollection";
-import { loadSavedPostIds, savedPostState, setSavedPost, subscribeSavedPosts } from "../services/SavedPostService";
 import { useOpenNotifications } from "../hooks/useOpenNotifications";
 import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -19,8 +20,7 @@ import QRCode from "react-native-qrcode-svg";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../data/auth";
-import { deleteCommunityPost, repostCommunityPost } from "../data/community";
-import { loadCommunityProfile, type CommunityProfile, type CommunityProfilePost } from "../data/communityProfiles";
+import { loadCommunityProfile, loadProfilePostPage, type CommunityProfile, type CommunityProfilePost } from "../data/communityProfiles";
 import { useProfile } from "../data/profile";
 import { getFruitEmoji } from "../utils/avatar";
 import { usePremium } from "../data/premium";
@@ -77,12 +77,12 @@ export function CommunityProfileScreen() {
   const [alertsEnabled, setAlertsEnabled] = useState(true);
   const alertsPending = useRef(false);
   const [savingAlerts, setSavingAlerts] = useState(false);
-  const [savedReady, setSavedReady] = useState(false);
-  const [savedRetry, setSavedRetry] = useState(0);
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
-  const [liked, setLiked] = useState<string[]>([]);
+  const [, redrawLikes] = useState(0);
+  useEffect(() => subscribePostLikes(owner => { if (owner === user?.id) redrawLikes(value => value + 1); }), [user?.id]);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [postsError, setPostsError] = useState(false);
+  const paging = useRef(false);
   const [selectedPost, setSelectedPost] = useState<CommunityProfilePost | null>(null);
-  const [commentsPost, setCommentsPost] = useState<CommunityProfilePost | null>(null);
   const [qrVisible, setQrVisible] = useState(false);
 
   useEffect(() => {
@@ -143,24 +143,19 @@ export function CommunityProfileScreen() {
 
   const creator = Boolean(profile?.isCreator || (isCreatorRoute && !isValidProfileId(profileId)));
   const tabs = isSelf ? [profileTabs[0], { id: "saved" as const, labelKey: "savedPosts.title", icon: Bookmark }, profileTabs[1]] : profileTabs;
-  const visiblePosts = profile?.posts ?? [];
-  useEffect(() => { setActiveTab("posts"); setLiked([]); setSavedIds(new Set()); setSelectedPost(null); setCommentsPost(null); }, [profileId, user?.id]);
+  const visiblePosts = (profile?.posts ?? []).map(post => user ? { ...post, ...mergePostLikes(user.id, [{ id: post.originalPostId ?? post.id, liked: post.liked, likes: post.likes }])[0], id: post.id } : post);
+  useEffect(() => { setActiveTab("posts"); setSelectedPost(null); }, [profileId, user?.id]);
 
-  useEffect(() => {
-    const owner = user?.id;
-    if (!owner || !profile) return;
-    let active = true;
-    const edits = new Map<string, boolean>();
-    setSavedReady(false);
-    void loadSavedPostIds(owner, profile.posts.map(post => post.originalPostId ?? post.id)).then(ids => { if (active) { edits.forEach((saved, id) => { if (saved) ids.add(id); else ids.delete(id); }); setSavedIds(ids); setSavedReady(true); } }).catch(() => { if (active) setSavedReady(false); });
-    const unsubscribe = subscribeSavedPosts((accountId, postId, saved) => { if (active && owner === accountId) { edits.set(postId, saved); setSavedIds(current => { const next = new Set(current); if (saved) next.add(postId); else next.delete(postId); return next; }); } });
-    return () => { active = false; unsubscribe(); };
-  }, [profile, user?.id, savedRetry]);
-  const savePreview = () => {
-    const owner = user?.id, id = selectedPost?.originalPostId ?? selectedPost?.id;
-    if (!owner || !id) return;
-    const previous = savedPostState(owner, id, savedIds.has(id));
-    void setSavedPost(owner, id, !previous, previous).catch(() => { if (accountId.current === owner) Alert.alert(t("savedPosts.title"), t("savedPosts.failed")); });
+  const loadMorePosts = async () => {
+    if (paging.current || !loadedProfile?.nextPosts) return;
+    paging.current = true; setLoadingPosts(true); setPostsError(false);
+    const generation = profileLoadGeneration.current, owner = user?.id;
+    try {
+      const page = await loadProfilePostPage(profileId, loadedProfile.nextPosts);
+      if (generation !== profileLoadGeneration.current || accountId.current !== owner) return;
+      setLoadedProfile(current => current ? { ...current, posts: [...current.posts, ...page.posts.filter(post => !current.posts.some(previous => previous.id === post.id))], nextPosts: page.next } : current);
+    } catch { if (generation === profileLoadGeneration.current) setPostsError(true); }
+    finally { paging.current = false; setLoadingPosts(false); }
   };
 
   const goBack = useCallback(() => {
@@ -172,43 +167,6 @@ export function CommunityProfileScreen() {
     if (!profile) return;
     await Share.share({ title: `${profile.name} on Peefit`, message: `Connect with ${profile.name} on Peefit: ${buildProfileUrl(profile.handle || profile.id)}` });
   }, [profile]);
-
-  const confirmDeletePost = useCallback((post: CommunityProfilePost) => {
-    if (!isSelf) return;
-    Alert.alert(t("community.deletePost"), t("community.deletePostConfirm"), [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("common.delete"), style: "destructive", onPress: () => {
-        setSelectedPost(null);
-        setCommentsPost((current) => current?.id === post.id ? null : current);
-        setLoadedProfile((current) => current ? {
-          ...current,
-          posts: current.posts.filter((item) => item.id !== post.id),
-          stats: {
-            ...current.stats,
-            posts: String(Math.max(0, (current.stats.postCount ?? current.posts.length) - 1)),
-            postCount: Math.max(0, (current.stats.postCount ?? current.posts.length) - 1)
-          }
-        } : current);
-        void deleteCommunityPost(post.id).catch(() => {
-          void reload();
-          Alert.alert(t("community.deletePost"), t("common.error"));
-        });
-      } }
-    ]);
-  }, [isSelf, reload, t]);
-
-  const handleRepost = useCallback((post: CommunityProfilePost) => {
-    const originalId = post.originalPostId ?? post.id;
-    const update = async () => {
-      try { await repostCommunityPost(originalId, currentProfile.fullName || "You"); setSelectedPost(null); await reload(); }
-      catch { Alert.alert("Repost unavailable", "Please check your connection and try again."); }
-    };
-    if (!post.reposted) { void update(); return; }
-    Alert.alert("Undo repost?", "This post will be removed from your profile and repost activity.", [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: "Undo repost", style: "destructive", onPress: () => void update() }
-    ]);
-  }, [currentProfile.fullName, reload, t]);
 
   const toggleAlerts = useCallback(async (value: boolean) => {
     if (alertsPending.current || !supabase || !user || !creator || !isValidProfileId(profileId)) return;
@@ -259,10 +217,10 @@ export function CommunityProfileScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRail}>{tabs.map(({ id, labelKey, icon: Icon }) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: activeTab === id }} onPress={() => setActiveTab(id)} style={({ pressed }) => [styles.tab, activeTab === id && styles.tabActive, pressed && styles.pressed]}><Icon color={activeTab === id ? colors.white : colors.muted} size={16} /><Text style={[styles.tabText, activeTab === id && styles.tabTextActive]}>{t(labelKey)}</Text></Pressable>)}</ScrollView>
 
       {activeTab === "saved" && isSelf && user ? <SavedPostsCollection key={user.id} userId={user.id} /> : activeTab === "about" ? <Animated.View entering={FadeInUp.duration(450)} style={styles.aboutCard}><Text style={styles.sectionTitle}>{t("profileCleanup.about")}</Text><Text style={styles.bodyText}>{profile.bio}</Text><View style={styles.aboutLine}><Text style={styles.aboutLabel}>Community posts</Text><Text style={styles.aboutValue}>{profile.stats.posts}</Text></View><View style={styles.aboutLine}><Text style={styles.aboutLabel}>Profile visibility</Text><Text style={styles.aboutValue}>Peefit community</Text></View></Animated.View> : <><View style={styles.feedHeader}><Text style={styles.sectionTitle}>{t("profileCleanup.posts")}</Text><Text style={styles.feedCount}>{visiblePosts.length}</Text></View>{visiblePosts.length ? <View style={styles.postGrid}>{visiblePosts.map((post, index) => <ProfilePostTile key={post.id} post={post} onOpen={() => setSelectedPost(post)} index={index} />)}</View> : <View style={styles.emptyCard}><Text style={styles.sectionTitle}>{t("community.noPosts")}</Text><Text style={styles.bodyText}>{t("profileCleanup.emptyPosts")}</Text></View>}</>}
+      {activeTab === "posts" && loadedProfile?.nextPosts ? <Pressable accessibilityRole="button" disabled={loadingPosts} onPress={() => void loadMorePosts()} style={styles.qrLink}>{loadingPosts ? <ActivityIndicator /> : <Text style={styles.qrLinkText}>{postsError ? t("common.retry") : t("savedPosts.more")}</Text>}{postsError ? <Text>{t("common.error")}</Text> : null}</Pressable> : null}
       <View style={{ height: 130 }} />
     </ScrollView>
-    <PostPreview post={selectedPost} creator={creator} subscribed={premium.isPremium} liked={Boolean(selectedPost && liked.includes(selectedPost.id))} savedReady={savedReady} onSaveRetry={() => setSavedRetry(value => value + 1)} saved={Boolean(selectedPost && savedIds.has(selectedPost.originalPostId ?? selectedPost.id))} onSave={savePreview} canDelete={isSelf && !selectedPost?.originalPostId} onDelete={() => selectedPost && confirmDeletePost(selectedPost)} onLike={() => selectedPost && setLiked((current) => current.includes(selectedPost.id) ? current.filter((id) => id !== selectedPost.id) : [...current, selectedPost.id])} onComments={() => { if (selectedPost) setCommentsPost(selectedPost); setSelectedPost(null); }} onRepost={() => selectedPost && handleRepost(selectedPost)} onShare={() => selectedPost && void Share.share({ title: selectedPost.title, message: selectedPost.body })} onSubscribe={() => { setSelectedPost(null); navigation.navigate("Pricing"); }} onClose={() => setSelectedPost(null)} />
-    <ProfileCommentsModal post={commentsPost} onClose={() => setCommentsPost(null)} />
+    <PostDetailSheet postId={selectedPost?.originalPostId ?? selectedPost?.id} onClose={() => setSelectedPost(null)} onDeleted={() => void reload()} />
     <Modal transparent visible={qrVisible} animationType="fade" onRequestClose={() => setQrVisible(false)}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={StyleSheet.absoluteFill} /><View style={styles.qrCard}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Share profile</Text><DrawerCloseButton accessibilityLabel="Close profile QR" onPress={() => setQrVisible(false)} style={styles.closeButton} /></View><QRCode value={buildProfileUrl(profile.handle || profile.id)} size={190} color={colors.primary} backgroundColor="#FFFFFF" /><Text style={styles.qrHandle}>{profile.handle}</Text><Text style={styles.bodyText}>Scan to open this verified Peefit profile link.</Text><Pressable onPress={() => { setQrVisible(false); navigation.navigate("ProfileScanner"); }} style={styles.qrScanButton}><Text style={styles.subscribeCtaText}>Scan a profile</Text></Pressable></View></View></Modal>
   </SafeAreaView>;
 }
@@ -286,65 +244,6 @@ function ProfileVideoTile({ uri }: { uri: string }) {
 
 type ProfileComment = { id: string; name: string; text: string; likes: number; liked: boolean; replyTo?: string };
 
-function ProfileCommentsModal({ post, onClose }: { post: CommunityProfilePost | null; onClose: () => void }) {
-  const [draft, setDraft] = useState("");
-  const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [comments, setComments] = useState<ProfileComment[]>([
-    { id: "1", name: "Priya", text: "This looks so good!", likes: 9, liked: false },
-    { id: "2", name: "Noah", text: "Saving this for my next session.", likes: 4, liked: false }
-  ]);
-  if (!post) return null;
-  const submit = () => {
-    const text = draft.trim();
-    if (!text) return;
-    setComments((current) => [...current, { id: String(Date.now()), name: "You", text, likes: 0, liked: false, replyTo: replyTo ?? undefined }]);
-    setDraft("");
-    setReplyTo(null);
-  };
-  return <Modal transparent visible animationType="slide" onRequestClose={onClose}>
-    <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}>
-      <View style={styles.modalBackdrop}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close comments" onPress={onClose} style={StyleSheet.absoluteFill} />
-        <View style={styles.commentsCard}>
-          <View style={styles.previewHeader}>
-            <View><Text style={styles.sectionTitle}>Comments</Text><Text style={styles.bodyText}>{post.comments} people joined the conversation</Text></View>
-            <DrawerCloseButton accessibilityLabel="Close comments" onPress={onClose} style={styles.closeButton} />
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" style={styles.commentsList}>
-            {comments.map((comment) => <View key={comment.id} style={styles.commentRow}>
-              <View style={styles.commentAvatar}><Text style={styles.avatarFallback}>{comment.name.slice(0, 1)}</Text></View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.commentName}>{comment.name}</Text>
-                {comment.replyTo ? <Text style={styles.commentReplyLabel}>Replying to @{comment.replyTo}</Text> : null}
-                <Text style={styles.commentBody}>{comment.text}</Text>
-                <View style={styles.commentActions}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Like ${comment.name}'s comment`} onPress={() => setComments((current) => current.map((item) => item.id === comment.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))}><Heart color={comment.liked ? "#F87171" : colors.muted} fill={comment.liked ? "#F87171" : "transparent"} size={14} /></Pressable>
-                  <Text style={styles.commentActionText}>{comment.likes}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Reply to ${comment.name}`} onPress={() => { setReplyTo(comment.name); setDraft(`@${comment.name} `); }}><Text style={styles.commentActionText}>Reply</Text></Pressable>
-                </View>
-              </View>
-            </View>)}
-          </ScrollView>
-          {replyTo ? <View style={styles.replyBanner}><Text style={styles.replyBannerText}>Replying to @{replyTo}</Text><Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => { setReplyTo(null); setDraft(""); }}><Text style={styles.replyCancelText}>Cancel</Text></Pressable></View> : null}
-          <View style={styles.commentInputRow}><TextInput value={draft} onChangeText={setDraft} onSubmitEditing={submit} returnKeyType="send" placeholder={replyTo ? `Reply to @${replyTo}` : "Add a comment..."} placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityRole="button" accessibilityLabel={replyTo ? "Post reply" : "Post comment"} onPress={submit} style={styles.commentSend}><Send color={colors.white} size={17} /></Pressable></View>
-        </View>
-      </View>
-    </KeyboardAvoidingView>
-  </Modal>;
-}
-
-function PostPreview({ post, creator, subscribed, liked, saved, savedReady, onSaveRetry, onSave, canDelete, onDelete, onLike, onComments, onRepost, onShare, onSubscribe, onClose }: { post: CommunityProfilePost | null; creator: boolean; subscribed: boolean; liked: boolean; saved: boolean; savedReady: boolean; onSaveRetry: () => void; onSave: () => void; canDelete: boolean; onDelete: () => void; onLike: () => void; onComments: () => void; onRepost: () => void; onShare: () => void; onSubscribe: () => void; onClose: () => void }) {
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => { setExpanded(false); }, [post?.id]);
-  if (!post) return null;
-  return <Modal transparent visible animationType="fade" onRequestClose={onClose}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel="Close post preview" onPress={onClose} style={StyleSheet.absoluteFill} /><View style={[styles.previewCard, expanded && styles.previewCardExpanded]}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>Post preview</Text><View style={styles.previewHeaderActions}>{canDelete ? <Pressable accessibilityRole="button" accessibilityLabel={t("community.deletePost")} onPress={onDelete} style={[styles.closeButton, styles.deleteButton]}><Trash2 color="#D14343" size={19} /></Pressable> : null}<DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse post preview" : "Expand post preview"} onPress={() => setExpanded((value) => !value)} style={styles.closeButton} /><DrawerCloseButton accessibilityLabel="Close post preview" onPress={onClose} style={styles.closeButton} /></View></View>{post.originalPostId ? <Text style={styles.repostPreviewMeta}>Reposted from {post.originalAuthorName ?? "Peefit Member"}</Text> : null}{post.imageUrl && post.mediaType === "video" ? <ProfileVideoPlayer uri={post.imageUrl} expanded={expanded} /> : post.imageUrl ? <Image source={{ uri: post.imageUrl }} style={[styles.previewImage, expanded && styles.previewImageExpanded]} /> : null}{post.title ? <Text style={styles.previewTitle}>{post.title}</Text> : null}<Text style={styles.bodyText}>{post.body}</Text>{creator && post.locked && !subscribed ? <Pressable onPress={onSubscribe} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>Subscribe to unlock</Text></Pressable> : <><View style={styles.previewActions}><Pressable accessibilityRole="button" accessibilityLabel="Like post" onPress={onLike} style={styles.previewAction}><Heart color={liked ? "#F87171" : colors.muted} fill={liked ? "#F87171" : "transparent"} size={18} /><Text style={styles.postActionText}>{post.likes + (liked ? 1 : 0)}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Open comments" onPress={onComments} style={styles.previewAction}><MessageCircle color={colors.muted} size={18} /><Text style={styles.postActionText}>{post.comments}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={post.reposted ? "Undo repost" : "Repost post"} accessibilityState={{ selected: Boolean(post.reposted) }} onPress={onRepost} style={styles.previewAction}><Repeat2 color={post.reposted ? colors.secondary : colors.muted} size={18} /><Text style={[styles.postActionText, post.reposted && { color: colors.secondary }]}>{post.reposted ? "Reposted" : "Repost"}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={t(!savedReady ? "common.retry" : saved ? "savedPosts.remove" : "savedPosts.save")} accessibilityState={{ selected: saved }} onPress={savedReady ? onSave : onSaveRetry} style={styles.previewAction}><Bookmark color={colors.primary} fill={savedReady && saved ? colors.primary : "transparent"} size={18} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Share post" onPress={onShare} style={styles.previewAction}><Send color={colors.muted} size={18} /></Pressable></View></>}</View></View></Modal>;
-}
-
-function ProfileVideoPlayer({ uri, expanded }: { uri: string; expanded: boolean }) {
-  const player = useVideoPlayer(uri, (instance) => { instance.loop = false; });
-  return <VideoView player={player} nativeControls contentFit="contain" style={[styles.previewImage, expanded && styles.previewImageExpanded, styles.profileVideoPlayer]} />;
-}
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 18, paddingBottom: 30 },

@@ -2400,6 +2400,8 @@
     "empty": "Aucune publication enregistrée. Enregistrez une publication du HUB ici.",
     "more": "Charger plus",
     "openMedia": "Ouvrir l’image",
-    "member": "Membre Peefit"
+    "member": "Membre Peefit",
+    "pageTitle": "Publications enregistrées",
+    "openPost": "Ouvrir la publication"
   }
 }

@@ -1,3 +1,4 @@
+import { mergePostLikes, postLikeVersion, requestPostLike, subscribePostLikes } from "../../../services/PostLikeService";
 import { savedPostState, setSavedPost, subscribeSavedPosts } from "../../../services/SavedPostService";
 import i18n from "../../../i18n";
 import { CommentLikeIntents } from "../../../utils/commentLikes";
@@ -8,7 +9,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../data/auth";
 import { loadChannels, type Channel } from "../../../data/channels";
-import { addCommunityComment, createCommunityPost, createCommunityStory, deleteCommunityComment, deleteCommunityPost, editCommunityComment, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, setCommunityCommentPinned, setCommunityCommentLike, toggleCommunityLike, type CommunityPost, type CommunityStory } from "../../../data/community";
+import { addCommunityComment, createCommunityPost, createCommunityStory, deleteCommunityComment, deleteCommunityPost, editCommunityComment, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, setCommunityCommentPinned, setCommunityCommentLike, type CommunityPost, type CommunityStory } from "../../../data/community";
 import type { AudienceSelection } from "../../../data/privacy";
 import { supabase } from "../../../lib/supabase";
 import type { SharedLocation } from "../../../services/LocationSharingService";
@@ -63,10 +64,9 @@ export function useHubData() {
     commentLikes.current = intents; likeOwner.current = owner;
   }
   const setPosts = useCallback((value: HubPost[] | ((current: HubPost[]) => HubPost[])) => {
-    setRawPosts(current => (typeof value === "function" ? value(current) : value).map(post => ({ ...post, saved: account.current ? savedPostState(account.current, post.id, Boolean(post.saved)) : false, commentItems: commentLikes.current!.merge(post.commentItems ?? []) })));
+    setRawPosts(current => (typeof value === "function" ? value(current) : value).map(post => ({ ...post, ...(account.current ? mergePostLikes(account.current, [post])[0] : {}), saved: account.current ? savedPostState(account.current, post.id, Boolean(post.saved)) : false, commentItems: commentLikes.current!.merge(post.commentItems ?? []) })));
   }, []);
   useEffect(() => { setRawPosts([]); saveRevision.current++; }, [user?.id]);
-  const pendingLikes = useRef(new Set<string>());
   const pendingDeletes = useRef(new Set<string>());
   const pendingReposts = useRef(new Set<string>());
   const pendingFollows = useRef(new Set<string>());
@@ -75,12 +75,13 @@ export function useHubData() {
     const owner = user?.id;
     const revision = commentRevision.current;
     const bookmarkRevision = saveRevision.current;
+    const likeRevision = owner ? postLikeVersion(owner) : 0;
     setRefreshing(true);
     try {
       const results = await Promise.allSettled([loadCommunityPosts(), loadCommunityStories(), getViewedCommunityStoryIds(user?.id), loadHubThreads(user?.id), loadChannels(user?.id), loadHubCreators()] as const);
       if (account.current !== owner) return;
       const [postResult, storyResult, viewedResult, threadResult, channelResult, creatorResult] = results;
-      if (postResult.status === "fulfilled" && revision === commentRevision.current && bookmarkRevision === saveRevision.current) setPosts(postResult.value.map(mapPost));
+      if (postResult.status === "fulfilled" && revision === commentRevision.current && bookmarkRevision === saveRevision.current && (!owner || likeRevision === postLikeVersion(owner))) setPosts(postResult.value.map(mapPost));
       if (storyResult.status === "fulfilled") setStories((storyResult.value ?? []).map(story => mapStory(story, new Set(viewedResult.status === "fulfilled" ? viewedResult.value : []))));
       if (threadResult.status === "fulfilled") setThreads(threadResult.value);
       if (channelResult.status === "fulfilled") setChannels(channelResult.value);
@@ -97,14 +98,13 @@ export function useHubData() {
     const channel = client.channel(`hub-community:${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "user_saves", filter: `user_id=eq.${user.id}` }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_stories" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comment_likes" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comment_pins" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_reposts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_post_feedback", filter: `user_id=eq.${user.id}` }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "social_follows", filter: `follower_id=eq.${user.id}` }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh).subscribe();
     return () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); void client.removeChannel(channel); };
   }, [refresh, user]);
+  useEffect(() => subscribePostLikes(owner => { if (account.current === owner) setPosts(current => current); }), [setPosts]);
   const likePost = useCallback(async (id: string) => {
-    if (pendingLikes.current.has(id)) return;
-    pendingLikes.current.add(id);
-    setPosts((current) => current.map((post) => post.id === id ? { ...post, liked: !post.liked, likes: Math.max(0, post.likes + (post.liked ? -1 : 1)) } : post));
-    try { setPosts((await toggleCommunityLike(id)).map(mapPost)); }
-    catch { void refresh(); }
-    finally { pendingLikes.current.delete(id); }
-  }, [refresh]);
+    const owner = user?.id, post = postsRef.current.find(item => item.id === id);
+    if (!owner || !post) return;
+    const current = mergePostLikes(owner, [post])[0];
+    requestPostLike(owner, current, !current.liked, () => { if (account.current === owner) Alert.alert(i18n.t("common.error")); });
+  }, [user?.id]);
   useEffect(() => subscribeSavedPosts((owner, id, saved) => { if (account.current === owner) { saveRevision.current++; setPosts(current => current.map(post => post.id === id ? { ...post, saved } : post)); } }), [setPosts]);
   const savePost = useCallback(async (id: string) => {
     const owner = user?.id;

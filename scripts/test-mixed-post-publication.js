@@ -28,7 +28,7 @@ const client = {
   functions: { invoke: async () => ({ data: [] }) },
   storage: { from: () => ({ createSignedUrl: async path => ({ data: { signedUrl: `https://signed/${path}` } }), remove: async paths => { removed.push(...paths); return {}; } }) }
 };
-const community = load('src/data/community.ts', {
+const community = load('src/data/community.ts', {'../services/PostLikeService':{readPostLikes:async()=>new Map()},
   '../utils/communityPostMedia': load('src/utils/communityPostMedia.ts', {}), '../utils/postMedia': batch,
   '@react-native-async-storage/async-storage': {}, 'expo-file-system/legacy': { deleteAsync: async uri => temporary.push(uri) },
   '../services/StoryBatchService':{},'../lib/supabase': { supabase: client }, '../utils/requestError': load('src/utils/requestError.ts', {}),

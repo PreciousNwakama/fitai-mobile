@@ -1,30 +1,13 @@
+import { PostMediaCarousel } from "../screens/HubScreen/components/CommunityPostCard";
+import { PostDetailSheet } from "./PostDetailSheet";
 import { supabase } from "../lib/supabase";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
 import { useFocusEffect } from "@react-navigation/native";
 import { loadSavedPosts, savedPostState, setSavedPost, subscribeSavedPosts, type SavedCursor, type SavedPost } from "../services/SavedPostService";
 import type { PostMediaItem } from "../utils/communityPostMedia";
-import { VideoThumbnailPreview } from "./VideoThumbnailPreview";
 
-function SavedVideo({ uri, width }: { uri: string; width: number }) {
-  const player = useVideoPlayer(uri);
-  return <VideoView player={player} nativeControls contentFit="contain" style={{ width, height: 280 }} />;
-}
-function SavedGallery({ items, openImage }: { items: PostMediaItem[]; openImage: (item: PostMediaItem) => void }) {
-  const { t } = useTranslation();
-  const [width, setWidth] = useState(280);
-  const [active, setActive] = useState(0);
-  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)}>
-    <ScrollView horizontal pagingEnabled onMomentumScrollEnd={event => setActive(Math.max(0, Math.min(items.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}>
-      {items.map((item, index) => <View key={index} style={{ width }}>
-        {item.type === "video" ? index === active ? <SavedVideo uri={item.uri} width={width} /> : <VideoThumbnailPreview uri={item.uri} style={{ width, height: 280 }} /> : <Pressable accessibilityRole="button" accessibilityLabel={t("savedPosts.openMedia")} onPress={() => openImage(item)}><Image source={{ uri: item.uri }} resizeMode="contain" style={{ width, height: 280 }} /></Pressable>}
-      </View>)}
-    </ScrollView>
-    {items.length > 1 ? <Text style={{ textAlign: "center", paddingTop: 6 }}>{active + 1} / {items.length}</Text> : null}
-  </View>;
-}
 export function SavedPostsCollection({ userId }: { userId: string }) {
   const { t } = useTranslation();
   const [items, setItems] = useState<SavedPost[]>([]);
@@ -32,6 +15,8 @@ export function SavedPostsCollection({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [, redraw] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [selectedPost, setSelectedPost] = useState<string>();
   const [media, setMedia] = useState<PostMediaItem>();
   const generation = useRef(0);
   const busy = useRef(false);
@@ -69,8 +54,8 @@ export function SavedPostsCollection({ userId }: { userId: string }) {
     {items.filter(item => savedPostState(userId, item.id, true)).map(item => <View key={item.id} style={{ padding: 14, borderRadius: 18, backgroundColor: "#FFFFFF", gap: 10 }}>
       {item.post ? <>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>{item.post.avatar ? <Image source={{ uri: item.post.avatar }} style={{ width: 32, height: 32, borderRadius: 16 }} /> : null}<Text style={{ fontWeight: "bold", color: "#1A1A2E" }}>{item.post.authorName || t("savedPosts.member")}</Text></View>
-        <Text style={{ color: "#1A1A2E" }}>{item.post.body}</Text>
-        {item.post.mediaItems.length ? <SavedGallery items={item.post.mediaItems} openImage={setMedia} /> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={t("savedPosts.openPost")} onPress={() => setSelectedPost(item.id)}><Text style={{ color: "#1A1A2E" }}>{item.post.body}</Text><Text style={{ color: "#6B38D4", paddingVertical: 8 }}>{t("savedPosts.openPost")}</Text></Pressable>
+        {item.post.mediaItems.length ? <PostMediaCarousel items={item.post.mediaItems} feedKey={item.id} inlineVideoActive={false} muted={muted} onMutedChange={setMuted} onVideoPress={() => setSelectedPost(item.id)} onImageTap={attachment => setMedia(attachment)} /> : null}
       </> : <Text>{t("savedPosts.unavailable")}</Text>}
       <Pressable accessibilityRole="button" onPress={() => remove(item)} style={{ paddingVertical: 8 }}><Text style={{ color: "#6B38D4" }}>{t("savedPosts.remove")}</Text></Pressable>
     </View>)}
@@ -78,6 +63,7 @@ export function SavedPostsCollection({ userId }: { userId: string }) {
     {!loading && !items.length && !error ? <Text>{t("savedPosts.empty")}</Text> : null}
     {error ? <Pressable accessibilityRole="button" onPress={() => void load(attemptedCursor.current)}><Text>{t("savedPosts.failed")} {t("common.retry")}</Text></Pressable> : null}
     {!loading && cursor && !error ? <Pressable accessibilityRole="button" onPress={() => void load(cursor)}><Text style={{ color: "#6B38D4" }}>{t("savedPosts.more")}</Text></Pressable> : null}
+    <PostDetailSheet postId={selectedPost} onClose={() => setSelectedPost(undefined)} onDeleted={() => { setSelectedPost(undefined); void load(); }} />
     <Modal visible={Boolean(media)} onRequestClose={() => setMedia(undefined)}><View style={{ flex: 1, backgroundColor: "#151321", justifyContent: "center" }}><Pressable accessibilityRole="button" onPress={() => setMedia(undefined)} style={{ padding: 24 }}><Text style={{ color: "white" }}>{t("common.close")}</Text></Pressable>{media ? <Image source={{ uri: media.uri }} resizeMode="contain" style={{ flex: 1 }} /> : null}</View></Modal>
   </View>;
 }

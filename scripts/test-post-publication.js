@@ -24,7 +24,7 @@ const client = {
   rpc: async (name, args) => { assert.equal(name, 'publish_community_post'); payload = args.p_post; return rejection ? { error: rejection, data: null } : { error: null, data: 'confirmed-post' }; },
   from: () => ({ select: () => ({ order: async () => ({ error: Error('feed refresh unavailable'), data: null }) }) })
 };
-const { createCommunityPost } = load('src/data/community.ts', {
+const { createCommunityPost } = load('src/data/community.ts', {'../services/PostLikeService':{readPostLikes:async()=>new Map()},
   '../utils/communityPostMedia': media, '../utils/postMedia': batch,
   '@react-native-async-storage/async-storage': {}, 'expo-file-system/legacy': {},
   '../services/StoryBatchService':{},'../lib/supabase': { supabase: client },

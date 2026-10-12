@@ -1,3 +1,4 @@
+import { SavedPostsScreen } from "../screens/SavedPostsScreen";
 import {resolveChatNotification} from '../services/ChatNotificationService';
 import {GroupQrScreen,GroupInvitationScreen,GroupInviteContactsScreen} from "../screens/GroupInvitationScreens";
 import {readPendingGroupInvitation,clearPendingGroupInvitation} from "../services/GroupInvitationService";
@@ -424,6 +425,7 @@ export function AppNavigator() {
             <RootStack.Screen name="GroupHistory" component={GroupHistoryScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileScanner" component={ProfileScannerScreen} options={modalOptions} />
+            <RootStack.Screen name="SavedPosts" component={SavedPostsScreen} options={modalOptions} />
             <RootStack.Screen name="UserProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="CreatorProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />

@@ -2398,6 +2398,8 @@
     "empty": "Noch keine gespeicherten Beiträge. Speichere einen HUB-Beitrag hier.",
     "more": "Mehr laden",
     "openMedia": "Bild öffnen",
-    "member": "Peefit-Mitglied"
+    "member": "Peefit-Mitglied",
+    "pageTitle": "Gespeicherte Beiträge",
+    "openPost": "Beitrag öffnen"
   }
 }

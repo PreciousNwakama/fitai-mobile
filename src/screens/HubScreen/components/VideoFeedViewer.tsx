@@ -24,6 +24,7 @@ type VideoFeedViewerProps = {
   onSave: (post: HubPost) => void;
   onFollow: (post: HubPost) => void;
   onMore: (post: HubPost) => void;
+  showOptions?: boolean;
   onAuthorPress: (post: HubPost) => void;
 };
 
@@ -72,7 +73,7 @@ export function VideoFeedViewer(props: VideoFeedViewerProps) {
     if (item?.index != null) setActiveIndex(cursor.select(item.index));
   }).current;
   const labels = useMemo(() => ({ close: t("community.videoViewer.close"), openProfile: t("community.videoViewer.openProfile", { name: "" }), like: t("community.videoViewer.like"), unlike: t("community.videoViewer.unlike"), comments: t("community.videoViewer.comments"), repost: t("community.videoViewer.repost"), share: t("community.videoViewer.share"), save: t("community.videoViewer.save"), unsave: t("community.videoViewer.unsave"), mute: t("community.videoViewer.mute"), unmute: t("community.videoViewer.unmute"), caughtUp: t("community.videoViewer.caughtUp"), caughtUpHint: t("community.videoViewer.caughtUpHint"), loading: t("community.videoViewer.loading"), playbackError: t("community.videoViewer.playbackError"), retry: t("community.videoViewer.retry"), play: t("community.videoViewer.play"), pause: t("community.videoViewer.pause"), replay: t("community.videoViewer.replay"), more: t("community.videoViewer.more") }), [t]);
-  const renderItem = useCallback(({ item, index }: ListRenderItemInfo<HubPost>) => <VideoPage post={item} index={index} height={height} active={visible && index === activeIndex} muted={muted} pausedByOverlay={playbackPaused} gestureActive={gestureActive} isLast={index === posts.length - 1} labels={labels} canFollow={Boolean(item.authorId && item.authorId !== props.currentUserId)} onMutedChange={setMuted} onFinished={() => advance(index)} onLike={() => props.onLike(item)} onComments={() => props.onComments(item)} onRepost={() => props.onRepost(item)} onShare={() => { setSharing(true); void Promise.resolve().then(() => props.onShare(item)).catch(() => undefined).finally(() => setSharing(false)); }} onSave={() => props.onSave(item)} onFollow={() => props.onFollow(item)} onMore={() => props.onMore(item)} onAuthorPress={() => props.onAuthorPress(item)} />, [activeIndex, advance, gestureActive, height, labels, muted, playbackPaused, posts.length, props, visible]);
+  const renderItem = useCallback(({ item, index }: ListRenderItemInfo<HubPost>) => <VideoPage post={item} index={index} height={height} active={visible && index === activeIndex} muted={muted} pausedByOverlay={playbackPaused} gestureActive={gestureActive} isLast={index === posts.length - 1} labels={labels} canFollow={Boolean(item.authorId && item.authorId !== props.currentUserId)} onMutedChange={setMuted} onFinished={() => advance(index)} onLike={() => props.onLike(item)} onComments={() => props.onComments(item)} onRepost={() => props.onRepost(item)} onShare={() => { setSharing(true); void Promise.resolve().then(() => props.onShare(item)).catch(() => undefined).finally(() => setSharing(false)); }} onSave={() => props.onSave(item)} onFollow={() => props.onFollow(item)} showOptions={props.showOptions !== false} onMore={() => props.onMore(item)} onAuthorPress={() => props.onAuthorPress(item)} />, [activeIndex, advance, gestureActive, height, labels, muted, playbackPaused, posts.length, props, visible]);
 
   if (!visible || !posts.length) return null;
   return <Modal visible animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={close}>
@@ -88,9 +89,9 @@ export function VideoFeedViewer(props: VideoFeedViewerProps) {
 }
 
 type Labels = Record<"close" | "openProfile" | "like" | "unlike" | "comments" | "repost" | "share" | "save" | "unsave" | "mute" | "unmute" | "caughtUp" | "caughtUpHint" | "loading" | "playbackError" | "retry" | "play" | "pause" | "replay" | "more", string>;
-type VideoPageProps = { post: HubPost; index: number; height: number; active: boolean; muted: boolean; pausedByOverlay: boolean; gestureActive: boolean; isLast: boolean; labels: Labels; canFollow: boolean; onMutedChange: (muted: boolean) => void; onFinished: () => void; onLike: () => void; onComments: () => void; onRepost: () => void; onShare: () => void; onSave: () => void; onFollow: () => void; onMore: () => void; onAuthorPress: () => void };
+type VideoPageProps = { showOptions: boolean; post: HubPost; index: number; height: number; active: boolean; muted: boolean; pausedByOverlay: boolean; gestureActive: boolean; isLast: boolean; labels: Labels; canFollow: boolean; onMutedChange: (muted: boolean) => void; onFinished: () => void; onLike: () => void; onComments: () => void; onRepost: () => void; onShare: () => void; onSave: () => void; onFollow: () => void; onMore: () => void; onAuthorPress: () => void };
 
-const VideoPage = memo(function VideoPage({ post, height, active, muted, pausedByOverlay, gestureActive, isLast, labels, canFollow, onMutedChange, onFinished, onLike, onComments, onRepost, onShare, onSave, onFollow, onMore, onAuthorPress }: VideoPageProps) {
+const VideoPage = memo(function VideoPage({ post, height, active, muted, pausedByOverlay, gestureActive, isLast, labels, canFollow, showOptions, onMutedChange, onFinished, onLike, onComments, onRepost, onShare, onSave, onFollow, onMore, onAuthorPress }: VideoPageProps) {
   const uri = post.media?.type === "video" ? post.media.uri : "";
   const insets = useSafeAreaInsets();
   const [finished, setFinished] = useState(false);
@@ -112,7 +113,7 @@ const VideoPage = memo(function VideoPage({ post, height, active, muted, pausedB
           <RailButton label={labels.share} onPress={onShare} icon={<Send color="#fff" size={29} />} />
           <RailButton label={post.saved ? labels.unsave : labels.save} onPress={onSave} icon={<Bookmark color="#fff" fill={post.saved ? "#fff" : "transparent"} size={29} />} />
           <RailButton label={muted ? labels.unmute : labels.mute} onPress={() => onMutedChange(!muted)} icon={muted ? <VolumeX color="#fff" size={27} /> : <Volume2 color="#fff" size={27} />} />
-          <RailButton label="Post options" onPress={onMore} icon={<MoreHorizontal color="#fff" size={29} />} />
+          {showOptions ? <RailButton label="Post options" onPress={onMore} icon={<MoreHorizontal color="#fff" size={29} />} /> : null}
         </View>
       </View>
     </View>

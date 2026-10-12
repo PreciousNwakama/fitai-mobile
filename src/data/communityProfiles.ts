@@ -1,3 +1,5 @@
+import { readPostLikes } from "../services/PostLikeService";
+import { resolvePostMedia, type PostMediaItem } from "../utils/communityPostMedia";
 import { supabase } from "../lib/supabase";
 import { getCommunityMediaSignedUrl } from "./community";
 
@@ -10,6 +12,8 @@ export type CommunityProfilePost = {
   category: string;
   createdAt: string;
   likes: number;
+  liked?: boolean;
+  mediaItems?: PostMediaItem[];
   comments: number;
   imageUrl?: string;
   mediaType?: "image" | "video";
@@ -46,6 +50,7 @@ export type CommunityProfile = {
     sold: string;
   };
   posts: CommunityProfilePost[];
+  nextPosts?: ProfilePostCursor;
 }
 
 const defaultCover = "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=85";
@@ -140,43 +145,8 @@ export async function loadCommunityProfile(id: string, fallbackName?: string) {
     if (error || !row || row.access_status !== "available" || !row.id) return null;
     const name = String(row.full_name ?? fallbackName ?? "Peefit Member");
     const handle = row.handle ? String(row.handle) : name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "peefit_member";
-    const { data: postRows, error: postsError } = await supabase.from("community_posts").select("id,content,category,created_at,likes_count,comments_count,is_premium,media_urls").eq("user_id", id).order("created_at", { ascending: false }).limit(50);
-    if (postsError) throw postsError;
-    const mapProfilePost = async (post: Record<string, any>): Promise<CommunityProfilePost> => {
-      const content = parsePostContent(String(post.content ?? ""));
-      const mediaReference = getFirstMediaReference(post.media_urls);
-      const storagePrefix = "storage://community-media/";
-      const imageUrl = mediaReference?.startsWith(storagePrefix) ? await getCommunityMediaSignedUrl(mediaReference.slice(storagePrefix.length)).catch(() => undefined) : mediaReference;
-      return { id: String(post.id), title: content.title, body: content.body, category: String(post.category ?? "General"), createdAt: String(post.created_at), likes: Number(post.likes_count ?? 0), comments: Number(post.comments_count ?? 0), locked: Boolean(post.is_premium), imageUrl, mediaType: mediaReference ? detectMediaType(mediaReference) : undefined };
-    };
-    const { data: authData } = await supabase.auth.getUser();
-    const directPostIds = (postRows ?? []).map((post) => String(post.id));
-    const viewerRepostResult = authData.user?.id && directPostIds.length ? await supabase.from("community_reposts").select("post_id").eq("user_id", authData.user.id).in("post_id", directPostIds) : { data: [] };
-    const viewerRepostedIds = new Set((viewerRepostResult.data ?? []).map((repost) => String(repost.post_id)));
-    const ownPosts = await Promise.all((postRows ?? []).map(async (post) => ({ ...(await mapProfilePost(post)), reposted: viewerRepostedIds.has(String(post.id)) })));
-    const repostResult = await supabase.from("community_reposts").select("id,post_id,created_at").eq("user_id", id).order("created_at", { ascending: false });
-    if (repostResult.error) throw repostResult.error;
-    const repostRows = repostResult.data ?? [];
-    const repostIds = repostRows.map((repost) => String(repost.post_id));
-    const viewerSharedRepostResult = authData.user?.id && repostIds.length ? await supabase.from("community_reposts").select("post_id").eq("user_id", authData.user.id).in("post_id", repostIds) : { data: [] };
-    const viewerSharedRepostedIds = new Set((viewerSharedRepostResult.data ?? []).map((repost) => String(repost.post_id)));
-    const { data: repostPostRows, error: repostPostsError } = repostIds.length ? await supabase.from("community_posts").select("id,user_id,content,category,created_at,likes_count,comments_count,is_premium,media_urls").in("id", repostIds) : { data: [], error: null };
-    if (repostPostsError) throw repostPostsError;
-    const repostByPostId = new Map(repostRows.map((repost) => [String(repost.post_id), repost]));
-    const originalAuthorIds = Array.from(new Set((repostPostRows ?? []).map((post) => String(post.user_id))));
-    const originalProfiles = await Promise.all(originalAuthorIds.map(async (authorId) => {
-      const { data: profileData } = await supabase!.rpc("get_public_profile", { profile_id: authorId });
-      const profile = Array.isArray(profileData) ? profileData[0] : profileData;
-      return [authorId, profile] as const;
-    }));
-    const originalProfileById = new Map(originalProfiles);
-    const repostedPosts = await Promise.all((repostPostRows ?? []).map(async (post) => {
-      const mapped = await mapProfilePost(post);
-      const repost = repostByPostId.get(String(post.id));
-      const originalProfile = originalProfileById.get(String(post.user_id));
-      return { ...mapped, id: `repost:${String(repost?.id ?? post.id)}`, originalPostId: String(post.id), reposted: viewerSharedRepostedIds.has(String(post.id)), repostedAt: String(repost?.created_at ?? mapped.createdAt), originalAuthorName: String(originalProfile?.full_name ?? "Peefit Member"), originalAuthorHandle: originalProfile?.handle ? String(originalProfile.handle) : undefined };
-    }));
-    const posts = [...ownPosts, ...repostedPosts].sort((a, b) => Date.parse(b.repostedAt ?? b.createdAt) - Date.parse(a.repostedAt ?? a.createdAt));
+    const page = await loadProfilePostPage(id);
+    const posts = page.posts;
     return {
       id,
       name,
@@ -190,18 +160,54 @@ export async function loadCommunityProfile(id: string, fallbackName?: string) {
       stats: {
         followers: formatCount(row.follower_count),
         following: formatCount(row.following_count),
-        posts: formatCount(Number(row.post_count ?? 0) + repostedPosts.length),
+        posts: formatCount(page.total),
         followerCount: Number(row.follower_count ?? 0),
         followingCount: Number(row.following_count ?? 0),
-        postCount: Number(row.post_count ?? 0) + repostedPosts.length
+        postCount: page.total
       },
       creatorStats: undefined,
-      posts
+      posts,
+      nextPosts: page.next
     } satisfies CommunityProfile;
   } catch {
     throw new Error("Profile could not be loaded.");
   }
 }
+
+export type ProfilePostCursor = { time: string; key: string };
+export async function loadProfilePostPage(profileId: string, cursor?: ProfilePostCursor) {
+  if (!supabase) throw new Error("Account unavailable");
+  const client = supabase;
+  const { data: auth } = await client.auth.getUser();
+  const owner = auth.user?.id;
+  if (!owner) throw new Error("Account unavailable");
+  const { data, error } = await client.rpc("get_profile_post_page", { target_profile: profileId, before_time: cursor?.time ?? null, before_key: cursor?.key ?? null, page_size: 20 });
+  if (error) throw error;
+  const all = (data?.items ?? []) as Array<Record<string, any>>;
+  const rows = all.slice(0, 20);
+  const ids = [...new Set(rows.map(row => String(row.id)))];
+  const likes = await readPostLikes(owner, ids);
+  const identities = new Map<string, any>();
+  await Promise.all([...new Set(rows.map(row => String(row.user_id)))].map(async id => {
+    const result = await client.rpc("get_public_profile", { profile_id: id });
+    if (result.error) throw result.error;
+    identities.set(id, Array.isArray(result.data) ? result.data[0] : result.data);
+  }));
+  const repostResult = ids.length ? await client.from("community_reposts").select("post_id").eq("user_id", owner).in("post_id", ids) : { data: [], error: null };
+  if (repostResult.error) throw repostResult.error;
+  const repostIds = new Set((repostResult.data ?? []).map(row => String(row.post_id)));
+  const posts = await Promise.all(rows.map(async row => {
+    const references = Array.isArray(row.media_urls) ? row.media_urls.filter((value: unknown): value is string => typeof value === "string") : [];
+    const mediaItems = await resolvePostMedia(references, async reference => ({ imageUrl: reference.startsWith("storage://community-media/") ? await getCommunityMediaSignedUrl(reference.slice("storage://community-media/".length)) : reference }));
+    const identity = identities.get(String(row.user_id));
+    return { id: row.is_repost ? String(row.entry_key) : String(row.id), originalPostId: row.is_repost ? String(row.id) : undefined, repostedAt: row.is_repost ? String(row.event_at) : undefined, originalAuthorName: row.is_repost ? identity?.full_name : undefined, originalAuthorHandle: row.is_repost ? identity?.handle : undefined, ...parsePostContent(String(row.content ?? "")), category: String(row.category ?? "General"), createdAt: String(row.created_at), ...likes.get(String(row.id)), likes: likes.get(String(row.id))?.likes ?? 0, comments: Number(row.comments_count ?? 0), locked: Boolean(row.is_premium), imageUrl: mediaItems[0]?.uri, mediaType: mediaItems[0]?.type, mediaItems, reposted: repostIds.has(String(row.id)) } satisfies CommunityProfilePost;
+  }));
+  if ((await client.auth.getUser()).data.user?.id !== owner) throw new Error("Account changed");
+  const last = rows[rows.length - 1];
+  return { posts, total: Number(data?.total ?? posts.length), next: all.length > 20 && last ? { time: String(last.event_at), key: String(last.entry_key) } : undefined };
+}
+
+
 
 export function getProfilePosts(profile: CommunityProfile) {
   return profile.posts;

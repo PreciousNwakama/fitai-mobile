@@ -2400,6 +2400,8 @@
     "empty": "Todavía no hay guardados. Guarda una publicación de HUB aquí.",
     "more": "Cargar más",
     "openMedia": "Abrir imagen",
-    "member": "Miembro de Peefit"
+    "member": "Miembro de Peefit",
+    "pageTitle": "Publicaciones guardadas",
+    "openPost": "Abrir publicación"
   }
 }

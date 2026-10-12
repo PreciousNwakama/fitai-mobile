@@ -29,7 +29,7 @@ local.exports.like(B);local.exports.like(A);local.exports.like(A);assert.equal(l
 const button=harness(sheet,'LikeButton',{chatT:key=>key,s:{like:{},likeCount:{}}});
 const buttonTree=button.render({comment:{...B,likePending:true},onPress:local.exports.like});assert.equal(buttonTree.props.disabled,undefined);assert.equal(buttonTree.props.accessibilityState.busy,true);assert.equal(buttonTree.props.accessibilityLabel,'commentLike');
 let user={id:'owner'},requests=[],alerts=0;
-const hook=harness('src/screens/HubScreen/hooks/useHubData.ts','useHubData',{...utils.exports,supabase:null,savedPostState:(_owner,_id,fallback)=>fallback,subscribeSavedPosts:()=>()=>{},setSavedPost:async()=>{},i18n:{t:key=>key},useAuth:()=>({user}),Alert:{alert:()=>alerts++},chatT:key=>key,
+const hook=harness('src/screens/HubScreen/hooks/useHubData.ts','useHubData',{...utils.exports,supabase:null,mergePostLikes:(_owner,posts)=>posts,postLikeVersion:()=>0,requestPostLike:()=>{},subscribePostLikes:()=>()=>{},savedPostState:(_owner,_id,fallback)=>fallback,subscribeSavedPosts:()=>()=>{},setSavedPost:async()=>{},i18n:{t:key=>key},useAuth:()=>({user}),Alert:{alert:()=>alerts++},chatT:key=>key,
  setCommunityCommentLike:(id,liked,owner)=>new Promise((resolve,reject)=>requests.push({id,liked,owner,resolve,reject})),mapPost:post=>post,
  deleteCommunityComment:async()=>[{id:'post',commentItems:[B]}]});
 let state=hook.render();state.setPosts([{id:'post',commentItems:[A,B]}]);state=hook.render();

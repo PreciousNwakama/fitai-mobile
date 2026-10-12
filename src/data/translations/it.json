@@ -2400,6 +2400,8 @@
     "empty": "Nessun post salvato. Salva un post di HUB per trovarlo qui.",
     "more": "Carica altri",
     "openMedia": "Apri immagine",
-    "member": "Membro Peefit"
+    "member": "Membro Peefit",
+    "pageTitle": "Post salvati",
+    "openPost": "Apri post"
   }
 }

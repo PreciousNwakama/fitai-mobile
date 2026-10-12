@@ -8,7 +8,7 @@ import { DrawerResizeButton, DrawerCloseButton } from "../../components/DrawerCo
 import * as ImagePicker from "expo-image-picker";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowRight, BookOpen, CalendarDays, ChevronRight, CircleUserRound, Crown, Dumbbell, Heart, HeartPulse, ImagePlus, MessageCircle, Play, Plus, Radio, Send, Share2, Sparkles, UsersRound, Utensils, Video } from "lucide-react-native";
+import { ArrowRight, Bookmark, BookOpen, CalendarDays, ChevronRight, CircleUserRound, Crown, Dumbbell, Heart, HeartPulse, ImagePlus, MessageCircle, Play, Plus, Radio, Send, Share2, Sparkles, UsersRound, Utensils, Video } from "lucide-react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
@@ -255,7 +255,7 @@ export function HubScreen() {
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
     <GestureScrollView ref={feedScrollRef} directionalLockEnabled nestedScrollEnabled showsVerticalScrollIndicator={false} scrollEventThrottle={80} onLayout={(event) => { feedViewport.current.height = event.nativeEvent.layout.height; requestAnimationFrame(updateInlineVideo); }} onScroll={handleFeedScroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing || liveLoading} onRefresh={() => void refreshHub()} tintColor={colors.primary} />}>
-      <View style={{ height: 10 }} />
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SavedPosts")} style={{ alignSelf: "flex-end", flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 }}><Bookmark color={colors.primary} size={20} /><Text style={styles.moreText}>{t("savedPosts.pageTitle")}</Text></Pressable>
       <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup} />
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => tab.id === "chat" ? navigation.navigate("DirectMessages") : setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveSessions.length > 0 ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 

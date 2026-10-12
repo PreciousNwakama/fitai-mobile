@@ -38,7 +38,7 @@ const client = {
   }
 };
 const service=load('src/services/PostInteractionService.ts',{'../lib/supabase':{supabase:client}});
-const community=load('src/data/community.ts',{'../services/StoryBatchService':{},
+const community=load('src/data/community.ts',{'../services/PostLikeService':{readPostLikes:async()=>new Map()},'../services/StoryBatchService':{},
   '../lib/supabase':{supabase:client},'@react-native-async-storage/async-storage':{},'expo-file-system/legacy':{},
   '../utils/communityPostMedia':load('src/utils/communityPostMedia.ts',{}),'../utils/postMedia':load('src/utils/postMedia.ts',{}),
   '../services/CommunityUploadService':{},'../services/VideoPreparationService':{},'../services/LocationSharingService':{isSharedLocation:()=>false},'../utils/requestError':load('src/utils/requestError.ts',{})

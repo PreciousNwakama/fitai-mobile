@@ -2405,6 +2405,8 @@
     "empty": "Henüz kaydedilen gönderi yok. HUB’dan bir gönderi kaydedin.",
     "more": "Daha fazla yükle",
     "openMedia": "Görseli aç",
-    "member": "Peefit üyesi"
+    "member": "Peefit üyesi",
+    "pageTitle": "Kaydedilen gönderiler",
+    "openPost": "Gönderiyi aç"
   }
 }

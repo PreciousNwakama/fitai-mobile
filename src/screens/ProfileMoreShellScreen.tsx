@@ -11,7 +11,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Bell, BadgeCheck, Camera, CalendarDays, ChartNoAxesCombined, ChevronRight, Film, Gift, Grid3X3, HeartPulse, ImagePlus, MapPin, MessageCircle, Pencil, Radio, Scale, Settings, Sparkles, TrendingUp } from "lucide-react-native";
+import { Bell, BadgeCheck, Bookmark, Camera, CalendarDays, ChartNoAxesCombined, ChevronRight, Film, Gift, Grid3X3, HeartPulse, ImagePlus, MapPin, MessageCircle, Pencil, Radio, Scale, Settings, Sparkles, TrendingUp } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -383,6 +383,7 @@ export function ProfileMoreShellScreen() {
           />
         </Animated.View>
 
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SavedPosts")} style={({ pressed }) => [styles.progressCard, pressed && styles.pressed]}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><Bookmark color={profileColors.accent} size={22} /><Text style={styles.sectionTitle}>{t("savedPosts.pageTitle")}</Text><ChevronRight color={profileColors.accent} size={20} /></View></Pressable>
         <View style={styles.bottomSpacer} />
       </ScrollView>
       <ProfileBottomNav bottomOffset={Math.max(insets.bottom + 16, 40)} />

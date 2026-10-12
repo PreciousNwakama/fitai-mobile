@@ -1,3 +1,4 @@
+import { readPostLikes } from "../services/PostLikeService";
 import { beginStoryBatchDraft, updateStoryBatchDraft, publishStoryBatch, type StoryBatchOptions } from "../services/StoryBatchService";
 import { resolvePostMedia, type PostMediaItem } from "../utils/communityPostMedia";
 import { MAX_POST_MEDIA, postMediaTypes, uploadPostMediaBatch } from "../utils/postMedia";
@@ -770,16 +771,27 @@ function buildInitials(name: string) {
     .join("") || "FA";
 }
 
-async function loadRemoteCommunityPosts() {
+export async function loadAuthorizedCommunityPost(postId: string, expectedUserId: string) {
+  if (!isUuid(postId)) throw new Error("Invalid post");
+  const user = await getCurrentSupabaseUser();
+  if (user?.id !== expectedUserId) throw new Error("Account changed");
+  const rows = await loadRemoteCommunityPosts([postId]);
+  if ((await getCurrentSupabaseUser())?.id !== expectedUserId) throw new Error("Account changed");
+  return rows?.find(post => post.id === postId) ?? null;
+}
+
+async function loadRemoteCommunityPosts(targetIds?: string[]) {
   const user = await getCurrentSupabaseUser();
   if (!supabase || !user) {
     return null;
   }
 
-  const { data: postRows, error: postError } = await supabase
+  let postQuery = supabase
     .from("community_posts")
     .select("id,user_id,content,media_urls,post_type,category,likes_count,comments_count,created_at,audience_scope,audience_exclusions,audience_allowlist,is_premium,location")
     .order("created_at", { ascending: false });
+  if (targetIds) postQuery = postQuery.in("id", targetIds);
+  const { data: postRows, error: postError } = await postQuery;
 
   if (postError || !postRows) {
     throw postError ?? new Error("Posts could not be loaded.");
@@ -828,6 +840,7 @@ async function loadRemoteCommunityPosts() {
     });
   });
 
+  const engagement = await readPostLikes(user.id, postIds);
   const likedPostIds = new Set((likedRows ?? []).map((like) => like.post_id as string));
   const savedPostIds = new Set((savedRows ?? []).map((save) => save.content_id as string));
   const repostedPostIds = new Set(repostRows.filter((repost) => repost.user_id === user.id).map((repost) => repost.post_id as string));
@@ -886,10 +899,10 @@ async function loadRemoteCommunityPosts() {
       title,
       body,
       createdAt: (post.created_at as string | null) ?? new Date().toISOString(),
-      likes: Number(post.likes_count ?? 0),
+      likes: engagement.get(String(post.id))?.likes ?? 0,
       comments: postComments,
       saved: savedPostIds.has(post.id as string),
-      liked: likedPostIds.has(post.id as string),
+      liked: engagement.get(String(post.id))?.liked ?? false,
       reposted: repostedPostIds.has(post.id as string),
       accentColor: getCategoryAccent(category),
       avatarUrl: authorProfile?.avatar_url ?? undefined,
@@ -907,6 +920,7 @@ async function loadRemoteCommunityPosts() {
   }));
 
   const postById = new Map(remotePosts.map((post) => [post.id, post]));
+  if (targetIds) return remotePosts;
   const repostFeedItems = repostRows.flatMap((repost) => {
     const original = postById.get(repost.post_id as string);
     const reposter = profiles.get(repost.user_id as string) ?? (repost.user_id === user.id ? { full_name: user.user_metadata?.full_name ?? "You", handle: undefined } : undefined);

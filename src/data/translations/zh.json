@@ -2398,6 +2398,8 @@
     "empty": "暂无收藏。收藏 HUB 帖子后可在此查看。",
     "more": "加载更多",
     "openMedia": "打开图片",
-    "member": "Peefit 成员"
+    "member": "Peefit 成员",
+    "pageTitle": "收藏的帖子",
+    "openPost": "打开帖子"
   }
 }

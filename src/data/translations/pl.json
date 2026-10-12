@@ -2409,6 +2409,8 @@
     "empty": "Brak zapisanych postów. Zapisz post z HUB, aby znaleźć go tutaj.",
     "more": "Wczytaj więcej",
     "openMedia": "Otwórz obraz",
-    "member": "Członek Peefit"
+    "member": "Członek Peefit",
+    "pageTitle": "Zapisane posty",
+    "openPost": "Otwórz post"
   }
 }
