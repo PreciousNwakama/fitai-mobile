@@ -1098,7 +1098,7 @@ async function uploadCommunityImages(imageUris: string[], userId: string, mediaT
       const extension = getFileExtension(uri, types[index]);
       const contentType = getImageContentType(extension);
       const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${index}.${extension}`;
-      await uploadCommunityFile(uri, filePath, contentType,progress=>{fractions[index]=Math.max(fractions[index],progress);reportProgress();});fractions[index]=1;
+      await uploadCommunityFile(uri, filePath, contentType,progress=>{fractions[index]=Math.max(fractions[index],progress);reportProgress();},communityMediaBucket,preparationSignal);fractions[index]=1;
       return { reference: `storage://${communityMediaBucket}/${filePath}`, objectPath: filePath };
     }, async uploads => {
       const paths = uploads.map(upload => upload.objectPath).filter((path): path is string => Boolean(path));
