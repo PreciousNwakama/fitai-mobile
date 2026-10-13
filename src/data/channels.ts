@@ -28,6 +28,7 @@ export type Channel = {
   engagementScore: number;
   isJoined: boolean;
   isOwner: boolean;
+  isModerator?: boolean;
   isVerified: boolean;
   educatorEligible: boolean;
   createdAt: string;
@@ -688,7 +689,7 @@ async function loadRemoteChannels(currentUserId: string) {
     return null;
   }
 
-  const { data: memberships, error: membershipError } = await supabase.from("channel_members").select("channel_id").eq("user_id", currentUserId);
+  const { data: memberships, error: membershipError } = await supabase.from("channel_members").select("channel_id,role").eq("user_id", currentUserId);
   if (membershipError) throw new Error(requestErrorMessage(membershipError, "Channel memberships could not be loaded."));
   const joinedIds = new Set((memberships ?? []).map(member => member.channel_id));
 
@@ -710,6 +711,7 @@ async function loadRemoteChannels(currentUserId: string) {
     engagementScore: Number(row.engagement_score ?? 0),
     isJoined: String(row.owner_id) === currentUserId || joinedIds.has(String(row.id)),
     isOwner: String(row.owner_id) === currentUserId,
+    isModerator: (memberships ?? []).some(member=>member.channel_id===row.id&&member.role==="moderator"),
     isVerified: Boolean(row.is_verified),
     educatorEligible: Number(row.member_count ?? 0) >= 1000,
     createdAt: String(row.created_at ?? now())

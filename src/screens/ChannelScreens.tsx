@@ -1,5 +1,6 @@
 import { ChannelMenu, ChannelJoinButton, shareChannelTarget } from "../components/ChannelMenu";
-import { readChannelMenu } from "../services/ChannelMenuService";
+import { subscribeChannelManagement } from "../services/ChannelManagementService";
+export { ChannelRequestsScreen, ChannelOwnerDashboardScreen } from "./ChannelManagementScreens";
 import { ChannelPostMedia } from "../components/ChannelPostMedia";
 import { VideoThumbnailPreview } from "../components/VideoThumbnailPreview";
 import type { ChannelDraftMedia } from "../services/ChannelPublicationService";
@@ -44,16 +45,12 @@ import { useAuth } from "../data/auth";
 import {
   createChannel,
   formatChannelCount,
-  getEducatorLevel,
   loadChannelDetail,
-  loadChannelJoinRequests,
   loadChannelPostPage,
   type ChannelPostCursor,
   loadChannels,
-  resolveChannelJoinRequest,
   type Channel,
   type ChannelInput,
-  type ChannelJoinRequest,
   type ChannelPost,
   type ChannelVisibility
 } from "../data/channels";
@@ -79,19 +76,21 @@ const channelTabs: Array<{ id: ChannelTab; label: string }> = [
 export function ChannelsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
-  const [channels, setChannels] = useState<Channel[]>([]);
+  const [snapshot, setSnapshot] = useState<{account:string;items:Channel[]}>();
+  const account = useRef("");
+  const revision = useRef(0);
   const [activeTab, setActiveTab] = useState<ChannelTab>("joined");
   const [refreshing, setRefreshing] = useState(false);
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const userId = user?.id ?? "local-user";
-
-  const load = useCallback(async () => {
-    setChannels(await loadChannels(userId));
-  }, [userId]);
+  account.current=userId;
+  const channels=snapshot?.account===userId?snapshot.items:[];
+  const load = useCallback(async () => {const version=++revision.current;const items=await loadChannels(userId);if(account.current===userId&&version===revision.current)setSnapshot({account:userId,items});}, [userId]);
 
   useFocusEffect(useCallback(() => {
-    void load().catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
-  }, [load]));
+    const refresh=()=>void load().catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
+    refresh();const stop=subscribeChannelManagement(userId,undefined,refresh);return()=>{revision.current++;stop();};
+  }, [load,userId]));
 
   const visibleChannels = useMemo(() => {
     if (activeTab === "joined") {
@@ -218,6 +217,8 @@ export function ChannelDetailScreen() {
     return () => { generation.current++; };
   }, [load]));
 
+  useFocusEffect(useCallback(()=>subscribeChannelManagement(userId,channelId,()=>void load()),[userId,channelId,load]));
+
   if (!channel || loadedScope!==userId+"|"+channelId) {
     return (
       <SafeAreaView style={[styles.safeArea,{backgroundColor:"#F5F0EB"}]}>
@@ -249,7 +250,7 @@ export function ChannelDetailScreen() {
             <View style={styles.coverText}>
               <View style={styles.titleLine}>
                 <Text style={styles.coverTitle}>{channel.title}</Text>
-                {channel.educatorEligible ? <ShieldCheck color="#7DD3FC" size={17} strokeWidth={2.6} /> : channel.isVerified ? <BadgeCheck color="#7DD3FC" size={17} strokeWidth={2.6} /> : null}
+                {channel.isVerified ? <BadgeCheck color="#7DD3FC" size={17} strokeWidth={2.6} /> : null}
               </View>
               <Text style={styles.coverMeta}>{channel.handle} - {formatChannelCount(channel.memberCount)} members</Text>
             </View>
@@ -261,13 +262,13 @@ export function ChannelDetailScreen() {
           <View style={styles.channelBadgeRow}>
             <SmallBadge text={channel.category} tone="blue" />
             <SmallBadge text={channel.visibility === "approval" ? "Approval" : channel.visibility === "private" ? "Private" : "Open"} tone={channel.visibility === "open" ? "green" : "amber"} />
-            <SmallBadge text={getEducatorLevel(channel.memberCount).name} tone="purple" />
+
           </View>
 
           <View style={styles.detailActions}>
-            {channel.isOwner ? (
+            {(channel.isOwner || channel.isModerator) ? (
               <>
-                <ActionPill label="Dashboard" icon={<BarChart3 color={navy} size={16} strokeWidth={2.5} />} onPress={() => navigation.navigate("ChannelOwnerDashboard", { channelId: channel.id })} secondary />
+                <ActionPill label={t("channelMenu.dashboard")} icon={<BarChart3 color={navy} size={16} strokeWidth={2.5} />} onPress={() => navigation.navigate("ChannelOwnerDashboard", { channelId: channel.id })} secondary />
                 <ActionPill label="Post" icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={() => navigation.navigate("ChannelComposer", { channelId: channel.id })} />
               </>
             ) : (
@@ -315,7 +316,7 @@ export function ChannelDetailScreen() {
         </View>
       </ScrollView>
 
-      {channel.isOwner ? (
+      {(channel.isOwner || channel.isModerator) ? (
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ChannelComposer", { channelId: channel.id })} style={({ pressed }) => [styles.fab, pressed && styles.pressed]}>
           <LinearGradient colors={[blue, purple]} style={styles.fabGradient}>
             <Plus color="#FFFFFF" size={23} strokeWidth={3} />
@@ -410,7 +411,7 @@ export function ChannelComposerScreen() {
   const [channel,setChannel]=useState<Channel|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[draftError,setDraftError]=useState(false),[restore,setRestore]=useState(0);
   const [draftId,setDraftId]=useState(randomUUID),[content,setContent]=useState(""),[media,setMedia]=useState<ChannelDraftMedia[]>([]),[pinned,setPinned]=useState(false),[commentsEnabled,setCommentsEnabled]=useState(true);
   const [progress,setProgress]=useState<{phase:"prepare"|"upload"|"publish";value:number}>({phase:"upload",value:0}),[preview,setPreview]=useState(false),[selecting,setSelecting]=useState(false);
-  useFocusEffect(useCallback(()=>{let active=true;void loadChannelDetail(channelId,user?.id??"").then(value=>{if(active)setChannel(value);}).catch(()=>{if(active)Alert.alert(t("common.error"),t("channelsRepair.loadError"));});return()=>{active=false;controller.current?.abort();};},[channelId,user?.id,t]));
+  useFocusEffect(useCallback(()=>{let active=true,revision=0;setChannel(null);const load=async()=>{const version=++revision;try{const value=await loadChannelDetail(channelId,user?.id??"");if(active&&version===revision)setChannel(value);}catch{if(active&&version===revision){setChannel(null);Alert.alert(t("common.error"),t("channelsRepair.loadError"));}}};void load();const stop=subscribeChannelManagement(user?.id??"",channelId,()=>void load());return()=>{active=false;stop();controller.current?.abort();};},[channelId,user?.id,t]));
   useEffect(()=>{const version=++scope.current;controller.current?.abort();setReady(false);setBusy(false);setSelecting(false);setDraftError(false);setPreview(false);setContent("");setMedia([]);
     if(user?.id)void readChannelDraft(user.id,channelId).then(draft=>{if(version!==scope.current)return;setDraftId(draft.id);setContent(draft.content);setMedia(draft.media??(draft.mediaUrl?[{id:"photo",uri:draft.mediaUrl,type:"image"}]:[]));setPinned(draft.pinned);setCommentsEnabled(draft.commentsEnabled);setReady(true);}).catch(()=>{if(version===scope.current)setDraftError(true);});
     return()=>{scope.current++;controller.current?.abort();};},[channelId,user?.id,restore]);
@@ -426,7 +427,7 @@ export function ChannelComposerScreen() {
     }catch{if(version===scope.current)Alert.alert(t("common.error"),t("chatUi.tryAgain"));}finally{if(version===scope.current)setSelecting(false);}
   }
   function move(index:number,offset:number){changed();setMedia(current=>{const next=[...current];[next[index],next[index+offset]]=[next[index+offset],next[index]];return next;});}
-  async function submit(){if(!user||!channel?.isOwner||publishing.current||!ready||(!content.trim()&&!media.length))return;
+  async function submit(){if(!user||!(channel?.isOwner || channel?.isModerator)||publishing.current||!ready||(!content.trim()&&!media.length))return;
     publishing.current=true;setBusy(true);setProgress({phase:"upload",value:0});controller.current=new AbortController();const version=scope.current;
     try {await publishChannelDraft(user.id,channelId,{id:draftId,content,media,pinned,commentsEnabled},profile.fullName||t("chatUi.member"),{signal:controller.current.signal,onProgress:(phase,value)=>{if(version===scope.current)setProgress({phase,value});}});if(version===scope.current)navigation.replace("ChannelDetail",{channelId});}
     catch(error){if(version===scope.current){const code=(error as {code?:string}).code;const key=code==="MEDIA_CANCELLED"?"postPreparationCancelled":code==="MEDIA_UPDATE_REQUIRED"?"postMediaUpdateRequired":code==="MEDIA_TOO_LARGE"?"postMediaTooLarge":code==="MEDIA_PREPARATION_FAILED"?"postPreparationFailed":undefined;Alert.alert(t("channelsRepair.notPublished"),t(key?`chatUi.${key}`:"channelsRepair.retryDraft"));}}
@@ -446,104 +447,6 @@ export function ChannelComposerScreen() {
       {busy?<View style={{gap:8}}><Text accessibilityLiveRegion="polite">{t(progress.phase==="publish"?"common.saving":progress.phase==="prepare"?"chatUi.postPreparingVideo":"chatUi.postUploading")}</Text><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress.value*100)}} style={{height:6,backgroundColor:"#E6DDF1",borderRadius:3}}><View style={{height:6,width:`${Math.round(progress.value*100)}%`,backgroundColor:"#6B38D4"}}/></View>{progress.phase!=="publish"?<ActionPill peefit label={t("common.cancel")} onPress={()=>controller.current?.abort()} secondary/>:null}</View>:null}
       <ActionPill peefit label={busy?t("common.sending"):t("channelsRepair.publish")} onPress={()=>void submit()} disabled={disabled||!channel?.isOwner||(!content.trim()&&!media.length)}/>
     </ScrollView></KeyboardAvoidingView></SafeAreaView>;
-}
-
-export function ChannelRequestsScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const route = useRoute<RouteProp<RootStackParamList, "ChannelRequests">>();
-  const channelId = route.params?.channelId ?? "strength-starters";
-  const [requests, setRequests] = useState<ChannelJoinRequest[]>([]);
-
-  const load = useCallback(async () => {
-    setRequests(await loadChannelJoinRequests(channelId));
-  }, [channelId]);
-
-  useFocusEffect(useCallback(() => {
-    void load().catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
-  }, [load]));
-
-  async function resolve(id: string, status: "approved" | "rejected") {
-    await resolveChannelJoinRequest(id, status);
-    await load();
-  }
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ChannelHeader title="Join Requests" subtitle="Approve members who fit your space." onBack={() => navigation.goBack()} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {requests.length ? requests.map((request) => (
-          <View key={request.id} style={styles.requestCard}>
-            <View style={styles.requestAvatar}><Text style={styles.requestInitial}>{request.userName[0] ?? "F"}</Text></View>
-            <View style={styles.rowCopy}>
-              <Text style={styles.rowTitle}>{request.userName}</Text>
-              <Text style={styles.requestReason}>{request.reason}</Text>
-              <View style={styles.requestActions}>
-                <ActionPill label="Reject" icon={<X color={navy} size={15} strokeWidth={2.6} />} onPress={() => resolve(request.id, "rejected")} secondary />
-                <ActionPill label="Approve" icon={<Check color="#FFFFFF" size={15} strokeWidth={2.8} />} onPress={() => resolve(request.id, "approved")} />
-              </View>
-            </View>
-          </View>
-        )) : (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>No pending requests</Text>
-            <Text style={styles.emptyText}>Approval requests will appear here when members apply.</Text>
-          </View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-export function ChannelOwnerDashboardScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const route = useRoute<RouteProp<RootStackParamList, "ChannelOwnerDashboard">>();
-  const { user } = useAuth();
-  const {t}=useTranslation();
-  const [manager,setManager]=useState(false),[managerScope,setManagerScope]=useState("");
-  const channelId = route.params?.channelId ?? "strength-starters";
-  const [channel, setChannel] = useState<Channel | null>(null);
-  const [requests, setRequests] = useState<ChannelJoinRequest[]>([]);
-
-  useFocusEffect(useCallback(() => {
-    let active=true;setChannel(null);setManager(false);
-    void Promise.all([
-      loadChannelDetail(channelId, user?.id ?? "local-user"),
-      loadChannelJoinRequests(channelId),
-      user?readChannelMenu(user.id,channelId):Promise.resolve(null)
-    ]).then(([nextChannel, nextRequests, menu]) => {
-      if(!active)return;setManagerScope(`${user?.id}|${channelId}`);setManager(Boolean(menu?.manager));setChannel(nextChannel);
-      setRequests(nextRequests);
-    }).catch(()=>{if(active)setManager(false);});return()=>{active=false;};
-  }, [channelId, user?.id]));
-
-  if (!channel || !manager || managerScope!==`${user?.id}|${channelId}`) {
-    return <SafeAreaView style={styles.safeArea}><ChannelHeader title={t("channelMenu.dashboard")} onBack={() => navigation.goBack()} /><Text>{t("channelMenu.unavailable")}</Text></SafeAreaView>;
-  }
-
-  const level = getEducatorLevel(channel.memberCount);
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ChannelHeader title="Owner Tools" subtitle={channel.title} onBack={() => navigation.goBack()} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <LinearGradient colors={["#0A1E3D", "#3B82F6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ownerHero}>
-          <Text style={styles.ownerLevel}>{level.name}</Text>
-          <Text style={styles.ownerTitle}>{formatChannelCount(channel.memberCount)} members</Text>
-          <Text style={styles.ownerSubtitle}>{level.remaining ? `${level.remaining} members until ${level.next}` : "Educator badge unlocked. Advanced tools are ready for the next backend pass."}</Text>
-          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${level.progress}%` }]} /></View>
-        </LinearGradient>
-
-        <View style={styles.metricGrid}>
-          <MetricTile label="Posts" value={String(channel.postCount)} />
-          <MetricTile label="Engagement" value={`${channel.engagementScore}%`} />
-          <MetricTile label="Requests" value={String(requests.length)} />
-        </View>
-
-        <ToolRow icon={<Plus color={blue} size={18} strokeWidth={2.7} />} title="Post to channel" subtitle="Publish text, image, poll, challenge, or pinned announcement." onPress={() => navigation.navigate("ChannelComposer", { channelId })} />
-        <ToolRow icon={<UsersRound color={purple} size={18} strokeWidth={2.7} />} title="Review requests" subtitle="Approve or reject members who applied to join." onPress={() => navigation.navigate("ChannelRequests", { channelId })} />
-      </ScrollView>
-    </SafeAreaView>
-  );
 }
 
 function ChannelHeader({ title, subtitle, onBack, right }: { title: string; subtitle?: string; onBack: () => void; right?: React.ReactNode }) {
@@ -568,26 +471,27 @@ function IconCircle({ icon, onPress, dark = false }: { icon: React.ReactNode; on
 }
 
 function ChannelListRow({ channel, onPress, onRequests }: { channel: Channel; onPress: () => void; onRequests: () => void }) {
+  const {t}=useTranslation();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.channelRow, pressed && styles.pressed]}>
       <Image source={{ uri: channel.avatarImage }} style={styles.channelAvatar} />
       <View style={styles.rowCopy}>
         <View style={styles.titleLine}>
           <Text style={styles.rowTitle} numberOfLines={1}>{channel.title}</Text>
-          {channel.educatorEligible ? <ShieldCheck color={blue} size={15} strokeWidth={2.6} /> : channel.isVerified ? <BadgeCheck color={blue} size={15} strokeWidth={2.6} /> : null}
+          {channel.isVerified ? <BadgeCheck color={blue} size={15} strokeWidth={2.6} /> : null}
         </View>
         <Text style={styles.rowSubtitle} numberOfLines={1}>{channel.handle} - {formatChannelCount(channel.memberCount)} members - {channel.category}</Text>
         <View style={styles.badgeRow}>
-          <SmallBadge text={channel.isOwner ? "Owner" : channel.isJoined ? "Joined" : channel.visibility === "approval" ? "Approval" : "Open"} tone={channel.isOwner ? "purple" : channel.isJoined ? "blue" : "green"} />
-          {channel.educatorEligible ? <SmallBadge text="Educator" tone="amber" /> : null}
+          <SmallBadge text={t(channel.isOwner ? "channelManagement.owner" : channel.isModerator ? "channelManagement.moderator" : channel.isJoined ? "channelMenu.joined" : channel.visibility === "approval" ? "channelManagement.approval" : "channelManagement.open")} tone={channel.isOwner ? "purple" : channel.isJoined ? "blue" : "green"} />
+
         </View>
       </View>
-      {channel.isOwner ? (
+      {(channel.isOwner || channel.isModerator) ? (
         <Pressable accessibilityRole="button" onPress={(event) => {
           event.stopPropagation();
           onRequests();
         }} style={styles.requestChip}>
-          <Text style={styles.requestChipText}>Requests</Text>
+          <Text style={styles.requestChipText}>{t("channelManagement.requests")}</Text>
         </Pressable>
       ) : (
         <ChevronRight color={muted} size={18} strokeWidth={2.5} />

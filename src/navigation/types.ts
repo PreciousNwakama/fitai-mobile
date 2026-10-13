@@ -43,6 +43,8 @@ export type RootStackParamList = {
   ChannelDetail: { channelId?: string } | undefined;
   CreateChannel: undefined;
   ChannelComposer: { channelId?: string } | undefined;
+  ChannelMembers: {channelId:string};
+  ChannelEdit: {channelId:string};
   ChannelRequests: { channelId?: string } | undefined;
   ChannelOwnerDashboard: { channelId?: string } | undefined;
   DirectMessages: undefined;

@@ -42,10 +42,10 @@ begin
   if (select media_urls from channel_posts where id='photo-'||c) is distinct from refs then raise exception 'Album ordering lost';end if;
   if (select count(*) from storage.objects where bucket_id='channel-media' and ('storage://channel-media/'||name)=any(refs))<>10 then raise exception 'Album media missing';end if;
   if not exists(select 1 from storage.objects where bucket_id='channel-media' and name=path) then raise exception 'Member media inaccessible';end if;
-  begin insert into channel_posts(id,channel_id,author_id,content) values(actor::text,c,actor,'Unauthorized');raise exception 'Unauthorized publication';exception when insufficient_privilege then null;end;
+  if actor=b then begin insert into channel_posts(id,channel_id,author_id,content) values(actor::text,c,actor,'Unauthorized');raise exception 'Unauthorized publication';exception when insufficient_privilege then null;end;else insert into channel_posts(id,channel_id,author_id,content)values(actor::text,c,actor,'Moderator publication');end if;
  end loop;
  perform set_config('request.jwt.claim.sub',n::text,true);
  if exists(select 1 from channel_posts where channel_id=c) or exists(select 1 from storage.objects where bucket_id='channel-media' and (name=path or ('storage://channel-media/'||name)=any(refs))) then raise exception 'Private media leaked';end if;
 end $$;
 rollback;
-select 'PASS channel albums: ten ordered mixed attachments, capacity rejection, pinned pagination, owner/moderator/member reads and nonmember denial; moderator publishing remains milestone 5' as result;
+select 'PASS channel albums: ten ordered mixed attachments, capacity rejection, pinned pagination, owner/moderator/member reads and nonmember denial; moderator publishing authorized' as result;

@@ -1,3 +1,4 @@
+import { ChannelMembersScreen, ChannelEditScreen } from "../screens/ChannelManagementScreens";
 import { ChannelLinkScreen } from "../screens/ChannelLinkScreen";
 import { readPendingChannelLink, parseChannelLink } from "../services/ChannelLinkService";
 import { ChannelPostDetailScreen } from "../screens/ChannelPostDetailScreen";
@@ -422,6 +423,8 @@ export function AppNavigator() {
             <RootStack.Screen name="ChannelDetail" component={ChannelDetailScreen} options={modalOptions} />
             <RootStack.Screen name="CreateChannel" component={CreateChannelScreen} options={modalOptions} />
             <RootStack.Screen name="ChannelComposer" component={ChannelComposerScreen} options={modalOptions} />
+            <RootStack.Screen name="ChannelMembers" component={ChannelMembersScreen} options={modalOptions} />
+            <RootStack.Screen name="ChannelEdit" component={ChannelEditScreen} options={modalOptions} />
             <RootStack.Screen name="ChannelRequests" component={ChannelRequestsScreen} options={modalOptions} />
             <RootStack.Screen name="ChannelOwnerDashboard" component={ChannelOwnerDashboardScreen} options={modalOptions} />
             <RootStack.Screen name="DirectMessages" component={DirectMessagesScreen} options={modalOptions} />

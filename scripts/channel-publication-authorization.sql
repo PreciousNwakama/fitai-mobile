@@ -39,4 +39,4 @@ begin
  if exists(select 1 from channel_posts where channel_id=c) or exists(select 1 from storage.objects where bucket_id='channel-media' and name=path) then raise exception 'Private media leaked';end if;
 end $$;
 rollback;
-select 'PASS channel publication: real stored references, pinned-inclusive pagination, member media access, nonmember rejection; moderator privileges deferred to milestone 5' as result;
+select 'PASS channel publication: real stored references, pinned-inclusive pagination, member media access, nonmember rejection; moderator publication covered by the management fixture' as result;

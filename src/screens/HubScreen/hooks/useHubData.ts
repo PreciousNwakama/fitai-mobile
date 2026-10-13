@@ -1,3 +1,4 @@
+import { subscribeChannelManagement } from "../../../services/ChannelManagementService";
 import { mergePostLikes, postLikeVersion, requestPostLike, subscribePostLikes } from "../../../services/PostLikeService";
 import { savedPostState, setSavedPost, subscribeSavedPosts } from "../../../services/SavedPostService";
 import i18n from "../../../i18n";
@@ -43,7 +44,9 @@ export function useHubData() {
   const [posts, setRawPosts] = useState<HubPost[]>([]);
   const [stories, setStories] = useState<HubStory[]>([]);
   const [threads, setThreads] = useState<HubThread[]>([]);
-  const [channels, setChannels] = useState<Channel[]>([]);
+  const [channelSnapshot, setChannelSnapshot] = useState<{account?:string;items:Channel[]}>();
+  const channels = channelSnapshot?.account === user?.id ? channelSnapshot?.items ?? [] : [];
+  const setChannels = useCallback((items:Channel[]) => setChannelSnapshot({account:account.current,items}), []);
   const [creators, setCreators] = useState<HubCreator[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +94,16 @@ export function useHubData() {
     finally { setRefreshing(false); }
   }, [user?.id]);
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
+  useEffect(() => {
+    setChannels([]);
+    if (!user?.id) return;
+    const owner = user.id;
+    let active = true;
+    const stop = subscribeChannelManagement(owner, undefined, () => {
+      void loadChannels(owner).then(rows => { if (active && account.current === owner) setChannels(rows); }).catch(() => {});
+    });
+    return () => { active = false; stop(); };
+  }, [user?.id]);
   useEffect(() => {
     if (!supabase || !user) return;
     const client = supabase;
