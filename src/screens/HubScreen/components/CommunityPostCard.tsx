@@ -1,3 +1,4 @@
+import { refreshChannelMedia } from "../../../services/ChannelMediaService";
 import { reelMediaKey } from "../../../utils/reelPlayback";
 import { ScrollView as GestureScrollView, Pressable as MediaPressable } from "react-native-gesture-handler";
 import { carouselIndex, clampCarouselIndex } from "../../../utils/carouselPaging";
@@ -92,7 +93,7 @@ function PostAttachment({ item, onVideoPress, onImageTap }: { item: PostMediaIte
     const version = ++request.current;
     setLoading(true);
     try {
-      const next = item.storagePath ? await getCommunityMediaSignedUrl(item.storagePath) : item.uri;
+      const next = item.storagePath ? await (item.storageBucket==="channel-media"?refreshChannelMedia(item.storagePath):getCommunityMediaSignedUrl(item.storagePath)) : item.uri;
       if (version !== request.current) return;
       setUri(next); setFailed(!next);
     } catch { if (version === request.current) setFailed(true); }

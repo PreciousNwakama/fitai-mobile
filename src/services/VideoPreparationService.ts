@@ -1,7 +1,7 @@
 import * as FileSystem from "expo-file-system/legacy";
 import NativeMedia from "../../modules/fitai-media-preparation/src";
 import {prepareOversizedVideo,VideoPreparationError} from "../utils/videoPreparation";
-export function preparePostVideo(uri:string,options:{signal?:AbortSignal;onProgress?:(progress:number)=>void}={}){
+export function preparePostVideo(uri:string,options:{force?:boolean;signal?:AbortSignal;onProgress?:(progress:number)=>void}={}){
   const native=()=>{if(!NativeMedia)throw new VideoPreparationError("MEDIA_UPDATE_REQUIRED");return NativeMedia;};
   return prepareOversizedVideo(uri,options,{
     size:async source=>{const info=await FileSystem.getInfoAsync(source);if(!info.exists||!Number.isFinite(info.size)||info.size<=0)throw new VideoPreparationError("MEDIA_PREPARATION_FAILED");return info.size;},

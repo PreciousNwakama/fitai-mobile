@@ -2446,5 +2446,19 @@
     "memberOnly": "Reakcje i komentarze zależą od członkostwa i ustawień kanału.",
     "unlike": "Usuń polubienie",
     "reportReceived": "Peefit sprawdzi ten post."
+  },
+  "channelComposer": {
+    "title": "Nowy post kanału",
+    "caption": "Dodaj opis…",
+    "photos": "Dodaj zdjęcia",
+    "videos": "Dodaj filmy",
+    "earlier": "Przesuń wcześniej",
+    "later": "Przesuń później",
+    "preview": "Podgląd",
+    "pin": "Przypnij post",
+    "pinHint": "Wyświetlaj go na górze kanału.",
+    "comments": "Zezwól na komentarze",
+    "commentsHint": "Członkowie mogą komentować ten post.",
+    "remove": "Usuń"
   }
 }

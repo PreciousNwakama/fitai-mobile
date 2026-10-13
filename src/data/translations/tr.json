@@ -2442,5 +2442,19 @@
     "memberOnly": "Tepkiler ve yorumlar üyelik ve kanal ayarlarına bağlıdır.",
     "unlike": "Beğeniyi kaldır",
     "reportReceived": "Peefit bu gönderiyi inceleyecek."
+  },
+  "channelComposer": {
+    "title": "Yeni kanal gönderisi",
+    "caption": "Açıklama ekleyin…",
+    "photos": "Fotoğraf ekle",
+    "videos": "Video ekle",
+    "earlier": "Öne taşı",
+    "later": "Arkaya taşı",
+    "preview": "Önizleme",
+    "pin": "Gönderiyi sabitle",
+    "pinHint": "Kanalın en üstünde göster.",
+    "comments": "Yorumlara izin ver",
+    "commentsHint": "Üyeler bu gönderiye yorum yapabilir.",
+    "remove": "Kaldır"
   }
 }

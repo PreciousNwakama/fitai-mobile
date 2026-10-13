@@ -2437,5 +2437,19 @@
     "memberOnly": "Reazioni e commenti dipendono dall’iscrizione e dalle impostazioni del canale.",
     "unlike": "Rimuovi Mi piace",
     "reportReceived": "Peefit esaminerà questo post."
+  },
+  "channelComposer": {
+    "title": "Nuovo post del canale",
+    "caption": "Aggiungi una didascalia…",
+    "photos": "Aggiungi foto",
+    "videos": "Aggiungi video",
+    "earlier": "Sposta prima",
+    "later": "Sposta dopo",
+    "preview": "Anteprima",
+    "pin": "Fissa questo post",
+    "pinHint": "Mantienilo in cima al canale.",
+    "comments": "Consenti commenti",
+    "commentsHint": "I membri possono commentare questo post.",
+    "remove": "Rimuovi"
   }
 }

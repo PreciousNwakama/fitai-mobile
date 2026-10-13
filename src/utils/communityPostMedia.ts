@@ -1,4 +1,4 @@
-export type PostMediaItem = { type: "image" | "video"; uri: string; storagePath?: string };
+export type PostMediaItem = { type: "image" | "video"; uri: string; storagePath?: string; storageBucket?: "community-media" | "channel-media" };
 
 export async function resolvePostMedia(references: string[], resolve: (reference: string) => Promise<{ imageUrl?: string; imageStoragePath?: string }>): Promise<PostMediaItem[]> {
   return Promise.all(references.map(async reference => {

@@ -2442,5 +2442,19 @@
     "memberOnly": "반응과 댓글은 가입 여부와 채널 설정에 따라 사용할 수 있습니다.",
     "unlike": "좋아요 취소",
     "reportReceived": "Peefit에서 이 게시물을 검토합니다."
+  },
+  "channelComposer": {
+    "title": "새 채널 게시물",
+    "caption": "설명 추가…",
+    "photos": "사진 추가",
+    "videos": "동영상 추가",
+    "earlier": "앞으로 이동",
+    "later": "뒤로 이동",
+    "preview": "미리보기",
+    "pin": "게시물 고정",
+    "pinHint": "채널 상단에 표시합니다.",
+    "comments": "댓글 허용",
+    "commentsHint": "회원이 이 게시물에 댓글을 남길 수 있습니다.",
+    "remove": "삭제"
   }
 }

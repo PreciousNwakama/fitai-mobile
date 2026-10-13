@@ -2437,5 +2437,19 @@
     "memberOnly": "Les réactions et commentaires dépendent de l’adhésion et des paramètres du canal.",
     "unlike": "Retirer le J’aime",
     "reportReceived": "Peefit examinera cette publication."
+  },
+  "channelComposer": {
+    "title": "Nouvelle publication du canal",
+    "caption": "Ajouter une légende…",
+    "photos": "Ajouter des photos",
+    "videos": "Ajouter des vidéos",
+    "earlier": "Déplacer avant",
+    "later": "Déplacer après",
+    "preview": "Aperçu",
+    "pin": "Épingler cette publication",
+    "pinHint": "La garder en haut du canal.",
+    "comments": "Autoriser les commentaires",
+    "commentsHint": "Les membres peuvent commenter cette publication.",
+    "remove": "Retirer"
   }
 }

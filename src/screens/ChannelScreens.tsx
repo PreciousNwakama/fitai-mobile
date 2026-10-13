@@ -1,3 +1,6 @@
+import { ChannelPostMedia } from "../components/ChannelPostMedia";
+import { VideoThumbnailPreview } from "../components/VideoThumbnailPreview";
+import type { ChannelDraftMedia } from "../services/ChannelPublicationService";
 import { ChannelPostInteractions } from "../components/ChannelPostInteractions";
 import { useTranslation } from "react-i18next";
 import { createMessageId as randomUUID } from "../services/MessagingService";
@@ -38,13 +41,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../data/auth";
 import {
   createChannel,
-  createChannelPost,
   formatChannelCount,
   getEducatorLevel,
   joinOpenChannel,
   loadChannelDetail,
   loadChannelJoinRequests,
-  loadChannelPosts,
   loadChannelPostPage,
   type ChannelPostCursor,
   loadChannels,
@@ -54,7 +55,6 @@ import {
   type ChannelInput,
   type ChannelJoinRequest,
   type ChannelPost,
-  type ChannelPostType,
   type ChannelVisibility
 } from "../data/channels";
 import { useProfile } from "../data/profile";
@@ -74,14 +74,6 @@ const channelTabs: Array<{ id: ChannelTab; label: string }> = [
   { id: "joined", label: "Joined" },
   { id: "discover", label: "Discover" },
   { id: "trending", label: "Trending" }
-];
-
-const postTypes: Array<{ id: ChannelPostType; label: string }> = [
-  { id: "text", label: "Text" },
-  { id: "image", label: "Image" },
-  { id: "poll", label: "Poll" },
-  { id: "challenge", label: "Challenge" },
-  { id: "announcement", label: "Pinned" }
 ];
 
 export function ChannelsScreen() {
@@ -231,7 +223,7 @@ export function ChannelDetailScreen() {
 
   if (!channel || loadedScope!==userId+"|"+channelId) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea,{backgroundColor:"#F5F0EB"}]}>
         <ChannelHeader title={t("channelsRepair.channel")} onBack={() => navigation.goBack()} /><Text style={styles.emptyText}>{t(loading ? "common.loading" : "channelsRepair.loadError")}</Text>{failed ? <ActionPill label={t("common.retry")} onPress={() => void load()} /> : null}
       </SafeAreaView>
     );
@@ -277,7 +269,7 @@ export function ChannelDetailScreen() {
 
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea,{backgroundColor:"#F5F0EB"}]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.contentFlush} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
         <View style={styles.coverCard}>
           <Image source={{ uri: channel.coverImage }} style={styles.coverImage} />
@@ -465,102 +457,49 @@ export function CreateChannelScreen() {
 }
 
 export function ChannelComposerScreen() {
-  const { t } = useTranslation();
-  const scope = useRef(0);
-  const publishing = useRef(false);
-  const [busy, setBusy] = useState(false);
-  const [draftError,setDraftError] = useState(false);
-  const [restoreAttempt,setRestoreAttempt] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [draftId, setDraftId] = useState(() => randomUUID());
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const route = useRoute<RouteProp<RootStackParamList, "ChannelComposer">>();
-  const { user } = useAuth();
-  const { profile } = useProfile();
-  const channelId = route.params?.channelId ?? "";
-  const [channel, setChannel] = useState<Channel | null>(null);
-  const [type, setType] = useState<ChannelPostType>("text");
-  const [content, setContent] = useState("");
-  const [mediaUrl, setMediaUrl] = useState<string | undefined>();
-  const [pinned, setPinned] = useState(false);
-  const [commentsEnabled, setCommentsEnabled] = useState(true);
-
-  useFocusEffect(useCallback(() => {
-    void loadChannelDetail(channelId, user?.id ?? "local-user").then(setChannel).catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
-  }, [channelId, user?.id]));
-
-  useEffect(() => {
-    const version = ++scope.current; setReady(false);setDraftError(false);setBusy(false); setContent(""); setMediaUrl(undefined);
-    if (user?.id) void readChannelDraft(user.id, channelId).then(draft => { if(version!==scope.current)return; setDraftId(draft.id); setContent(draft.content);setMediaUrl(draft.mediaUrl);setType(draft.mediaUrl ? "image" : "text");setPinned(draft.pinned);setCommentsEnabled(draft.commentsEnabled);setReady(true); }).catch(()=>{if(version===scope.current)setDraftError(true);});
-    return () => { scope.current++; };
-  }, [channelId,user?.id,t,restoreAttempt]);
-  useEffect(() => { if(ready&&user?.id) void writeChannelDraft(user.id,channelId,{id:draftId,content,mediaUrl,pinned,commentsEnabled}).catch(()=>undefined); },[ready,user?.id,channelId,draftId,content,mediaUrl,pinned,commentsEnabled]);
-
-  async function pickImage() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.82 });
-    if (!result.canceled && result.assets[0]?.uri) {
-      if (!user) return; const version = scope.current;
-      try { const uri = await retainChannelPhoto(user.id,result.assets[0].uri); if(version!==scope.current)return; setDraftId(randomUUID());setMediaUrl(uri); } catch { Alert.alert(t("common.error"),t("chatUi.tryAgain")); }
-      setType("image");
-    }
+  const { t } = useTranslation(), navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const route=useRoute<RouteProp<RootStackParamList,"ChannelComposer">>();const channelId=route.params?.channelId ?? "";
+  const {user}=useAuth(),{profile}=useProfile();
+  const scope=useRef(0),publishing=useRef(false),controller=useRef<AbortController | undefined>(undefined);
+  const [channel,setChannel]=useState<Channel|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[draftError,setDraftError]=useState(false),[restore,setRestore]=useState(0);
+  const [draftId,setDraftId]=useState(randomUUID),[content,setContent]=useState(""),[media,setMedia]=useState<ChannelDraftMedia[]>([]),[pinned,setPinned]=useState(false),[commentsEnabled,setCommentsEnabled]=useState(true);
+  const [progress,setProgress]=useState<{phase:"prepare"|"upload"|"publish";value:number}>({phase:"upload",value:0}),[preview,setPreview]=useState(false),[selecting,setSelecting]=useState(false);
+  useFocusEffect(useCallback(()=>{let active=true;void loadChannelDetail(channelId,user?.id??"").then(value=>{if(active)setChannel(value);}).catch(()=>{if(active)Alert.alert(t("common.error"),t("channelsRepair.loadError"));});return()=>{active=false;controller.current?.abort();};},[channelId,user?.id,t]));
+  useEffect(()=>{const version=++scope.current;controller.current?.abort();setReady(false);setBusy(false);setSelecting(false);setDraftError(false);setPreview(false);setContent("");setMedia([]);
+    if(user?.id)void readChannelDraft(user.id,channelId).then(draft=>{if(version!==scope.current)return;setDraftId(draft.id);setContent(draft.content);setMedia(draft.media??(draft.mediaUrl?[{id:"photo",uri:draft.mediaUrl,type:"image"}]:[]));setPinned(draft.pinned);setCommentsEnabled(draft.commentsEnabled);setReady(true);}).catch(()=>{if(version===scope.current)setDraftError(true);});
+    return()=>{scope.current++;controller.current?.abort();};},[channelId,user?.id,restore]);
+  useEffect(()=>{if(ready&&user?.id)void writeChannelDraft(user.id,channelId,{id:draftId,content,media,pinned,commentsEnabled}).catch(()=>setDraftError(true));},[ready,user?.id,channelId,draftId,content,media,pinned,commentsEnabled]);
+  const changed=()=>setDraftId(randomUUID());
+  async function pick(type:"image"|"video") {
+    if(!user||selecting||busy)return;const version=scope.current;setSelecting(true);
+    try {const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();if(!permission.granted)throw Error("permission");if(version!==scope.current)return;
+      const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:type==="image"?["images"]:["videos"],allowsMultipleSelection:true,selectionLimit:10-media.length,quality:.82,orderedSelection:true});
+      if(result.canceled||version!==scope.current)return;
+      const selected:ChannelDraftMedia[]=[];for(const asset of result.assets.slice(0,10-media.length)){const uri=await retainChannelPhoto(user.id,asset.uri,type);selected.push({id:randomUUID(),uri,type});}
+      if(version===scope.current){changed();setMedia(current=>[...current,...selected].slice(0,10));}
+    }catch{if(version===scope.current)Alert.alert(t("common.error"),t("chatUi.tryAgain"));}finally{if(version===scope.current)setSelecting(false);}
   }
-
-  async function submit() {
-    if (!channel?.isOwner) {
-      Alert.alert("Owner only", "Only the channel owner can publish channel posts.");
-      return;
-    }
-    if (!content.trim()) {
-      Alert.alert("Add a message", "Write something useful for your members.");
-      return;
-    }
-
-    if (publishing.current || !ready || !user) return;
-    publishing.current = true;setBusy(true);const version = scope.current;
-    try { await publishChannelDraft(user.id, channelId, {id:draftId,content,mediaUrl,pinned,commentsEnabled},profile.fullName || t("chatUi.member"));
-      if(version===scope.current)navigation.replace("ChannelDetail",{channelId});
-    } catch { if(version===scope.current)Alert.alert(t("channelsRepair.notPublished"),t("channelsRepair.retryDraft")); }
-    finally { publishing.current=false; if(version===scope.current)setBusy(false); }
+  function move(index:number,offset:number){changed();setMedia(current=>{const next=[...current];[next[index],next[index+offset]]=[next[index+offset],next[index]];return next;});}
+  async function submit(){if(!user||!channel?.isOwner||publishing.current||!ready||(!content.trim()&&!media.length))return;
+    publishing.current=true;setBusy(true);setProgress({phase:"upload",value:0});controller.current=new AbortController();const version=scope.current;
+    try {await publishChannelDraft(user.id,channelId,{id:draftId,content,media,pinned,commentsEnabled},profile.fullName||t("chatUi.member"),{signal:controller.current.signal,onProgress:(phase,value)=>{if(version===scope.current)setProgress({phase,value});}});if(version===scope.current)navigation.replace("ChannelDetail",{channelId});}
+    catch(error){if(version===scope.current){const code=(error as {code?:string}).code;const key=code==="MEDIA_CANCELLED"?"postPreparationCancelled":code==="MEDIA_UPDATE_REQUIRED"?"postMediaUpdateRequired":code==="MEDIA_TOO_LARGE"?"postMediaTooLarge":code==="MEDIA_PREPARATION_FAILED"?"postPreparationFailed":undefined;Alert.alert(t("channelsRepair.notPublished"),t(key?`chatUi.${key}`:"channelsRepair.retryDraft"));}}
+    finally{publishing.current=false;if(version===scope.current)setBusy(false);}
   }
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ChannelHeader title="New Channel Post" subtitle={channel?.title} onBack={() => navigation.goBack()} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {draftError ? <ActionPill label={t("common.retry")} onPress={()=>setRestoreAttempt(value=>value+1)} /> : null}
-        <FormLabel label="Post type" />
-        <View style={styles.categoryGrid}>
-          {postTypes.filter(item => item.id === "text" || item.id === "image").map((item) => <SelectablePill key={item.id} label={item.label} selected={type === item.id} onPress={() => setType(item.id)} />)}
-        </View>
-        <FormLabel label="Message" />
-        <TextInput editable={!busy && ready} value={content} onChangeText={value => { setDraftId(randomUUID());setContent(value); }} placeholder="Teach one useful thing..." placeholderTextColor="#94A3B8" multiline style={[styles.input, styles.composerArea]} />
-        {mediaUrl ? <Image source={{ uri: mediaUrl }} style={styles.composerImage} /> : null}
-        <View style={styles.composerButtons}>
-          <ActionPill disabled={busy || !ready} label="Image" icon={<ImagePlus color={navy} size={16} strokeWidth={2.5} />} onPress={pickImage} secondary />
-        </View>
-        <View style={styles.settingRow}>
-          <View style={styles.rowCopy}>
-            <Text style={styles.rowTitle}>Pin this post</Text>
-            <Text style={styles.rowSubtitle}>Keep it visible at the top of the channel.</Text>
-          </View>
-          <Switch value={pinned} disabled={busy} onValueChange={value => {setDraftId(randomUUID());setPinned(value);}} />
-        </View>
-        <View style={styles.settingRow}>
-          <View style={styles.rowCopy}>
-            <Text style={styles.rowTitle}>Allow comments</Text>
-            <Text style={styles.rowSubtitle}>Members can ask questions under this post.</Text>
-          </View>
-          <Switch value={commentsEnabled} disabled={busy} onValueChange={value => {setDraftId(randomUUID());setCommentsEnabled(value);}} />
-        </View>
-        <ActionPill label={busy ? t("common.loading") : t("channelsRepair.publish")} icon={<Send color="#FFFFFF" size={16} strokeWidth={2.6} />} onPress={submit} disabled={busy || !ready || !content.trim()} />
-      </ScrollView>
-    </SafeAreaView>
-  );
+  const disabled=busy||!ready||selecting;
+  return <SafeAreaView style={{flex:1,backgroundColor:"#F5F0EB"}}><ChannelHeader title={t("channelComposer.title")} subtitle={channel?.title} onBack={()=>navigation.goBack()}/>
+    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:18,gap:14,paddingBottom:32}}>
+      {draftError?<ActionPill peefit label={t("common.retry")} onPress={()=>setRestore(v=>v+1)}/>:null}
+      <TextInput accessibilityLabel={t("channelComposer.caption")} editable={!disabled} maxLength={10000} value={content} onChangeText={value=>{changed();setContent(value);}} multiline placeholder={t("channelComposer.caption")} style={{minHeight:130,padding:16,borderRadius:18,backgroundColor:"#EEE7FF",color:"#1A1A2E",textAlignVertical:"top"}}/>
+      <View style={{flexDirection:"row",gap:8,flexWrap:"wrap"}}><ActionPill peefit label={t("channelComposer.photos")} disabled={disabled||media.length>=10} onPress={()=>void pick("image")} secondary/><ActionPill peefit label={t("channelComposer.videos")} disabled={disabled||media.length>=10} onPress={()=>void pick("video")} secondary/><Text>{media.length}/10</Text></View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>{media.map((item,index)=><View key={item.id} style={{width:150,marginRight:12,gap:4}}><View style={{height:125,borderRadius:14,overflow:"hidden"}}>{item.type==="image"?<Image source={{uri:item.uri}} style={{width:150,height:125}}/>:<VideoThumbnailPreview uri={item.uri} style={{width:150,height:125}}/>}</View><Text>{index+1}</Text><ActionPill peefit label={t("channelComposer.remove")} accessibilityLabel={`${t("channelComposer.remove")} ${index+1}`} disabled={disabled} onPress={()=>{changed();setMedia(current=>current.filter(row=>row.id!==item.id));}} secondary/><ActionPill peefit label={t("channelComposer.earlier")} accessibilityLabel={`${t("channelComposer.earlier")} ${index+1}`} disabled={disabled||index===0} onPress={()=>move(index,-1)} secondary/><ActionPill peefit label={t("channelComposer.later")} accessibilityLabel={`${t("channelComposer.later")} ${index+1}`} disabled={disabled||index===media.length-1} onPress={()=>move(index,1)} secondary/></View>)}</ScrollView>
+      {media.length?<ActionPill peefit label={t("channelComposer.preview")} disabled={busy} onPress={()=>setPreview(!preview)} secondary/>:null}
+      {preview?<ChannelPostMedia key={draftId} id={draftId} items={media.map(item=>({type:item.type,uri:item.uri}))} play/>:null}
+      <View style={styles.settingRow}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{t("channelComposer.pin")}</Text><Text style={styles.rowSubtitle}>{t("channelComposer.pinHint")}</Text></View><Switch trackColor={{true:"#6B38D4"}} value={pinned} disabled={disabled} onValueChange={value=>{changed();setPinned(value);}}/></View>
+      <View style={styles.settingRow}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{t("channelComposer.comments")}</Text><Text style={styles.rowSubtitle}>{t("channelComposer.commentsHint")}</Text></View><Switch trackColor={{true:"#6B38D4"}} value={commentsEnabled} disabled={disabled} onValueChange={value=>{changed();setCommentsEnabled(value);}}/></View>
+      {busy?<View style={{gap:8}}><Text accessibilityLiveRegion="polite">{t(progress.phase==="publish"?"common.saving":progress.phase==="prepare"?"chatUi.postPreparingVideo":"chatUi.postUploading")}</Text><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress.value*100)}} style={{height:6,backgroundColor:"#E6DDF1",borderRadius:3}}><View style={{height:6,width:`${Math.round(progress.value*100)}%`,backgroundColor:"#6B38D4"}}/></View>{progress.phase!=="publish"?<ActionPill peefit label={t("common.cancel")} onPress={()=>controller.current?.abort()} secondary/>:null}</View>:null}
+      <ActionPill peefit label={busy?t("common.sending"):t("channelsRepair.publish")} onPress={()=>void submit()} disabled={disabled||!channel?.isOwner||(!content.trim()&&!media.length)}/>
+    </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }
 
 export function ChannelRequestsScreen() {
@@ -711,23 +650,23 @@ function ChannelPostCard({ post, onChanged, onDeleted, onOpen, onImageOpen }: { 
   const { t } = useTranslation();
   const [optionsRequest,setOptionsRequest]=useState(0);
   return (
-    <Pressable accessible={false} onPress={onOpen} style={styles.postCard}>
+    <View style={[styles.postCard,{backgroundColor:"#FFFFFF",borderColor:"#E6DDF1"}]}>
       <View style={styles.postTop}>
         <View style={styles.typeBadge}>
           {post.pinned ? <Pin color={purple} size={13} strokeWidth={2.6} /> : null}
-          <Text style={styles.typeBadgeText}>{post.type}</Text>
+          <Text style={styles.typeBadgeText}>{post.mediaItems?.length ? post.mediaItems.length : post.type}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={t("channelEngagement.postOptions")} onPress={()=>setOptionsRequest(value=>value+1)} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={muted} size={22}/></Pressable>
       </View>
-      <Pressable accessibilityRole="button" onPress={onOpen}><Text style={styles.latestCommentName}>{post.authorName || t("chatUi.member")}</Text><Text style={styles.postContent}>{post.content}</Text></Pressable>
-      {post.mediaUrl ? <Pressable accessibilityRole="button" onPress={onImageOpen}><Image source={{ uri: post.mediaUrl }} style={styles.postImage} /></Pressable> : null}
+      <Pressable accessibilityRole="button" onPress={onOpen}>{post.authorAvatar?<Image source={{uri:post.authorAvatar}} style={{width:34,height:34,borderRadius:17,marginBottom:8}}/>:null}<Text style={styles.latestCommentName}>{post.authorName || t("chatUi.member")}</Text><Text style={styles.postContent}>{post.content}</Text></Pressable>
+      <ChannelPostMedia id={post.id} items={post.mediaItems ?? (post.mediaUrl?[{type:"image",uri:post.mediaUrl}]:[])}/>
       {post.type === "poll" ? (
         <View style={styles.pollBox}>
           {(post.pollOptions ?? ["Yes", "Not yet"]).map((option) => <Text key={option} style={styles.pollOption}>{option}</Text>)}
         </View>
       ) : null}
       <ChannelPostInteractions optionsRequest={optionsRequest} hideOptionsButton post={post} onChanged={onChanged} onDeleted={onDeleted} />
-    </Pressable>
+    </View>
   );
 }
 
@@ -782,10 +721,10 @@ function FormLabel({ label }: { label: string }) {
   return <Text style={styles.formLabel}>{label}</Text>;
 }
 
-function ActionPill({ label, icon, onPress, secondary = false, disabled = false }: { label: string; icon?: React.ReactNode; onPress: () => void; secondary?: boolean; disabled?: boolean }) {
+function ActionPill({ label, icon, onPress, secondary = false, disabled = false, peefit = false, accessibilityLabel }: { accessibilityLabel?: string; peefit?: boolean; label: string; icon?: React.ReactNode; onPress: () => void; secondary?: boolean; disabled?: boolean }) {
   if (secondary) {
     return (
-      <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.actionPillSecondary, disabled && styles.disabled, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.actionPillSecondary, peefit && {backgroundColor:"#EEE7FF",borderColor:"#E6DDF1"}, disabled && styles.disabled, pressed && styles.pressed]}>
         {icon}
         <Text style={styles.actionPillSecondaryText}>{label}</Text>
       </Pressable>
@@ -793,8 +732,8 @@ function ActionPill({ label, icon, onPress, secondary = false, disabled = false 
   }
 
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.actionPill, disabled && styles.disabled, pressed && styles.pressed]}>
-      <LinearGradient colors={[blue, purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionPillGradient}>
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.actionPill, disabled && styles.disabled, pressed && styles.pressed]}>
+      <LinearGradient colors={peefit?["#6B38D4","#8B5CF6"]:[blue, purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionPillGradient}>
         {icon}
         <Text style={styles.actionPillText}>{label}</Text>
       </LinearGradient>

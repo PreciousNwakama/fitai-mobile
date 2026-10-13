@@ -2435,5 +2435,19 @@
     "memberOnly": "点赞和评论取决于成员身份及频道设置。",
     "unlike": "取消点赞",
     "reportReceived": "Peefit 将审核此帖子。"
+  },
+  "channelComposer": {
+    "title": "新建频道帖子",
+    "caption": "添加说明…",
+    "photos": "添加照片",
+    "videos": "添加视频",
+    "earlier": "向前移动",
+    "later": "向后移动",
+    "preview": "预览",
+    "pin": "置顶此帖子",
+    "pinHint": "将其显示在频道顶部。",
+    "comments": "允许评论",
+    "commentsHint": "成员可以评论此帖子。",
+    "remove": "移除"
   }
 }

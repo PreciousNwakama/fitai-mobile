@@ -9,8 +9,9 @@ export async function validateCommunityFile(uri: string) {
 }
 
 // Stream native files instead of allocating both a base64 string and an ArrayBuffer.
-export async function uploadCommunityFile(uri: string, path: string, contentType: string,onProgress?:(progress:number)=>void, bucket = "community-media") {
+export async function uploadCommunityFile(uri: string, path: string, contentType: string,onProgress?:(progress:number)=>void, bucket = "community-media", signal?: AbortSignal) {
   if (!supabase) throw new Error("Media uploads are unavailable.");
+  if(signal?.aborted) throw Object.assign(new Error("Cancelled"), {code:"MEDIA_CANCELLED"});
   await validateCommunityFile(uri);
   const { data, error } = await supabase.storage.from(bucket).createSignedUploadUrl(path);
   if (error || !data) throw new Error(requestErrorMessage(error, "The upload could not be prepared."));
@@ -19,9 +20,16 @@ export async function uploadCommunityFile(uri: string, path: string, contentType
     uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
     headers: { "Content-Type": contentType, "x-upsert": "false" }
   } as const;
-  const result = onProgress ? await FileSystem.createUploadTask(data.signedUrl,uri,options,progress=>{
-    if(progress.totalBytesExpectedToSend>0)onProgress(Math.max(0,Math.min(1,progress.totalBytesSent/progress.totalBytesExpectedToSend)));
-  }).uploadAsync() : await FileSystem.uploadAsync(data.signedUrl,uri,options);
+  const task = FileSystem.createUploadTask(data.signedUrl,uri,options,progress=>{
+    if(progress.totalBytesExpectedToSend>0)onProgress?.(Math.max(0,Math.min(1,progress.totalBytesSent/progress.totalBytesExpectedToSend)));
+  });
+  const cancel=()=>{void task.cancelAsync().catch(()=>undefined);};
+  signal?.addEventListener("abort",cancel,{once:true});
+  let result;
+  try { if(signal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"}); result=await task.uploadAsync(); }
+  catch(error) { if(signal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"}); throw error; }
+  finally { signal?.removeEventListener("abort",cancel); }
+  if(signal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
   if(!result)throw new Error("The upload was cancelled. Please try again.");
   if (result.status < 200 || result.status >= 300) {
     let message = "The upload did not complete. Please try again.";

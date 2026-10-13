@@ -37,6 +37,8 @@ async function run() {
   assert.match(requestErrorMessage({message:"JWT expired"},"network"),/sign in again/);
   reset();const bytes=[];await uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4",value=>bytes.push(value));assert.deepEqual(bytes,[.5,1]);assert.equal(calls[0][2].httpMethod,"PUT");
   reset();response=undefined;await assert.rejects(uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4",()=>{}),/cancelled/);
-  console.log("PASS 15 media upload/error recovery scenarios including invalid/empty size, native upload-byte progress and cancellation");
+  reset();const early=new AbortController();early.abort();await assert.rejects(uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4",undefined,"community-media",early.signal),error=>error.code==="MEDIA_CANCELLED");assert.equal(calls.length,0);
+  reset();let started,finish,cancelled=false;const late=new AbortController();fileSystem.createUploadTask=()=>({uploadAsync:()=>new Promise(resolve=>{started=true;finish=resolve;}),cancelAsync:async()=>{cancelled=true;finish(undefined);}});const upload=uploadCommunityFile("file:///video.mp4","owner/video.mp4","video/mp4",undefined,"community-media",late.signal);while(!started)await Promise.resolve();late.abort();await assert.rejects(upload);assert.equal(cancelled,true);
+  console.log("PASS 17 media upload/error recovery scenarios including invalid/empty size, native upload-byte progress and cancellation");
 }
 run().catch(error => { console.error(error); process.exitCode=1; });

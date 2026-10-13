@@ -2428,5 +2428,19 @@
     "memberOnly": "Reactions and comments depend on membership and channel settings.",
     "unlike": "Unlike",
     "reportReceived": "Peefit will review this post."
+  },
+  "channelComposer": {
+    "title": "New channel post",
+    "caption": "Add a caption…",
+    "photos": "Add photos",
+    "videos": "Add videos",
+    "earlier": "Move earlier",
+    "later": "Move later",
+    "preview": "Preview",
+    "pin": "Pin this post",
+    "pinHint": "Keep it visible at the top of the channel.",
+    "comments": "Allow comments",
+    "commentsHint": "Members can comment on this post.",
+    "remove": "Remove"
   }
 }

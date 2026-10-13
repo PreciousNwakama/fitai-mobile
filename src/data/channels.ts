@@ -1,3 +1,4 @@
+import type { PostMediaItem } from "../utils/communityPostMedia";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { supabase } from "../lib/supabase";
@@ -37,9 +38,12 @@ export type ChannelPost = {
   channelId: string;
   authorId: string;
   authorName: string;
+  authorAvatar?: string;
   type: ChannelPostType;
   content: string;
   mediaUrl?: string;
+  mediaItems?: PostMediaItem[];
+  mediaUrls?: string[];
   pollOptions?: string[];
   pinned: boolean;
   commentsEnabled: boolean;
@@ -85,6 +89,7 @@ export type ChannelPostInput = {
   type: ChannelPostType;
   content: string;
   mediaUrl?: string;
+  mediaUrls?: string[];
   pinned?: boolean;
   commentsEnabled?: boolean;
   pollOptions?: string[];
@@ -541,6 +546,7 @@ export async function createChannelPost(input: ChannelPostInput) {
     type: input.type,
     content: input.content.trim(),
     mediaUrl: input.mediaUrl,
+    mediaUrls: input.mediaUrls,
     pollOptions: input.pollOptions,
     pinned: Boolean(input.pinned),
     commentsEnabled: input.commentsEnabled ?? true,
@@ -557,7 +563,7 @@ export async function createChannelPost(input: ChannelPostInput) {
       channel_id: post.channelId,
       author_id: post.authorId,
       content: post.content,
-      media_urls: post.mediaUrl ? [post.mediaUrl] : null,
+      media_urls: post.mediaUrls ?? (post.mediaUrl ? [post.mediaUrl] : null),
       post_type: post.type,
       pinned: post.pinned,
       comments_enabled: post.commentsEnabled,
@@ -751,14 +757,25 @@ async function mapChannelPost(row: any): Promise<ChannelPost> {
       mediaUrl = signed.data.signedUrl;
     } catch { mediaUrl = undefined; }
   }
+  const references: string[] = Array.isArray(row.media_urls) ? row.media_urls : [];
+  const mediaItems: PostMediaItem[] = await Promise.all(references.map(async (ref,index) => {
+    const storagePath=ref.startsWith("storage://channel-media/")?ref.slice("storage://channel-media/".length):undefined;
+    if(index === 0)return {storagePath,storageBucket:storagePath?"channel-media":undefined,type:/\.(mp4|mov|m4v)(?:\?|$)/i.test(ref)?"video":"image",uri:mediaUrl ?? ""};
+    let uri=ref;
+    if(ref.startsWith("storage://channel-media/")){const result=await supabase!.storage.from("channel-media").createSignedUrl(ref.slice("storage://channel-media/".length),600);if(result.error)throw result.error;uri=result.data.signedUrl;}
+    if(/^(file|content):/.test(uri))uri="";
+    return {storagePath,storageBucket:storagePath?"channel-media":undefined,type:/\.(mp4|mov|m4v)(?:\?|$)/i.test(ref)?"video":"image",uri};
+  }));
   return ({
     id: String(row.id),
     channelId: String(row.channel_id),
     authorId: String(row.author_id),
     authorName: identity?.full_name ?? "",
+    authorAvatar: identity?.avatar_url ?? undefined,
     type: toPostType(row.post_type),
     content: String(row.content ?? ""),
     mediaUrl,
+    mediaItems,
     pinned: Boolean(row.pinned),
     commentsEnabled: row.comments_enabled !== false,
     likes: Number(row.likes_count ?? 0),

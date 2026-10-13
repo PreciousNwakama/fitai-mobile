@@ -2435,5 +2435,19 @@
     "memberOnly": "Reaktionen und Kommentare hängen von Mitgliedschaft und Kanaleinstellungen ab.",
     "unlike": "Gefällt mir entfernen",
     "reportReceived": "Peefit wird diesen Beitrag prüfen."
+  },
+  "channelComposer": {
+    "title": "Neuer Kanalbeitrag",
+    "caption": "Beschreibung hinzufügen…",
+    "photos": "Fotos hinzufügen",
+    "videos": "Videos hinzufügen",
+    "earlier": "Nach vorne",
+    "later": "Nach hinten",
+    "preview": "Vorschau",
+    "pin": "Beitrag anheften",
+    "pinHint": "Oben im Kanal anzeigen.",
+    "comments": "Kommentare erlauben",
+    "commentsHint": "Mitglieder können diesen Beitrag kommentieren.",
+    "remove": "Entfernen"
   }
 }

@@ -1,11 +1,11 @@
 export const MAX_COMMUNITY_FILE_BYTES=100*1024*1024;
 export type VideoInfo={durationMs:number;width:number;height:number;hasAudio:boolean};
-export type PreparationOptions={signal?:AbortSignal;onProgress?:(progress:number)=>void};
+export type PreparationOptions={force?:boolean;signal?:AbortSignal;onProgress?:(progress:number)=>void};
 export class VideoPreparationError extends Error {constructor(public code:string){super(code);}}
 export async function prepareOversizedVideo(uri:string,options:PreparationOptions,deps:{size(uri:string):Promise<number>;metadata(uri:string):Promise<VideoInfo>;compress(uri:string,bitrate:number,options:PreparationOptions):Promise<VideoInfo&{uri:string}>;remove(uri:string):Promise<void>}){
   const cancelled=()=>{if(options.signal?.aborted)throw new VideoPreparationError("MEDIA_CANCELLED");};
   cancelled();const size=await deps.size(uri);cancelled();
-  if(size<=MAX_COMMUNITY_FILE_BYTES)return {uri,temporary:false};
+  if(size<=MAX_COMMUNITY_FILE_BYTES&&!options.force)return {uri,temporary:false};
   const original=await deps.metadata(uri);cancelled();
   if(!Number.isFinite(original.durationMs)||original.durationMs<=0||original.width<=0||original.height<=0)throw new VideoPreparationError("MEDIA_PREPARATION_FAILED");
   // Leave room for audio/container overhead; never trim to meet a byte limit.
