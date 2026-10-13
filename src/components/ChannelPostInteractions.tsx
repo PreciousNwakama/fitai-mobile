@@ -1,6 +1,7 @@
+import { buildChannelLink } from "../services/ChannelLinkService";
 import { useCallback, useEffect, useRef, useState, useId } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { Bookmark, Heart, MessageCircle, MoreHorizontal } from "lucide-react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
+import { Bookmark, Heart, MessageCircle, MoreHorizontal, Send } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../data/auth";
 import { supabase } from "../lib/supabase";
@@ -74,6 +75,7 @@ export function ChannelPostInteractions({post,onChanged,onDeleted,optionsRequest
       <Pressable accessibilityRole="button" accessibilityLabel={t(liked?.liked?"channelEngagement.unlike":"community.like")} accessibilityState={{disabled:!visibleState.canReact}} disabled={!visibleState.canReact} onPress={()=>{if(owner&&visibleState){const latest=mergeChannelLike(owner,{id:post.id,...visibleState});requestChannelLike(owner,latest,!latest.liked,error);}}} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:6}}><Heart size={21} color={liked?.liked?"#E45C74":"#494454"} fill={liked?.liked?"#E45C74":"transparent"}/><Text>{number(liked?.likes??visibleState.likes)}</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={t("community.comment")} onPress={openComments} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:6}}><MessageCircle size={21} color="#494454"/><Text>{number(visibleState.comments)}</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={t(saved?"savedPosts.remove":"common.save")} accessibilityState={{disabled:!visibleState.canSave && !saved}} disabled={!visibleState.canSave && !saved} onPress={()=>{if(owner&&visibleState){const previous=savedPostState(owner,post.id,visibleState.saved,"channel_post");void setSavedPost(owner,post.id,!previous,previous,"channel_post").catch(error);}}} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:6}}><Bookmark size={21} color="#6B38D4" fill={saved?"#6B38D4":"transparent"}/><Text>{t(saved?"savedPosts.title":"common.save")}</Text></Pressable>
+<Pressable accessibilityRole="button" accessibilityLabel={t("community.share")} onPress={()=>{void Share.share({message:buildChannelLink({channelId:post.channelId,postId:post.id})}).catch(error);}} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><Send size={21} color="#6B38D4"/></Pressable>
       {!hideOptionsButton ? <Pressable accessibilityRole="button" accessibilityLabel={t("channelEngagement.postOptions")} onPress={()=>setMenu(true)} style={{minHeight:48,minWidth:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal size={23} color="#494454"/></Pressable> : null}
     </View>:failed?button(t("common.retry"),()=>void refresh()):visibleState===null?<Text>{t("savedPosts.unavailable")}</Text>:<ActivityIndicator/>}
     {visibleState&&!visibleState.canReact&&!visibleState.canComment?<Text style={{color:"#494454"}}>{t("channelEngagement.memberOnly")}</Text>:null}

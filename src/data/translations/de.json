@@ -2449,5 +2449,24 @@
     "comments": "Kommentare erlauben",
     "commentsHint": "Mitglieder können diesen Beitrag kommentieren.",
     "remove": "Entfernen"
+  },
+  "channelMenu": {
+    "options": "Kanaloptionen",
+    "info": "Kanalinformationen",
+    "mute": "Benachrichtigungen stummschalten",
+    "unmute": "Benachrichtigungen aktivieren",
+    "leave": "Kanal verlassen",
+    "leaveConfirm": "Diesen Kanal verlassen? Du erhältst keine Benachrichtigungen mehr.",
+    "report": "Kanal melden",
+    "reportDone": "Peefit wird diesen Kanal prüfen.",
+    "unavailable": "Dieser Kanal oder Beitrag ist nicht verfügbar, gelöscht oder zugriffsbeschränkt.",
+    "signIn": "Zum Fortfahren anmelden",
+    "join": "Kanal beitreten",
+    "joinConfirm": "Diesem Kanal beitreten?",
+    "request": "Beitritt anfragen",
+    "pending": "Anfrage ausstehend",
+    "joined": "Beigetreten",
+    "reason": "Beitrittsgrund (optional)",
+    "dashboard": "Übersicht"
   }
 }

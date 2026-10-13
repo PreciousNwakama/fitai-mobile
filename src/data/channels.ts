@@ -700,7 +700,7 @@ async function loadRemoteChannels(currentUserId: string) {
     description: String(row.description ?? ""),
     category: String(row.category ?? "Wellness"),
     visibility: toVisibility(row.visibility),
-    requiresApproval: Boolean(row.requires_approval),
+    requiresApproval: row.visibility === "approval" || Boolean(row.requires_approval),
     commentsEnabled: row.comments_enabled !== false,
     reactionsEnabled: row.reactions_enabled !== false,
     coverImage: row.cover_image ? String(row.cover_image) : "",

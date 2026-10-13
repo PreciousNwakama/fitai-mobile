@@ -2451,5 +2451,24 @@
     "comments": "Autoriser les commentaires",
     "commentsHint": "Les membres peuvent commenter cette publication.",
     "remove": "Retirer"
+  },
+  "channelMenu": {
+    "options": "Options du canal",
+    "info": "Informations du canal",
+    "mute": "Couper les notifications",
+    "unmute": "Activer les notifications",
+    "leave": "Quitter le canal",
+    "leaveConfirm": "Quitter ce canal ? Vous ne recevrez plus ses notifications.",
+    "report": "Signaler le canal",
+    "reportDone": "Peefit examinera ce canal.",
+    "unavailable": "Ce canal ou cette publication est indisponible, supprimé ou nécessite un accès.",
+    "signIn": "Connectez-vous pour continuer",
+    "join": "Rejoindre le canal",
+    "joinConfirm": "Rejoindre ce canal ?",
+    "request": "Demander à rejoindre",
+    "pending": "Demande en attente",
+    "joined": "Membre",
+    "reason": "Motif de la demande (facultatif)",
+    "dashboard": "Tableau de bord"
   }
 }

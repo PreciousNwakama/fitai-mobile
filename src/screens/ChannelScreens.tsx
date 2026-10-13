@@ -1,3 +1,5 @@
+import { ChannelMenu, ChannelJoinButton, shareChannelTarget } from "../components/ChannelMenu";
+import { readChannelMenu } from "../services/ChannelMenuService";
 import { ChannelPostMedia } from "../components/ChannelPostMedia";
 import { VideoThumbnailPreview } from "../components/VideoThumbnailPreview";
 import type { ChannelDraftMedia } from "../services/ChannelPublicationService";
@@ -43,14 +45,12 @@ import {
   createChannel,
   formatChannelCount,
   getEducatorLevel,
-  joinOpenChannel,
   loadChannelDetail,
   loadChannelJoinRequests,
   loadChannelPostPage,
   type ChannelPostCursor,
   loadChannels,
   resolveChannelJoinRequest,
-  submitChannelJoinRequest,
   type Channel,
   type ChannelInput,
   type ChannelJoinRequest,
@@ -192,15 +192,12 @@ export function ChannelDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ChannelDetail">>();
   const { user } = useAuth();
-  const { profile } = useProfile();
   const channelId = route.params?.channelId ?? "";
   const userId = user?.id ?? "local-user";
-  const authorName = profile.fullName || user?.email?.split("@")[0] || "Peefit Member";
   const [loadedScope,setLoadedScope] = useState<string>();
   const [channel, setChannel] = useState<Channel | null>(null);
   const [posts, setPosts] = useState<ChannelPost[]>([]);
-  const [joinReasonOpen, setJoinReasonOpen] = useState(false);
-  const [reason, setReason] = useState("");
+
 
 
   const load = useCallback(async () => {
@@ -237,37 +234,6 @@ export function ChannelDetailScreen() {
     try { const page = await loadChannelPostPage(channelId, cursor); if (version === generation.current) { setPosts(current => [...current, ...page.posts.filter(p => !current.some(old => old.id === p.id))]); setCursor(page.next); setTotal(page.total); } } catch { if (version === generation.current) setFailed(true); } finally { pendingPage.current = false; setPaging(false); }
   };
 
-  async function handleJoin() {
-    if (!channel) {
-      return;
-    }
-
-    HapticService.selection();
-    if (channel.visibility === "private") {
-      Alert.alert("Invite only", "Private channels are prepared for a future invite flow.");
-      return;
-    }
-    if (channel.requiresApproval) {
-      setJoinReasonOpen(true);
-      return;
-    }
-
-    await joinOpenChannel(channel.id, userId);
-    await load();
-  }
-
-  async function submitReason() {
-    if (!channel || !reason.trim()) {
-      return;
-    }
-
-    await submitChannelJoinRequest({ channelId: channel.id, userId, userName: authorName, reason });
-    setReason("");
-    setJoinReasonOpen(false);
-    Alert.alert("Request sent", "The channel owner can approve your request from their owner tools.");
-  }
-
-
   return (
     <SafeAreaView style={[styles.safeArea,{backgroundColor:"#F5F0EB"}]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.contentFlush} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
@@ -276,7 +242,7 @@ export function ChannelDetailScreen() {
           <LinearGradient colors={["rgba(10,30,61,0.08)", "rgba(10,30,61,0.72)"]} style={styles.coverOverlay} />
           <View style={styles.coverTop}>
             <IconCircle onPress={() => navigation.goBack()} icon={<ChevronLeft color="#FFFFFF" size={22} strokeWidth={2.7} />} dark />
-            <IconCircle onPress={() => Share.share({ title: channel.title, message: `Join ${channel.title} on Peefit: ${channel.handle}` })} icon={<MoreHorizontal color="#FFFFFF" size={20} strokeWidth={2.7} />} dark />
+            <ChannelMenu channel={channel} onLeft={()=>{setChannel(null);setPosts([]);setSpotlight(undefined);navigation.replace("Channels");}}/>
           </View>
           <View style={styles.coverBottom}>
             <Image source={{ uri: channel.avatarImage }} style={styles.channelAvatarLarge} />
@@ -306,8 +272,8 @@ export function ChannelDetailScreen() {
               </>
             ) : (
               <>
-                <ActionPill label={channel.isJoined ? "Joined" : channel.requiresApproval ? "Request" : "Join"} icon={<UsersRound color={channel.isJoined ? navy : "#FFFFFF"} size={16} strokeWidth={2.5} />} onPress={handleJoin} secondary={channel.isJoined} />
-                <ActionPill label="Share" icon={<Send color={navy} size={16} strokeWidth={2.5} />} onPress={() => Share.share({ message: `Join ${channel.title} on Peefit.` })} secondary />
+                <ChannelJoinButton channel={channel} onChanged={()=>void load()}/>
+                <ActionPill peefit label={t("community.share")} icon={<Send color={navy} size={16} strokeWidth={2.5} />} onPress={()=>void shareChannelTarget(channel.id).catch(()=>Alert.alert(t("common.error"),t("chatUi.tryAgain")))} secondary />
               </>
             )}
           </View>
@@ -357,27 +323,7 @@ export function ChannelDetailScreen() {
         </Pressable>
       ) : null}
 
-      <Modal visible={joinReasonOpen} transparent animationType="slide" onRequestClose={() => setJoinReasonOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.sheetOverlay}>
-          <Pressable style={{ flex: 1 }} onPress={() => setJoinReasonOpen(false)} />
-          <Pressable style={styles.sheetCard} onPress={(event) => event.stopPropagation()}>
-            <View style={styles.sheetHandle} />
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Why do you want to join?</Text>
-              <IconCircle onPress={() => setJoinReasonOpen(false)} icon={<X color={muted} size={18} strokeWidth={2.6} />} />
-            </View>
-            <TextInput
-              value={reason}
-              onChangeText={setReason}
-              placeholder="Tell the owner what you hope to learn..."
-              placeholderTextColor="#94A3B8"
-              multiline
-              style={[styles.input, styles.textArea]}
-            />
-            <ActionPill label="Send Request" icon={<Send color="#FFFFFF" size={16} strokeWidth={2.6} />} onPress={submitReason} disabled={!reason.trim()} />
-          </Pressable>
-        </KeyboardAvoidingView>
-      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -552,22 +498,26 @@ export function ChannelOwnerDashboardScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ChannelOwnerDashboard">>();
   const { user } = useAuth();
+  const {t}=useTranslation();
+  const [manager,setManager]=useState(false),[managerScope,setManagerScope]=useState("");
   const channelId = route.params?.channelId ?? "strength-starters";
   const [channel, setChannel] = useState<Channel | null>(null);
   const [requests, setRequests] = useState<ChannelJoinRequest[]>([]);
 
   useFocusEffect(useCallback(() => {
+    let active=true;setChannel(null);setManager(false);
     void Promise.all([
       loadChannelDetail(channelId, user?.id ?? "local-user"),
-      loadChannelJoinRequests(channelId)
-    ]).then(([nextChannel, nextRequests]) => {
-      setChannel(nextChannel);
+      loadChannelJoinRequests(channelId),
+      user?readChannelMenu(user.id,channelId):Promise.resolve(null)
+    ]).then(([nextChannel, nextRequests, menu]) => {
+      if(!active)return;setManagerScope(`${user?.id}|${channelId}`);setManager(Boolean(menu?.manager));setChannel(nextChannel);
       setRequests(nextRequests);
-    });
+    }).catch(()=>{if(active)setManager(false);});return()=>{active=false;};
   }, [channelId, user?.id]));
 
-  if (!channel) {
-    return <SafeAreaView style={styles.safeArea}><ChannelHeader title="Owner Tools" onBack={() => navigation.goBack()} /></SafeAreaView>;
+  if (!channel || !manager || managerScope!==`${user?.id}|${channelId}`) {
+    return <SafeAreaView style={styles.safeArea}><ChannelHeader title={t("channelMenu.dashboard")} onBack={() => navigation.goBack()} /><Text>{t("channelMenu.unavailable")}</Text></SafeAreaView>;
   }
 
   const level = getEducatorLevel(channel.memberCount);

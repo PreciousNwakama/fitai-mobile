@@ -2456,5 +2456,24 @@
     "comments": "Yorumlara izin ver",
     "commentsHint": "Üyeler bu gönderiye yorum yapabilir.",
     "remove": "Kaldır"
+  },
+  "channelMenu": {
+    "options": "Kanal seçenekleri",
+    "info": "Kanal bilgileri",
+    "mute": "Bildirimleri sessize al",
+    "unmute": "Bildirimleri aç",
+    "leave": "Kanaldan ayrıl",
+    "leaveConfirm": "Bu kanaldan ayrılmak istiyor musunuz? Kanal bildirimlerini artık almayacaksınız.",
+    "report": "Kanalı bildir",
+    "reportDone": "Peefit bu kanalı inceleyecek.",
+    "unavailable": "Bu kanal veya gönderi kullanılamıyor, silinmiş ya da erişim gerektiriyor.",
+    "signIn": "Devam etmek için giriş yapın",
+    "join": "Kanala katıl",
+    "joinConfirm": "Bu kanala katılmak istiyor musunuz?",
+    "request": "Katılma isteği gönder",
+    "pending": "İstek beklemede",
+    "joined": "Katıldınız",
+    "reason": "Katılma nedeni (isteğe bağlı)",
+    "dashboard": "Kontrol paneli"
   }
 }

@@ -1,3 +1,5 @@
+import { ChannelLinkScreen } from "../screens/ChannelLinkScreen";
+import { readPendingChannelLink, parseChannelLink } from "../services/ChannelLinkService";
 import { ChannelPostDetailScreen } from "../screens/ChannelPostDetailScreen";
 import { SavedPostsScreen } from "../screens/SavedPostsScreen";
 import {resolveChatNotification} from '../services/ChatNotificationService';
@@ -6,7 +8,7 @@ import {readPendingGroupInvitation,clearPendingGroupInvitation} from "../service
 import {useGroupRevocations} from "../data/useGroupRevocations";
 import {GroupManagementScreen} from "../screens/GroupManagementScreen";
 import { ManageInterestsScreen } from "../screens/ManageInterestsScreen";
-import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef, type InitialState, type LinkingOptions } from "@react-navigation/native";
+import { DarkTheme, DefaultTheme, NavigationContainer, getStateFromPath, useNavigationContainerRef, type InitialState, type LinkingOptions } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -337,6 +339,11 @@ export function AppNavigator() {
     void readPendingGroupInvitation().then(async pending=>{if(active&&pending&&navigationRef.isReady()){navigationRef.navigate("GroupInvitation",{token:pending.token});await clearPendingGroupInvitation(pending.id);}}).catch(()=>undefined);return()=>{active=false;};
   },[isLoading,needsAuthFlow,session,navigationContainerReady,navigationRef]);
 
+  useEffect(()=>{
+    if(isLoading||needsAuthFlow||!session||!navigationContainerReady||!navigationRef.isReady())return;let active=true;
+    void readPendingChannelLink().then(pending=>{if(active&&pending&&navigationRef.isReady()&&navigationRef.getCurrentRoute()?.name!=="ChannelLink")navigationRef.navigate("ChannelLink",{channelId:pending.channelId,postId:pending.postId,pendingId:pending.id});}).catch(()=>undefined);return()=>{active=false;};
+  },[isLoading,needsAuthFlow,session,navigationContainerReady,navigationRef]);
+
   if (isLoading) {
     return <BootLoadingScreen />;
   }
@@ -442,6 +449,7 @@ export function AppNavigator() {
           </>
         )}
         <RootStack.Screen name="GroupInvitation" component={GroupInvitationScreen} options={modalOptions} />
+        <RootStack.Screen name="ChannelLink" component={ChannelLinkScreen} options={modalOptions} />
         <RootStack.Screen name="ProfileLink" component={ProfileLinkScreen} options={modalOptions} />
       </RootStack.Navigator>
       {!needsAuthFlow ? <AICoachAssistant /> : null}
@@ -464,6 +472,7 @@ function BootLoadingScreen() {
 }
 
 const linking: LinkingOptions<RootStackParamList> = {
+  getStateFromPath:(path,options)=>{if(/^\/?channel(?:\/|$)/.test(path)&&!parseChannelLink(`peefit://${path.replace(/^\/+/,"")}`))return undefined;return getStateFromPath(path,options);},
   prefixes: ["peefit://", "https://peefit.com", "https://www.peefit.com", "http://localhost:8081", "http://localhost:8082", "http://localhost:19006", "http://localhost:3000"],
   config: {
     screens: {
@@ -504,6 +513,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Progress: "progress",
       Community: "post/:postId?",
       CommunityChat: "community-chat/:channelId",
+      ChannelLink: "channel/:channelId/:postId?",
       Channels: "channels",
       CreateChannel: "channels/create",
       ChannelDetail: "channels/:channelId",

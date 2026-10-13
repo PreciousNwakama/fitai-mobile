@@ -2460,5 +2460,24 @@
     "comments": "Zezwól na komentarze",
     "commentsHint": "Członkowie mogą komentować ten post.",
     "remove": "Usuń"
+  },
+  "channelMenu": {
+    "options": "Opcje kanału",
+    "info": "Informacje o kanale",
+    "mute": "Wycisz powiadomienia",
+    "unmute": "Włącz powiadomienia",
+    "leave": "Opuść kanał",
+    "leaveConfirm": "Opuścić ten kanał? Nie będziesz otrzymywać jego powiadomień.",
+    "report": "Zgłoś kanał",
+    "reportDone": "Peefit sprawdzi ten kanał.",
+    "unavailable": "Ten kanał lub post jest niedostępny, usunięty lub wymaga dostępu.",
+    "signIn": "Zaloguj się, aby kontynuować",
+    "join": "Dołącz do kanału",
+    "joinConfirm": "Dołączyć do tego kanału?",
+    "request": "Poproś o dołączenie",
+    "pending": "Prośba oczekuje",
+    "joined": "Dołączono",
+    "reason": "Powód dołączenia (opcjonalnie)",
+    "dashboard": "Panel"
   }
 }

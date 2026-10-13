@@ -2442,5 +2442,24 @@
     "comments": "Allow comments",
     "commentsHint": "Members can comment on this post.",
     "remove": "Remove"
+  },
+  "channelMenu": {
+    "options": "Channel options",
+    "info": "Channel information",
+    "mute": "Mute notifications",
+    "unmute": "Unmute notifications",
+    "leave": "Leave channel",
+    "leaveConfirm": "Leave this channel? You will stop receiving its notifications.",
+    "report": "Report channel",
+    "reportDone": "Peefit will review this channel.",
+    "unavailable": "This channel or post is unavailable, deleted, or requires access.",
+    "signIn": "Sign in to continue",
+    "join": "Join channel",
+    "joinConfirm": "Join this channel?",
+    "request": "Request to join",
+    "pending": "Request pending",
+    "joined": "Joined",
+    "reason": "Reason for joining (optional)",
+    "dashboard": "Dashboard"
   }
 }

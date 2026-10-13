@@ -2449,5 +2449,24 @@
     "comments": "允许评论",
     "commentsHint": "成员可以评论此帖子。",
     "remove": "移除"
+  },
+  "channelMenu": {
+    "options": "频道选项",
+    "info": "频道信息",
+    "mute": "关闭通知",
+    "unmute": "开启通知",
+    "leave": "退出频道",
+    "leaveConfirm": "退出此频道？你将不再收到频道通知。",
+    "report": "举报频道",
+    "reportDone": "Peefit 将审核此频道。",
+    "unavailable": "此频道或帖子不可用、已删除，或需要访问权限。",
+    "signIn": "登录以继续",
+    "join": "加入频道",
+    "joinConfirm": "加入此频道？",
+    "request": "申请加入",
+    "pending": "申请待审核",
+    "joined": "已加入",
+    "reason": "加入理由（可选）",
+    "dashboard": "管理面板"
   }
 }
