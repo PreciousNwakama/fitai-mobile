@@ -2510,5 +2510,31 @@
     "commentsEnabled": "टिप्पणियाँ अनुमति दें",
     "reactionsEnabled": "प्रतिक्रियाएँ अनुमति दें",
     "actionFailed": "कार्रवाई विफल हुई। बदलाव की पुष्टि नहीं हुई; फिर कोशिश करें।"
+  },
+  "channelDirectory": {
+    "title": "चैनल",
+    "heading": "Peefit चैनल",
+    "search": "चैनल खोजें",
+    "create": "चैनल बनाएं",
+    "browse": "सभी देखें",
+    "mine": "मेरे चैनल",
+    "discover": "खोजें",
+    "all": "सभी श्रेणियाँ",
+    "empty": "कोई मेल खाते चैनल नहीं।",
+    "failed": "चैनल लोड नहीं हुए। फिर कोशिश करें।",
+    "memberCount_one": "{{count}} सदस्य",
+    "memberCount_other": "{{count}} सदस्य",
+    "newPost": "चैनल पर नई पोस्ट",
+    "newRequest": "चैनल में जुड़ने का नया अनुरोध",
+    "approved": "चैनल का अनुरोध स्वीकार हुआ",
+    "rejected": "चैनल का अनुरोध अस्वीकार हुआ",
+    "createHelp": "अपने चैनल का नाम, विवरण और दर्शक चुनें।",
+    "createInvalid": "नाम और विवरण जोड़ें।",
+    "createFailed": "चैनल नहीं बना। आपके इनपुट सुरक्षित हैं; फिर कोशिश करें।",
+    "wellness": "स्वास्थ्य",
+    "workouts": "व्यायाम",
+    "nutrition": "पोषण",
+    "recovery": "रिकवरी",
+    "memberCount": "{{count}} सदस्य"
   }
 }

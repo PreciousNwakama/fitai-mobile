@@ -1,7 +1,8 @@
+import {validChannelTarget} from "./ChannelLinkService";
 import { supabase } from "../lib/supabase";
 import { isUuid } from "./MessagingService";
 import { isGroupInviteToken } from "../utils/groupInviteLink";
-export type ChatNotificationTarget = {
+export type ChatNotificationTarget = {screen:"ChannelLink";channelId:string;postId?:string;} | {screen:"ChannelRequests";channelId:string;} | {
     screen: "Notifications";
 } | {
     screen: "GroupInvitation";
@@ -23,6 +24,8 @@ export async function resolveChatNotification(notificationId: string, userId: st
     const { data, error } = await supabase.rpc("resolve_group_notification", { target: notificationId });
     if (error)
         throw error;
+    const after=await supabase.auth.getUser();if(after.error||after.data.user?.id!==userId)throw {code:"PGRST301"};
+    if (["ChannelLink","ChannelRequests"].includes(data?.screen)&&validChannelTarget(data))return {screen:data.screen,channelId:data.channelId,...(data.screen==="ChannelLink"&&data.postId?{postId:data.postId}:{})};
     if (data?.screen === "Notifications")
         return { screen: "Notifications" };
     if (data?.screen === "GroupInvitation" && isGroupInviteToken(data.token))

@@ -2510,5 +2510,31 @@
     "commentsEnabled": "Yorumlara izin ver",
     "reactionsEnabled": "Tepkilere izin ver",
     "actionFailed": "İşlem başarısız. Değişiklik onaylanmadı; yeniden deneyin."
+  },
+  "channelDirectory": {
+    "title": "Kanallar",
+    "heading": "Peefit kanalları",
+    "search": "Kanal ara",
+    "create": "Kanal oluştur",
+    "browse": "Tümünü keşfet",
+    "mine": "Kanallarım",
+    "discover": "Keşfet",
+    "all": "Tüm kategoriler",
+    "empty": "Eşleşen kanal yok.",
+    "failed": "Kanallar yüklenemedi. Yeniden deneyin.",
+    "memberCount_one": "{{count}} üye",
+    "memberCount_other": "{{count}} üye",
+    "newPost": "Yeni kanal gönderisi",
+    "newRequest": "Yeni kanala katılım isteği",
+    "approved": "Kanal isteği onaylandı",
+    "rejected": "Kanal isteği reddedildi",
+    "createHelp": "Kanalınızın adını, açıklamasını ve hedef kitlesini seçin.",
+    "createInvalid": "Ad ve açıklama ekleyin.",
+    "createFailed": "Kanal oluşturulmadı. Girdileriniz korunuyor; yeniden deneyin.",
+    "wellness": "İyi yaşam",
+    "workouts": "Antrenmanlar",
+    "nutrition": "Beslenme",
+    "recovery": "Toparlanma",
+    "memberCount": "{{count}} üye"
   }
 }

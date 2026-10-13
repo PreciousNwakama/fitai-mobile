@@ -2503,5 +2503,31 @@
     "commentsEnabled": "允许评论",
     "reactionsEnabled": "允许回应",
     "actionFailed": "操作失败。尚未确认更改，请重试。"
+  },
+  "channelDirectory": {
+    "title": "频道",
+    "heading": "Peefit频道",
+    "search": "搜索频道",
+    "create": "创建频道",
+    "browse": "浏览全部",
+    "mine": "我的频道",
+    "discover": "发现",
+    "all": "所有类别",
+    "empty": "没有匹配的频道。",
+    "failed": "无法加载频道。请重试。",
+    "memberCount_one": "{{count}}位成员",
+    "memberCount_other": "{{count}}位成员",
+    "newPost": "频道新帖子",
+    "newRequest": "新的频道加入申请",
+    "approved": "频道申请已批准",
+    "rejected": "频道申请已拒绝",
+    "createHelp": "为频道选择名称、简介和受众。",
+    "createInvalid": "请添加名称和简介。",
+    "createFailed": "频道未创建。已保留输入内容，请重试。",
+    "wellness": "健康",
+    "workouts": "锻炼",
+    "nutrition": "营养",
+    "recovery": "恢复",
+    "memberCount": "{{count}}位成员"
   }
 }

@@ -37,7 +37,7 @@ export type RootStackParamList = {
   Progress: undefined;
   Community: { postId?: string } | undefined;
   CommunityChat: { channelId?: string } | undefined;
-  Channels: undefined;
+  Channels: {focusSearch?:boolean} | undefined;
   ChannelLink: {channelId:string;postId?:string;pendingId?:string};
   ChannelPostDetail: { channelId: string; postId: string; openImage?: boolean };
   ChannelDetail: { channelId?: string } | undefined;

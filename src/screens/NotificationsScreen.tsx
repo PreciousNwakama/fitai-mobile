@@ -49,6 +49,7 @@ type PeefitNotification = {
   actionLabel?: string;
   imageUrl?: string;
   actorId?: string;
+  channelTitle?:string;
   groupToken?:string;groupTitle?:string;groupInviter?:string;groupResult?:string;
 };
 
@@ -81,7 +82,7 @@ function mapRemoteNotification(notification: RemoteNotification): PeefitNotifica
   const minutes = Math.max(1, Math.round((Date.now() - created.getTime()) / 60000));
   const time = minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : "Yesterday";
   const tone: NotificationTone = notification.type === "like" ? "friend" : notification.type === "comment" ? "ai" : notification.type === "follow" ? "purple" : "success";
-  return { id: notification.id, type: notification.type, tone, icon, groupResult:typeof notification.metadata?.status==="string"?notification.metadata.status:undefined, groupTitle:typeof notification.metadata?.groupTitle==="string"?notification.metadata.groupTitle:undefined,groupInviter:typeof notification.metadata?.actorName==="string"?notification.metadata.actorName:undefined,groupToken:isGroupInviteToken(notification.metadata?.groupToken)?notification.metadata.groupToken:undefined,title:notification.title,message:notification.message, time, section: dayLabel, read: Boolean(notification.readAt), actorId: notification.actorId, actionLabel: notification.type === "friend_request" ? "View request" : notification.type === "follow" ? "View profile" : undefined };
+  return { id: notification.id, type: notification.type, tone, icon,channelTitle:typeof notification.metadata?.channelTitle==="string"?notification.metadata.channelTitle:undefined, groupResult:typeof notification.metadata?.status==="string"?notification.metadata.status:undefined, groupTitle:typeof notification.metadata?.groupTitle==="string"?notification.metadata.groupTitle:undefined,groupInviter:typeof notification.metadata?.actorName==="string"?notification.metadata.actorName:undefined,groupToken:isGroupInviteToken(notification.metadata?.groupToken)?notification.metadata.groupToken:undefined,title:notification.title,message:notification.message, time, section: dayLabel, read: Boolean(notification.readAt), actorId: notification.actorId, actionLabel: notification.type === "friend_request" ? "View request" : notification.type === "follow" ? "View profile" : undefined };
 }
 
 export function NotificationsScreen() {
@@ -185,7 +186,7 @@ export function NotificationsScreen() {
 
   function openNotification(notification: PeefitNotification) {
     markAsRead(notification.id);
-    if(["message","group_invite","group_notice","group_join_request","group_join_result"].includes(notification.type??"")&&user){const account=user.id;void resolveChatNotification(notification.id,account).then(destination=>{if(!notificationMounted.current||notificationAccount.current!==account||!destination)return;if(destination.screen==="GroupInvitation")navigation.navigate(destination.screen,{token:destination.token});else if(destination.screen==="ChatDetail")navigation.navigate(destination.screen,{threadId:destination.threadId,focusMessageId:destination.focusMessageId});else if(destination.screen!=="Notifications")navigation.navigate(destination.screen,{threadId:destination.threadId});else Alert.alert(chatT("statusLoadFailed"),chatT("groupInviteUnavailable"));}).catch(()=>{if(notificationMounted.current&&notificationAccount.current===account)setLoadFailed(true);});return;}
+    if(["message","group_invite","group_notice","group_join_request","group_join_result","channel_post","channel_request","channel_result"].includes(notification.type??"")&&user){const account=user.id;void resolveChatNotification(notification.id,account).then(destination=>{if(!notificationMounted.current||notificationAccount.current!==account||!destination)return;if(destination.screen==="ChannelLink")navigation.navigate(destination.screen,{channelId:destination.channelId,postId:destination.postId});else if(destination.screen==="ChannelRequests")navigation.navigate(destination.screen,{channelId:destination.channelId});else if(destination.screen==="GroupInvitation")navigation.navigate(destination.screen,{token:destination.token});else if(destination.screen==="ChatDetail")navigation.navigate(destination.screen,{threadId:destination.threadId,focusMessageId:destination.focusMessageId});else if(destination.screen!=="Notifications")navigation.navigate(destination.screen,{threadId:destination.threadId});else Alert.alert(chatT("statusLoadFailed"),chatT("groupInviteUnavailable"));}).catch(()=>{if(notificationMounted.current&&notificationAccount.current===account)setLoadFailed(true);});return;}
     if (notification.actorId && (notification.type === "friend_request" || notification.type === "follow")) {
       navigation.navigate("UserProfile", { userId: notification.actorId });
     }
@@ -395,6 +396,7 @@ function NotificationCard({
   onPress: () => void;
   onFollowBack: () => void;
 }) {
+  const {t}=useTranslation();
   const Icon = notification.icon;
   const tone = toneColors[notification.tone];
 
@@ -410,10 +412,10 @@ function NotificationCard({
 
       <View style={styles.notificationContent}>
         <View style={styles.notificationTop}>
-          <Text numberOfLines={1} style={styles.notificationTitle}>{notification.type==="message"&&notification.groupTitle?notification.groupTitle:notification.type==="group_notice"?chatT("groupNotice"):notification.type==="group_join_request"?chatT("groupPendingRequests"):notification.type==="group_join_result"?chatT(notification.groupResult==="approved"?"groupJoinApproved":"groupJoinDeclined"):notification.type==="group_invite"?chatT("groupInvitation"):notification.title}</Text>
+          <Text numberOfLines={1} style={styles.notificationTitle}>{notification.type?.startsWith("channel_")?t(notification.type==="channel_post"?"channelDirectory.newPost":notification.type==="channel_request"?"channelDirectory.newRequest":notification.groupResult==="approved"?"channelDirectory.approved":"channelDirectory.rejected"):notification.type==="message"&&notification.groupTitle?notification.groupTitle:notification.type==="group_notice"?chatT("groupNotice"):notification.type==="group_join_request"?chatT("groupPendingRequests"):notification.type==="group_join_result"?chatT(notification.groupResult==="approved"?"groupJoinApproved":"groupJoinDeclined"):notification.type==="group_invite"?chatT("groupInvitation"):notification.title}</Text>
           <Text style={[styles.notificationTime, !notification.read && styles.notificationTimeNow]}>{notification.time}</Text>
         </View>
-        <Text style={styles.notificationMessage}>{notification.type==="message"&&notification.groupTitle?chatT("groupNewMessage"):["group_notice","group_join_request","group_join_result"].includes(notification.type??"")?notification.groupTitle:notification.type==="group_invite"?chatT("groupInvitedBy",{name:notification.groupInviter??chatT("member"),group:notification.groupTitle??""}):notification.message}</Text>
+        <Text style={styles.notificationMessage}>{notification.type?.startsWith("channel_")?notification.channelTitle:notification.type==="message"&&notification.groupTitle?chatT("groupNewMessage"):["group_notice","group_join_request","group_join_result"].includes(notification.type??"")?notification.groupTitle:notification.type==="group_invite"?chatT("groupInvitedBy",{name:notification.groupInviter??chatT("member"),group:notification.groupTitle??""}):notification.message}</Text>
         {notification.badge ? <Text style={styles.notificationBadge}>{notification.badge}</Text> : null}
         {notification.actionLabel ? (
           <Pressable accessibilityRole="button" disabled={!notification.actorId && followed} onPress={notification.actorId ? onPress : onFollowBack} style={({ pressed }) => [styles.followButton, !notification.actorId && followed && styles.followButtonDone, pressed && styles.pressed]}>

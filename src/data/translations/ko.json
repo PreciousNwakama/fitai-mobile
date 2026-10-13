@@ -2510,5 +2510,31 @@
     "commentsEnabled": "댓글 허용",
     "reactionsEnabled": "반응 허용",
     "actionFailed": "작업에 실패했습니다. 변경이 확인되지 않았습니다. 다시 시도하세요."
+  },
+  "channelDirectory": {
+    "title": "채널",
+    "heading": "Peefit 채널",
+    "search": "채널 검색",
+    "create": "채널 만들기",
+    "browse": "모두 둘러보기",
+    "mine": "내 채널",
+    "discover": "둘러보기",
+    "all": "모든 카테고리",
+    "empty": "일치하는 채널이 없습니다.",
+    "failed": "채널을 불러오지 못했습니다. 다시 시도하세요.",
+    "memberCount_one": "멤버 {{count}}명",
+    "memberCount_other": "멤버 {{count}}명",
+    "newPost": "새 채널 게시물",
+    "newRequest": "새 채널 가입 요청",
+    "approved": "채널 가입 요청 승인됨",
+    "rejected": "채널 가입 요청 거절됨",
+    "createHelp": "채널의 이름, 설명 및 공개 대상을 선택하세요.",
+    "createInvalid": "이름과 설명을 추가하세요.",
+    "createFailed": "채널을 만들지 못했습니다. 입력 내용은 유지됩니다. 다시 시도하세요.",
+    "wellness": "웰빙",
+    "workouts": "운동",
+    "nutrition": "영양",
+    "recovery": "회복",
+    "memberCount": "멤버 {{count}}명"
   }
 }

@@ -2505,5 +2505,31 @@
     "commentsEnabled": "Permitir comentarios",
     "reactionsEnabled": "Permitir reacciones",
     "actionFailed": "La acción falló. No se confirmó ningún cambio; vuelve a intentarlo."
+  },
+  "channelDirectory": {
+    "title": "Canales",
+    "heading": "Canales Peefit",
+    "search": "Buscar canales",
+    "create": "Crear canal",
+    "browse": "Ver todos",
+    "mine": "Mis canales",
+    "discover": "Descubrir",
+    "all": "Todas las categorías",
+    "empty": "No hay canales coincidentes.",
+    "failed": "No se pudieron cargar los canales. Vuelve a intentarlo.",
+    "memberCount_one": "{{count}} miembro",
+    "memberCount_other": "{{count}} miembros",
+    "newPost": "Nueva publicación del canal",
+    "newRequest": "Nueva solicitud para unirse al canal",
+    "approved": "Solicitud del canal aprobada",
+    "rejected": "Solicitud del canal rechazada",
+    "createHelp": "Elige nombre, descripción y audiencia para tu canal.",
+    "createInvalid": "Añade un nombre y una descripción.",
+    "createFailed": "No se creó el canal. Se conservan tus datos; vuelve a intentarlo.",
+    "wellness": "Bienestar",
+    "workouts": "Entrenamientos",
+    "nutrition": "Nutrición",
+    "recovery": "Recuperación",
+    "memberCount": "{{count}} miembros"
   }
 }

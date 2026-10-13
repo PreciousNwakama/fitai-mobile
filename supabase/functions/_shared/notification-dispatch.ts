@@ -1,3 +1,4 @@
+import {channelNotificationCopy} from './channel-notification-copy.ts';
 import {groupNotificationCopy} from './group-notification-copy.ts';
 type Admin = { from: (table: string) => any; rpc: (name: string, args: Record<string, unknown>) => PromiseLike<any> };
 type Job = { id: string; notification_id: string; lease_id: string };
@@ -5,6 +6,10 @@ const expoToken = (value: unknown): value is string => typeof value === 'string'
 export function groupPushCopy(notification: any, language: string = 'en') {
   const copy = groupNotificationCopy[language as keyof typeof groupNotificationCopy] ?? groupNotificationCopy.en;
   const metadata = notification.metadata ?? {};
+  if (['channel_post','channel_request','channel_result'].includes(notification.type)) {
+    const channelCopy=channelNotificationCopy[language as keyof typeof channelNotificationCopy]??channelNotificationCopy.en;
+    return {title:channelCopy[notification.type==='channel_post'?'newPost':notification.type==='channel_request'?'newRequest':metadata.status==='approved'?'approved':'rejected'],body:typeof metadata.channelTitle==='string'?metadata.channelTitle:''};
+  }
   const group = typeof metadata.groupTitle === 'string' ? metadata.groupTitle : copy.groupName;
   if (notification.type === 'group_notice') return {title: copy.groupNotice, body: group};
   if (notification.type === 'group_join_request') return {title: copy.groupPendingRequests, body: group};

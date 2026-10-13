@@ -58,125 +58,16 @@ import { useProfile } from "../data/profile";
 import type { RootStackParamList } from "../navigation";
 import { HapticService } from "../services/HapticService";
 
-type ChannelTab = "joined" | "discover" | "trending";
 type ChannelFormState = Omit<ChannelInput, "ownerId">;
 
-const socialBackground = "#F0F4F8";
+const socialBackground = "#F5F0EB";
 const navy = "#0A1E3D";
 const muted = "#64748B";
 const blue = "#3B82F6";
 const purple = "#8B5CF6";
 
-const channelTabs: Array<{ id: ChannelTab; label: string }> = [
-  { id: "joined", label: "Joined" },
-  { id: "discover", label: "Discover" },
-  { id: "trending", label: "Trending" }
-];
 
-export function ChannelsScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { user } = useAuth();
-  const [snapshot, setSnapshot] = useState<{account:string;items:Channel[]}>();
-  const account = useRef("");
-  const revision = useRef(0);
-  const [activeTab, setActiveTab] = useState<ChannelTab>("joined");
-  const [refreshing, setRefreshing] = useState(false);
-  const [createSheetOpen, setCreateSheetOpen] = useState(false);
-  const userId = user?.id ?? "local-user";
-  account.current=userId;
-  const channels=snapshot?.account===userId?snapshot.items:[];
-  const load = useCallback(async () => {const version=++revision.current;const items=await loadChannels(userId);if(account.current===userId&&version===revision.current)setSnapshot({account:userId,items});}, [userId]);
-
-  useFocusEffect(useCallback(() => {
-    const refresh=()=>void load().catch(error => Alert.alert("Channel unavailable", error instanceof Error ? error.message : "Please retry."));
-    refresh();const stop=subscribeChannelManagement(userId,undefined,refresh);return()=>{revision.current++;stop();};
-  }, [load,userId]));
-
-  const visibleChannels = useMemo(() => {
-    if (activeTab === "joined") {
-      return channels.filter((channel) => channel.isJoined || channel.isOwner);
-    }
-    if (activeTab === "trending") {
-      return [...channels].sort((a, b) => b.engagementScore - a.engagementScore);
-    }
-
-    return channels.filter((channel) => !channel.isJoined || channel.isOwner);
-  }, [activeTab, channels]);
-
-  async function refresh() {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ChannelHeader
-        title="Channels"
-        subtitle="Owner-led health communities"
-        onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Main", { screen: "Community" })}
-        right={<IconCircle onPress={() => navigation.navigate("Notifications")} icon={<Bell color={muted} size={18} strokeWidth={2.5} />} />}
-      />
-      <ScrollView
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={blue} />}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
-        <View style={styles.segmented}>
-          {channelTabs.map((tab) => (
-            <Pressable
-              key={tab.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: activeTab === tab.id }}
-              onPress={() => {
-                HapticService.selection();
-                setActiveTab(tab.id);
-              }}
-              style={({ pressed }) => [styles.segment, activeTab === tab.id && styles.segmentActive, pressed && styles.pressed]}
-            >
-              <Text style={[styles.segmentText, activeTab === tab.id && styles.segmentTextActive]}>{tab.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Pressable accessibilityRole="button" onPress={() => setCreateSheetOpen(true)} style={({ pressed }) => [styles.createEntry, pressed && styles.pressed]}>
-          <LinearGradient colors={["#3B82F6", "#8B5CF6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.createIcon}>
-            <Plus color="#FFFFFF" size={18} strokeWidth={3} />
-          </LinearGradient>
-          <View style={styles.rowCopy}>
-            <Text style={styles.rowTitle}>Create a Channel</Text>
-            <Text style={styles.rowSubtitle}>Build a group, teach, and grow toward educator tools.</Text>
-          </View>
-          <ChevronRight color={muted} size={19} strokeWidth={2.5} />
-        </Pressable>
-
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{activeTab === "joined" ? "Your Channels" : activeTab === "trending" ? "Trending Now" : "Discover Channels"}</Text>
-          <Text style={styles.sectionMeta}>{visibleChannels.length}</Text>
-        </View>
-
-        {visibleChannels.map((channel) => (
-          <ChannelListRow
-            key={channel.id}
-            channel={channel}
-            onPress={() => navigation.navigate("ChannelDetail", { channelId: channel.id })}
-            onRequests={() => navigation.navigate("ChannelRequests", { channelId: channel.id })}
-          />
-        ))}
-
-        <View style={styles.bottomSpace} />
-      </ScrollView>
-      <CreateChannelSheet
-        visible={createSheetOpen}
-        onClose={() => setCreateSheetOpen(false)}
-        onCreate={() => {
-          setCreateSheetOpen(false);
-          navigation.navigate("CreateChannel");
-        }}
-      />
-    </SafeAreaView>
-  );
-}
+export { ChannelDirectoryScreen as ChannelsScreen } from "./ChannelDirectoryScreen";
 
 export function ChannelDetailScreen() {
   const { t } = useTranslation();
@@ -252,7 +143,7 @@ export function ChannelDetailScreen() {
                 <Text style={styles.coverTitle}>{channel.title}</Text>
                 {channel.isVerified ? <BadgeCheck color="#7DD3FC" size={17} strokeWidth={2.6} /> : null}
               </View>
-              <Text style={styles.coverMeta}>{channel.handle} - {formatChannelCount(channel.memberCount)} members</Text>
+              <Text style={styles.coverMeta}>{channel.handle} - {t("channelDirectory.memberCount",{count:channel.memberCount})}</Text>
             </View>
           </View>
         </View>
@@ -261,7 +152,7 @@ export function ChannelDetailScreen() {
           <Text style={styles.detailDescription}>{channel.description}</Text>
           <View style={styles.channelBadgeRow}>
             <SmallBadge text={channel.category} tone="blue" />
-            <SmallBadge text={channel.visibility === "approval" ? "Approval" : channel.visibility === "private" ? "Private" : "Open"} tone={channel.visibility === "open" ? "green" : "amber"} />
+            <SmallBadge text={t(`channelManagement.${channel.visibility}`)} tone={channel.visibility === "open" ? "green" : "amber"} />
 
           </View>
 
@@ -269,7 +160,7 @@ export function ChannelDetailScreen() {
             {(channel.isOwner || channel.isModerator) ? (
               <>
                 <ActionPill label={t("channelMenu.dashboard")} icon={<BarChart3 color={navy} size={16} strokeWidth={2.5} />} onPress={() => navigation.navigate("ChannelOwnerDashboard", { channelId: channel.id })} secondary />
-                <ActionPill label="Post" icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={() => navigation.navigate("ChannelComposer", { channelId: channel.id })} />
+                <ActionPill label={t("channelsRepair.publish")} icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={() => navigation.navigate("ChannelComposer", { channelId: channel.id })} />
               </>
             ) : (
               <>
@@ -317,7 +208,7 @@ export function ChannelDetailScreen() {
       </ScrollView>
 
       {(channel.isOwner || channel.isModerator) ? (
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ChannelComposer", { channelId: channel.id })} style={({ pressed }) => [styles.fab, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("channelsRepair.publish")} onPress={() => navigation.navigate("ChannelComposer", { channelId: channel.id })} style={({ pressed }) => [styles.fab, pressed && styles.pressed]}>
           <LinearGradient colors={[blue, purple]} style={styles.fabGradient}>
             <Plus color="#FFFFFF" size={23} strokeWidth={3} />
           </LinearGradient>
@@ -330,6 +221,7 @@ export function ChannelDetailScreen() {
 }
 
 export function CreateChannelScreen() {
+  const {t}=useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const [creating, setCreating] = useState(false);
@@ -345,37 +237,37 @@ export function CreateChannelScreen() {
   async function submit() {
     if (creating) return;
     if (!form.title.trim() || !form.description.trim()) {
-      Alert.alert("Almost there", "Add a title and description so members know what your channel is about.");
+      Alert.alert(t("common.error"),t("channelDirectory.createInvalid"));
       return;
     }
 
-    if (!user?.id) { Alert.alert("Sign in", "Sign in to create a channel."); return; }
+    if (!user?.id) { Alert.alert(t("common.error"),t("channelMenu.signIn")); return; }
     setCreating(true);
     try {
       const channel = await createChannel({ ...form, ownerId: user.id });
       navigation.replace("ChannelDetail", { channelId: channel.id });
     } catch (error) {
-      Alert.alert("Channel not created", error instanceof Error ? error.message : "Please try again.");
+      Alert.alert(t("common.error"),t("channelDirectory.createFailed"));
     } finally { setCreating(false); }
   }
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ChannelHeader title="Create Channel" subtitle="Start small. Teach clearly." onBack={() => navigation.goBack()} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <FormLabel label="Channel name" />
-        <TextInput value={form.title} onChangeText={(title) => setForm((current) => ({ ...current, title }))} placeholder="Strength Starters" placeholderTextColor="#94A3B8" style={styles.input} />
-        <FormLabel label="Handle" />
-        <TextInput value={form.handle} onChangeText={(handle) => setForm((current) => ({ ...current, handle }))} placeholder="@strengthstarters" placeholderTextColor="#94A3B8" autoCapitalize="none" style={styles.input} />
-        <FormLabel label="Description" />
-        <TextInput value={form.description} onChangeText={(description) => setForm((current) => ({ ...current, description }))} placeholder="What members will learn here..." placeholderTextColor="#94A3B8" multiline style={[styles.input, styles.textArea]} />
-        <FormLabel label="Category" />
+      <ChannelHeader title={t("channelDirectory.create")} subtitle={t("channelDirectory.createHelp")} onBack={() => navigation.goBack()} />
+      <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined}><ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <FormLabel label={t("channelManagement.title")} />
+        <TextInput editable={!creating} accessibilityLabel={t("channelManagement.title")} maxLength={100} value={form.title} onChangeText={(title) => setForm((current) => ({ ...current, title }))} placeholder={t("channelManagement.title")} placeholderTextColor="#94A3B8" style={styles.input} />
+        <FormLabel label={t("channelManagement.handle")} />
+        <TextInput editable={!creating} accessibilityLabel={t("channelManagement.handle")} maxLength={65} value={form.handle} onChangeText={(handle) => setForm((current) => ({ ...current, handle }))} placeholder="@strengthstarters" placeholderTextColor="#94A3B8" autoCapitalize="none" style={styles.input} />
+        <FormLabel label={t("channelManagement.description")} />
+        <TextInput editable={!creating} accessibilityLabel={t("channelManagement.description")} maxLength={2000} value={form.description} onChangeText={(description) => setForm((current) => ({ ...current, description }))} placeholder={t("channelManagement.description")} placeholderTextColor="#94A3B8" multiline style={[styles.input, styles.textArea]} />
+        <FormLabel label={t("channelManagement.category")} />
         <View style={styles.categoryGrid}>
           {["Wellness", "Workouts", "Nutrition", "Recovery"].map((category) => (
-            <SelectablePill key={category} label={category} selected={form.category === category} onPress={() => setForm((current) => ({ ...current, category }))} />
+            <SelectablePill key={category} label={t(`channelDirectory.${category.toLowerCase()}`)} selected={form.category === category} onPress={() => setForm((current) => ({ ...current, category }))} />
           ))}
         </View>
-        <FormLabel label="Visibility" />
+        <FormLabel label={t("channelManagement.visibility")} />
         <View style={styles.categoryGrid}>
           {[
             { id: "open", label: "Open" },
@@ -384,7 +276,7 @@ export function CreateChannelScreen() {
           ].map((item) => (
             <SelectablePill
               key={item.id}
-              label={item.label}
+              label={t(`channelManagement.${item.id}`)}
               selected={form.visibility === item.id}
               onPress={() => setForm((current) => ({ ...current, visibility: item.id as ChannelVisibility, requiresApproval: item.id === "approval" }))}
             />
@@ -392,13 +284,13 @@ export function CreateChannelScreen() {
         </View>
         <View style={styles.settingRow}>
           <View style={styles.rowCopy}>
-            <Text style={styles.rowTitle}>Require join reason</Text>
-            <Text style={styles.rowSubtitle}>Members explain why they want access before approval.</Text>
+            <Text style={styles.rowTitle}>{t("channelManagement.requiresApproval")}</Text>
+            <Text style={styles.rowSubtitle}>{t("channelMenu.reason")}</Text>
           </View>
-          <Switch value={form.requiresApproval} onValueChange={(requiresApproval) => setForm((current) => ({ ...current, requiresApproval, visibility: requiresApproval ? "approval" : current.visibility }))} />
+          <Switch disabled={creating} accessibilityLabel={t("channelManagement.requiresApproval")} trackColor={{true:"#7137C8"}} value={form.requiresApproval} onValueChange={(requiresApproval) => setForm((current) => ({ ...current, requiresApproval, visibility: current.visibility==="private"?"private":requiresApproval?"approval":"open" }))} />
         </View>
-        <ActionPill label={creating ? "Creating..." : "Create Channel"} disabled={creating} icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={submit} />
-      </ScrollView>
+        <ActionPill peefit label={t(creating ? "common.sending" : "channelDirectory.create")} disabled={creating} icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={submit} />
+      </ScrollView></KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -463,8 +355,9 @@ function ChannelHeader({ title, subtitle, onBack, right }: { title: string; subt
 }
 
 function IconCircle({ icon, onPress, dark = false }: { icon: React.ReactNode; onPress: () => void; dark?: boolean }) {
+  const {t}=useTranslation();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.iconCircle, dark && styles.iconCircleDark, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={onPress} style={({ pressed }) => [styles.iconCircle, dark && styles.iconCircleDark, pressed && styles.pressed]}>
       {icon}
     </Pressable>
   );
@@ -521,39 +414,6 @@ function ChannelPostCard({ post, onChanged, onDeleted, onOpen, onImageOpen }: { 
       ) : null}
       <ChannelPostInteractions optionsRequest={optionsRequest} hideOptionsButton post={post} onChanged={onChanged} onDeleted={onDeleted} />
     </View>
-  );
-}
-
-function CreateChannelSheet({ visible, onClose, onCreate }: { visible: boolean; onClose: () => void; onCreate: () => void }) {
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0} style={styles.sheetOverlay}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <Pressable style={styles.sheetCard} onPress={(event) => event.stopPropagation()}>
-          <View style={styles.sheetHandle} />
-          <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Create</Text>
-            <IconCircle onPress={onClose} icon={<X color={muted} size={18} strokeWidth={2.6} />} />
-          </View>
-          <SheetOption icon={<UsersRound color={blue} size={22} strokeWidth={2.4} />} title="Channel" subtitle="Owner-led posts and member reactions" onPress={onCreate} />
-          <SheetOption icon={<ImagePlus color={purple} size={22} strokeWidth={2.4} />} title="Story" subtitle="Share a quick progress update" onPress={() => Alert.alert("Story setup", "Story publishing will be enabled when media storage is connected.")} />
-          <SheetOption icon={<Radio color="#EF4444" size={22} strokeWidth={2.4} />} title="Start Live" subtitle="Open live workout experience" onPress={() => Alert.alert("Live setup", "Live publishing will be enabled when creator streaming is connected.")} />
-        </Pressable>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
-
-function SheetOption({ icon, title, subtitle, onPress }: { icon: React.ReactNode; title: string; subtitle: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.sheetOption, pressed && styles.pressed]}>
-      <View style={styles.sheetOptionIcon}>{icon}</View>
-      <View style={styles.rowCopy}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowSubtitle}>{subtitle}</Text>
-      </View>
-      <ChevronRight color={muted} size={18} strokeWidth={2.5} />
-    </Pressable>
   );
 }
 
