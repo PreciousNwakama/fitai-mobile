@@ -25,6 +25,7 @@ import { useAuth } from "../../data/auth";
 import { usePremium } from "../../data/premium";
 import { supabase } from "../../lib/supabase";
 import { createLiveSession, loadActiveLiveSessions, type LiveSession } from "../../services/LiveSessionService";
+import { hubRelease, hubFeatureVisible, hubReleaseTab } from "../../config/hubRelease";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/types";
 import { CommunityPostCard } from "./components/CommunityPostCard";
@@ -90,6 +91,7 @@ export function HubScreen() {
   const { settings: privacySettings } = usePrivacySettings(profile.id);
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<HubTab>("feed");
+  useEffect(() => { setActiveTab(current => hubReleaseTab(current)); }, []);
   const [category, setCategory] = useState<(typeof categories)[number]>("General");
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerMediaType, setComposerMediaType] = useState<"image" | "video" | undefined>();
@@ -202,6 +204,7 @@ export function HubScreen() {
     });
   }, [posts, route.params?.postId]);
   const refreshLiveSessions = useCallback(async () => {
+    if (!hubRelease.live) return;
     setLiveLoading(true);
     setLiveError(undefined);
     try { setLiveSessions(await loadActiveLiveSessions()); }
@@ -238,6 +241,7 @@ export function HubScreen() {
     if (type === "story") setStoryComposerOpen(true);
     else if (type === "post") setComposerOpen(true);
     else if (type === "live") {
+      if (!hubRelease.live) return;
       if (user?.id) setLiveComposerOpen(true);
     }
   }, [navigation, user?.id]);
@@ -257,7 +261,7 @@ export function HubScreen() {
     <GestureScrollView ref={feedScrollRef} directionalLockEnabled nestedScrollEnabled showsVerticalScrollIndicator={false} scrollEventThrottle={80} onLayout={(event) => { feedViewport.current.height = event.nativeEvent.layout.height; requestAnimationFrame(updateInlineVideo); }} onScroll={handleFeedScroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing || liveLoading} onRefresh={() => void refreshHub()} tintColor={colors.primary} />}>
       <Pressable accessibilityRole="button" onPress={() => navigation.navigate("SavedPosts")} style={{ alignSelf: "flex-end", flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 }}><Bookmark color={colors.primary} size={20} /><Text style={styles.moreText}>{t("savedPosts.pageTitle")}</Text></Pressable>
       <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup} />
-      <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => tab.id === "chat" ? navigation.navigate("DirectMessages") : setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveSessions.length > 0 ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
+      <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.filter(tab => hubFeatureVisible(tab.id)).map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => tab.id === "chat" ? navigation.navigate("DirectMessages") : setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveSessions.length > 0 ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
       {activeTab === "feed" ? <>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <PressScale key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{item}</Text></PressScale>)}</ScrollView>
@@ -268,8 +272,8 @@ export function HubScreen() {
       </> : null}
 
       {activeTab === "channels" ? <ChannelsPanel channels={channels} onSearch={()=>navigation.navigate("Channels",{focusSearch:true})} onBrowse={() => navigation.navigate("Channels")} onCreate={() => navigation.navigate("CreateChannel")} onOpen={(id: string) => navigation.navigate("ChannelDetail", { channelId: id })} /> : null}
-      {activeTab === "live" ? <LivePanel sessions={liveSessions} loading={liveLoading} error={liveError} isPremium={premium.isPremium} onWatch={(session) => session.isPremium && !premium.isPremium ? navigation.navigate("Pricing") : navigation.navigate("LiveWorkout", { streamId: session.id })} onCreator={(id: string) => navigation.navigate("CreatorProfile", { creatorId: id })} onStart={() => void handleCreate("live")} onRetry={() => void refreshLiveSessions()} /> : null}
-      {activeTab === "creators" ? <CreatorsPanel creators={creators} onOpen={(id) => navigation.navigate("CreatorProfile", { creatorId: id })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
+      {hubRelease.live && activeTab === "live" ? <LivePanel sessions={liveSessions} loading={liveLoading} error={liveError} isPremium={premium.isPremium} onWatch={(session) => session.isPremium && !premium.isPremium ? navigation.navigate("Pricing") : navigation.navigate("LiveWorkout", { streamId: session.id })} onCreator={(id: string) => navigation.navigate("CreatorProfile", { creatorId: id })} onStart={() => void handleCreate("live")} onRetry={() => void refreshLiveSessions()} /> : null}
+      {hubRelease.creators && activeTab === "creators" ? <CreatorsPanel creators={creators} onOpen={(id) => navigation.navigate("CreatorProfile", { creatorId: id })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </GestureScrollView>
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="HUB" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
     <PrivacyComposerSheet visible={composerOpen} initialMediaType={composerMediaType} canPublishPremium={creatorApproved} defaultAudience={privacySettings.defaultPostAudience} onClose={() => { setComposerOpen(false); setComposerMediaType(undefined); }} onPost={async ({ body, audience, isPremium, mediaUris, mediaTypes, mediaType, onMediaProgress, onPreparationProgress, preparationSignal }) => { await createPost({ body, audience, isPremium, mediaUris, mediaTypes, mediaType, onMediaProgress,onPreparationProgress,preparationSignal, authorName: profile.fullName || "You" }); setComposerOpen(false); setComposerMediaType(undefined); }} />
@@ -278,7 +282,7 @@ export function HubScreen() {
     <CommentsSheet post={displayedCommentsPost} initialState={commentsInitialState} currentUser={{ id: user?.id, name: profile.fullName || "You", avatar: profile.avatarUrl }} onClose={() => { setCommentsPost(null); setCommentsInitialState(undefined); }} onAddComment={(text, parentId) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You", parentId) : Promise.resolve(undefined)} onLikeComment={likeComment} onEditComment={editComment} onDeleteComment={(commentId) => commentsPost ? removeComment(commentId, commentsPost.id) : Promise.resolve()} onPinComment={(commentId, pinned) => commentsPost ? pinComment(commentId, commentsPost.id, pinned) : Promise.resolve()} onOpenProfile={openCommentAuthor} />
     <PostShareSheet post={sharingPost} userId={user?.id} defaultStoryScope={privacySettings.defaultStoryAudience.scope} onClose={() => setSharingPost(null)} onStoryAdded={() => void refresh()} onMessages={() => { setSharingPost(null); navigation.navigate("DirectMessages"); }} />
     <HubCreateSheet visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onSelect={handleCreate} />
-    <LiveSessionComposerSheet visible={liveComposerOpen} onClose={() => setLiveComposerOpen(false)} onStart={startLiveSession} />
+    <LiveSessionComposerSheet visible={hubRelease.live && liveComposerOpen} onClose={() => setLiveComposerOpen(false)} onStart={startLiveSession} />
     <StoryComposerSheet visible={storyComposerOpen} defaultAudience={privacySettings.defaultStoryAudience} onClose={() => setStoryComposerOpen(false)} onPost={handleStoryPost} />
     <StoryViewer groups={storyViewer?.groups ?? []} initialGroupIndex={storyViewer?.groupIndex ?? 0} onClose={() => setStoryViewer(null)} onViewed={markStoryViewed} onProfile={(userId) => { setStoryViewer(null); navigation.navigate("UserProfile", { userId }); }} onPost={(postId) => { const target = posts.find((item) => item.id === postId); setStoryViewer(null); setActiveTab("feed"); setCategory("General"); requestAnimationFrame(() => { if (target?.media?.type === "video") setVideoPostId(postId); else { const layout = postLayouts.current.get(postId); if (layout) feedScrollRef.current?.scrollTo({ y: Math.max(0, layout.y - 12), animated: true }); } }); }} />
   </SafeAreaView>;

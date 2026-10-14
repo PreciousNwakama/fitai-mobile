@@ -2545,5 +2545,9 @@
     "memberCount": "{{count}} członków",
     "memberCount_few": "{{count}} członkowie",
     "memberCount_many": "{{count}} członków"
+  },
+  "hubRelease": {
+    "title": "W przyszłej wersji",
+    "deferred": "Live i Creators są planowane w przyszłej wersji. Nadal możesz korzystać z aktualności, czatów i kanałów."
   }
 }

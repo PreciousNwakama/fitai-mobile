@@ -66,6 +66,7 @@ export type RootStackParamList = {
   Settings: undefined;
   ManageInterests: undefined;
   SavedPosts: undefined;
+  DeferredHubFeature: undefined;
   FoodScanner: undefined;
   NutritionAnalysis: undefined;
   WorkoutDetail: { routineId: string };

@@ -10,6 +10,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../data/auth";
 import { loadChannels, type Channel } from "../../../data/channels";
+import { hubRelease } from "../../../config/hubRelease";
 import { addCommunityComment, createCommunityPost, createCommunityStory, deleteCommunityComment, deleteCommunityPost, editCommunityComment, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, setCommunityCommentPinned, setCommunityCommentLike, type CommunityPost, type CommunityStory } from "../../../data/community";
 import type { AudienceSelection } from "../../../data/privacy";
 import { supabase } from "../../../lib/supabase";
@@ -231,6 +232,7 @@ async function loadHubThreads(userId?: string): Promise<HubThread[]> {
 }
 
 async function loadHubCreators(): Promise<HubCreator[]> {
+  if (!hubRelease.creators) return [];
   if (!supabase) return [];
   const { data, error } = await supabase.from("profiles").select("id,full_name,avatar_url,is_verified,creator_category").eq("is_creator", true).limit(12);
   if (error || !data) return [];

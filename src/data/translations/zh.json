@@ -2532,5 +2532,9 @@
     "nutrition": "营养",
     "recovery": "恢复",
     "memberCount": "{{count}}位成员"
+  },
+  "hubRelease": {
+    "title": "将在未来版本推出",
+    "deferred": "Live 和 Creators 计划在未来版本推出。你仍可使用动态、聊天和频道。"
   }
 }

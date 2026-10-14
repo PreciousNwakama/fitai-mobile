@@ -52,7 +52,7 @@ for (const [file, component, tabs, active] of [
 }
 const hub = fs.readFileSync("src/screens/HubScreen/index.tsx", "utf8");
 const move = fs.readFileSync("src/screens/MoveScreen/index.tsx", "utf8");
-assert.match(hub, /<FloatingNav[^\n]+active="Hub"/);
+assert.match(hub, /<FloatingNav[^\n]+active="HUB"/);
 assert.match(move, /navigation\.navigate\("Main", \{ screen: target \}\)/);
 assert.match(fs.readFileSync("src/screens/ProfileMoreShellScreen.tsx", "utf8"), /onPress=\{\(\) => navigation\.navigate\("Progress"\)\}/);
 assert.match(fs.readFileSync("src/screens/SecondaryFeatureScreens.tsx", "utf8"), /Progress \/ Analytics/);

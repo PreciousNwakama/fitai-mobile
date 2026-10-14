@@ -2532,5 +2532,9 @@
     "nutrition": "Ernährung",
     "recovery": "Erholung",
     "memberCount": "{{count}} Mitglieder"
+  },
+  "hubRelease": {
+    "title": "In einer zukünftigen Version",
+    "deferred": "Live und Creators sind für eine zukünftige Version geplant. Feed, Chats und Kanäle kannst du weiterhin nutzen."
   }
 }

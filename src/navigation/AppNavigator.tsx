@@ -3,6 +3,8 @@ import { ChannelLinkScreen } from "../screens/ChannelLinkScreen";
 import { readPendingChannelLink, parseChannelLink } from "../services/ChannelLinkService";
 import { ChannelPostDetailScreen } from "../screens/ChannelPostDetailScreen";
 import { SavedPostsScreen } from "../screens/SavedPostsScreen";
+import { DeferredHubFeatureScreen } from "../screens/DeferredHubFeatureScreen";
+import { hubRelease, deferredHubLink } from "../config/hubRelease";
 import {resolveChatNotification} from '../services/ChatNotificationService';
 import {GroupQrScreen,GroupInvitationScreen,GroupInviteContactsScreen} from "../screens/GroupInvitationScreens";
 import {readPendingGroupInvitation,clearPendingGroupInvitation} from "../services/GroupInvitationService";
@@ -440,7 +442,8 @@ export function AppNavigator() {
             <RootStack.Screen name="SavedPosts" component={SavedPostsScreen} options={modalOptions} />
             <RootStack.Screen name="UserProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="CreatorProfile" component={CommunityProfileScreen} options={modalOptions} />
-            <RootStack.Screen name="LiveWorkout" component={LiveWorkoutScreen} options={modalOptions} />
+            <RootStack.Screen name="LiveWorkout" component={hubRelease.live ? LiveWorkoutScreen : DeferredHubFeatureScreen} options={modalOptions} />
+            <RootStack.Screen name="DeferredHubFeature" component={DeferredHubFeatureScreen} options={modalOptions} />
             <RootStack.Screen name="Referral" component={ReferralScreen} options={modalOptions} />
             <RootStack.Screen name="Settings" component={SettingsScreen} options={modalOptions} />
             <RootStack.Screen name="ManageInterests" component={ManageInterestsScreen} options={modalOptions} />
@@ -475,7 +478,7 @@ function BootLoadingScreen() {
 }
 
 const linking: LinkingOptions<RootStackParamList> = {
-  getStateFromPath:(path,options)=>{if(/^\/?channel(?:\/|$)/.test(path)&&!parseChannelLink(`peefit://${path.replace(/^\/+/,"")}`))return undefined;return getStateFromPath(path,options);},
+  getStateFromPath:(path,options)=>{if(deferredHubLink(path))return getStateFromPath("feature-unavailable",options);if(/^\/?channel(?:\/|$)/.test(path)&&!parseChannelLink(`peefit://${path.replace(/^\/+/,"")}`))return undefined;return getStateFromPath(path,options);},
   prefixes: ["peefit://", "https://peefit.com", "https://www.peefit.com", "http://localhost:8081", "http://localhost:8082", "http://localhost:19006", "http://localhost:3000"],
   config: {
     screens: {
@@ -532,6 +535,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       UserProfile: "member/:userId",
       CreatorProfile: "creator/:creatorId",
       LiveWorkout: "live-workout/:streamId",
+      DeferredHubFeature: "feature-unavailable",
       Referral: "rewards",
       Settings: "settings",
       ManageInterests: "manage-interests",

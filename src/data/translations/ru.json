@@ -2545,5 +2545,9 @@
     "memberCount": "{{count}} участников",
     "memberCount_few": "{{count}} участника",
     "memberCount_many": "{{count}} участников"
+  },
+  "hubRelease": {
+    "title": "В будущей версии",
+    "deferred": "Live и Creators запланированы для будущей версии. Лента, чаты и каналы по-прежнему доступны."
   }
 }

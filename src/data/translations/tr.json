@@ -2539,5 +2539,9 @@
     "nutrition": "Beslenme",
     "recovery": "Toparlanma",
     "memberCount": "{{count}} üye"
+  },
+  "hubRelease": {
+    "title": "Gelecek bir sürümde",
+    "deferred": "Live ve Creators gelecek bir sürüm için planlanıyor. Akış, sohbetler ve kanalları kullanmaya devam edebilirsiniz."
   }
 }

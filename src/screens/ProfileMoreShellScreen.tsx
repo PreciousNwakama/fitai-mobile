@@ -1,3 +1,4 @@
+import { hubRelease, hubFeatureVisible } from "../config/hubRelease";
 import { chatT } from "../utils/chatLocalization";
 import { useOpenNotifications } from "../hooks/useOpenNotifications";
 import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
@@ -151,6 +152,7 @@ export function ProfileMoreShellScreen() {
     setCreateSheetOpen(false);
 
     if (type === "live") {
+      if (!hubRelease.live) return;
       try {
         const access = await createLiveSession({ title: `${accountName}'s live session`, description: "Join me live on Peefit." });
         navigation.navigate("LiveWorkout", { streamId: access.session.id });
@@ -470,7 +472,7 @@ function ProfileCreateSheet({
             <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]} />
           </View>
           <View style={styles.createList}>
-            {options.map((option) => (
+            {options.filter(option => hubFeatureVisible(option.id)).map((option) => (
               <Pressable key={option.id} accessibilityRole="button" onPress={() => onSelect(option.id)} style={({ pressed }) => [styles.createOption, pressed && styles.pressed]}>
                 <View style={styles.createIconWrap}>{option.icon}</View>
                 <Text style={styles.createOptionText}>{option.label}</Text>

@@ -48,6 +48,7 @@ import { usePrivacySettings } from "../hooks/usePrivacySettings";
 import type { AudienceSelection } from "../data/privacy";
 
 type FeedTab = "posts" | "motivation" | "saved" | "myPosts";
+import { hubRelease, hubFeatureVisible, hubReleaseTab } from "../config/hubRelease";
 type CommunityHubTab = "feed" | "chat" | "channels" | "live" | "creators";
 
 type CommunityFeedItem =
@@ -178,6 +179,7 @@ export function CommunityScreen() {
   const { profile } = useProfile();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [activeHubTab, setActiveHubTab] = useState<CommunityHubTab>("feed");
+  useEffect(() => { setActiveHubTab(current => hubReleaseTab(current)); }, []);
   const [activeTab, setActiveTab] = useState<FeedTab>("posts");
   const [selectedQuoteCategory, setSelectedQuoteCategory] = useState<"all" | QuoteCategory>("all");
   const [likedQuoteIds, setLikedQuoteIds] = useState<number[]>([]);
@@ -518,7 +520,7 @@ export function CommunityScreen() {
           />
         ) : null}
 
-        {activeHubTab === "live" ? (
+        {hubRelease.live && activeHubTab === "live" ? (
           <CommunityCompactPanel
             title="Live Now: Sarah's HIIT Class"
             subtitle="1.2k members watching a 30-minute burn session."
@@ -531,7 +533,7 @@ export function CommunityScreen() {
           />
         ) : null}
 
-        {activeHubTab === "creators" ? (
+        {hubRelease.creators && activeHubTab === "creators" ? (
           <CommunityCompactPanel
             title="Featured Creators"
             subtitle="Follow trainers, unlock premium posts, and message coaches."
@@ -584,7 +586,7 @@ export function CommunityScreen() {
 function CommunityHubTabs({ activeTab, onSelect }: { activeTab: CommunityHubTab; onSelect: (tab: CommunityHubTab) => void }) {
   return (
     <View style={styles.hubTabRow}>
-      {communityHubTabs.map((tab) => {
+      {communityHubTabs.filter(tab => hubFeatureVisible(tab.id)).map((tab) => {
         const selected = activeTab === tab.id;
         const Icon = tab.icon;
         return (
