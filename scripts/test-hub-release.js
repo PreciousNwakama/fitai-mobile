@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 function run(code,deps={},extra={}){const exports={};vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:name=>{if(!(name in deps))throw Error(name);return deps[name];},...extra});return exports;}
 const config=run(fs.readFileSync('src/config/hubRelease.ts','utf8'));
 assert.deepEqual(['feed','chat','channels','live','creators'].filter(config.hubFeatureVisible),['feed','chat','channels']);
+assert.deepEqual(['reel','post','story','highlight','live'].filter(config.hubFeatureVisible),['post','story']);
 for(const stale of ['live','creators'])assert.equal(config.hubReleaseTab(stale),'feed');
 for(const current of ['feed','chat','channels'])assert.equal(config.hubReleaseTab(current),current);
 for(const path of ['live-workout/session','/creator/user','creators'])assert.equal(config.deferredHubLink(path),true);

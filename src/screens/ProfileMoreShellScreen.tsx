@@ -150,6 +150,7 @@ export function ProfileMoreShellScreen() {
 
   async function handleCreateAction(type: "reel" | "post" | "story" | "highlight" | "live") {
     setCreateSheetOpen(false);
+    if (!hubFeatureVisible(type)) return;
 
     if (type === "live") {
       if (!hubRelease.live) return;
@@ -162,8 +163,8 @@ export function ProfileMoreShellScreen() {
       return;
     }
 
-    if (type === "post") {
-      navigation.navigate("Community");
+    if (type === "post" || type === "story") {
+      navigation.navigate("Community", { create: type });
       return;
     }
 
@@ -391,7 +392,7 @@ export function ProfileMoreShellScreen() {
       <ProfileBottomNav bottomOffset={Math.max(insets.bottom + 16, 40)} />
       <ProfileCreateSheet visible={createSheetOpen} onClose={() => setCreateSheetOpen(false)} onSelect={handleCreateAction} />
       <ProfileMediaComposer
-        composer={mediaComposer}
+        composer={mediaComposer && hubFeatureVisible(mediaComposer.type) ? mediaComposer : null}
         expanded={mediaComposerExpanded}
         onToggle={() => setMediaComposerExpanded((current) => !current)}
         onClose={() => setMediaComposer(null)}

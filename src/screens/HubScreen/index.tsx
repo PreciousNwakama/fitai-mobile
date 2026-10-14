@@ -111,6 +111,14 @@ export function HubScreen() {
   const feedViewport = useRef({ y: 0, height: 0 });
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [storyComposerOpen, setStoryComposerOpen] = useState(false);
+  useEffect(() => {
+    const request = route.params?.create;
+    if (request !== "post" && request !== "story") return;
+    setActiveTab("feed");
+    if (request === "story") setStoryComposerOpen(true);
+    else setComposerOpen(true);
+    navigation.setParams({ create: undefined });
+  }, [route.params?.create, navigation]);
   const [liveComposerOpen, setLiveComposerOpen] = useState(false);
   const [storyViewer, setStoryViewer] = useState<{ groups: StoryGroup[]; groupIndex: number } | null>(null);
   const [liveSessions, setLiveSessions] = useState<LiveSession[]>([]);

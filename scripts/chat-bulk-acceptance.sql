@@ -1,4 +1,10 @@
 begin;
+-- Owner-only fixture setup: preserve an intentionally historical group row.
+-- The production insert trigger correctly replaces client timestamps. Disable
+-- only that trigger while seeding; restore before authenticated checks. The
+-- transaction rolls all setup (including trigger state) back on any failure.
+alter table public.messages disable trigger enforce_group_message_access;
+alter table public.message_thread_members disable trigger enforce_group_membership;
 do $$
 declare a uuid; b uuid; target uuid; ids uuid[]; kind text;
 begin
@@ -10,7 +16,7 @@ begin
     insert into message_threads(user1_id,user2_id,thread_type,created_by)
     values(a,case when kind='private' then b else null end,kind,a)
     on conflict(user1_id,user2_id) do update set last_message_at=now() returning id into target;
-    if kind='group' then insert into message_thread_members(thread_id,user_id,role) values(target,a,'owner'),(target,b,'member'); end if;
+    if kind='group' then insert into message_thread_members(thread_id,user_id,role,joined_at,history_visible_from) values(target,a,'owner',now()-interval '1 day',now()-interval '1 day'),(target,b,'member',now()-interval '1 day',now()-interval '1 day'); end if;
     ids:=array[gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid()];
     perform set_config('peefit.bulk_'||kind,array_to_json(ids)::text,true);
     for i in 1..6 loop
@@ -20,9 +26,12 @@ begin
   end loop;
   perform set_config('request.jwt.claim.sub',a::text,true);
 end $$;
+set constraints all immediate;
+alter table public.messages enable trigger enforce_group_message_access;
+alter table public.message_thread_members enable trigger enforce_group_membership;
 set local role authenticated;
 do $$
-declare ids uuid[]; kind text;
+declare ids uuid[]; kind text; affected integer;
 begin
   foreach kind in array array['private','group'] loop
     select array_agg(value::uuid) into ids from jsonb_array_elements_text(current_setting('peefit.bulk_'||kind)::jsonb);
@@ -33,11 +42,13 @@ begin
     if recall_direct_message(ids[4]) then raise exception 'Expired recall accepted'; end if;
     begin
       update messages set recalled_at=now() where id=ids[4];
-      raise exception 'Direct update bypassed expiry';
+      get diagnostics affected=row_count;
+      if affected<>0 then raise exception 'Direct update bypassed expiry'; end if;
     exception when insufficient_privilege then null; end;
     begin
       update messages set created_at=now() where id=ids[4];
-      raise exception 'Timestamp rewrite bypassed expiry';
+      get diagnostics affected=row_count;
+      if affected<>0 then raise exception 'Timestamp rewrite bypassed expiry'; end if;
     exception when insufficient_privilege then null; end;
     if recall_direct_message(ids[2]) then raise exception 'Other sender recall accepted'; end if;
     if not recall_direct_message(ids[5]) or not recall_direct_message(ids[6]) then raise exception 'Voice/location recall rejected'; end if;

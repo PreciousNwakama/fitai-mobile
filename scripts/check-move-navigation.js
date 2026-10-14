@@ -91,7 +91,9 @@ function checkNavigation() {
         const handler = attributes.find((attribute) => attribute.name?.getText(ast) === "onPress");
         const disabled = attributes.some((attribute) => attribute.name?.getText(ast) === "disabled");
         const spread = attributes.some(ts.isJsxSpreadAttribute);
-        if ((!handler && !disabled && !spread) || (handler && /=>\s*(undefined|\{\s*\})/.test(handler.getText(ast)))) failures.push(`${file}: missing button action`);
+        const action = handler?.initializer && ts.isJsxExpression(handler.initializer) ? handler.initializer.expression : undefined;
+        const emptyAction = action && ts.isArrowFunction(action) && ((ts.isIdentifier(action.body) && action.body.text === "undefined") || (ts.isBlock(action.body) && action.body.statements.length === 0));
+        if ((!handler && !disabled && !spread) || emptyAction) failures.push(`${file}: missing button action`);
       }
       ts.forEachChild(node, walk);
     }
