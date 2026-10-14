@@ -2411,7 +2411,10 @@
     "openMedia": "Otwórz obraz",
     "member": "Członek Peefit",
     "pageTitle": "Zapisane posty",
-    "openPost": "Otwórz post"
+    "openPost": "Otwórz post",
+    "temporary": "Nie udało się wczytać tego zapisanego posta. Spróbuj ponownie.",
+    "mediaTemporary": "Nie udało się wczytać multimediów. Spróbuj ponownie.",
+    "mediaUnavailable": "Oryginalne multimedia tego posta nie są już dostępne."
   },
   "profilePolish": {
     "postsReposts": "Posty i udostępnienia",

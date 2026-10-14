@@ -2402,7 +2402,10 @@
     "openMedia": "Apri immagine",
     "member": "Membro Peefit",
     "pageTitle": "Post salvati",
-    "openPost": "Apri post"
+    "openPost": "Apri post",
+    "temporary": "Impossibile caricare questo post salvato. Riprova.",
+    "mediaTemporary": "Impossibile caricare i contenuti multimediali. Riprova.",
+    "mediaUnavailable": "I contenuti multimediali originali di questo post non sono più disponibili."
   },
   "profilePolish": {
     "postsReposts": "Post e ripubblicazioni",

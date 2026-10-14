@@ -2393,7 +2393,10 @@
     "openMedia": "Open image",
     "member": "Peefit member",
     "pageTitle": "Saved posts",
-    "openPost": "Open post"
+    "openPost": "Open post",
+    "temporary": "This saved post could not load. Please retry.",
+    "mediaTemporary": "The media could not load. Please retry.",
+    "mediaUnavailable": "This post’s original media is no longer available."
   },
   "profilePolish": {
     "postsReposts": "Posts and reposts",

@@ -2407,7 +2407,10 @@
     "openMedia": "이미지 열기",
     "member": "Peefit 회원",
     "pageTitle": "저장한 게시물",
-    "openPost": "게시물 열기"
+    "openPost": "게시물 열기",
+    "temporary": "저장한 게시물을 불러오지 못했습니다. 다시 시도해 주세요.",
+    "mediaTemporary": "미디어를 불러오지 못했습니다. 다시 시도해 주세요.",
+    "mediaUnavailable": "이 게시물의 원본 미디어를 더 이상 사용할 수 없습니다."
   },
   "profilePolish": {
     "postsReposts": "게시물 및 재게시물",

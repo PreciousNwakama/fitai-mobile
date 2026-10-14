@@ -2407,7 +2407,10 @@
     "openMedia": "Görseli aç",
     "member": "Peefit üyesi",
     "pageTitle": "Kaydedilen gönderiler",
-    "openPost": "Gönderiyi aç"
+    "openPost": "Gönderiyi aç",
+    "temporary": "Bu kaydedilen gönderi yüklenemedi. Lütfen tekrar deneyin.",
+    "mediaTemporary": "Medya yüklenemedi. Lütfen tekrar deneyin.",
+    "mediaUnavailable": "Bu gönderinin özgün medyası artık kullanılamıyor."
   },
   "profilePolish": {
     "postsReposts": "Gönderiler ve yeniden paylaşımlar",

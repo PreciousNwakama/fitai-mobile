@@ -2402,7 +2402,10 @@
     "openMedia": "Ouvrir l’image",
     "member": "Membre Peefit",
     "pageTitle": "Publications enregistrées",
-    "openPost": "Ouvrir la publication"
+    "openPost": "Ouvrir la publication",
+    "temporary": "Impossible de charger cette publication enregistrée. Réessayez.",
+    "mediaTemporary": "Impossible de charger les médias. Réessayez.",
+    "mediaUnavailable": "Les médias originaux de cette publication ne sont plus disponibles."
   },
   "profilePolish": {
     "postsReposts": "Publications et republications",

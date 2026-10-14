@@ -2400,7 +2400,10 @@
     "openMedia": "Bild öffnen",
     "member": "Peefit-Mitglied",
     "pageTitle": "Gespeicherte Beiträge",
-    "openPost": "Beitrag öffnen"
+    "openPost": "Beitrag öffnen",
+    "temporary": "Dieser gespeicherte Beitrag konnte nicht geladen werden. Bitte versuche es erneut.",
+    "mediaTemporary": "Die Medien konnten nicht geladen werden. Bitte versuche es erneut.",
+    "mediaUnavailable": "Die ursprünglichen Medien dieses Beitrags sind nicht mehr verfügbar."
   },
   "profilePolish": {
     "postsReposts": "Beiträge und Reposts",

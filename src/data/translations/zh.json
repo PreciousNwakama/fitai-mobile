@@ -2400,7 +2400,10 @@
     "openMedia": "打开图片",
     "member": "Peefit 成员",
     "pageTitle": "收藏的帖子",
-    "openPost": "打开帖子"
+    "openPost": "打开帖子",
+    "temporary": "无法加载这条已保存的帖子，请重试。",
+    "mediaTemporary": "无法加载媒体，请重试。",
+    "mediaUnavailable": "此帖子的原始媒体已不可用。"
   },
   "profilePolish": {
     "postsReposts": "帖子和转发",

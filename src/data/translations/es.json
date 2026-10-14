@@ -2402,7 +2402,10 @@
     "openMedia": "Abrir imagen",
     "member": "Miembro de Peefit",
     "pageTitle": "Publicaciones guardadas",
-    "openPost": "Abrir publicación"
+    "openPost": "Abrir publicación",
+    "temporary": "No se pudo cargar esta publicación guardada. Inténtalo de nuevo.",
+    "mediaTemporary": "No se pudieron cargar los archivos multimedia. Inténtalo de nuevo.",
+    "mediaUnavailable": "Los archivos multimedia originales de esta publicación ya no están disponibles."
   },
   "profilePolish": {
     "postsReposts": "Publicaciones y republicaciones",

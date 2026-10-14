@@ -2407,7 +2407,10 @@
     "openMedia": "चित्र खोलें",
     "member": "Peefit सदस्य",
     "pageTitle": "सहेजी गई पोस्ट",
-    "openPost": "पोस्ट खोलें"
+    "openPost": "पोस्ट खोलें",
+    "temporary": "यह सहेजी गई पोस्ट लोड नहीं हो सकी। फिर से प्रयास करें।",
+    "mediaTemporary": "मीडिया लोड नहीं हो सका। फिर से प्रयास करें।",
+    "mediaUnavailable": "इस पोस्ट का मूल मीडिया अब उपलब्ध नहीं है।"
   },
   "profilePolish": {
     "postsReposts": "पोस्ट और रीपोस्ट",
