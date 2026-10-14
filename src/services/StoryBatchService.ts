@@ -68,10 +68,23 @@ function imageFormat(uri: string) {
   const types: Record<string, string> = { png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heic" };
   return { extension: types[extension] ? extension : "jpg", mimeType: types[extension] ?? "image/jpeg" };
 }
+async function storyObjectExists(client: NonNullable<typeof supabase>, path: string) {
+  const result = await client.storage.from("community-media").exists(path);
+  if (!result.error) return result.data;
+  // Storage SDK 2.x retains the HEAD not-found error alongside data:false.
+  // Only its explicit missing-object statuses are safe to treat as absence.
+  const error = result.error as { status?: number | string; originalError?: { status?: number } };
+  const status = Number(error.status ?? error.originalError?.status);
+  if (result.data === false && (status === 400 || status === 404)) return false;
+  throw result.error;
+}
 export async function publishStoryBatch(owner: string, id: string, options: StoryBatchOptions = {}) {
   if (jobs.has(id)) throw new Error("Story publication is already running");
   jobs.add(id);
+  let stage = "session";
   try {
+    const cancelled = () => { if (options.signal?.aborted) throw new VideoPreparationError("MEDIA_CANCELLED"); };
+    cancelled();
     const client = await clientFor(owner), draft = await loadStoryBatchDraft(owner);
     if (!draft || draft.id !== id) throw new Error("Story draft is unavailable");
     const finish = async (receipt: unknown) => {
@@ -82,20 +95,19 @@ export async function publishStoryBatch(owner: string, id: string, options: Stor
     const { data: existing, error: receiptError } = await client.from("community_story_batches").select("payload").eq("id", id).maybeSingle();
     if (receiptError) throw receiptError;
     if (existing) {
+      stage = "publishing"; options.onStage?.("publishing");
       const { data, error } = await client.rpc("publish_community_story_batch", { p_batch_id: id, p_payload: payloadFor(draft) });
       if (error || !data?.published) throw error ?? new Error("Story receipt is unavailable");
       return finish(data);
     }
-    const cancelled = () => { if (options.signal?.aborted) throw new VideoPreparationError("MEDIA_CANCELLED"); };
     cancelled();
+    stage = "preparing";
     options.onStage?.("preparing");
     // Keep each completed export in the account-scoped outbox for interruption/retry.
     for (let index = 0; index < draft.frames.length; index++) {
       cancelled(); const frame = draft.frames[index];
       if (frame.objectPath) {
-        const exists = await client.storage.from("community-media").exists(frame.objectPath);
-        if (exists.error) throw exists.error;
-        if (exists.data) continue;
+        if (await storyObjectExists(client, frame.objectPath)) continue;
         frame.objectPath = undefined; await save(draft);
       }
       let ready = false;
@@ -112,28 +124,35 @@ export async function publishStoryBatch(owner: string, id: string, options: Stor
       }
       options.onProgress?.(.5 * (index + 1) / draft.frames.length);
     }
-    cancelled(); options.onStage?.("uploading");
+    cancelled(); stage = "uploading"; options.onStage?.("uploading");
     for (let index = 0; index < draft.frames.length; index++) {
+      cancelled();
       const frame = draft.frames[index], extension = draft.mediaType === "video" ? "mp4" : imageFormat(draft.uri).extension;
       const path = `${owner}/stories/${id}/${frame.id}.${extension}`;
       // A stable path plus an existence check handles a lost upload acknowledgment.
-      const storage = client.storage.from("community-media"), exists = await storage.exists(path);
-      if (exists.error) throw exists.error;
-      if (!exists.data) {
+      // Tracking must precede inspection: the pending-object SELECT policy
+      // requires it, including retry after a lost upload acknowledgment.
+      const { error: trackingError } = await client.from("community_story_uploads").upsert({ id: frame.id, owner_id: owner, object_path: path }, { onConflict: "id", ignoreDuplicates: true });
+      if (trackingError) throw trackingError;
+      const exists = await storyObjectExists(client, path);
+      if (!exists) {
         // A previously uploaded file may have been collected while the app was closed.
         if (!frame.uri) throw new Error("Story clip is unavailable");
         await validateCommunityFile(frame.uri);
       }
-      const { error: trackingError } = await client.from("community_story_uploads").upsert({ id: frame.id, owner_id: owner, object_path: path }, { onConflict: "id", ignoreDuplicates: true });
-      if (trackingError) throw trackingError;
-      if (!exists.data) await uploadCommunityFile(frame.uri!, path, frame.mimeType!, progress => options.onProgress?.(.5 + .45 * (index + progress) / draft.frames.length));
+      if (!exists) await uploadCommunityFile(frame.uri!, path, frame.mimeType!, progress => options.onProgress?.(.5 + .45 * (index + progress) / draft.frames.length), "community-media", options.signal);
       frame.objectPath = path; await save(draft);
       options.onProgress?.(.5 + .45 * (index + 1) / draft.frames.length);
     }
-    options.onStage?.("publishing");
+    cancelled(); await clientFor(owner); cancelled();
+    stage = "publishing"; options.onStage?.("publishing");
     const payload = payloadFor(draft);
     const { data, error } = await client.rpc("publish_community_story_batch", { p_batch_id: id, p_payload: payload });
     if (error || !data?.published) throw error ?? new Error("Story batch was not confirmed");
     return finish(data);
+  } catch (error) {
+    const code = (error as { code?: unknown } | null)?.code;
+    console.warn("Story publication", { stage, code: typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? code : "REQUEST_FAILED" });
+    throw error;
   } finally { jobs.delete(id); }
 }

@@ -32,7 +32,7 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
 
   const fail = (reason: unknown) => {
     const code = (reason as {code?:unknown})?.code;
-    Alert.alert(chatT("storyPublishTitle"), typeof code === "string" && code.startsWith("MEDIA_") ? postPublicationErrorMessage(reason) : chatT("storyPublishRetry"));
+    Alert.alert(chatT("storyPublishTitle"), typeof code === "string" && code.startsWith("MEDIA_") && code !== "MEDIA_UPLOAD_TIMEOUT" ? postPublicationErrorMessage(reason) : chatT("storyPublishRetry"));
   };
   useEffect(() => {
     const ticket = ++epoch.current;
@@ -94,7 +94,7 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
           <TextInput editable={!posting && !selecting} value={caption} onChangeText={setCaption} multiline placeholder="Add a thought..." placeholderTextColor="#948D9D" style={[styles.input, styles.storyCaptionInput]} />
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 13 }}><Text style={styles.sheetFieldLabel}>Who can see this?</Text><AudienceChip value={audience} onPress={() => { if (!posting && !selecting) setPickerOpen(true); }} /></View>
           {posting ? <View style={{ marginTop: 14 }}><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress * 100)}} style={{ height: 6, borderRadius: 3, backgroundColor: "#E3D8F7", overflow: "hidden" }}><View style={{ height: "100%", width: `${Math.max(0, Math.min(100, Math.round(progress * 100)))}%`, backgroundColor: colors.primary }} /></View><Text accessibilityLiveRegion="polite" style={[styles.sheetText, { marginTop: 7 }]}>{stage === "preparing" ? chatT("storyPreparing") : stage === "publishing" ? t("common.saving") : chatT("postUploading")} {Math.round(progress * 100)}%</Text></View> : null}
-          {posting && stage === "preparing" ? <Pressable accessibilityRole="button" onPress={() => controller.current?.abort()} style={{minHeight:44,justifyContent:"center"}}><Text style={styles.moreText}>{chatT("cancel")}</Text></Pressable> : null}
+          {posting && stage !== "publishing" ? <Pressable accessibilityRole="button" onPress={() => controller.current?.abort()} style={{minHeight:44,justifyContent:"center"}}><Text style={styles.moreText}>{chatT("cancel")}</Text></Pressable> : null}
           <Pressable accessibilityRole="button" disabled={posting || selecting || !draft} onPress={() => void submit()} style={({ pressed }) => [styles.primaryButton, (pressed || posting) && styles.pressed]}>{posting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Post story</Text>}</Pressable>
         </ScrollView>
       </View>
