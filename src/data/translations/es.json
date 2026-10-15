@@ -2220,7 +2220,7 @@
     "statusLoadFailed": "No se pudo actualizar el chat",
     "statusStorage": "No se pudo guardar el borrador",
     "statusReadPending": "Estado de lectura pendiente",
-    "voiceHoldHint": "Mantén pulsado para grabar y suelta para enviar. Desliza a la izquierda para cancelar. Con lector de pantalla, activa para iniciar o detener y luego elige Enviar.",
+    "voiceHoldHint": "Toca para grabar y vuelve a tocar para detener y escuchar. O mantén pulsado para grabar y suelta para enviar; desliza a la izquierda para cancelar.",
     "deleteSelected": "Eliminar para mí",
     "deleteSelectedConfirm": "¿Eliminar estos mensajes solo de tu chat? Los demás miembros conservarán sus copias.",
     "recallSelectedConfirm": "¿Retirar tus mensajes seleccionados para todos? Solo se permiten tus mensajes enviados en los últimos dos minutos.",

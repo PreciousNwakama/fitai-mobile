@@ -2225,7 +2225,7 @@
     "statusLoadFailed": "Sohbet yenilenemedi",
     "statusStorage": "Taslak kaydedilemedi",
     "statusReadPending": "Okundu durumu bekliyor",
-    "voiceHoldHint": "Kaydetmek için basılı tutun, göndermek için bırakın. İptal etmek için sola kaydırın. Ekran okuyucuyla başlatmak veya durdurmak için etkinleştirin, ardından Gönder’i seçin.",
+    "voiceHoldHint": "Kaydetmek için dokunun, durdurup dinlemek için tekrar dokunun. Ya da kaydetmek için basılı tutup göndermek için bırakın; iptal etmek için sola kaydırın.",
     "deleteSelected": "Benden sil",
     "deleteSelectedConfirm": "Bu mesajlar yalnızca sizin sohbetinizden silinsin mi? Diğer üyelerin kopyaları kalır.",
     "recallSelectedConfirm": "Seçili kendi mesajlarınızı herkesten geri çekmek istiyor musunuz? Yalnızca son iki dakikada gönderdiğiniz mesajlar uygundur.",

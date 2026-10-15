@@ -295,7 +295,6 @@ export function ChatDetailScreen() {
   useEffect(() => { if (errorKey) AccessibilityInfo.announceForAccessibility(chatT(errorKey)); }, [errorKey, i18n.language]);
 
   const recipientDisplayName = isGroup ? group?.title ?? route.params?.recipientName ?? chatT("group") : profile?.name ?? route.params?.recipientName ?? (recipientUserId ? recipient.name : t("newFeatures.chatDetail.defaultName"));
-  const recipientDisplayRole = isGroup ? chatT("selectedMembers", {count:group?.members.length ?? 0}) : profile ? getRecipientRole(t, threadId, recipient.role) : t("newFeatures.chatDetail.defaultRole");
   const groupedDate = chatDate(new Date(), { month: "short", day: "numeric" });
   useEffect(() => {
     const target = route.params?.focusMessageId;
@@ -523,7 +522,7 @@ export function ChatDetailScreen() {
             {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
             <View style={styles.recipientCopy}>
               <View style={styles.recipientTitleRow}><Text style={[styles.recipientName,{flexShrink:1}]} numberOfLines={1}>{recipientDisplayName}</Text>{isGroup && group ? <Text style={styles.groupMemberCount}>({chatNumber(group.members.length)})</Text> : null}</View>
-              {errorKey ? <Text accessibilityLiveRegion="polite" numberOfLines={2} style={styles.recipientRole}>{chatT(errorKey)}</Text> : !isGroup ? <Text style={styles.recipientRole}>{recipientDisplayRole}</Text> : null}
+              {errorKey ? <Text accessibilityLiveRegion="polite" numberOfLines={2} style={styles.recipientRole}>{chatT(errorKey)}</Text> : null}
             </View>
           </Pressable>
           <View style={styles.headerActions}>
@@ -546,7 +545,7 @@ export function ChatDetailScreen() {
               setMenuOpen(false);
               if (isGroup) showGroupMembers(); else if (recipientUserId) navigation.navigate("UserProfile", { userId: recipientUserId });
             }} style={({ pressed }) => [styles.threadMenuItem, pressed && styles.pressed]}>
-              <Text style={styles.threadMenuText}>{isGroup ? t("newFeatures.common.members") : t("newFeatures.chatDetail.viewCreator")}</Text>
+              <Text style={styles.threadMenuText}>{isGroup ? t("newFeatures.common.members") : chatT("viewProfile")}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => {
               HapticService.selection();
@@ -651,10 +650,10 @@ export function ChatDetailScreen() {
               ))}
             </ScrollView>
           ) : null}
-          <View style={[styles.composer,{flexWrap:"wrap",minHeight:voiceActive?320:48}]}>
+          <View style={[styles.composer,{minHeight:voiceActive?208:48}]}>
             <Pressable accessibilityRole="button" accessibilityLabel={chatT("attachment")} accessibilityState={{expanded:attachmentDrawer,disabled:sending||voiceActive}} disabled={sending||voiceActive} onPress={()=>{Keyboard.dismiss();setAttachmentDrawer(true);}} style={styles.composerIcon}><Paperclip color={chatPalette.primary} size={21}/></Pressable>
             <TextInput editable={!voiceActive} accessibilityLabel={chatT("message")} accessibilityHint={chatT("composerHint")} value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor={chatPalette.muted} style={styles.input} multiline />
-            <View style={{width:48,height:48}}/><View pointerEvents="box-none" style={{position:"absolute",bottom:0,right:draft.trim()||pendingAttachments.length?57:0,width:"100%",height:voiceActive?320:48}}><ChatVoiceComposer key={scope} compact onActiveChange={setVoiceActive} enabled={Boolean(remoteEnabled && reliable.controller)} onSend={async clip => { if (!user?.id || !resolvedThreadId || !reliable.controller) throw Error("Conversation unavailable"); await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,mediaType:"voice",mediaLocalUri:clip.uri,replyToId:replyingTo?.id});setReplyingTo(null);shouldScrollLatest.current=true;}}/></View>
+            <View style={{width:48,height:48}}/><View pointerEvents="box-none" style={{position:"absolute",bottom:0,right:draft.trim()||pendingAttachments.length?57:0,width:"100%",height:voiceActive?208:48}}><ChatVoiceComposer key={scope} compact onActiveChange={setVoiceActive} enabled={Boolean(remoteEnabled && reliable.controller)} onSend={async clip => { if (!user?.id || !resolvedThreadId || !reliable.controller) throw Error("Conversation unavailable"); await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,mediaType:"voice",mediaLocalUri:clip.uri,replyToId:replyingTo?.id});setReplyingTo(null);shouldScrollLatest.current=true;}}/></View>
             {draft.trim() || pendingAttachments.length ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendMessage")} accessibilityState={{disabled:sending || voiceActive || (!draft.trim() && !pendingAttachments.length),busy:sending}} onPress={sendMessage} disabled={sending || voiceActive || (!draft.trim() && !pendingAttachments.length)} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
               <LinearGradient colors={[chatPalette.primary, "#8650E4"]} style={styles.sendGradient}>
                 <Send color="#FFFFFF" size={17} strokeWidth={2.7} />

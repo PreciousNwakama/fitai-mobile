@@ -2218,7 +2218,7 @@
     "statusLoadFailed": "无法刷新聊天",
     "statusStorage": "草稿无法保存",
     "statusReadPending": "已读状态待同步",
-    "voiceHoldHint": "按住录音，松开发送。向左滑动取消。使用屏幕阅读器时，激活以开始或停止，再选择发送。",
+    "voiceHoldHint": "轻点开始录音，再次轻点停止并试听。也可按住录音，松开发送；向左滑动取消。",
     "deleteSelected": "仅为我删除",
     "deleteSelectedConfirm": "仅从你的聊天中删除这些消息？其他成员仍保留各自的消息。",
     "recallSelectedConfirm": "为所有人撤回你选中的消息？仅可撤回你在最近两分钟内发送的消息。",

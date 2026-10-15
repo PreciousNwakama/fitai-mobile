@@ -2211,7 +2211,7 @@
     "statusLoadFailed": "Could not refresh chat",
     "statusStorage": "Draft could not be saved",
     "statusReadPending": "Read status pending",
-    "voiceHoldHint": "Hold to record, release to send. Slide left to cancel. With a screen reader, activate to start or stop, then choose Send.",
+    "voiceHoldHint": "Tap to record, then tap again to stop and preview. Or hold to record and release to send; slide left to cancel.",
     "deleteSelected": "Delete for me",
     "deleteSelectedConfirm": "Delete these messages from your chat only? Other members will keep their copies.",
     "recallSelectedConfirm": "Recall your selected messages for everyone? Only your messages sent within the last two minutes are eligible.",

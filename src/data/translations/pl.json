@@ -2229,7 +2229,7 @@
     "statusLoadFailed": "Nie udało się odświeżyć czatu",
     "statusStorage": "Nie udało się zapisać wersji roboczej",
     "statusReadPending": "Status odczytu oczekuje",
-    "voiceHoldHint": "Przytrzymaj, aby nagrać, puść, aby wysłać. Przesuń w lewo, aby anulować. Z czytnikiem ekranu aktywuj, aby rozpocząć lub zatrzymać, a potem wybierz Wyślij.",
+    "voiceHoldHint": "Dotknij, aby nagrać, i ponownie, aby zatrzymać i odsłuchać. Możesz też przytrzymać, aby nagrać, i puścić, aby wysłać; przesuń w lewo, aby anulować.",
     "deleteSelected": "Usuń dla mnie",
     "deleteSelectedConfirm": "Usunąć te wiadomości tylko z Twojego czatu? Inni członkowie zachowają swoje kopie.",
     "recallSelectedConfirm": "Wycofać Twoje wybrane wiadomości dla wszystkich? Można wycofać tylko własne wiadomości wysłane w ciągu ostatnich dwóch minut.",

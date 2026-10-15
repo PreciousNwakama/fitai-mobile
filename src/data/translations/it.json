@@ -2220,7 +2220,7 @@
     "statusLoadFailed": "Impossibile aggiornare la chat",
     "statusStorage": "Impossibile salvare la bozza",
     "statusReadPending": "Stato di lettura in attesa",
-    "voiceHoldHint": "Tieni premuto per registrare, rilascia per inviare. Scorri a sinistra per annullare. Con un lettore di schermo, attiva per iniziare o interrompere, poi scegli Invia.",
+    "voiceHoldHint": "Tocca per registrare, poi di nuovo per fermare e ascoltare. Oppure tieni premuto per registrare e rilascia per inviare; scorri a sinistra per annullare.",
     "deleteSelected": "Elimina per me",
     "deleteSelectedConfirm": "Eliminare questi messaggi solo dalla tua chat? Gli altri membri conserveranno le loro copie.",
     "recallSelectedConfirm": "Ritirare i tuoi messaggi selezionati per tutti? Sono idonei solo i tuoi messaggi inviati negli ultimi due minuti.",

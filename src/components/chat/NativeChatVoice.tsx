@@ -18,6 +18,14 @@ export function NativeVoiceComposer({enabled,onSend,compact,onActiveChange}:Voic
   const sessionRef = useRef<VoiceRecordingSession | undefined>(undefined);
   const durationRef = useRef(0);
   const holdX = useRef<number | undefined>(undefined);
+  const longPress = useRef(false);
+  const touchDown = useRef(false);
+  const releaseHold = () => {
+    if (!touchDown.current) return;
+    touchDown.current = false;
+    holdX.current = undefined;
+    if (longPress.current) void sessionRef.current?.endHold();
+  };
   const [screenReader,setScreenReader] = useState(false);
   useEffect(()=>{let active=true;void AccessibilityInfo.isScreenReaderEnabled().then(value=>{if(active)setScreenReader(value);});const listener=AccessibilityInfo.addEventListener("screenReaderChanged",setScreenReader);return()=>{active=false;listener.remove();};},[]);
   const recorder = useAudioRecorder({...RecordingPresets.HIGH_QUALITY,numberOfChannels:1,bitRate:64000},status=>{const session=sessionRef.current;const phase=session?.getSnapshot().phase;if((status.hasError||status.mediaServicesDidReset)&&(phase==="recording"||phase==="preparing"))void session?.interrupt();else if(status.isFinished&&phase==="recording")void session?.finishRecording();});
@@ -58,11 +66,14 @@ export function NativeVoiceComposer({enabled,onSend,compact,onActiveChange}:Voic
       <Pressable accessibilityRole="button" accessibilityLabel={chatT(snapshot.phase==="recording"?"voiceStop":"voiceRecord")} accessibilityHint={chatT("voiceHoldHint")} accessibilityActions={[{name:"activate",label:chatT(snapshot.phase==="recording"?"voiceStop":"voiceRecord")}]}
         onAccessibilityAction={()=>{ if(snapshot.phase==="idle")void session?.start();else if(snapshot.phase==="recording")void session?.finish(); }}
         accessibilityState={{disabled:!enabled||!session||["stopping","sending","preview"].includes(snapshot.phase)}} disabled={!enabled||!session||["stopping","sending","preview"].includes(snapshot.phase)}
-        onPress={screenReader?()=>{if(snapshot.phase==="idle")void session?.start();else if(snapshot.phase==="recording")void session?.finish();}:undefined}
-        onPressIn={event=>{if(screenReader)return;holdX.current=event.nativeEvent.pageX;void session?.beginHold();}}
-        onPressMove={event=>{if(holdX.current!==undefined&&holdX.current-event.nativeEvent.pageX>60){holdX.current=undefined;void session?.cancel();}}}
-        onPressOut={()=>{if(screenReader)return;holdX.current=undefined;void session?.endHold();}}
-        onTouchCancel={()=>{holdX.current=undefined;void session?.cancel();}}
+        onPress={()=>{if(!screenReader&&longPress.current)return;const current=sessionRef.current;if(current?.getSnapshot().phase==="idle")void current.start();else if(current?.getSnapshot().phase==="recording")void current.finish();}}
+        onPressIn={event=>{longPress.current=false;touchDown.current=true;if(screenReader)return;holdX.current=event.nativeEvent.pageX;}}
+        delayLongPress={250}
+        onLongPress={()=>{if(screenReader||sessionRef.current?.getSnapshot().phase!=="idle")return;longPress.current=true;void sessionRef.current.beginHold();}}
+        onPressMove={event=>{if(holdX.current!==undefined&&holdX.current-event.nativeEvent.pageX>60){holdX.current=undefined;longPress.current=true;void session?.cancel();}}}
+        onPressOut={event=>{if(screenReader)return;if(event.nativeEvent.touches?.length===0)releaseHold();}}
+        onTouchEnd={()=>{if(!screenReader)releaseHold();}}
+        onTouchCancel={()=>{holdX.current=undefined;const active=touchDown.current;touchDown.current=false;if(active&&longPress.current)void sessionRef.current?.cancel();}}
         pressRetentionOffset={{left:110,right:30,top:30,bottom:30}}
         style={[styles.button,compact&&{position:"absolute",bottom:0,right:0}]}><Mic color={snapshot.phase==="recording"?"#BA1A1A":"#6D35DB"} size={20}/>{!compact ? <Text style={styles.label}>{chatT("voiceRecord")}</Text> : null}</Pressable>
       {snapshot.phase!=="idle"||error?<View style={[styles.row,compact&&{position:"absolute",bottom:56,right:0,width:240,padding:12,borderRadius:16,backgroundColor:"#FFFDF9",borderWidth:1,borderColor:"#E7DBFF",zIndex:10}]}>
