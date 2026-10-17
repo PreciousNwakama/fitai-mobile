@@ -369,6 +369,7 @@ export async function createCommunityPost(input: {
   title?: string;
   body: string;
   imageUris?: string[];
+  onPublishing?:()=>void;
   onMediaProgress?: (completed: number, total: number) => void;
   onPreparationProgress?: (progress:number)=>void;
   preparationSignal?: AbortSignal;
@@ -389,6 +390,8 @@ export async function createCommunityPost(input: {
   if (supabase && user) {
     const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType, input.mediaTypes, input.onMediaProgress, input.onPreparationProgress, input.preparationSignal);
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
+    if(input.preparationSignal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
+    input.onPublishing?.();
     const { data: postId, error } = await supabase.rpc("publish_community_post", { p_post: {
       content: `__peefit_body_v2__\n${input.body.trim()}`,
       location: input.location ?? null,

@@ -9,6 +9,7 @@ import { chatT } from "../../../utils/chatLocalization";
 import { postPublicationErrorMessage } from "../../../utils/postPublicationError";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, styles } from "../styles";
 import { AudienceChip, AudiencePickerSheet } from "../../../components/privacy/AudiencePickerSheet";
 import type { AudienceSelection } from "../../../data/privacy";
@@ -16,9 +17,11 @@ import type { AudienceSelection } from "../../../data/privacy";
 export type StoryDraft = { batchId: string; signal?: AbortSignal; onStage?: StoryBatchOptions["onStage"]; mediaType: "image" | "video"; uri: string; caption?: string; audience: AudienceSelection; fileSize?: number; durationMs?: number; mimeType?: string };
 
 export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }: { visible: boolean; defaultAudience: AudienceSelection; onClose: () => void; onPost: (draft: StoryDraft, onProgress: (progress: number) => void) => Promise<void> }) {
+  const insets=useSafeAreaInsets();
   const { t } = useTranslation();
   const { user } = useAuth();
   const controller = useRef<AbortController | null>(null), epoch = useRef(0), postLock = useRef(false), pickerLock = useRef(false);
+  const publishing=useRef(false);
   const [selecting, setSelecting] = useState(false);
   const [stage, setStage] = useState<"preparing" | "uploading" | "publishing">("preparing");
   const [draft, setDraft] = useState<StoryBatchDraft | null>(null);
@@ -45,7 +48,8 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
   }, [visible, user?.id]);
   useEffect(() => () => controller.current?.abort(), []);
   const close = async () => {
-    if (postLock.current || pickerLock.current) return;
+    if (publishing.current || pickerLock.current) return;
+    controller.current?.abort();setPickerOpen(false);
     try { if (draft && user?.id) await updateStoryBatchDraft(user.id, draft.id, caption, audience); }
     catch (reason) { fail(reason); return; }
     epoch.current++; setExpanded(false); onClose();
@@ -71,16 +75,16 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
     if (!draft || postLock.current || pickerLock.current) return;
     postLock.current = true; setPosting(true); setProgress(0); setStage("preparing"); controller.current = new AbortController();
     try {
-      await onPost({ batchId: draft.id, mediaType: draft.mediaType, uri: draft.uri, caption: caption.trim() || undefined, audience, signal: controller.current.signal, onStage: setStage }, setProgress);
+      await onPost({ batchId: draft.id, mediaType: draft.mediaType, uri: draft.uri, caption: caption.trim() || undefined, audience, signal: controller.current.signal, onStage: next=>{publishing.current=next==="publishing";setStage(next);} }, setProgress);
       setDraft(null); setCaption(""); setAudience(defaultAudience); setExpanded(false); onClose();
-    } catch (reason) { fail(reason); }
-    finally { postLock.current = false; setPosting(false); setProgress(0); controller.current = null; }
+    } catch (reason) { if((reason as {code?:string})?.code!=="MEDIA_CANCELLED")fail(reason); }
+    finally { publishing.current=false;postLock.current = false; setPosting(false); setProgress(0); controller.current = null; }
   };
 
   return <Modal transparent visible={visible} animationType="slide" onRequestClose={() => void close()}>
-    <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 24}>
+    <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0}>
       <Pressable style={{ flex: 1 }} onPress={() => void close()} />
-      <View style={[styles.sheet, styles.storySheet, expanded && styles.storySheetExpanded]}>
+      <View style={[styles.sheet, styles.storySheet, expanded && styles.storySheetExpanded,{paddingBottom:Math.max(30,insets.bottom+20)}]}>
         <View style={styles.grabber} />
         <View style={styles.row}><View style={{ flex: 1 }} /><DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse story composer" : "Expand story composer"} onPress={() => setExpanded((value) => !value)} style={styles.sheetExpand} /><DrawerCloseButton accessibilityLabel="Close story composer" onPress={close} style={styles.iconButton} /></View>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.storySheetContent}>

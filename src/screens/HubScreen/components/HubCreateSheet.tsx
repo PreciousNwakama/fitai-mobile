@@ -1,5 +1,6 @@
 import { Grid3X3, ImagePlus, Radio, X } from "lucide-react-native";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, styles } from "../styles";
 
 export type HubCreateType = "post" | "story" | "live";
@@ -8,6 +9,7 @@ import { hubFeatureVisible } from "../../../config/hubRelease";
 /** The Hub create menu mirrors the Me screen's create sheet so both entry points
  * expose the same community publishing actions. */
 export function HubCreateSheet({ visible, onClose, onSelect }: { visible: boolean; onClose: () => void; onSelect: (type: HubCreateType) => void }) {
+  const insets=useSafeAreaInsets();
   const options: Array<{ id: HubCreateType; label: string; icon: typeof Grid3X3 }> = [
     { id: "post", label: "Post", icon: Grid3X3 },
     { id: "story", label: "Story", icon: ImagePlus },
@@ -17,7 +19,7 @@ export function HubCreateSheet({ visible, onClose, onSelect }: { visible: boolea
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <View style={styles.overlay}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close create menu" onPress={onClose} style={{ flex: 1 }} />
-      <View style={styles.sheet}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:"90%"}} contentContainerStyle={[styles.sheet,{paddingBottom:Math.max(30,insets.bottom+20)}]}>
         <View style={styles.grabber} />
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
@@ -32,7 +34,7 @@ export function HubCreateSheet({ visible, onClose, onSelect }: { visible: boolea
             <Text style={styles.sheetRowText}>{label}</Text>
           </Pressable>)}
         </View>
-      </View>
+      </ScrollView>
     </View>
   </Modal>;
 }
