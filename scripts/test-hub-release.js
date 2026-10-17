@@ -8,7 +8,7 @@ for(const current of ['feed','chat','channels'])assert.equal(config.hubReleaseTa
 for(const path of ['live-workout/session','/creator/user','creators'])assert.equal(config.deferredHubLink(path),true);
 for(const path of ['member/user','channel/channel/post/post','group-invite/token','saved-posts'])assert.equal(config.deferredHubLink(path),false);
 const jsx=(type,props)=>({type,props});
-const sheet=run(fs.readFileSync('src/screens/HubScreen/components/HubCreateSheet.tsx','utf8'),{'react/jsx-runtime':{jsx,jsxs:jsx},'react-native':Object.fromEntries(['Modal','Pressable','Text','View'].map(k=>[k,k])),'lucide-react-native':{Grid3X3:'PostIcon',ImagePlus:'StoryIcon',Radio:'LiveIcon',X:'CloseIcon'},'../styles':{colors:{},styles:{}},'../../../config/hubRelease':config});
+const sheet=run(fs.readFileSync('src/screens/HubScreen/components/HubCreateSheet.tsx','utf8'),{'react/jsx-runtime':{jsx,jsxs:jsx},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:24})},'react-native':Object.fromEntries(['Modal','Pressable','ScrollView','Text','View'].map(k=>[k,k])),'lucide-react-native':{Grid3X3:'PostIcon',ImagePlus:'StoryIcon',Radio:'LiveIcon',X:'CloseIcon'},'../styles':{colors:{},styles:{}},'../../../config/hubRelease':config});
 const choices=[];const tree=sheet.HubCreateSheet({visible:true,onClose:()=>{},onSelect:value=>choices.push(value)});
 function walk(node){if(!node)return;if(Array.isArray(node))return node.forEach(walk);if(typeof node==='object'){if(node.props?.accessibilityLabel?.startsWith('Create '))node.props.onPress();walk(node.props?.children);}}
 walk(tree);assert.deepEqual(choices,['post','story']);
