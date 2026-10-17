@@ -1,4 +1,4 @@
-import { ChannelAvatar } from "../../components/ChannelAvatar";
+import {ChannelInbox} from "../../components/ChannelInbox";
 import { ProfileAvatar } from "../../components/ProfileAvatar";
 import { ScrollView as GestureScrollView } from "react-native-gesture-handler";
 import { feedExplanation } from "../../utils/feedExplanation";
@@ -10,7 +10,7 @@ import { DrawerResizeButton, DrawerCloseButton } from "../../components/DrawerCo
 import * as ImagePicker from "expo-image-picker";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowRight, Bookmark, BookOpen, CalendarDays, ChevronRight, CircleUserRound, Crown, Dumbbell, Heart, HeartPulse, ImagePlus, MessageCircle, Play, Plus, Radio, Search, Send, Share2, Sparkles, UsersRound, Utensils, Video } from "lucide-react-native";
+import { ArrowRight, Bookmark, BookOpen, CalendarDays, ChevronRight, CircleUserRound, Crown, Dumbbell, Heart, HeartPulse, ImagePlus, MessageCircle, Play, Plus, Radio, Send, Share2, Sparkles, UsersRound, Utensils, Video } from "lucide-react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
@@ -45,7 +45,6 @@ import { AudienceChip, AudiencePickerSheet } from "../../components/privacy/Audi
 import { usePrivacySettings } from "../../hooks/usePrivacySettings";
 import type { AudienceSelection } from "../../data/privacy";
 import { useHubData, type HubCreator, type HubPost, type HubThread } from "./hooks/useHubData";
-import type { Channel } from "../../data/channels";
 import { colors, styles } from "./styles";
 
 type HubTab = "feed" | "chat" | "channels" | "live" | "creators";
@@ -86,7 +85,7 @@ export function HubScreen() {
   const isFocused = useIsFocused();
   const [fontsLoaded] = useFonts({ Manrope: Manrope_400Regular, ManropeBold: Manrope_700Bold, ManropeExtraBold: Manrope_800ExtraBold, BeVietnamPro: BeVietnamPro_400Regular, BeVietnamProBold: BeVietnamPro_700Bold });
   const { t } = useTranslation();
-  const { posts, stories, markStoryViewed, pruneStories, threads, channels, creators, refreshing, refresh, unreadChats, unreadChannels, likePost, savePost, deletePost, repostPost, followAuthor, applyPostFeedback, undoPostFeedback, reportPost, addComment, likeComment, editComment, removeComment, pinComment, createPost, createStory, error } = useHubData();
+  const { posts, stories, markStoryViewed, pruneStories, threads, creators, refreshing, refresh, unreadChats, unreadChannels, likePost, savePost, deletePost, repostPost, followAuthor, applyPostFeedback, undoPostFeedback, reportPost, addComment, likeComment, editComment, removeComment, pinComment, createPost, createStory, error } = useHubData();
   const { profile } = useProfile();
   const { user } = useAuth();
   const premium = usePremium();
@@ -109,6 +108,7 @@ export function HubScreen() {
   const videoLayouts = useRef(new Map<string, { y: number; height: number }>());
   const postLayouts = useRef(new Map<string, { y: number; height: number }>());
   const feedScrollRef = useRef<ScrollView>(null);
+  useEffect(()=>{if(activeTab==="channels")feedScrollRef.current?.scrollTo({y:0,animated:false});},[activeTab]);
   const openedLinkedPost = useRef<string | null>(null);
   const feedViewport = useRef({ y: 0, height: 0 });
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
@@ -269,7 +269,7 @@ export function HubScreen() {
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
     <GestureScrollView ref={feedScrollRef} directionalLockEnabled nestedScrollEnabled showsVerticalScrollIndicator={false} scrollEventThrottle={80} onLayout={(event) => { feedViewport.current.height = event.nativeEvent.layout.height; requestAnimationFrame(updateInlineVideo); }} onScroll={handleFeedScroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing || liveLoading} onRefresh={() => void refreshHub()} tintColor={colors.primary} />}>
-      <StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup} />
+      {activeTab!=="channels"?<StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup}/>:null}
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.filter(tab => hubFeatureVisible(tab.id)).map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => tab.id === "chat" ? navigation.navigate("DirectMessages") : setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveSessions.length > 0 ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
 
       {activeTab === "feed" ? <>
@@ -280,7 +280,7 @@ export function HubScreen() {
         <View style={styles.endFeed}><View style={styles.endLine} /><Text style={styles.endFeedText}>You are all caught up</Text><Text style={styles.endFeedSub}>Pull down to refresh the community feed</Text></View>
       </> : null}
 
-      {activeTab === "channels" ? <ChannelsPanel channels={channels} onSearch={()=>navigation.navigate("Channels",{focusSearch:true})} onBrowse={() => navigation.navigate("Channels")} onCreate={() => navigation.navigate("CreateChannel")} onOpen={(id: string) => navigation.navigate("ChannelDetail", { channelId: id })} /> : null}
+      {activeTab === "channels" ? <ChannelsPanel refreshing={refreshing} onSearch={()=>navigation.navigate("Channels",{focusSearch:true})} onCreate={() => navigation.navigate("CreateChannel")} onOpen={(id: string) => navigation.navigate("ChannelDetail", { channelId: id })} /> : null}
       {hubRelease.live && activeTab === "live" ? <LivePanel sessions={liveSessions} loading={liveLoading} error={liveError} isPremium={premium.isPremium} onWatch={(session) => session.isPremium && !premium.isPremium ? navigation.navigate("Pricing") : navigation.navigate("LiveWorkout", { streamId: session.id })} onCreator={(id: string) => navigation.navigate("CreatorProfile", { creatorId: id })} onStart={() => void handleCreate("live")} onRetry={() => void refreshLiveSessions()} /> : null}
       {hubRelease.creators && activeTab === "creators" ? <CreatorsPanel creators={creators} onOpen={(id) => navigation.navigate("CreatorProfile", { creatorId: id })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </GestureScrollView>
@@ -297,10 +297,8 @@ export function HubScreen() {
   </SafeAreaView>;
 }
 
-function ChatPanel({ threads, onOpen, onAll }: { threads: HubThread[]; onOpen: (thread: HubThread) => void; onAll: () => void }) { return <Animated.View entering={FadeInUp.duration(500)} style={styles.card}><View style={styles.row}><View><Text style={styles.sectionTitle}>Your conversations</Text><Text style={styles.sectionSub}>Messages from your Peefit connections.</Text></View><Pressable onPress={onAll}><ArrowRight color={colors.primary} size={20} /></Pressable></View>{threads.length ? threads.map((thread) => <Pressable key={thread.id} onPress={() => onOpen(thread)} style={styles.thread}><View style={styles.avatar}>{thread.avatar ? <Image source={{ uri: thread.avatar }} style={styles.avatarImage} /> : <Text style={styles.avatarText}>{thread.name.slice(0, 1)}</Text>}</View><View style={styles.threadText}><Text style={styles.threadName}>{thread.name}</Text><Text style={styles.threadMessage}>{thread.message}</Text></View>{thread.unread ? <View style={styles.unread}><Text style={styles.unreadText}>{thread.unread}</Text></View> : null}<ChevronRight color="#A39CAA" size={17} /></Pressable>) : <Text style={[styles.sectionSub, { marginTop: 16 }]}>No conversations yet. Open a member profile to start one.</Text>}</Animated.View>; }function ChannelsPanel({ channels, onBrowse, onSearch, onCreate, onOpen }: { channels: Channel[]; onBrowse: () => void; onSearch:()=>void; onCreate: () => void; onOpen: (id: string) => void }) {
- const {t}=useTranslation();
- return <Animated.View entering={FadeInUp.duration(500)} style={styles.card}><View style={styles.row}><View style={{flex:1}}><Text style={styles.sectionTitle}>{t("channelDirectory.heading")}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={t("channelDirectory.search")} onPress={onSearch} style={{padding:12}}><Search color={colors.primary} size={23}/></Pressable></View>{channels.slice(0,3).map(channel=><Pressable key={channel.id} accessibilityRole="button" onPress={()=>onOpen(channel.id)} style={styles.channelRow}><ChannelAvatar uri={channel.avatarImage} size={44}/><View style={styles.channelMeta}><Text style={styles.channelName}>{channel.title}</Text><Text style={styles.channelDesc}>{channel.category} ? {t("channelDirectory.memberCount",{count:channel.memberCount})}</Text></View><ChevronRight color="#A39CAA" size={16}/></Pressable>)}<View style={{flexDirection:"row",gap:9,flexWrap:"wrap",marginTop:12}}><PressScale onPress={onCreate} style={styles.smallButton}><Text style={styles.smallButtonText}>{t("channelDirectory.create")}</Text></PressScale><PressScale onPress={onBrowse} style={styles.smallButton}><Text style={styles.smallButtonText}>{t("channelDirectory.browse")}</Text></PressScale></View></Animated.View>;
-}
+function ChatPanel({ threads, onOpen, onAll }: { threads: HubThread[]; onOpen: (thread: HubThread) => void; onAll: () => void }) { return <Animated.View entering={FadeInUp.duration(500)} style={styles.card}><View style={styles.row}><View><Text style={styles.sectionTitle}>Your conversations</Text><Text style={styles.sectionSub}>Messages from your Peefit connections.</Text></View><Pressable onPress={onAll}><ArrowRight color={colors.primary} size={20} /></Pressable></View>{threads.length ? threads.map((thread) => <Pressable key={thread.id} onPress={() => onOpen(thread)} style={styles.thread}><View style={styles.avatar}>{thread.avatar ? <Image source={{ uri: thread.avatar }} style={styles.avatarImage} /> : <Text style={styles.avatarText}>{thread.name.slice(0, 1)}</Text>}</View><View style={styles.threadText}><Text style={styles.threadName}>{thread.name}</Text><Text style={styles.threadMessage}>{thread.message}</Text></View>{thread.unread ? <View style={styles.unread}><Text style={styles.unreadText}>{thread.unread}</Text></View> : null}<ChevronRight color="#A39CAA" size={17} /></Pressable>) : <Text style={[styles.sectionSub, { marginTop: 16 }]}>No conversations yet. Open a member profile to start one.</Text>}</Animated.View>; }function ChannelsPanel({refreshing,onSearch,onCreate,onOpen}:{refreshing?:boolean;onSearch:()=>void;onCreate:()=>void;onOpen:(id:string)=>void}) { return <ChannelInbox refreshing={refreshing} onSearch={onSearch} onCreate={onCreate} onOpen={onOpen}/>; }
+
 function LivePanel({ sessions, loading, error, isPremium, onWatch, onCreator, onStart, onRetry }: { sessions: LiveSession[]; loading: boolean; error?: string; isPremium: boolean; onWatch: (session: LiveSession) => void; onCreator: (id: string) => void; onStart: () => void; onRetry: () => void }) {
   return <Animated.View entering={FadeInUp.duration(500)} style={[styles.card, { backgroundColor: "#FFF7F2" }]}>
     <View style={styles.row}><View style={{ flex: 1 }}><Text style={styles.sectionTitle}>Live workouts</Text><Text style={styles.sectionSub}>Join active Peefit creators or start a broadcast from your creator account.</Text></View><PressScale onPress={onStart} style={[styles.smallButton, { backgroundColor: colors.primary }]}><Text style={[styles.smallButtonText, { color: "#fff" }]}>Go live</Text></PressScale></View>

@@ -2539,5 +2539,15 @@
   },
   "channelPhoto": {
     "help": "JPG、PNG 或 WebP，最大 10 MB。"
+  },
+  "channelInbox": {
+    "actions": "频道操作",
+    "select": "选择频道",
+    "selectAll": "全选",
+    "markSelected": "将所选频道标为已读",
+    "markAll": "全部标为已读",
+    "allSelected": "已选择全部频道",
+    "allExcept": "全部，但排除 {{count}} 个",
+    "partial": "部分频道未能标为已读。剩余选择已保留。"
   }
 }

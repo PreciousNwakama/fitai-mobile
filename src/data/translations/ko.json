@@ -2546,5 +2546,15 @@
   },
   "channelPhoto": {
     "help": "JPG, PNG 또는 WebP, 최대 10MB."
+  },
+  "channelInbox": {
+    "actions": "채널 작업",
+    "select": "채널 선택",
+    "selectAll": "모두 선택",
+    "markSelected": "선택한 채널을 읽음으로 표시",
+    "markAll": "모두 읽음으로 표시",
+    "allSelected": "모든 채널 선택됨",
+    "allExcept": "{{count}}개 제외 모두",
+    "partial": "일부 채널을 읽음으로 표시하지 못했습니다. 나머지 선택은 유지됩니다."
   }
 }

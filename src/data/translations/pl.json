@@ -2552,5 +2552,15 @@
   },
   "channelPhoto": {
     "help": "JPG, PNG lub WebP, do 10 MB."
+  },
+  "channelInbox": {
+    "actions": "Działania kanałów",
+    "select": "Wybierz kanały",
+    "selectAll": "Wybierz wszystkie",
+    "markSelected": "Oznacz wybrane jako przeczytane",
+    "markAll": "Oznacz wszystkie jako przeczytane",
+    "allSelected": "Wybrano wszystkie kanały",
+    "allExcept": "Wszystkie oprócz {{count}}",
+    "partial": "Nie udało się oznaczyć niektórych kanałów jako przeczytanych. Pozostały wybór został zachowany."
   }
 }

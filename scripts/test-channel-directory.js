@@ -302,19 +302,13 @@ function flat(node, rows = []) {
       onOpen: () => {},
     }),
   );
-  controls
-    .find((node) => node.props.accessibilityLabel === "channelDirectory.search")
-    .props.onPress();
-  controls
-    .filter((node) => node.type === "PressScale")
-    .forEach((node) => node.props.onPress());
+  const inbox = controls.find(node => node.type === "ChannelInbox");
+  inbox.props.onSearch();
+  inbox.props.onCreate();
   assert.equal(searched, 1);
   assert.equal(created, 1);
-  assert.equal(browsed, 1);
-  assert.equal(
-    controls.find((node) => node.type === "ChannelAvatar").props.uri,
-    "avatar.jpg",
-  );
+  assert.equal(browsed, 0);
+  assert.equal(controls.filter(node=>node.type==="PressScale").length, 0);
   const screens = fs.readFileSync("src/screens/ChannelScreens.tsx", "utf8");
   const createSource = ts.createSourceFile(
     "create",

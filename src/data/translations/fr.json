@@ -2541,5 +2541,15 @@
   },
   "channelPhoto": {
     "help": "JPG, PNG ou WebP, jusqu’à 10 Mo."
+  },
+  "channelInbox": {
+    "actions": "Actions des chaînes",
+    "select": "Sélectionner des chaînes",
+    "selectAll": "Tout sélectionner",
+    "markSelected": "Marquer la sélection comme lue",
+    "markAll": "Tout marquer comme lu",
+    "allSelected": "Toutes les chaînes sélectionnées",
+    "allExcept": "Toutes sauf {{count}}",
+    "partial": "Certaines chaînes n’ont pas pu être marquées comme lues. La sélection restante est conservée."
   }
 }

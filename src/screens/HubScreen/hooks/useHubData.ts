@@ -1,4 +1,4 @@
-import { subscribeChannelManagement } from "../../../services/ChannelManagementService";
+import {loadChannelUnreadTotal,subscribeChannelInbox} from "../../../services/ChannelInboxService";
 import { mergePostLikes, postLikeVersion, requestPostLike, subscribePostLikes } from "../../../services/PostLikeService";
 import { savedPostState, setSavedPost, subscribeSavedPosts } from "../../../services/SavedPostService";
 import i18n from "../../../i18n";
@@ -9,7 +9,6 @@ import type { PostMediaItem } from "../../../utils/communityPostMedia";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../data/auth";
-import { loadChannels, type Channel } from "../../../data/channels";
 import { hubRelease } from "../../../config/hubRelease";
 import { addCommunityComment, createCommunityPost, createCommunityStory, deleteCommunityComment, deleteCommunityPost, editCommunityComment, getViewedCommunityStoryIds, loadCommunityPosts, loadCommunityStories, markCommunityStoryViewed, repostCommunityPost, setCommunityCommentPinned, setCommunityCommentLike, type CommunityPost, type CommunityStory } from "../../../data/community";
 import type { AudienceSelection } from "../../../data/privacy";
@@ -46,9 +45,9 @@ export function useHubData() {
   const [posts, setRawPosts] = useState<HubPost[]>([]);
   const [stories, setStories] = useState<HubStory[]>([]);
   const [threads, setThreads] = useState<HubThread[]>([]);
-  const [channelSnapshot, setChannelSnapshot] = useState<{account?:string;items:Channel[]}>();
-  const channels = channelSnapshot?.account === user?.id ? channelSnapshot?.items ?? [] : [];
-  const setChannels = useCallback((items:Channel[]) => setChannelSnapshot({account:account.current,items}), []);
+  const [unreadSnapshot,setUnreadSnapshot]=useState<{account?:string;total?:number}>();
+  const unreadChannels=unreadSnapshot?.account===user?.id?unreadSnapshot?.total:undefined;
+  const setUnreadChannels=(total?:number)=>setUnreadSnapshot({account:account.current,total});
   const [creators, setCreators] = useState<HubCreator[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,29 +82,20 @@ export function useHubData() {
     const likeRevision = owner ? postLikeVersion(owner) : 0;
     setRefreshing(true);
     try {
-      const results = await Promise.allSettled([loadCommunityPosts(), loadCommunityStories(), getViewedCommunityStoryIds(user?.id), loadHubThreads(user?.id), loadChannels(user?.id), loadHubCreators()] as const);
+      const results = await Promise.allSettled([loadCommunityPosts(), loadCommunityStories(), getViewedCommunityStoryIds(user?.id), loadHubThreads(user?.id), user?.id?loadChannelUnreadTotal(user.id):Promise.resolve(0), loadHubCreators()] as const);
       if (account.current !== owner) return;
       const [postResult, storyResult, viewedResult, threadResult, channelResult, creatorResult] = results;
       if (postResult.status === "fulfilled" && revision === commentRevision.current && bookmarkRevision === saveRevision.current && (!owner || likeRevision === postLikeVersion(owner))) setPosts(postResult.value.map(mapPost));
       if (storyResult.status === "fulfilled") setStories((storyResult.value ?? []).map(story => mapStory(story, new Set(viewedResult.status === "fulfilled" ? viewedResult.value : []))));
       if (threadResult.status === "fulfilled") setThreads(threadResult.value);
-      if (channelResult.status === "fulfilled") setChannels(channelResult.value);
+      if (channelResult.status === "fulfilled") setUnreadChannels(channelResult.value);
       if (creatorResult.status === "fulfilled") setCreators(creatorResult.value);
       setError(postResult.status === "rejected" ? "Posts could not be refreshed. Saved content is still shown. Pull to retry." : null);
     } catch { setError("Community content could not be loaded. Pull to retry."); }
     finally { setRefreshing(false); }
   }, [user?.id]);
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
-  useEffect(() => {
-    setChannels([]);
-    if (!user?.id) return;
-    const owner = user.id;
-    let active = true;
-    const stop = subscribeChannelManagement(owner, undefined, () => {
-      void loadChannels(owner).then(rows => { if (active && account.current === owner) setChannels(rows); }).catch(() => {});
-    });
-    return () => { active = false; stop(); };
-  }, [user?.id]);
+  useEffect(()=>setUnreadChannels(undefined),[user?.id]);
   useEffect(() => {
     if (!supabase || !user) return;
     const client = supabase;
@@ -114,6 +104,7 @@ export function useHubData() {
     const channel = client.channel(`hub-community:${user.id}:${++realtimeInstance}`).on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "user_saves", filter: `user_id=eq.${user.id}` }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_stories" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comment_likes" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_comment_pins" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_reposts" }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "community_post_feedback", filter: `user_id=eq.${user.id}` }, scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "social_follows", filter: `follower_id=eq.${user.id}` }, scheduleRefresh).on("postgres_changes", {event:"UPDATE",schema:"public",table:"profiles"},scheduleRefresh).on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh).subscribe();
     return () => { active=false;if (refreshTimer.current) clearTimeout(refreshTimer.current); void client.removeChannel(channel); };
   }, [refresh, user]);
+  useEffect(()=>{const owner=user?.id;if(!owner)return;return subscribeChannelInbox(owner,()=>{void loadChannelUnreadTotal(owner).then(count=>{if(account.current===owner)setUnreadChannels(count);}).catch(()=>undefined);});},[user?.id]);
   useEffect(() => subscribePostLikes(owner => { if (account.current === owner) setPosts(current => current); }), [setPosts]);
   const likePost = useCallback(async (id: string) => {
     const owner = user?.id, post = postsRef.current.find(item => item.id === id);
@@ -223,7 +214,7 @@ export function useHubData() {
     catch (error) { setPosts(snapshot); throw error; }
     finally { pendingFeedback.current.delete(postId); }
   }, [posts, user?.id]);
-  return { posts, setPosts, stories, addStory: createStory, createPost, createStory, likePost, savePost, deletePost, addComment, likeComment, editComment, removeComment, pinComment, repostPost, followAuthor, applyPostFeedback, undoPostFeedback, reportPost, markStoryViewed, pruneStories, threads, channels, creators, refreshing, refresh, error, unreadChats: threads.reduce((total, thread) => total + thread.unread, 0), unreadChannels: 0 };
+  return { posts, setPosts, stories, addStory: createStory, createPost, createStory, likePost, savePost, deletePost, addComment, likeComment, editComment, removeComment, pinComment, repostPost, followAuthor, applyPostFeedback, undoPostFeedback, reportPost, markStoryViewed, pruneStories, threads, creators, refreshing, refresh, error, unreadChats: threads.reduce((total, thread) => total + thread.unread, 0), unreadChannels };
 }
 
 async function loadHubThreads(userId?: string): Promise<HubThread[]> {

@@ -2539,5 +2539,15 @@
   },
   "channelPhoto": {
     "help": "JPG, PNG oder WebP, bis zu 10 MB."
+  },
+  "channelInbox": {
+    "actions": "Kanalaktionen",
+    "select": "Kanäle auswählen",
+    "selectAll": "Alle auswählen",
+    "markSelected": "Auswahl als gelesen markieren",
+    "markAll": "Alle als gelesen markieren",
+    "allSelected": "Alle Kanäle ausgewählt",
+    "allExcept": "Alle außer {{count}}",
+    "partial": "Einige Kanäle konnten nicht als gelesen markiert werden. Die verbleibende Auswahl bleibt erhalten."
   }
 }

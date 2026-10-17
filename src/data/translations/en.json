@@ -2532,5 +2532,15 @@
   },
   "channelPhoto": {
     "help": "JPG, PNG or WebP, up to 10 MB."
+  },
+  "channelInbox": {
+    "actions": "Channel actions",
+    "select": "Select channels",
+    "selectAll": "Select all",
+    "markSelected": "Mark selected as read",
+    "markAll": "Mark all as read",
+    "allSelected": "All channels selected",
+    "allExcept": "All except {{count}}",
+    "partial": "Some channels could not be marked as read. Your remaining selection is kept."
   }
 }

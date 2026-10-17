@@ -2546,5 +2546,15 @@
   },
   "channelPhoto": {
     "help": "JPG, PNG veya WebP, en fazla 10 MB."
+  },
+  "channelInbox": {
+    "actions": "Kanal işlemleri",
+    "select": "Kanal seç",
+    "selectAll": "Tümünü seç",
+    "markSelected": "Seçilenleri okundu işaretle",
+    "markAll": "Tümünü okundu işaretle",
+    "allSelected": "Tüm kanallar seçildi",
+    "allExcept": "{{count}} hariç tümü",
+    "partial": "Bazı kanallar okundu olarak işaretlenemedi. Kalan seçiminiz korundu."
   }
 }

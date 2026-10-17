@@ -1,3 +1,4 @@
+import {captureChannelReadBoundary,markChannelsRead} from "../services/ChannelInboxService";
 import { ChannelPhotoPicker } from "../components/ChannelPhotoPicker";
 import { ChannelAvatar } from "../components/ChannelAvatar";
 import { newChannelId,type ChannelPhotoSelection } from "../services/ChannelPhotoService";
@@ -77,6 +78,7 @@ export function ChannelDetailScreen() {
   const generation = useRef(0);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [readFailed,setReadFailed]=useState(false);
   const [cursor, setCursor] = useState<ChannelPostCursor>();
   const [total, setTotal] = useState(0);
   const [spotlight, setSpotlight] = useState<ChannelPost>();
@@ -95,14 +97,15 @@ export function ChannelDetailScreen() {
 
   const load = useCallback(async () => {
     const version = ++generation.current;
-    setLoading(true); setFailed(false);
-    try { const [nextChannel, page] = await Promise.all([
+    setLoading(true); setFailed(false);setReadFailed(false);
+    try {const boundary=await captureChannelReadBoundary(userId,channelId).catch(()=>undefined); const [nextChannel, page] = await Promise.all([
       loadChannelDetail(channelId, userId),
       loadChannelPostPage(channelId)
     ]);
     if (!nextChannel) throw new Error("This channel is unavailable or you do not have access.");
     if (version !== generation.current) return;
     setLoadedScope(userId+"|"+channelId); setChannel(nextChannel); setPosts(page.posts); setTotal(page.total); setCursor(page.next); setSpotlight(page.pinned);
+    if(nextChannel.isJoined){if(boundary===undefined)setReadFailed(true);else void markChannelsRead(userId,{ids:[channelId],observed:boundary}).then(result=>{if(version===generation.current)setReadFailed(result.failed.length>0);}).catch(()=>{if(version===generation.current)setReadFailed(true);});}
     } catch { if (version === generation.current) setFailed(true); } finally { if (version === generation.current) setLoading(false); }
   }, [channelId, userId]);
 
@@ -131,6 +134,7 @@ export function ChannelDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea,{backgroundColor:"#F5F0EB"}]}>
+      {readFailed?<View style={{padding:12,backgroundColor:"#EEE7FF"}}><Text>{t("chatUi.readError")}</Text><ActionPill label={t("common.retry")} disabled={loading} onPress={()=>void load()}/></View>:null}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.contentFlush} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
         <View style={styles.coverCard}>
           <Image source={{ uri: channel.coverImage }} style={styles.coverImage} />
