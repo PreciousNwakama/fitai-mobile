@@ -2538,5 +2538,8 @@
   "hubRelease": {
     "title": "In una versione futura",
     "deferred": "Live e Creators sono previsti per una versione futura. Puoi continuare a usare feed, chat e canali."
+  },
+  "channelPhoto": {
+    "help": "JPG, PNG o WebP, fino a 10 MB."
   }
 }

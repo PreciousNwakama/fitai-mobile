@@ -1,7 +1,9 @@
+import {resolveChannelPhoto} from "./ChannelPhotoService";
 import { channelClient } from "./ChannelEngagementService";
 import { supabase } from "../lib/supabase";
 
 export type ChannelInformation = {
+  avatarImage?:string;
   id: string;
   title: string;
   handle: string;
@@ -65,15 +67,18 @@ async function call<T>(
   await channelClient(account);
   return data as T;
 }
-export function loadChannelDashboard(account: string, target: string) {
-  return call<ChannelDashboard>(account, "channel_dashboard", { target });
+export async function loadChannelDashboard(account: string, target: string) {
+  const data=await call<ChannelDashboard>(account, "channel_dashboard", { target });
+  data.channel.avatarImage=await resolveChannelPhoto(data.channel.avatarImage).catch(()=>"");
+  return data;
 }
 export async function updateChannelInformation(
   account: string,
   target: string,
   changes: Omit<ChannelInformation, "id">,
 ) {
-  await call(account, "update_channel_information", { target, changes });
+  const {avatarImage,...metadata}=changes;
+  await call(account, "update_channel_information", { target, changes:metadata });
   changed(account, target);
 }
 export async function reviewChannelRequest(

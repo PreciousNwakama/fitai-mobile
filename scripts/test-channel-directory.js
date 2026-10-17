@@ -29,6 +29,7 @@ function flat(node, rows = []) {
   const service = {
     exports: {},
     require: () => ({
+      resolveChannelPhoto:async value=>value??"",
       channelClient: async (expected) => {
         assert.equal(actor, expected);
         return {
@@ -311,7 +312,7 @@ function flat(node, rows = []) {
   assert.equal(created, 1);
   assert.equal(browsed, 1);
   assert.equal(
-    controls.find((node) => node.type === "Image").props.source.uri,
+    controls.find((node) => node.type === "ChannelAvatar").props.uri,
     "avatar.jpg",
   );
   const screens = fs.readFileSync("src/screens/ChannelScreens.tsx", "utf8");
@@ -335,6 +336,7 @@ function flat(node, rows = []) {
   const createContext = {
     ...context,
     exports: {},
+    newChannelId:()=>"stable-channel",
     Platform: { OS: "android" },
     Alert: { alert: () => {} },
     useNavigation: () => ({
@@ -360,6 +362,9 @@ function flat(node, rows = []) {
       (row) =>
         row.type === "TextInput" && row.props.accessibilityLabel === label,
     );
+  createRender().find(row=>row.type==="ChannelPhotoPicker").props.onBusyChange(true);assert.equal(createRender().find(row=>row.type==="ActionPill").props.disabled,true);createRender().find(row=>row.type==="ChannelPhotoPicker").props.onBusyChange(false);
+  const selectedPhoto={uri:"documents://photo.jpg",id:"photo",mimeType:"image/jpeg",extension:"jpg"};
+  createRender().find(row=>row.type==="ChannelPhotoPicker").props.onChange(selectedPhoto);
   input("channelManagement.title").props.onChangeText("My private channel");
   input("channelManagement.description").props.onChangeText(
     "Retained description",
@@ -383,6 +388,7 @@ function flat(node, rows = []) {
     "Retained description",
   );
   assert.equal(openedChannel, undefined);
+  assert.equal(createdChannel.id,"stable-channel");assert.equal(createdChannel.photo,selectedPhoto);assert.equal(createRender().find(row=>row.type==="ChannelPhotoPicker").props.value,selectedPhoto);
   createFailed = false;
   await createRender()
     .find((row) => row.type === "ActionPill")

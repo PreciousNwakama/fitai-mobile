@@ -2543,5 +2543,8 @@
   "hubRelease": {
     "title": "आने वाले संस्करण में",
     "deferred": "Live और Creators आने वाले संस्करण में उपलब्ध होंगे। आप फ़ीड, चैट और चैनल का उपयोग कर सकते हैं।"
+  },
+  "channelPhoto": {
+    "help": "JPG, PNG या WebP, अधिकतम 10 MB।"
   }
 }

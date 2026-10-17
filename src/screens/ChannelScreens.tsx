@@ -1,3 +1,6 @@
+import { ChannelPhotoPicker } from "../components/ChannelPhotoPicker";
+import { ChannelAvatar } from "../components/ChannelAvatar";
+import { newChannelId,type ChannelPhotoSelection } from "../services/ChannelPhotoService";
 import { ChannelMenu, ChannelJoinButton, shareChannelTarget } from "../components/ChannelMenu";
 import { subscribeChannelManagement } from "../services/ChannelManagementService";
 export { ChannelRequestsScreen, ChannelOwnerDashboardScreen } from "./ChannelManagementScreens";
@@ -137,7 +140,7 @@ export function ChannelDetailScreen() {
             <ChannelMenu channel={channel} onLeft={()=>{setChannel(null);setPosts([]);setSpotlight(undefined);navigation.replace("Channels");}}/>
           </View>
           <View style={styles.coverBottom}>
-            <Image source={{ uri: channel.avatarImage }} style={styles.channelAvatarLarge} />
+            <ChannelAvatar uri={channel.avatarImage} style={styles.channelAvatarLarge}/>
             <View style={styles.coverText}>
               <View style={styles.titleLine}>
                 <Text style={styles.coverTitle}>{channel.title}</Text>
@@ -225,6 +228,11 @@ export function CreateChannelScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const [creating, setCreating] = useState(false);
+  const [photoSelecting,setPhotoSelecting]=useState(false);
+  const createBusy=useRef(false);
+  const creation=useRef({account:user?.id,id:newChannelId()});
+  if(creation.current.account!==user?.id)creation.current={account:user?.id,id:newChannelId()};
+  const [photo,setPhoto]=useState<{account:string;value:ChannelPhotoSelection|null}>();
   const [form, setForm] = useState<ChannelFormState>({
     title: "",
     handle: "",
@@ -235,26 +243,27 @@ export function CreateChannelScreen() {
   });
 
   async function submit() {
-    if (creating) return;
+    if (createBusy.current||photoSelecting) return;
     if (!form.title.trim() || !form.description.trim()) {
       Alert.alert(t("common.error"),t("channelDirectory.createInvalid"));
       return;
     }
 
     if (!user?.id) { Alert.alert(t("common.error"),t("channelMenu.signIn")); return; }
-    setCreating(true);
+    createBusy.current=true;setCreating(true);
     try {
-      const channel = await createChannel({ ...form, ownerId: user.id });
+      const channel = await createChannel({ ...form, id:creation.current.id, photo:photo?.account===user.id?photo.value:undefined, ownerId: user.id });
       navigation.replace("ChannelDetail", { channelId: channel.id });
     } catch (error) {
       Alert.alert(t("common.error"),t("channelDirectory.createFailed"));
-    } finally { setCreating(false); }
+    } finally { createBusy.current=false;setCreating(false); }
   }
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ChannelHeader title={t("channelDirectory.create")} subtitle={t("channelDirectory.createHelp")} onBack={() => navigation.goBack()} />
       <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined}><ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        {user?.id?<ChannelPhotoPicker key={user.id} account={user.id} value={photo?.account===user.id?photo.value:undefined} disabled={creating} onBusyChange={setPhotoSelecting} onChange={value=>setPhoto({account:user.id,value})}/>:null}
         <FormLabel label={t("channelManagement.title")} />
         <TextInput editable={!creating} accessibilityLabel={t("channelManagement.title")} maxLength={100} value={form.title} onChangeText={(title) => setForm((current) => ({ ...current, title }))} placeholder={t("channelManagement.title")} placeholderTextColor="#94A3B8" style={styles.input} />
         <FormLabel label={t("channelManagement.handle")} />
@@ -289,7 +298,7 @@ export function CreateChannelScreen() {
           </View>
           <Switch disabled={creating} accessibilityLabel={t("channelManagement.requiresApproval")} trackColor={{true:"#7137C8"}} value={form.requiresApproval} onValueChange={(requiresApproval) => setForm((current) => ({ ...current, requiresApproval, visibility: current.visibility==="private"?"private":requiresApproval?"approval":"open" }))} />
         </View>
-        <ActionPill peefit label={t(creating ? "common.sending" : "channelDirectory.create")} disabled={creating} icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={submit} />
+        <ActionPill peefit label={t(creating ? "common.sending" : "channelDirectory.create")} disabled={creating||photoSelecting} icon={<Plus color="#FFFFFF" size={16} strokeWidth={3} />} onPress={submit} />
       </ScrollView></KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -367,7 +376,7 @@ function ChannelListRow({ channel, onPress, onRequests }: { channel: Channel; on
   const {t}=useTranslation();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.channelRow, pressed && styles.pressed]}>
-      <Image source={{ uri: channel.avatarImage }} style={styles.channelAvatar} />
+      <ChannelAvatar uri={channel.avatarImage} style={styles.channelAvatar}/>
       <View style={styles.rowCopy}>
         <View style={styles.titleLine}>
           <Text style={styles.rowTitle} numberOfLines={1}>{channel.title}</Text>

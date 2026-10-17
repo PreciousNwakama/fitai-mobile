@@ -1,3 +1,4 @@
+import { resolveChannelPhoto, uploadChannelProfilePhoto, type ChannelPhotoSelection } from "../services/ChannelPhotoService";
 import type { PostMediaItem } from "../utils/communityPostMedia";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -73,6 +74,7 @@ export type ChannelJoinRequest = {
 };
 
 export type ChannelInput = {
+  id?:string;photo?:ChannelPhotoSelection|null;
   ownerId: string;
   title: string;
   handle: string;
@@ -424,7 +426,7 @@ export async function loadChannelJoinRequests(channelId: string) {
 
 export async function createChannel(input: ChannelInput) {
   const channel: Channel = {
-    id: `channel-${Date.now()}`,
+    id: input.id??`channel-${Date.now()}`,
     ownerId: input.ownerId,
     title: input.title.trim(),
     handle: normalizeHandle(input.handle || input.title),
@@ -435,7 +437,7 @@ export async function createChannel(input: ChannelInput) {
     commentsEnabled: true,
     reactionsEnabled: true,
     coverImage: "https://images.unsplash.com/photo-1538805060514-97d9cc17730c?auto=format&fit=crop&w=1200&q=85",
-    avatarImage: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=320&q=85",
+    avatarImage: "",
     memberCount: 1,
     postCount: 0,
     engagementScore: 0,
@@ -447,6 +449,11 @@ export async function createChannel(input: ChannelInput) {
   };
 
   if (supabase) {
+    const session=await supabase.auth.getUser();if(session.error||session.data.user?.id!==input.ownerId)throw Error("Account changed");
+    const existing=await supabase.from("channels").select("id,owner_id").eq("id",channel.id).maybeSingle();
+    if(existing.error)throw existing.error;
+    if(existing.data){if(existing.data.owner_id!==input.ownerId)throw Error("Channel unavailable");const loaded=await loadChannels(input.ownerId);const saved=loaded.find(row=>row.id===channel.id);if(!saved)throw Error("Channel unavailable");return saved;}
+    if(input.photo)channel.avatarImage=(await uploadChannelProfilePhoto(input.ownerId,channel.id,input.photo)).reference;
     const { error } = await supabase.from("channels").insert({
       id: channel.id,
       owner_id: channel.ownerId,
@@ -466,6 +473,8 @@ export async function createChannel(input: ChannelInput) {
     });
 
     if (!error) {
+      if((await supabase.auth.getUser()).data.user?.id!==input.ownerId)throw Error("Account changed");
+      channel.avatarImage=await resolveChannelPhoto(channel.avatarImage).catch(()=>"");
       return channel;
     }
     throw new Error(requestErrorMessage(error, "Channel could not be created. Please try again."));
@@ -693,7 +702,7 @@ async function loadRemoteChannels(currentUserId: string) {
   if (membershipError) throw new Error(requestErrorMessage(membershipError, "Channel memberships could not be loaded."));
   const joinedIds = new Set((memberships ?? []).map(member => member.channel_id));
 
-  return data.map((row) => ({
+  return Promise.all(data.map(async (row) => ({
     id: String(row.id),
     ownerId: String(row.owner_id),
     title: String(row.title ?? "Peefit Channel"),
@@ -705,7 +714,7 @@ async function loadRemoteChannels(currentUserId: string) {
     commentsEnabled: row.comments_enabled !== false,
     reactionsEnabled: row.reactions_enabled !== false,
     coverImage: row.cover_image ? String(row.cover_image) : "",
-    avatarImage: row.avatar_image ? String(row.avatar_image) : "",
+    avatarImage: await resolveChannelPhoto(row.avatar_image).catch(()=>""),
     memberCount: Number(row.member_count ?? 0),
     postCount: Number(row.post_count ?? 0),
     engagementScore: Number(row.engagement_score ?? 0),
@@ -715,7 +724,7 @@ async function loadRemoteChannels(currentUserId: string) {
     isVerified: Boolean(row.is_verified),
     educatorEligible: Number(row.member_count ?? 0) >= 1000,
     createdAt: String(row.created_at ?? now())
-  } satisfies Channel));
+  } satisfies Channel)));
 }
 
 async function loadRemoteChannelPosts(channelId: string) {

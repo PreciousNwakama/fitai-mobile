@@ -155,6 +155,7 @@ function ui(name, extra) {
             },
           }
         : {
+            resolveChannelPhoto:async value=>value??"",
             supabase: {
               channel: () => channel,
               removeChannel: () => removed++,
@@ -230,7 +231,9 @@ function ui(name, extra) {
     commentsEnabled: true,
     reactionsEnabled: true,
   };
+  const photoWrites=[];
   const common = {
+    setChannelProfilePhoto:async(...args)=>photoWrites.push(args),
     useAuth: () => ({ user }),
     useTranslation: () => ({ t: (key) => key }),
     useRoute: () => ({ params: { channelId: "channel" } }),
@@ -360,6 +363,9 @@ function ui(name, extra) {
         row.props.accessibilityLabel === "channelManagement.title",
     )
     .props.onChangeText("Edited title");
+  h.render().find(row=>row.type==="ChannelPhotoPicker").props.onBusyChange(true);assert.equal(h.render().find(row=>row.props.label==="common.save").props.disabled,true);h.render().find(row=>row.type==="ChannelPhotoPicker").props.onBusyChange(false);
+  const selectedPhoto={uri:"documents://edit.jpg",id:"edit-photo"};
+  h.render().find(row=>row.type==="ChannelPhotoPicker").props.onChange(selectedPhoto);
   failEdit = true;
   h.render()
     .find((row) => row.props.label === "common.save")
@@ -376,6 +382,7 @@ function ui(name, extra) {
     "Edited title",
   );
   assert.equal(alerts.at(-1)[1], "channelManagement.saveFailed");
+  assert.equal(h.render().find(row=>row.type==="ChannelPhotoPicker").props.value,selectedPhoto);
   failEdit = false;
   h.render()
     .find((row) => row.props.label === "common.save")
@@ -383,6 +390,7 @@ function ui(name, extra) {
   await flush();
   assert.equal(writes.at(-1)[2].title, "Edited title");
   assert.equal(writes.at(-1)[2].handle, "real");
+  assert.equal(photoWrites.at(-1)[2],selectedPhoto);
   assert.equal(navigation.at(-1)[0], "back");
   h.dispose();
   const english = JSON.parse(

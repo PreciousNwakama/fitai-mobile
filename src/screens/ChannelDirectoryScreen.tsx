@@ -1,3 +1,4 @@
+import {ChannelAvatar} from "../components/ChannelAvatar";
 import { useCallback, useRef, useState } from "react";
 import {
   useFocusEffect,
@@ -220,13 +221,7 @@ export function ChannelDirectoryScreen() {
             }
             style={s.row}
           >
-            {item.avatar ? (
-              <Image source={{ uri: item.avatar }} style={s.avatar} />
-            ) : (
-              <View style={s.avatar}>
-                <Text style={s.title}>{item.title.slice(0, 1)}</Text>
-              </View>
-            )}
+            <ChannelAvatar uri={item.avatar} style={s.avatar}/>
             <View style={s.copy}>
               <Text style={s.name}>{item.title}</Text>
               <Text style={s.text}>{item.handle}</Text>

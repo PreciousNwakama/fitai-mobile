@@ -1,3 +1,6 @@
+import { ChannelPhotoPicker } from "../components/ChannelPhotoPicker";
+import { ChannelAvatar } from "../components/ChannelAvatar";
+import { setChannelProfilePhoto,type ChannelPhotoSelection } from "../services/ChannelPhotoService";
 import { useCallback, useRef, useState } from "react";
 import {
   useFocusEffect,
@@ -228,6 +231,7 @@ export function ChannelOwnerDashboardScreen() {
             />
           }
         >
+          <ChannelAvatar uri={data.channel.avatarImage} size={72}/>
           <Text style={s.title}>{data.channel.title}</Text>
           <View style={s.metrics}>
             {[
@@ -618,6 +622,8 @@ export function ChannelMembersScreen() {
 }
 
 export function ChannelEditScreen() {
+  const [photo,setPhoto]=useState<{scope:string;value:ChannelPhotoSelection|null}>();
+  const [photoSelecting,setPhotoSelecting]=useState(false);
   const m = useManagement(),
     { t } = m;
   const [draft, setDraft] = useState<{
@@ -632,7 +638,7 @@ export function ChannelEditScreen() {
     if (info) setDraft({ scope: m.scope, info: { ...info, [key]: value } });
   };
   const save = async () => {
-    if (!info || !m.data?.isOwner || busy.current) return;
+    if (!info || !m.data?.isOwner || busy.current || photoSelecting) return;
     const handle = info.handle.trim().replace(/^@/, "").toLowerCase();
     if (
       !info.title.trim() ||
@@ -650,6 +656,7 @@ export function ChannelEditScreen() {
         ...changes,
         handle,
       });
+      if(photo?.scope===m.scope)await setChannelProfilePhoto(m.account,m.target,photo.value);
       if (m.valid()) navigation.goBack();
     } catch {
       if (m.valid())
@@ -675,6 +682,7 @@ export function ChannelEditScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={s.content}
           >
+            <ChannelPhotoPicker key={m.scope} account={m.account} existing={info.avatarImage} value={photo?.scope===m.scope?photo.value:undefined} disabled={saving} onBusyChange={setPhotoSelecting} onChange={value=>setPhoto({scope:m.scope,value})}/>
             {(["title", "handle", "description", "category"] as const).map(
               (key) => (
                 <View key={key}>
@@ -759,7 +767,7 @@ export function ChannelEditScreen() {
             ))}
             <Button
               label={t(saving ? "common.sending" : "common.save")}
-              disabled={saving}
+              disabled={saving||photoSelecting}
               onPress={() => void save()}
             />
           </ScrollView>

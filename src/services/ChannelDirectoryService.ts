@@ -1,3 +1,4 @@
+import {resolveChannelPhoto} from "./ChannelPhotoService";
 import { channelClient } from "./ChannelEngagementService";
 export type DirectoryChannel = {
   id: string;
@@ -31,7 +32,7 @@ export async function loadChannelDirectory(
   if (error) throw error;
   await channelClient(account);
   const rows: DirectoryChannel[] = data.items;
-  const items = rows.slice(0, 30);
+  const items = await Promise.all(rows.slice(0,30).map(async row=>({...row,avatar:await resolveChannelPhoto(row.avatar).catch(()=>"")})));
   return {
     items,
     categories: data.categories as string[],
