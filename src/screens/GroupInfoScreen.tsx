@@ -27,6 +27,8 @@ export function groupMemberSections(members:ChatGroupMember[]) {
     .map(([key,data])=>({key,title:key === "owner" ? chatT("groupOwner") : key === "admin" ? chatT("groupAdmins") : key,data:data.sort((a,b)=>chatCompareNames(groupMemberName(a),groupMemberName(b))||a.id.localeCompare(b.id))}));
 }
 
+// Each effect owns its channel, including remounts while removal is pending.
+let subscriptionInstance = 0;
 function useMemberPages(threadId:string, query:string, all:boolean) {
   const {user}=useAuth();
   const scope=JSON.stringify([user?.id,threadId,query,all]);
@@ -59,10 +61,10 @@ function useMemberPages(threadId:string, query:string, all:boolean) {
     const timer=setTimeout(()=>{void load(true);},query?250:0);
     const foreground=AppState.addEventListener("change",state=>{if(state==="active")void load(true);});
     const interval=setInterval(()=>{if(AppState.currentState==="active"&&!busy)void load(true);},30000);
-    const channel=user?.id ? supabase?.channel(`group-info:${user.id}:${threadId}:${all}`)
+    const channel=user?.id ? supabase?.channel(`group-info:${user.id}:${threadId}:${all}:${++subscriptionInstance}`)
       .on("postgres_changes",{event:"*",schema:"public",table:"message_thread_members",filter:`thread_id=eq.${threadId}`},()=>{void load(true);})
       .on("postgres_changes",{event:"UPDATE",schema:"public",table:"message_threads",filter:`id=eq.${threadId}`},()=>{void load(true);}) : undefined;
-    channel?.subscribe();
+    channel?.subscribe(status=>{if(!active)return;if(status==="SUBSCRIBED")void load(true);else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")publish(false,true);});
     return()=>{active=false;++generation.current;clearTimeout(timer);clearInterval(interval);foreground.remove();refreshRef.current=()=>undefined;nextRef.current=()=>undefined;if(channel)void supabase?.removeChannel(channel);};
   },[scope,threadId,query,all,user?.id]);
   useFocusEffect(useCallback(()=>{refreshRef.current();},[threadId,user?.id,all]));

@@ -5,6 +5,8 @@ import {supabase} from "../lib/supabase";
 import {claimGroupAccessNotice,revokeLocalGroup} from "../services/GroupManagementService";
 import {chatT} from "../utils/chatLocalization";
 // Reconcile revocations even when no conversation is mounted, including restart.
+// Each effect owns its channel, including remounts while removal is pending.
+let subscriptionInstance = 0;
 export function useGroupRevocations(userId?:string){
  useEffect(()=>{if(!userId||!supabase)return;const client=supabase;let active=true,busy=false,again=false;
  const refresh=async()=>{if(!active)return;if(busy){again=true;return;}busy=true;
@@ -14,7 +16,7 @@ export function useGroupRevocations(userId?:string){
   finally{busy=false;if(again&&active){again=false;void refresh();}}
  };
  void refresh();const foreground=AppState.addEventListener("change",state=>{if(state==="active")void refresh();});const interval=setInterval(()=>{if(AppState.currentState==="active")void refresh();},30000);
- const channel=client.channel(`group-revocations:${userId}`).on("postgres_changes",{event:"*",schema:"public",table:"group_access_events",filter:`user_id=eq.${userId}`},()=>void refresh()).subscribe(status=>{if(status==="SUBSCRIBED")void refresh();});
+ const channel=client.channel(`group-revocations:${userId}:${++subscriptionInstance}`).on("postgres_changes",{event:"*",schema:"public",table:"group_access_events",filter:`user_id=eq.${userId}`},()=>void refresh()).subscribe(status=>{if(status==="SUBSCRIBED")void refresh();});
  return()=>{active=false;foreground.remove();clearInterval(interval);void client.removeChannel(channel);};
  },[userId]);
 }

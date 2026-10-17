@@ -8,6 +8,8 @@ import { loadChatGroup, type ChatGroup, type ChatGroupMember } from "../services
 import { loadPublicChatProfile } from "../services/MessagingService";
 
 // Retain former senders' identities without counting them as active members.
+// Each effect owns its channel, including remounts while removal is pending.
+let subscriptionInstance = 0;
 export function useGroupConversation(threadId: string, userId: string | undefined, enabled: boolean, senderIds: string[]) {
   const scope = JSON.stringify([userId, threadId, enabled]);
   const [value, setValue] = useState<{scope:string;group:ChatGroup|null;identities:Record<string,ChatGroupMember>}>({scope:"",group:null,identities:{}});
@@ -58,7 +60,7 @@ export function useGroupConversation(threadId: string, userId: string | undefine
     }).finally(() => { if (active) void refresh(); });
     const foreground = AppState.addEventListener("change", state => { if (state === "active") void refresh(); });
     const interval = setInterval(() => { if (AppState.currentState === "active") void refresh(); }, 30000);
-    const channel = supabase?.channel(`group-roster:${userId}:${threadId}`)
+    const channel = supabase?.channel(`group-roster:${userId}:${threadId}:${++subscriptionInstance}`)
       .on("postgres_changes", {event:"*",schema:"public",table:"message_thread_members",filter:`thread_id=eq.${threadId}`}, () => { void refresh(); })
       .on("postgres_changes", {event:"UPDATE",schema:"public",table:"message_threads",filter:`id=eq.${threadId}`}, () => { void refresh(); })
       .subscribe(status => { if (status === "SUBSCRIBED") void refresh(); });

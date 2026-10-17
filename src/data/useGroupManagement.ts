@@ -7,6 +7,8 @@ import {supabase} from "../lib/supabase";
 import type {RootStackParamList} from "../navigation";
 import {claimGroupAccessNotice,loadGroupManagement,revokeLocalGroup,type GroupManagement} from "../services/GroupManagementService";
 import {chatT} from "../utils/chatLocalization";
+// Each effect owns its channel, including remounts while removal is pending.
+let subscriptionInstance = 0;
 export function useGroupManagement(threadId:string,enabled=true){
  const {user}=useAuth(),navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();const scope=JSON.stringify([user?.id,threadId,enabled]);
  const [value,setValue]=useState<{scope:string;data?:GroupManagement;error:boolean}>({scope:"",error:false});const refreshRef=useRef<()=>void>(()=>undefined);
@@ -21,10 +23,10 @@ export function useGroupManagement(threadId:string,enabled=true){
  };
  refreshRef.current=()=>{void load();};void load();
  const foreground=AppState.addEventListener("change",state=>{if(state==="active")void load();});const interval=setInterval(()=>{if(AppState.currentState==="active")void load();},30000);
- const channel=supabase?.channel(`group-management:${user.id}:${threadId}`)
+ const channel=supabase?.channel(`group-management:${user.id}:${threadId}:${++subscriptionInstance}`)
  .on("postgres_changes",{event:"*",schema:"public",table:"message_thread_members",filter:`thread_id=eq.${threadId}`},()=>void load())
  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"message_threads",filter:`id=eq.${threadId}`},()=>void load())
- .on("postgres_changes",{event:"*",schema:"public",table:"group_access_events",filter:`user_id=eq.${user.id}`},payload=>{if((payload.new as Record<string,unknown>).thread_id===threadId)void load();}).subscribe();
+ .on("postgres_changes",{event:"*",schema:"public",table:"group_access_events",filter:`user_id=eq.${user.id}`},payload=>{if(payload.new && (payload.new as Record<string,unknown>).thread_id===threadId)void load();}).subscribe(status=>{if(!active)return;if(status==="SUBSCRIBED")void load();else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setValue(previous=>previous.scope===scope?{...previous,error:true}:{scope,error:true});});
  return()=>{active=false;refreshRef.current=()=>undefined;foreground.remove();clearInterval(interval);if(channel)void supabase?.removeChannel(channel);};
  },[scope,threadId,user?.id,enabled,navigation]);
  useFocusEffect(useCallback(()=>{refreshRef.current();},[scope]));
