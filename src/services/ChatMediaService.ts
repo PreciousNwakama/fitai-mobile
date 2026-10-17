@@ -1,5 +1,32 @@
 import * as FileSystem from "expo-file-system/legacy";
-import { decode } from "base64-arraybuffer";
+import { preparePostVideo } from "./VideoPreparationService";
+import { uploadCommunityFile } from "./CommunityUploadService";
+
+const MAX_CHAT_BYTES=16*1024*1024;
+async function uploadChatFile(uri:string,path:string,type:string){
+  let source=uri;
+  const preparedUri=`${uri}.prepared.mp4`;
+  if(type==="video/mp4"){
+    const cached=await FileSystem.getInfoAsync(preparedUri);
+    if(cached.exists&&cached.size>0&&cached.size<=MAX_CHAT_BYTES)source=preparedUri;
+    else {
+      const prepared=await preparePostVideo(uri,{force:true,maxBytes:MAX_CHAT_BYTES}).catch(error=>{throw Object.assign(error,{stage:"preparation"});});
+      try{
+        await FileSystem.copyAsync({from:prepared.uri,to:`${preparedUri}.copying`});
+        await FileSystem.deleteAsync(preparedUri,{idempotent:true});
+        await FileSystem.moveAsync({from:`${preparedUri}.copying`,to:preparedUri});source=preparedUri;
+      } finally{
+        await FileSystem.deleteAsync(`${preparedUri}.copying`,{idempotent:true}).catch(()=>undefined);
+        if(prepared.temporary)await FileSystem.deleteAsync(prepared.uri,{idempotent:true}).catch(()=>undefined);
+      }
+    }
+  }
+  const info=await FileSystem.getInfoAsync(source);
+  if(!info.exists||info.size<=0)throw Object.assign(new Error("Media unavailable"),{code:"MEDIA_PREPARATION_FAILED"});
+  if(info.size>MAX_CHAT_BYTES)throw Object.assign(new Error("Media too large"),{code:"MEDIA_TOO_LARGE"});
+  try{await uploadCommunityFile(source,path,type,undefined,"message_media");}
+  catch(error){if(String((error as {status?:number;statusCode?:string}).status??(error as {statusCode?:string}).statusCode)!=="409")throw Object.assign(error instanceof Error?error:new Error("Upload failed"),error,{stage:"upload"});}
+}
 
 import type { PendingMessage } from "../data/chatReliability";
 import { supabase } from "../lib/supabase";
@@ -36,10 +63,10 @@ export async function stageChatMedia(message: PendingMessage): Promise<PendingMe
 
 export async function releaseChatMedia(message: PendingMessage) {
   for (const attachment of message.localAttachments ?? []) {
-    if (attachment.uri.startsWith(mediaDirectory(message.senderId))) await FileSystem.deleteAsync(attachment.uri,{idempotent:true});
+    if (attachment.uri.startsWith(mediaDirectory(message.senderId))) await Promise.all([attachment.uri,`${attachment.uri}.prepared.mp4`,`${attachment.uri}.prepared.mp4.copying`].map(uri=>FileSystem.deleteAsync(uri,{idempotent:true})));
   }
   if (message.mediaLocalUri?.startsWith(mediaDirectory(message.senderId))) {
-    await FileSystem.deleteAsync(message.mediaLocalUri, { idempotent: true });
+    await Promise.all([message.mediaLocalUri,`${message.mediaLocalUri}.prepared.mp4`,`${message.mediaLocalUri}.prepared.mp4.copying`].map(uri=>FileSystem.deleteAsync(uri,{idempotent:true})));
   }
 }
 
@@ -52,25 +79,21 @@ export async function deliverChatMessage(message: PendingMessage) {
     const attachments: NonNullable<PendingMessage["attachments"]> = [];
     for (const [index, item] of message.localAttachments.entries()) {
       const path = `${message.senderId}/${message.threadId}/${message.clientMessageId}_${index}.${item.type === "video" ? "mp4" : "jpg"}`;
-      const base64 = await FileSystem.readAsStringAsync(item.uri,{encoding:FileSystem.EncodingType.Base64});
-      const {error} = await supabase.storage.from("message_media").upload(path,decode(base64),{contentType:item.type === "video" ? "video/mp4" : "image/jpeg"});
-      if (error && String(error.statusCode) !== "409" && error.message !== "The resource already exists") throw error;
+      await uploadChatFile(item.uri,path,item.type === "video" ? "video/mp4" : "image/jpeg");
       const signed = await supabase.storage.from("message_media").createSignedUrl(path,60*60*24*7);
       if (signed.error || !signed.data?.signedUrl) throw signed.error ?? new Error("Media unavailable");
       attachments.push({type:item.type,uri:signed.data.signedUrl,storagePath:path});
     }
-    return sendDirectMessage({...message,attachments});
+    return sendDirectMessage({...message,attachments}).catch(error=>{throw Object.assign(error,{stage:"insertion"});});
   }
   let mediaUrl = message.mediaUrl;
   if (message.mediaLocalUri && !mediaUrl) {
     if (!supabase) throw new Error("Messaging unavailable");
     const path = `${message.senderId}/${message.threadId}/${message.clientMessageId}.${message.mediaType === "voice" ? "m4a" : message.mediaType === "video" ? "mp4" : "jpg"}`;
-    const base64 = await FileSystem.readAsStringAsync(message.mediaLocalUri, { encoding: FileSystem.EncodingType.Base64 });
-    const { error } = await supabase.storage.from("message_media").upload(path, decode(base64), { contentType: message.mediaType === "voice" ? "audio/mp4" : message.mediaType === "video" ? "video/mp4" : "image/jpeg" });
-    if (error && String(error.statusCode) !== "409" && error.message !== "The resource already exists") throw error;
+    await uploadChatFile(message.mediaLocalUri,path,message.mediaType === "voice" ? "audio/mp4" : message.mediaType === "video" ? "video/mp4" : "image/jpeg");
     const signed = await supabase.storage.from("message_media").createSignedUrl(path, 60 * 60 * 24 * 7);
     if (signed.error || !signed.data?.signedUrl) throw signed.error ?? new Error("Media unavailable");
     mediaUrl = signed.data.signedUrl;
   }
-  return sendDirectMessage({ ...message, mediaUrl });
+  return sendDirectMessage({ ...message, mediaUrl }).catch(error=>{throw Object.assign(error,{stage:"insertion"});});
 }

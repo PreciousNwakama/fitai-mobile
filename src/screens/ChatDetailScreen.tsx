@@ -60,6 +60,7 @@ type ChatMessage = {
   createdAt?: string;
   recalled?: boolean;
   voiceUri?: string;
+  diagnostic?: {code?:string;status?:number;stage?:string};
   delivery?: "pending" | "sending" | "failed";
   failure?: "connection" | "session" | "unavailable" | "unknown";
   readAt?: string;
@@ -150,7 +151,7 @@ export function ChatDetailScreen() {
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
     ...reliable.snapshot.messages.map(row => ({ ...mapRemoteMessage(row, user!.id), ...(!row.recalledAt && translated[row.id] ? {text:translated[row.id]} : {}) })),
-    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, failure: row.failure, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.localAttachments?.length ? row.localAttachments.map((item,index)=>({...item,id:`${row.clientMessageId}-${index}`,label:chatT("attachment")})) : row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
+    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, failure: row.failure, diagnostic:row.diagnostic, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.localAttachments?.length ? row.localAttachments.map((item,index)=>({...item,id:`${row.clientMessageId}-${index}`,label:chatT("attachment")})) : row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
   ].sort((a,b)=>compareMessages({id:a.id,createdAt:a.createdAt??""},{id:b.id,createdAt:b.createdAt??""})) : localMessages;
   const setMessages: Dispatch<SetStateAction<ChatMessage[]>> = update => { if (remoteEnabled) void reliable.controller?.sync(); else setLocalMessages(update); };
   const seenMessages = useRef(new Set<string>());
@@ -357,7 +358,7 @@ export function ChatDetailScreen() {
 
   function showFailedMessage(message: ChatMessage) {
     const body = message.failure === "connection" ? chatT("sendFailedBody") : message.failure === "unavailable" ? chatT("chatUnavailable") : chatT("tryAgain");
-    Alert.alert(chatT("sendFailed"),body,[
+    Alert.alert(chatT("sendFailed"),`${body}${message.diagnostic?.code||message.diagnostic?.status ? ` (${message.diagnostic.code??message.diagnostic.status})` : ""}`,[
       {text:chatT("retry"),onPress:()=>void reliable.controller?.retryPending()},
       {text:chatT("discardPending"),style:"destructive",onPress:()=>void reliable.controller?.discard(message.id).catch(()=>Alert.alert(chatT("updateFailed"),chatT("cacheError")))},
       {text:chatT("cancel"),style:"cancel"}

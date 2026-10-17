@@ -265,7 +265,7 @@ export async function sendDirectMessage(input: DirectMessageInput) {
   if (error) {
     // Never retry an INSERT with a fresh id or a reduced payload on network/RLS
     // errors. A committed request may have lost only its acknowledgement.
-    const committed = await findSentMessage(id, input.threadId, input.senderId);
+    const committed = await findSentMessage(id, input.threadId, input.senderId).catch(() => undefined);
     if (committed) return committed;
     throw error;
   }

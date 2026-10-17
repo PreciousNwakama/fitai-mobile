@@ -32,7 +32,7 @@ export async function uploadCommunityFile(uri: string, path: string, contentType
   try { signed = await Promise.race([setup, deadline]); }
   finally { clearTimeout(setupTimer); if (abortSetup) signal?.removeEventListener("abort", abortSetup); }
   const { data, error } = signed;
-  if (error || !data) throw new Error(requestErrorMessage(error, "The upload could not be prepared."));
+  if (error || !data) throw Object.assign(new Error(requestErrorMessage(error, "The upload could not be prepared.")),{code:error?.name,status:Number((error as {statusCode?:string})?.statusCode) || undefined});
   const options = {
     httpMethod: "PUT",
     uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
@@ -76,6 +76,6 @@ export async function uploadCommunityFile(uri: string, path: string, contentType
   if (result.status < 200 || result.status >= 300) {
     let message = "The upload did not complete. Please try again.";
     try { const body = JSON.parse(result.body) as { message?: string; error?: string }; message = body.message || body.error || message; } catch { /* A proxy may return non-JSON. */ }
-    throw new Error(requestErrorMessage({ status: result.status, message }, message));
+    throw Object.assign(new Error(requestErrorMessage({ status: result.status, message }, message)),{status:result.status});
   }
 }

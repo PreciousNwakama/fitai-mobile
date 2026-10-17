@@ -1,7 +1,7 @@
-import { chatSendFailure } from "../utils/chatSendError";
+import { chatFailureDiagnostic, chatSendFailure } from "../utils/chatSendError";
 import type { DirectMessage, DirectMessageInput, DirectMessagePage, DirectThread, MessageChange, MessageCursor, ThreadUserState } from "../services/MessagingService";
 
-export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; localAttachments?: {type:"image"|"video"|"file";uri:string}[]; status: "pending" | "sending" | "failed"; failure?: ReturnType<typeof chatSendFailure> };
+export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; localAttachments?: {type:"image"|"video"|"file";uri:string}[]; status: "pending" | "sending" | "failed"; failure?: ReturnType<typeof chatSendFailure>; diagnostic?:ReturnType<typeof chatFailureDiagnostic> };
 export type ConversationSnapshot = { accessRevoked?: boolean; messages: DirectMessage[]; pending: PendingMessage[]; state?: ThreadUserState; loading: boolean; loadingOlder: boolean; hasMore: boolean; offline: boolean; failure?: ReturnType<typeof chatSendFailure>; error?: "load" | "older" | "sync" | "storage" | "read"; revision: number };
 export type ConversationDependencies = {
   authorize?(): Promise<{visibleFrom?: string|null}>;
@@ -294,7 +294,7 @@ export class ReliableConversation {
         void this.deps.release?.(queued).catch(() => undefined);
       } catch (error) {
         const failure = chatSendFailure(error);
-        this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "failed", failure } : row), offline: failure === "connection" });
+        this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "failed", failure, diagnostic:chatFailureDiagnostic(error) } : row), offline: failure === "connection" });
         this.saveCache();
         break; // Preserve outgoing order and avoid flooding an offline connection.
       }
