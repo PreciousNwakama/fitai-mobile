@@ -126,7 +126,7 @@ export function ChatDetailScreen() {
   const threadId = route.params?.threadId ?? route.params?.recipientUserId ?? "sarah-fit";
   const metadataScope=JSON.stringify([user?.id,threadId]);
   const [threadMetadata,setThreadMetadata]=useState<{scope:string;group:boolean;recipientId?:string}>({scope:"",group:false});
-  const recipientUserId = route.params?.recipientUserId ?? (threadMetadata.scope === metadataScope ? threadMetadata.recipientId : undefined);
+  const recipientUserId = (threadMetadata.scope === metadataScope ? threadMetadata.recipientId : undefined) ?? route.params?.recipientUserId;
   const isGroup = route.params?.threadType === "group" || threadMetadata.scope === metadataScope && threadMetadata.group;
   const profile = profileLookup[threadId];
   const fallbackRecipient: { name: string; role: string; avatar?: string } = profile ? { ...profile, role: getRecipientRole(t, threadId, profile.role) } : {
@@ -134,7 +134,9 @@ export function ChatDetailScreen() {
     role: t("newFeatures.chatDetail.defaultRole"),
     avatar: undefined
   };
-  const [recipient, setRecipient] = useState(fallbackRecipient);
+  const recipientIdentityScope=JSON.stringify([user?.id,threadId,recipientUserId]);
+  const [loadedRecipient,setLoadedRecipient]=useState<{scope:string;value:typeof fallbackRecipient}>({scope:"",value:fallbackRecipient});
+  const recipient=loadedRecipient.scope===recipientIdentityScope?loadedRecipient.value:fallbackRecipient;
   const remoteEnabled = Boolean(user?.id && (isUuid(threadId) || recipientUserId && isUuid(recipientUserId)));
   const scope = JSON.stringify([user?.id,threadId,route.params?.recipientUserId]);
   const [resolution,setResolution] = useState<{owner:string;id:string|null}>({owner:scope,id:null});
@@ -241,10 +243,10 @@ export function ChatDetailScreen() {
     if (!recipientUserId) return;
     let active=true;
     void loadPublicChatProfile(recipientUserId).then((live) => {
-      if (active && live) setRecipient({ name: live.name, role: live.handle || t("newFeatures.chatDetail.defaultRole"), avatar: live.avatarUrl });
+      if (active && live) setLoadedRecipient({scope:recipientIdentityScope,value:{ name: live.name, role: live.handle || t("newFeatures.chatDetail.defaultRole"), avatar: live.avatarUrl }});
     }).catch(()=>undefined);
     return()=>{active=false;};
-  }, [recipientUserId,user?.id]));
+  }, [recipientUserId,user?.id,recipientIdentityScope]));
 
   useEffect(() => {
     if (!remoteEnabled || !user?.id) return;
@@ -296,7 +298,7 @@ export function ChatDetailScreen() {
   const errorKey = chatHeaderStatus(reliable.snapshot, resolveError, draftError, remoteEnabled && !resolvedThreadId && !resolveError);
   useEffect(() => { if (errorKey) AccessibilityInfo.announceForAccessibility(chatT(errorKey)); }, [errorKey, i18n.language]);
 
-  const recipientDisplayName = isGroup ? group?.title ?? route.params?.recipientName ?? chatT("group") : profile?.name ?? route.params?.recipientName ?? (recipientUserId ? recipient.name : t("newFeatures.chatDetail.defaultName"));
+  const recipientDisplayName = isGroup ? group?.title ?? route.params?.recipientName ?? chatT("group") : recipient.name;
   const groupedDate = chatDate(new Date(), { month: "short", day: "numeric" });
   useEffect(() => {
     const target = route.params?.focusMessageId;
