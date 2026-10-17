@@ -74,7 +74,7 @@ function useMemberPages(threadId:string, query:string, all:boolean) {
 function Avatar({member,size=48}:{member:ChatGroupMember;size?:number}) {
   const [failed,setFailed]=useState(false);
   useEffect(()=>setFailed(false),[member.avatarUrl]);
-  return <View accessible={false} style={[s.avatar,{width:size,height:size}]}>{member.avatarUrl&&!failed ? <Image source={{uri:member.avatarUrl}} onError={()=>setFailed(true)} style={{width:size,height:size}}/> : <Text style={{fontSize:size*.55}}>{getFruitEmoji(groupMemberName(member))}</Text>}</View>;
+  return <View accessible={false} style={[s.avatar,{width:size,height:size}]}>{member.avatarUrl&&!failed ? <Image source={{uri:member.avatarUrl}} onError={()=>setFailed(true)} style={{width:size,height:size}}/> : <Text style={{fontSize:size*.55}}>{getFruitEmoji(member.name||member.handle)}</Text>}</View>;
 }
 function Status({loading,error,retry}:{loading:boolean;error:boolean;retry:()=>void}) {
   return <View style={s.status}>{loading?<ActivityIndicator accessibilityLabel={chatT("loading")} color={c.primary}/>:null}{error?<><Text style={s.subtitle}>{chatT("statusLoadFailed")}</Text><Pressable accessibilityRole="button" onPress={retry} style={s.retry}><Text style={s.link}>{chatT("retry")}</Text></Pressable></>:null}</View>;

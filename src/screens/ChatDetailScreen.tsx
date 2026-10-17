@@ -1,3 +1,4 @@
+import { ProfileAvatar } from "../components/ProfileAvatar";
 import {claimGroupAccessNotice} from "../services/GroupManagementService";
 import {useGroupManagement} from "../data/useGroupManagement";
 import { chatPalette } from "../theme/chatPalette";
@@ -15,7 +16,7 @@ import { useChatDraft } from "../data/useChatDraft";
 import { compareMessages, concealRecalledMessage } from "../data/chatReliability";
 import { chatT, chatDate, chatTime, chatLocale, chatMessageText, chatNumber } from "../utils/chatLocalization";
 import { ChatModal, ChatReturnFocus } from "../components/chat/ChatModal";
-import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
@@ -26,7 +27,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { LinearGradient } from "expo-linear-gradient";
 import { AlertCircle, Check, CheckCheck, Clock, Bell, Camera, CheckSquare, ChevronLeft, Copy, CornerUpLeft, Languages, MapPin, MoreHorizontal, Paperclip, Play, RefreshCw, RotateCcw, Send, Share2, Trash2, Video, Volume2, X } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ActivityIndicator, Alert, BackHandler, Modal, Keyboard, Image, AccessibilityInfo, KeyboardAvoidingView, Platform, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
@@ -236,14 +237,14 @@ export function ChatDetailScreen() {
     }finally{reminderSavingRef.current=false;if(currentScopeRef.current===owner)setReminderBusy(false);}
   }
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (!recipientUserId) return;
     let active=true;
     void loadPublicChatProfile(recipientUserId).then((live) => {
-      if (active && live) setRecipient({ name: live.name, role: live.handle || t("newFeatures.chatDetail.defaultRole"), avatar: live.avatarUrl || fallbackRecipient.avatar });
+      if (active && live) setRecipient({ name: live.name, role: live.handle || t("newFeatures.chatDetail.defaultRole"), avatar: live.avatarUrl });
     }).catch(()=>undefined);
     return()=>{active=false;};
-  }, [recipientUserId]);
+  }, [recipientUserId,user?.id]));
 
   useEffect(() => {
     if (!remoteEnabled || !user?.id) return;
@@ -520,7 +521,7 @@ export function ChatDetailScreen() {
             <ChevronLeft color={chatPalette.muted} size={24} strokeWidth={2.6} />
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={isGroup ? chatT("groupInfo") : chatT("viewProfileOf", {name:recipient.name})} accessibilityState={{disabled:!isGroup && !recipientUserId}} disabled={!isGroup && !recipientUserId} onPress={() => isGroup ? showGroupMembers() : recipientUserId && navigation.navigate("UserProfile", { userId: recipientUserId })} style={({ pressed }) => [styles.recipientButton, pressed && styles.pressed]}>
-            {recipient.avatar ? <Image source={{ uri: recipient.avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarEmoji}>{getFruitEmoji(recipient.name)}</Text></View>}
+            <ProfileAvatar uri={recipient.avatar} name={recipient.name} size={48} style={styles.avatar}/>
             <View style={styles.recipientCopy}>
               <View style={styles.recipientTitleRow}><Text style={[styles.recipientName,{flexShrink:1}]} numberOfLines={1}>{recipientDisplayName}</Text>{isGroup && group ? <Text style={styles.groupMemberCount}>({chatNumber(group.members.length)})</Text> : null}</View>
               {errorKey ? <Text accessibilityLiveRegion="polite" numberOfLines={2} style={styles.recipientRole}>{chatT(errorKey)}</Text> : null}
@@ -584,7 +585,7 @@ export function ChatDetailScreen() {
             const senderName = sender?.alias?.trim() || sender?.name || chatT("member");
             return (
               <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)}><View style={[styles.messageRow, mine && styles.messageRowMine]}>
-                {isGroup && !mine ? <View accessible={false} style={styles.senderAvatar}>{sender?.avatarUrl ? <Image source={{uri:sender.avatarUrl}} style={styles.senderAvatarImage}/> : <Text style={styles.senderAvatarFallback}>{getFruitEmoji(senderName)}</Text>}</View> : null}
+                {isGroup && !mine ? <View accessible={false} style={styles.senderAvatar}><ProfileAvatar uri={sender?.avatarUrl} name={sender?.name||sender?.handle} size={32}/></View> : null}
                 <View style={isGroup && !mine ? styles.groupMessageContent : styles.messageContent}>
                 {isGroup && !mine && (reliable.snapshot.state?.showNicknames??groupPersonal?.showNicknames??true) ? <Text numberOfLines={1} style={styles.senderName}>{senderName}</Text> : null}
                 <Pressable accessible={false} onPress={() => message.delivery==="failed" ? showFailedMessage(message) : selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, isGroup && !mine && styles.groupMessageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
@@ -692,7 +693,7 @@ function SharedPostMessageCard({ post, onPress }: { post?: CommunityPost; onPres
   if (!post) return <View style={sharedStyles.unavailable}><Text style={sharedStyles.unavailableTitle}>{chatT("postUnavailable")}</Text><Text style={sharedStyles.unavailableText}>{chatT("postUnavailableBody")}</Text></View>;
   const video = post.mediaType === "video";
   return <Pressable accessibilityRole="button" accessibilityLabel={chatT("openPost", {name:post.authorName})} onPress={onPress} style={sharedStyles.card}>
-    <View style={sharedStyles.authorRow}>{post.avatarUrl ? <Image source={{ uri: post.avatarUrl }} style={sharedStyles.avatar} /> : <View style={[sharedStyles.avatar, sharedStyles.avatarFallback]}><Text style={sharedStyles.initial}>{post.authorName.slice(0, 1)}</Text></View>}<View style={{ flex: 1 }}><Text numberOfLines={1} style={sharedStyles.author}>{post.authorName}</Text>{post.authorHandle ? <Text numberOfLines={1} style={sharedStyles.handle}>@{post.authorHandle.replace(/^@/, "")}</Text> : null}</View></View>
+    <View style={sharedStyles.authorRow}><ProfileAvatar uri={post.avatarUrl} name={post.authorName} size={34} style={sharedStyles.avatar}/><View style={{ flex: 1 }}><Text numberOfLines={1} style={sharedStyles.author}>{post.authorName}</Text>{post.authorHandle ? <Text numberOfLines={1} style={sharedStyles.handle}>@{post.authorHandle.replace(/^@/, "")}</Text> : null}</View></View>
     {post.imageUrl ? <View style={sharedStyles.mediaWrap}>{video ? <VideoThumbnailPreview uri={post.imageUrl} style={sharedStyles.media} /> : <Image source={{ uri: post.imageUrl }} style={sharedStyles.media} />}{video ? <View style={sharedStyles.play}><Play color="#fff" fill="#fff" size={22} /></View> : null}</View> : null}
     <Text numberOfLines={3} style={sharedStyles.caption}>{post.body || post.title || chatT("post")}</Text>
     <Text style={sharedStyles.open}>{chatT("viewPost")}</Text>

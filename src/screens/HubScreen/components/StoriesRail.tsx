@@ -1,3 +1,4 @@
+import { ProfileAvatar } from "../../../components/ProfileAvatar";
 import { Plus } from "lucide-react-native";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -25,7 +26,7 @@ function groupStories(stories: HubStory[]) {
 }
 
 function Avatar({ avatar, name, size = 62 }: { avatar?: string; name: string; size?: number }) {
-  return avatar ? <Image source={{ uri: avatar }} style={[styles.storyAvatar, { width: size, height: size, borderRadius: size / 2 }]} /> : <View style={[styles.storyAvatar, styles.storyAvatarFallback, { width: size, height: size, borderRadius: size / 2 }]}><Text style={styles.storyAvatarInitial}>{name.slice(0, 1).toUpperCase()}</Text></View>;
+  return <ProfileAvatar uri={avatar} name={name} size={size}/>;
 }
 
 function StoryRing({ avatar, name, status }: { avatar?: string; name: string; status: "own" | "unseen" | "viewed" }) {

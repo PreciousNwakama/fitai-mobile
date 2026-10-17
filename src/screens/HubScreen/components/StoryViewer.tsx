@@ -1,3 +1,4 @@
+import { ProfileAvatar } from "../../../components/ProfileAvatar";
 import { useEvent, useEventListener } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { ChevronLeft, ChevronRight, Pause, Play, RefreshCw, Volume2, VolumeX, X } from "lucide-react-native";
@@ -84,7 +85,7 @@ function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onP
   return <View style={[styles.storyViewer, { paddingTop: Math.max(16, insets.top + 8), paddingBottom: Math.max(16, insets.bottom + 8) }]}>
     <View style={styles.storyProgressRow}>{group.stories.map((item, index) => <View key={item.id} style={styles.storyProgressTrack}><View style={[styles.storyProgressFill, { backgroundColor: "#fff", width: `${index < storyIndex ? 100 : index === storyIndex ? progress * 100 : 0}%` }]} /></View>)}</View>
     <View style={styles.storyViewerHeader}>
-      <Pressable accessibilityRole="button" accessibilityLabel={group.userName} onPress={() => onProfile?.(group.userId)} style={styles.storyViewerIdentity}><View style={styles.storyViewerAvatar}>{group.avatar ? <Image source={{ uri: group.avatar }} style={styles.storyViewerAvatarImage} /> : <Text style={styles.storyViewerAvatarText}>{group.userName.slice(0, 1)}</Text>}</View><View><Text style={styles.storyViewerName}>{group.userName}</Text><Text style={styles.storyViewerTime}>Peefit · {chatTime(new Date(story.createdAt))}</Text></View></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={group.userName} onPress={() => onProfile?.(group.userId)} style={styles.storyViewerIdentity}><View style={styles.storyViewerAvatar}><ProfileAvatar uri={group.avatar} name={group.userName} size={34}/></View><View><Text style={styles.storyViewerName}>{group.userName}</Text><Text style={styles.storyViewerTime}>Peefit · {chatTime(new Date(story.createdAt))}</Text></View></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={chatT("storyClose")} onPress={onClose} style={styles.storyViewerClose}><X color="#fff" size={22} /></Pressable>
     </View>
     <View style={styles.storyViewerMedia}>
