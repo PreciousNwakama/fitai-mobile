@@ -1,7 +1,7 @@
 import { useEvent } from "expo";
 import { refreshChannelMedia } from "../services/ChannelMediaService";
 import { GestureHandlerRootView, ScrollView as GestureScrollView } from "react-native-gesture-handler";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppState, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useIsFocused } from "@react-navigation/native";
@@ -39,7 +39,12 @@ function ChannelImage({item,width,height}:{item:PostMediaItem;width:number;heigh
 function ChannelVideo({uri,path,paused}:{uri:string;path?:string;paused:boolean}) {
   const {t}=useTranslation();const player=useVideoPlayer(uri);
   const {status}=useEvent(player,"statusChange",{status:player.status});
-  useEffect(()=>{if(paused)player.pause();else if(status==="readyToPlay")player.play();return()=>player.pause();},[player,paused,status]);
-  const retry=async()=>{try{await player.replaceAsync(path?await refreshChannelMedia(path):uri);}catch{/* Preserve native error and retry control. */}};
+  const lifetime=useRef({player,active:true});
+  if(lifetime.current.player!==player){lifetime.current.active=false;lifetime.current={player,active:true};}
+  const token=lifetime.current;
+  useLayoutEffect(()=>{token.active=true;return()=>{token.active=false;};},[player]);
+  const safely=(action:()=>void)=>{if(!token.active)return;try{action();}catch{/* Ignore a native release racing a queued callback. */}};
+  useEffect(()=>safely(()=>{if(paused)player.pause();else if(status==="readyToPlay")player.play();}),[player,paused,status]);
+  const retry=async()=>{try{const fresh=path?await refreshChannelMedia(path):uri;if(token.active)await player.replaceAsync(fresh);}catch{/* Preserve native error and retry control. */}};
   return status==="error"?<Pressable accessibilityRole="button" onPress={()=>void retry()} style={{padding:18}}><Text>{t("community.mediaLoadFailed")} {t("common.retry")}</Text></Pressable>:<VideoView player={player} nativeControls contentFit="contain" style={{flex:1}}/>;
 }

@@ -13,7 +13,7 @@ import { ActivityIndicator, AppState, Image, Pressable, ScrollView, StyleSheet, 
 import { LinearGradient } from "expo-linear-gradient";
 import type { HubPost } from "../hooks/useHubData";
 import { colors, styles } from "../styles";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { recordPremiumPostView } from "../../../data/community";
 import { VideoThumbnailPreview } from "../../../components/VideoThumbnailPreview";
 
@@ -114,11 +114,16 @@ function InlineFeedVideo({ uri, active, paused, muted, onMutedChange, onExpand }
 function InlinePlayer({ uri, muted, paused }: { uri: string; muted: boolean; paused: boolean }) {
   const player = useVideoPlayer(uri, (instance) => { instance.loop = true; instance.muted = muted; instance.staysActiveInBackground = false; });
   const { status } = useEvent(player, "statusChange", { status: player.status });
+  const lifetime=useRef({player,active:true});
+  if(lifetime.current.player!==player){lifetime.current.active=false;lifetime.current={player,active:true};}
+  const token=lifetime.current;
+  useLayoutEffect(()=>{token.active=true;return()=>{token.active=false;};},[player]);
+  const safely=(action:()=>void)=>{if(!token.active)return;try{action();}catch{/* Ignore a native release racing a queued callback. */}};
   const pausedRef = useRef(paused); pausedRef.current = paused;
-  useEffect(() => { if (!paused && status === "readyToPlay" && AppState.currentState === "active") player.play(); else player.pause(); }, [paused, status, player]);
-  useEffect(() => { player.muted = muted; }, [muted, player]);
-  useEffect(() => { const subscription = AppState.addEventListener("change", (state) => { if (state !== "active" || pausedRef.current) player.pause(); else if (player.status === "readyToPlay") player.play(); }); return () => subscription.remove(); }, [player]);
-  return <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 1 }]}><VideoView pointerEvents="none" player={player} nativeControls={false} contentFit="cover" surfaceType="textureView" style={StyleSheet.absoluteFill} />{status === "loading" ? <View pointerEvents="none" style={inlineStyles.loading}><ActivityIndicator color="#fff" /></View> : status === "error" ? <View pointerEvents="box-none" style={[inlineStyles.loading, { zIndex: 2 }]}><Text style={{color:"#fff"}}>Video could not be loaded.</Text><Pressable accessibilityRole="button" accessibilityLabel="Retry video" onPress={event => { event.stopPropagation(); void player.replaceAsync(uri).then(() => { if (!pausedRef.current && AppState.currentState === "active") player.play(); }).catch(() => undefined); }} style={{ minHeight: 48, padding: 12 }}><Text style={{color:"#fff",fontWeight:"700"}}>Retry</Text></Pressable></View> : null}</View>;
+  useEffect(() => safely(() => { if (!paused && status === "readyToPlay" && AppState.currentState === "active") player.play(); else player.pause(); }), [paused, status, player]);
+  useEffect(() => safely(() => { player.muted = muted; }), [muted, player]);
+  useEffect(() => { const subscription = AppState.addEventListener("change", (state) => safely(() => { if (state !== "active" || pausedRef.current) player.pause(); else if (player.status === "readyToPlay") player.play(); })); return () => subscription.remove(); }, [player]);
+  return <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 1 }]}><VideoView pointerEvents="none" player={player} nativeControls={false} contentFit="cover" surfaceType="textureView" style={StyleSheet.absoluteFill} />{status === "loading" ? <View pointerEvents="none" style={inlineStyles.loading}><ActivityIndicator color="#fff" /></View> : status === "error" ? <View pointerEvents="box-none" style={[inlineStyles.loading, { zIndex: 2 }]}><Text style={{color:"#fff"}}>Video could not be loaded.</Text><Pressable accessibilityRole="button" accessibilityLabel="Retry video" onPress={event => { event.stopPropagation(); safely(()=>{void player.replaceAsync(uri).then(() => safely(()=>{ if (!pausedRef.current && AppState.currentState === "active") player.play(); })).catch(() => undefined);}); }} style={{ minHeight: 48, padding: 12 }}><Text style={{color:"#fff",fontWeight:"700"}}>Retry</Text></Pressable></View> : null}</View>;
 }
 
 const inlineStyles = StyleSheet.create({ moreButton: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" }, followButton: { minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.primary }, followingButton: { backgroundColor: "#F4F0FC", borderWidth: 1, borderColor: "#DED4F2" }, followText: { color: "#fff", fontSize: 12, fontWeight: "800" }, followingText: { color: colors.primary }, repostAttribution: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 10, paddingHorizontal: 3 }, repostAttributionText: { color: colors.secondary, fontSize: 12, fontWeight: "800" }, repostIcon: { width: 31, height: 31, alignItems: "center", justifyContent: "center" }, repostCheck: { position: "absolute", right: -2, bottom: -1, width: 14, height: 14, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: colors.secondary, borderWidth: 1.5, borderColor: "#fff" }, sound: { zIndex: 3, position: "absolute", right: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.58)" }, loading: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.2)" } });

@@ -19,24 +19,27 @@ assert.equal(storyReleaseAction(100, 0, 80, 90, 100), 'resume');
 const source = ts.createSourceFile('viewer.tsx', fs.readFileSync('src/screens/HubScreen/components/StoryViewer.tsx', 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const jsx = (type, props) => ({ type, props });
 function flatten(node, rows = []) { if (Array.isArray(node)) node.forEach(child => flatten(child, rows)); else if (node?.props) { rows.push(node); flatten(node.props.children, rows); } return rows; }
-function harness(name, additions = {}) {
-  const declaration = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
+function harness(name, additions = {}, file) {
+  const componentSource=file?ts.createSourceFile(file,fs.readFileSync(file,"utf8"),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX):source;
+  const declaration = componentSource.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
   let index = 0, effects = [], now = 0;
+  const layoutCleanups=new Set();
   const slots = [], intervals = new Set(), appListeners = new Set();
   const context = { exports: {}, ...utility.exports, require: () => ({ jsx, jsxs: jsx }), performance: { now: () => now },
     useTranslation: () => ({}), useSafeAreaInsets: () => ({ top: 24, bottom: 20 }), chatT: key => key, chatTime: () => '12:00', Date,
     useState: initial => { const i = index++; slots[i] ??= { value: typeof initial === 'function' ? initial() : initial }; return [slots[i].value, value => { slots[i].value = typeof value === 'function' ? value(slots[i].value) : value; }]; },
     useRef: initial => { const i = index++; return slots[i] ??= { current: initial }; },
     useMemo: fn => { const i = index++; return (slots[i] ??= { value: fn() }).value; },
+    useLayoutEffect:(fn,deps)=>context.useEffect(()=>{const cleanup=fn();layoutCleanups.add(cleanup);return()=>{layoutCleanups.delete(cleanup);cleanup?.();};},deps),
     useEffect: (fn, deps) => { const i = index++, previous = slots[i]; if (!previous || deps.some((dep, j) => dep !== previous.deps[j])) { effects.push(() => { previous?.cleanup?.(); slots[i] = { deps, cleanup: fn() }; }); } },
     setInterval: fn => { intervals.add(fn); return fn; }, clearInterval: fn => intervals.delete(fn),
     AppState: { currentState: 'active', addEventListener: (_, fn) => { appListeners.add(fn); return { remove: () => appListeners.delete(fn) }; } },
     PanResponder: { create: callbacks => ({ panHandlers: callbacks }) }, styles: new Proxy({}, { get: () => ({}) }), ...additions };
   function tags(node) { if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && ts.isIdentifier(node.tagName)) context[node.tagName.text] ??= node.tagName.text; ts.forEachChild(node, tags); } tags(declaration);
-  vm.runInNewContext(compile('export ' + declaration.getText(source)), context);
+  vm.runInNewContext(compile('export ' + declaration.getText(componentSource)), context);
   return { render(props) { index = 0; effects = []; const tree = context.exports[name](props); effects.forEach(fn => fn()); return flatten(tree); },
     tick(value) { now = value; intervals.forEach(fn => fn()); }, app(state) { context.AppState.currentState = state; appListeners.forEach(fn => fn(state)); },
-    dispose() { slots.forEach(slot => slot?.cleanup?.()); assert.equal(intervals.size, 0); assert.equal(appListeners.size, 0); } };
+    dispose(beforePassive=()=>{}) { layoutCleanups.forEach(cleanup=>cleanup?.());beforePassive();slots.forEach(slot => slot?.cleanup?.()); assert.equal(intervals.size, 0); assert.equal(appListeners.size, 0); } };
 }
 let advanced = 0, previous = 0;
 const story = { id: 'photo', uri: 'file:///photo.jpg', mediaType: 'image', createdAt: 0, caption: 'Read me' }, group = { userName: 'Owner', stories: [story, { id: 'next' }] };
@@ -83,6 +86,21 @@ video.render(videoProps); player.status = 'loading'; video.render(videoProps); a
 player.status = 'readyToPlay'; video.render(videoProps); assert.equal(player.playing, true);
 video.app('background'); assert.equal(player.playing, false); video.render({ ...videoProps, paused: true }); video.app('active'); video.render(videoProps);
 listeners.timeUpdate({ currentTime: 30 }); assert.equal(progress, 1); assert.equal(ended, 1);
-video.render({ ...videoProps, paused: true }); player.currentTime = 30; video.render(videoProps); assert.equal(ended, 2); assert.equal(progress, 1);
+video.render({ ...videoProps, paused: true }); player.currentTime = 30; video.render(videoProps); assert.equal(ended, 1); assert.equal(progress, 1);
 player.status = 'error'; video.render(videoProps); assert.equal(errors, 1); assert.equal(player.playing, false); video.dispose();
+// Expo releases hook-owned players in passive cleanup, before later caller effects.
+// Poison every native property/method after that release; late events must not touch it.
+let released=false,nativeAfterRelease=0,completions=0;const queued={};
+const nativeState={status:'readyToPlay',playing:false,currentTime:0,duration:3,play(){this.playing=true;},pause(){this.playing=false;}};
+const strictPlayer=new Proxy(nativeState,{get(target,key){if(released){nativeAfterRelease++;throw Error('Cannot use shared object that was already released');}return target[key];},set(target,key,value){if(released){nativeAfterRelease++;throw Error('released');}target[key]=value;return true;}});
+const strict=harness('VideoStoryPlayer',{useVideoPlayer:()=>strictPlayer,useEvent:()=>({status:strictPlayer.status}),useEventListener:(_,event,callback)=>queued[event]=callback});
+const strictProps={uri:'short-video',paused:false,muted:false,onProgress:()=>{},onFinished:()=>completions++,onError:()=>{}};
+strict.render(strictProps);queued.timeUpdate({currentTime:3});queued.playToEnd();assert.equal(completions,1,'Progress and native end share one completion');
+strict.dispose(()=>{released=true;});queued.timeUpdate({currentTime:3});queued.playToEnd();queued.statusChange({status:'error'});assert.equal(nativeAfterRelease,0,'No property reads or native calls after release');assert.equal(completions,1);
+let staleAdvances=0;const closing=harness('StoryFrame');const closingRows=closing.render({...props,story:{...story,id:'video-frame',mediaType:'video'},onNext:()=>staleAdvances++});const lateComplete=closingRows.find(row=>row.type==='VideoStoryPlayer').props.onFinished;closing.dispose();lateComplete();assert.equal(staleAdvances,0,'Old frame completion cannot navigate a new frame');
+for(const [file,name] of [['src/components/ChannelPostMedia.tsx','ChannelVideo'],['src/screens/HubScreen/components/CommunityPostCard.tsx','InlinePlayer']]){
+ let gone=false,lateNative=0;const state={status:'readyToPlay',play(){},pause(){}};const native=new Proxy(state,{get(target,key){if(gone){lateNative++;throw Error('already released');}return target[key];},set(target,key,value){if(gone){lateNative++;throw Error('already released');}target[key]=value;return true;}});
+ const surface=harness(name,{useVideoPlayer:()=>native,useEvent:()=>({status:'readyToPlay'}),StyleSheet:{absoluteFill:{}},inlineStyles:{},useTranslation:()=>({t:key=>key})},file);
+ surface.render({uri:'clip',paused:false,muted:false});surface.dispose(()=>{gone=true;});assert.equal(lateNative,0,name+' never pauses during post-release cleanup');
+}
 console.log('PASS story playback: 60-second visible photo timing, loading/hold/manual/background pauses, release without navigation, gesture direction, one completion, playback-position progress, short-video ending, buffering/error pause, accessible controls and cleanup.');

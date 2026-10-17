@@ -2,7 +2,7 @@ import { ProfileAvatar } from "../../../components/ProfileAvatar";
 import { useEvent, useEventListener } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { ChevronLeft, ChevronRight, Pause, Play, RefreshCw, Volume2, VolumeX, X } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActivityIndicator, AppState, Image, Modal, PanResponder, Pressable, Text, View } from "react-native";
@@ -40,6 +40,8 @@ export function StoryViewer({ groups, initialGroupIndex, onClose, onViewed, onPr
 function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onProfile, onPost }: { group: StoryGroup; story: HubStory; storyIndex: number; onClose: () => void; onPrevious: () => void; onNext: () => void; onProfile?: (id: string) => void; onPost?: (id: string) => void }) {
   useTranslation();
   const insets = useSafeAreaInsets();
+  const active=useRef(true);
+  useLayoutEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   const [uri, setUri] = useState(story.mediaStoragePath ? "" : story.uri);
   const [error, setError] = useState(false), [loaded, setLoaded] = useState(false), [retry, setRetry] = useState(0);
   const [held, setHeld] = useState(false), [manualPause, setManualPause] = useState(false);
@@ -51,7 +53,7 @@ function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onP
   const clock = useRef(new StoryPhotoClock()), finished = useRef(false);
   const callbacks = useRef({ onPrevious, onNext }); callbacks.current = { onPrevious, onNext };
   const gesture = useRef({ started: 0, width: 1 });
-  const complete = () => { if (!pausedRef.current && !finished.current) { finished.current = true; nextRef.current(); } };
+  const complete = () => { if (active.current && !pausedRef.current && !finished.current) { finished.current = true; nextRef.current(); } };
   useEffect(() => {
     const sub = AppState.addEventListener("change", state => { if (state !== "active") clock.current.update(performance.now(), false); pausedRef.current = state !== "active" || held || manualPause; setForeground(state === "active"); });
     return () => sub.remove();
@@ -68,15 +70,15 @@ function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onP
   useEffect(() => {
     if (story.mediaType !== "image") return;
     const running = !paused && loaded && !error;
-    const tick = () => { const value = clock.current.update(performance.now(), running); setProgress(value); if (value >= 1) complete(); };
+    const tick = () => { if(!active.current)return;const value = clock.current.update(performance.now(), running); setProgress(value); if (value >= 1) complete(); };
     tick(); const interval = setInterval(tick, 50);
     return () => { clearInterval(interval); clock.current.update(performance.now(), false); };
   }, [paused, loaded, error, story.mediaType]);
   const responder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: () => { gesture.current.started = performance.now(); clock.current.update(performance.now(), false); pausedRef.current = true; setHeld(true); },
+    onPanResponderGrant: () => { if(!active.current)return;gesture.current.started = performance.now(); clock.current.update(performance.now(), false); pausedRef.current = true; setHeld(true); },
     onPanResponderRelease: (event, motion) => {
-      setHeld(false);
+      if(!active.current)return;setHeld(false);
       const action = storyReleaseAction(performance.now() - gesture.current.started, motion.dx, motion.dy, event.nativeEvent.locationX, gesture.current.width);
       if (action === "next") callbacks.current.onNext(); else if (action === "previous") callbacks.current.onPrevious();
     },
@@ -108,24 +110,32 @@ function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onP
 function VideoStoryPlayer({ uri, paused, muted, onProgress, onFinished, onError }: { uri: string; paused: boolean; muted: boolean; onProgress: (value: number) => void; onFinished: () => void; onError: () => void }) {
   const player = useVideoPlayer(uri, instance => { instance.loop = false; instance.staysActiveInBackground = false; instance.timeUpdateEventInterval = .05; });
   const { status } = useEvent(player, "statusChange", { status: player.status });
+  const completed=useRef(false);
+  const lifetime=useRef({player,active:true});
+  if(lifetime.current.player!==player){lifetime.current.active=false;lifetime.current={player,active:true};completed.current=false;}
+  const token=lifetime.current;
+  // Layout cleanup precedes Expo's passive-effect release. Never pause in cleanup.
+  useLayoutEffect(()=>{token.active=true;return()=>{token.active=false;};},[player]);
   const pausedRef = useRef(paused); pausedRef.current = paused;
-  useEventListener(player, "timeUpdate", ({ currentTime }) => {
-    if (pausedRef.current || player.status !== "readyToPlay" || !player.playing) return;
-    const progress = storyVideoProgress(currentTime, player.duration); onProgress(progress);
-    if (progress >= 1) { player.pause(); onFinished(); }
-  });
-  useEventListener(player, "playToEnd", () => { if (!pausedRef.current && player.status !== "error") { onProgress(1); onFinished(); } });
-  useEventListener(player, "statusChange", ({ status: next }) => { if (next === "error") onError(); });
-  useEffect(() => {
-    if (!paused && status === "readyToPlay") {
-      if (storyVideoProgress(player.currentTime, player.duration) >= 1) { onProgress(1); onFinished(); } else player.play();
+  const safely=(action:()=>void)=>{if(!token.active)return;try{action();}catch{/* Native release can race a queued event; never use a released player. */}};
+  const finish=()=>{if(!token.active||pausedRef.current||completed.current)return;completed.current=true;onProgress(1);onFinished();};
+  useEventListener(player, "timeUpdate", ({ currentTime }) => safely(()=>{
+    if (pausedRef.current || completed.current || player.status !== "readyToPlay" || !player.playing) return;
+    const progress = storyVideoProgress(currentTime, player.duration);
+    if (progress >= 1) finish(); else onProgress(progress);
+  }));
+  useEventListener(player, "playToEnd", () => safely(()=>{if(player.status!=="error")finish();}));
+  useEventListener(player, "statusChange", ({ status: next }) => { if(token.active && next === "error") onError(); });
+  useEffect(() => safely(()=>{
+    if (!paused && status === "readyToPlay" && !completed.current) {
+      if (storyVideoProgress(player.currentTime, player.duration) >= 1) finish(); else player.play();
     } else player.pause();
-  }, [paused, status, player]);
-  useEffect(() => { if (status === "error") onError(); }, [status]);
-  useEffect(() => { player.muted = muted; }, [muted, player]);
+  }), [paused, status, player]);
+  useEffect(() => { if (token.active && status === "error") onError(); }, [status]);
+  useEffect(() => safely(()=>{ player.muted = muted; }), [muted, player]);
   useEffect(() => {
-    const sub = AppState.addEventListener("change", state => { if (state !== "active") { pausedRef.current = true; player.pause(); } });
-    return () => { sub.remove(); player.pause(); };
+    const sub = AppState.addEventListener("change", state => { if (!token.active)return;if(state !== "active") { pausedRef.current = true; safely(()=>player.pause()); } });
+    return () => sub.remove();
   }, [player]);
   return <View style={styles.storyVideoContainer}><VideoView player={player} style={styles.storyViewerImage} nativeControls={false} contentFit="contain" />{status === "loading" || status === "idle" ? <View pointerEvents="none" style={styles.storyVideoState}><ActivityIndicator color="#fff" /><Text style={styles.storyVideoStatusText}>{chatT("storyLoading")}</Text></View> : null}</View>;
 }
