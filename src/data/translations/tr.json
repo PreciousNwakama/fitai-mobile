@@ -2426,7 +2426,9 @@
     "scanProfile": "Profil tara",
     "acceptFriend": "Arkadaşlığı kabul et",
     "addFriend": "Arkadaş ekle",
-    "alertsOn": "İçerik üreticisi bildirimleri açık."
+    "alertsOn": "İçerik üreticisi bildirimleri açık.",
+    "posts_one": "Gönderi",
+    "posts_other": "Gönderi"
   },
   "channelsRepair": {
     "channel": "Kanal",

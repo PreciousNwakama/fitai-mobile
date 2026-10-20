@@ -2421,7 +2421,9 @@
     "scanProfile": "Escanear perfil",
     "acceptFriend": "Aceptar amistad",
     "addFriend": "Añadir amigo",
-    "alertsOn": "Notificaciones del creador activadas."
+    "alertsOn": "Notificaciones del creador activadas.",
+    "posts_one": "Publicación",
+    "posts_other": "Publicaciones"
   },
   "channelsRepair": {
     "channel": "Canal",

@@ -2412,7 +2412,9 @@
     "scanProfile": "Scan a profile",
     "acceptFriend": "Accept friend",
     "addFriend": "Add friend",
-    "alertsOn": "Creator notifications enabled."
+    "alertsOn": "Creator notifications enabled.",
+    "posts_one": "Post",
+    "posts_other": "Posts"
   },
   "channelsRepair": {
     "channel": "Channel",

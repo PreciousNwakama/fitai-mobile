@@ -2426,7 +2426,9 @@
     "scanProfile": "प्रोफ़ाइल स्कैन करें",
     "acceptFriend": "मित्रता स्वीकार करें",
     "addFriend": "मित्र जोड़ें",
-    "alertsOn": "क्रिएटर सूचनाएँ चालू हैं।"
+    "alertsOn": "क्रिएटर सूचनाएँ चालू हैं।",
+    "posts_one": "पोस्ट",
+    "posts_other": "पोस्ट"
   },
   "channelsRepair": {
     "channel": "चैनल",

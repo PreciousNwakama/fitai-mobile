@@ -2430,7 +2430,11 @@
     "scanProfile": "Сканировать профиль",
     "acceptFriend": "Принять дружбу",
     "addFriend": "Добавить друга",
-    "alertsOn": "Уведомления автора включены."
+    "alertsOn": "Уведомления автора включены.",
+    "posts_one": "Публикация",
+    "posts_few": "Публикации",
+    "posts_many": "Публикаций",
+    "posts_other": "Публикации"
   },
   "channelsRepair": {
     "channel": "Канал",

@@ -2419,7 +2419,9 @@
     "scanProfile": "扫描个人资料",
     "acceptFriend": "接受好友请求",
     "addFriend": "添加好友",
-    "alertsOn": "已开启创作者通知。"
+    "alertsOn": "已开启创作者通知。",
+    "posts_one": "帖子",
+    "posts_other": "帖子"
   },
   "channelsRepair": {
     "channel": "频道",

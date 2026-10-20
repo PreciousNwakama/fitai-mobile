@@ -2430,7 +2430,11 @@
     "scanProfile": "Skanuj profil",
     "acceptFriend": "Akceptuj znajomość",
     "addFriend": "Dodaj znajomego",
-    "alertsOn": "Powiadomienia twórcy włączone."
+    "alertsOn": "Powiadomienia twórcy włączone.",
+    "posts_one": "Wpis",
+    "posts_few": "Wpisy",
+    "posts_many": "Wpisów",
+    "posts_other": "Wpisu"
   },
   "channelsRepair": {
     "channel": "Kanał",

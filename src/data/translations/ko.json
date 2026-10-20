@@ -2426,7 +2426,9 @@
     "scanProfile": "프로필 스캔",
     "acceptFriend": "친구 수락",
     "addFriend": "친구 추가",
-    "alertsOn": "크리에이터 알림이 켜져 있습니다."
+    "alertsOn": "크리에이터 알림이 켜져 있습니다.",
+    "posts_one": "게시물",
+    "posts_other": "게시물"
   },
   "channelsRepair": {
     "channel": "채널",

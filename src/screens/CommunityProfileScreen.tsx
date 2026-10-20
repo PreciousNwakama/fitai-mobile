@@ -2,7 +2,6 @@ import { ProfileAvatar } from "../components/ProfileAvatar";
 import { mergePostLikes, subscribePostLikes } from "../services/PostLikeService";
 import { PostDetailSheet } from "../components/PostDetailSheet";
 import { SavedPostsCollection } from "../components/SavedPostsCollection";
-import { useOpenNotifications } from "../hooks/useOpenNotifications";
 import { DrawerCloseButton } from "../components/DrawerControls";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -10,10 +9,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { BadgeCheck, Bell, Bookmark, ChevronLeft, Edit3, LockKeyhole, MessageCircle, Play, Repeat2, Share2, UserPlus, UsersRound } from "lucide-react-native";
+import { BadgeCheck, Bookmark, ChevronLeft, Edit3, LockKeyhole, MessageCircle, Play, Repeat2, Share2, UserPlus, UsersRound } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import Animated, { FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import QRCode from "react-native-qrcode-svg";
 import { useTranslation } from "react-i18next";
@@ -52,7 +51,6 @@ const profileTabs: Array<{ id: ProfileTab; labelKey: string; icon: typeof UsersR
 
 export function CommunityProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const openNotifications = useOpenNotifications();
   const route = useRoute<any>();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
@@ -210,22 +208,12 @@ ${buildProfileUrl(profile.handle || profile.id)}` }); } catch { Alert.alert(t("c
   if (!profile) return <SafeAreaView style={styles.safeArea}><View style={styles.unavailableCard}><LockKeyhole color={colors.primary} size={36} /><Text style={styles.sectionTitle}>{t("profileCleanup.unavailable")}</Text><Text style={styles.bodyText}>{loadError ?? t("profileCleanup.unavailable")}</Text><Pressable accessibilityRole="button" onPress={() => void reload()} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>{t("common.retry")}</Text></Pressable><Pressable accessibilityRole="button" onPress={goBack} style={styles.subscribeCta}><Text style={styles.subscribeCtaText}>{t("profileCleanup.backHub")}</Text></Pressable></View></SafeAreaView>;
 
   return <SafeAreaView edges={["top"]} style={styles.safeArea}>
+    <View style={styles.navigationRow}><IconButton label={t("chatUi.back")} onPress={goBack}><ChevronLeft color={colors.primary} size={23} strokeWidth={2.8} /></IconButton></View>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-      <Animated.View entering={FadeInDown.duration(450)} style={styles.coverWrap}>
-        {profile.coverImage ? <Image source={{ uri: profile.coverImage }} style={styles.coverImage} /> : <LinearGradient colors={[colors.primary, "#9B6BFF", colors.orange]} style={StyleSheet.absoluteFill} />}
-        <LinearGradient colors={["rgba(26,26,46,0.05)", "rgba(26,26,46,0.62)"]} style={StyleSheet.absoluteFill} />
-        <View style={styles.coverTop}>
-          <IconButton label={t("chatUi.back")} onPress={goBack}><ChevronLeft color={colors.white} size={23} strokeWidth={2.8} /></IconButton>
-          <View style={styles.coverActions}>
-            <IconButton label={t("notifications.title")} onPress={openNotifications}><Bell color={colors.white} size={19} /></IconButton>
-          </View>
-        </View>
-      </Animated.View>
-
       <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.profileCard}>
-        <View style={styles.identityRow}><View style={styles.avatarWrap}><ProfileAvatar uri={profile.avatar} name={profile.name||profile.handle} size={72}/></View><View style={styles.identityCopy}><View style={styles.nameRow}><Text style={styles.name}>{profile.name}</Text>{profile.isVerified ? <BadgeCheck color={colors.secondary} size={20} /> : null}</View><View style={styles.handleRow}>{profile.handle ? <Text style={styles.handle}>{profile.handle}</Text> : null}{creator ? <View style={styles.creatorBadge}><Text style={styles.creatorBadgeText}>{t("newFeatures.common.creator")}</Text></View> : null}</View></View></View>
+        <View style={[styles.identityRow, compact && styles.identityStacked]}><View style={styles.avatarWrap}><ProfileAvatar uri={profile.avatar} name={profile.name||profile.handle} size={72}/></View><View style={[styles.identityCopy, compact && styles.identityCopyStacked]}><View style={styles.nameRow}><Text style={styles.name}>{profile.name}</Text>{profile.isVerified ? <BadgeCheck color={colors.secondary} size={20} /> : null}</View><View style={styles.handleRow}>{profile.handle ? <Text style={styles.handle}>{profile.handle}</Text> : null}{creator ? <View style={styles.creatorBadge}><Text style={styles.creatorBadgeText}>{t("newFeatures.common.creator")}</Text></View> : null}</View></View></View>
         {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-        <View style={[styles.statsRow, compact && styles.stacked]}>{[{ label: t("newFeatures.directMessages.followers"), value: profile.stats.followerCount }, { label: t("chatUi.following"), value: profile.stats.followingCount }, { label: t("profilePolish.postsReposts"), value: profile.stats.postCount }].map(item => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{new Intl.NumberFormat(i18n.language).format(item.value ?? 0)}</Text><Text style={styles.statLabel}>{item.label}</Text></View>)}</View>
+        <View style={[styles.statsRow, compact && styles.stacked]}>{[{ label: t("newFeatures.directMessages.followers"), value: profile.stats.followerCount }, { label: t("chatUi.following"), value: profile.stats.followingCount }, { label: t("profilePolish.posts",{count:profile.stats.postCount??0}), value: profile.stats.postCount }].map(item => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{new Intl.NumberFormat(i18n.language).format(item.value ?? 0)}</Text><Text style={styles.statLabel}>{item.label}</Text></View>)}</View>
         {isSelf ? <><View style={[styles.actionRow, compact && styles.stacked]}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title={t("profile.editProfile")} primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title={t("community.share")} onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>{t("profilePolish.showQr")}</Text></Pressable></> : <View style={[styles.actionRow, compact && styles.stacked]}><ActionButton icon={<UsersRound color={following ? colors.primary : colors.white} size={17} />} disabled={savingSocial} title={following ? t("chatUi.following") : t("newFeatures.common.follow")} primary={!following} onPress={() => void handleFollow()} /><ActionButton icon={<UserPlus color={friendStatus === "accepted" ? colors.success : colors.primary} size={17} />} disabled={savingSocial || friendStatus === "accepted" || friendStatus === "pending_sent"} title={friendStatus === "accepted" ? t("chatUi.friend") : friendStatus === "pending_sent" ? t("chatUi.requestSent") : friendStatus === "pending_received" ? t("profilePolish.acceptFriend") : t("profilePolish.addFriend")} onPress={() => void handleFriendRequest()} /></View>}
         {!isSelf ? <View style={[styles.utilityRow, compact && styles.stacked]}><ActionButton icon={<MessageCircle color={colors.primary} size={17} />} title={t("newFeatures.common.message")} onPress={() => navigation.navigate("ChatDetail", { recipientUserId: profile.id, recipientName: profile.name })} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title={t("community.share")} onPress={() => void shareProfile()} /></View> : null}
         {creator && !isSelf ? <View style={styles.alertRow}><View style={{ flex: 1 }}><Text style={styles.alertTitle}>{t("newFeatures.creatorProfile.creatorAlerts")}</Text><Text style={styles.alertText}>{alertsEnabled ? t("profilePolish.alertsOn") : t("newFeatures.creatorProfile.alertsMuted")}</Text></View><Switch accessibilityLabel={t("newFeatures.creatorProfile.creatorAlerts")} disabled={savingAlerts} accessibilityState={{ busy: savingAlerts, disabled: savingAlerts }} value={alertsEnabled} onValueChange={(value) => void toggleAlerts(value)} trackColor={{ false: "#DDD7E2", true: colors.secondary }} thumbColor={colors.white} /></View> : null}
@@ -269,17 +257,16 @@ const styles = StyleSheet.create({
   unavailableCard: { margin: 24, marginTop: 120, borderRadius: 28, padding: 28, alignItems: "center", backgroundColor: colors.card, gap: 12 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: colors.background },
   loadingText: { color: colors.muted, fontFamily: "BeVietnamPro", fontSize: 14 },
-  coverWrap: { height: 185, marginHorizontal: -18, overflow: "hidden", backgroundColor: colors.primary },
-  coverImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
-  coverTop: { paddingHorizontal: 18, paddingTop: 14, flexDirection: "row", justifyContent: "space-between" },
-  coverActions: { flexDirection: "row", gap: 8 },
-  iconButton: { width: 48, height: 48, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(26,26,46,0.33)", borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
-  profileCard: { marginTop: -36, borderRadius: 28, padding: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: "rgba(255,255,255,0.78)", shadowColor: "#3D3150", shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
+  navigationRow: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8, minHeight: 64, justifyContent: "center" },
+  iconButton: { width: 48, height: 48, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.line },
+  profileCard: { marginTop: 0, borderRadius: 28, padding: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: "rgba(255,255,255,0.78)", shadowColor: "#3D3150", shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
   identityRow: { flexDirection: "row", alignItems: "center", gap: 13 },
-  avatarWrap: { width: 82, height: 82, borderRadius: 41, padding: 3, marginTop: -38, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.primarySoft, overflow: "hidden" },
+  identityStacked: { flexDirection: "column", alignItems: "flex-start" },
+  avatarWrap: { width: 82, height: 82, borderRadius: 41, padding: 3, marginTop: 0, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.primarySoft, overflow: "hidden" },
   avatar: { width: "100%", height: "100%", borderRadius: 38 },
   avatarFallback: { color: colors.primary, fontFamily: "ManropeExtraBold", fontSize: 22 },
   identityCopy: { flex: 1, minWidth: 0 },
+  identityCopyStacked: { flex: 0, width: "100%" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   name: { flexShrink: 1, color: colors.text, fontFamily: "ManropeExtraBold", fontSize: 22 },
   handleRow: { flexWrap: "wrap", flexDirection: "row", alignItems: "center", gap: 8, marginTop: 3 },
