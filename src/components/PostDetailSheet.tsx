@@ -1,6 +1,6 @@
 import { commentDeletionIds } from "../utils/commentDeletion";
 import type { PostMediaItem } from "../utils/communityPostMedia";
-import { toggleFollow } from "../services/SocialService";
+import { mergeFollow, requestFollow, subscribeFollows } from "../services/FollowService";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -59,18 +59,23 @@ export function PostDetailSheet({ postId, onClose, onDeleted }: { postId?: strin
     const owner = user?.id;
     const offLike = subscribePostLikes(account => { if (account === owner) redraw(value => value + 1); });
     const offSave = subscribeSavedPosts((account, id, saved, kind) => { if (kind && kind !== "post") return; if (account === owner && id === postId) setPost(current => current ? { ...current, saved } : current); });
-    return () => { offLike(); offSave(); };
+    const offFollow = subscribeFollows(account => { if (account === owner) redraw(value => value + 1); });
+    return () => { offLike(); offSave(); offFollow(); };
   }, [postId, user?.id]);
   const assertOwner = async () => {
     const owner = user?.id;
     if (scope.current.postId !== postId || scope.current.owner !== owner || !supabase || (await supabase.auth.getUser()).data.user?.id !== owner || !owner) throw new Error("Account changed");
   };
-  const displayed = post && user && loadedOwner === user.id && post.id === postId ? { ...mergePostLikes(user.id, [post])[0], saved: savedPostState(user.id, post.id, Boolean(post.saved)), commentItems: commentLikes.current?.merge(post.commentItems ?? []) ?? post.commentItems } : null;
+  const displayed = post && user && loadedOwner === user.id && post.id === postId ? { ...mergePostLikes(user.id, [post])[0], followingAuthor: post.authorId ? mergeFollow(user.id, post.authorId, Boolean(post.followingAuthor)).following : post.followingAuthor, saved: savedPostState(user.id, post.id, Boolean(post.saved)), commentItems: commentLikes.current?.merge(post.commentItems ?? []) ?? post.commentItems } : null;
   const like = () => { if (displayed && user) requestPostLike(user.id, displayed, !displayed.liked, () => { if (scope.current.owner === user.id) Alert.alert(t("common.error")); }); };
   const save = () => { if (displayed && user) void setSavedPost(user.id, displayed.id, !displayed.saved, Boolean(displayed.saved)).catch(() => { if (scope.current.owner === user.id) Alert.alert(t("savedPosts.failed")); }); };
   const share = async () => { if (displayed) await Share.share({ message: displayed.body }); };
   const repost = () => { if (displayed) void assertOwner().then(() => repostCommunityPost(displayed.id, user?.user_metadata?.full_name ?? displayed.author)).then(refresh).catch(() => Alert.alert(t("common.error"))); };
-  const follow = () => { if (displayed?.authorId && user) void assertOwner().then(() => toggleFollow(user.id, displayed.authorId!)).then(value => setPost(current => current ? { ...current, followingAuthor: value } : current)).catch(() => Alert.alert(t("common.error"))); };
+  const follow = () => {
+    if (!displayed?.authorId || !user || !post) return;
+    const owner = user.id, target = displayed.authorId;
+    requestFollow(owner, target, Boolean(post.followingAuthor), !displayed.followingAuthor, () => { if (scope.current.owner === owner && scope.current.postId === postId) Alert.alert(t("common.error"), t("socialActions.failed")); });
+  };
   const more = () => {
     if (!displayed || displayed.authorId !== user?.id) return;
     Alert.alert(t("community.deletePost"), t("community.deletePostConfirm"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("common.delete"), style: "destructive", onPress: () => { void assertOwner().then(() => deleteCommunityPost(displayed.id)).then(() => { onDeleted?.(); onClose(); }).catch(() => Alert.alert(t("common.error"))); } }]);
@@ -80,7 +85,7 @@ export function PostDetailSheet({ postId, onClose, onDeleted }: { postId?: strin
   return <Modal visible={Boolean(postId)} animationType="slide" onRequestClose={onClose}>
     <SafeAreaView style={{ flex: 1, backgroundColor: "#F5F0EB" }}>
       <Pressable accessibilityRole="button" onPress={onClose} style={{ padding: 18 }}><Text style={{ color: "#6B38D4" }}>{t("common.close")}</Text></Pressable>
-      <ScrollView contentContainerStyle={{ padding: 16 }}>{loading ? <ActivityIndicator /> : displayed ? <CommunityPostCard post={displayed} avatarUri={displayed.avatar} inlineVideoMuted={muted} onInlineVideoMutedChange={setMuted} onLike={like} onDoubleTap={like} onImagePress={setImage} onSave={save} showMore={displayed.authorId === user?.id} onMore={more} onAuthorPress={author} onComments={() => setCommentsOpen(true)} onRepost={repost} onShare={() => void share()} onLocationPress={() => { if (displayed.location) { onClose(); navigation.navigate("GymFinder", { location: displayed.location }); } }} onVideoPress={setVideo} /> : <Text>{t(error ? "common.error" : "savedPosts.unavailable")}</Text>}
+      <ScrollView contentContainerStyle={{ padding: 16 }}>{loading ? <ActivityIndicator /> : displayed ? <CommunityPostCard onFollow={follow} post={displayed} avatarUri={displayed.avatar} inlineVideoMuted={muted} onInlineVideoMutedChange={setMuted} onLike={like} onDoubleTap={like} onImagePress={setImage} onSave={save} showMore={displayed.authorId === user?.id} onMore={more} onAuthorPress={author} onComments={() => setCommentsOpen(true)} onRepost={repost} onShare={() => void share()} onLocationPress={() => { if (displayed.location) { onClose(); navigation.navigate("GymFinder", { location: displayed.location }); } }} onVideoPress={setVideo} /> : <Text>{t(error ? "common.error" : "savedPosts.unavailable")}</Text>}
         {error ? <Pressable accessibilityRole="button" onPress={() => void refresh()} style={{ padding: 16 }}><Text>{t("common.retry")}</Text></Pressable> : null}
       </ScrollView>
       <CommentsSheet post={commentsOpen ? displayed : null} currentUser={{ id: user?.id, name: user?.user_metadata?.full_name ?? t("savedPosts.member") }} onClose={() => setCommentsOpen(false)} onAddComment={async (text, parentId) => { await assertOwner(); const result = await addCommunityComment(postId!, user?.user_metadata?.full_name ?? t("savedPosts.member"), text, parentId); await refresh(); return result.comment; }} onLikeComment={async (id, desired) => { const comment = displayed?.commentItems?.find(value => value.id === id); if (comment && user) commentLikes.current?.request(comment, desired, (target, liked) => setCommunityCommentLike(target, liked, user.id)); }} onEditComment={async (id, text) => { await assertOwner(); await editCommunityComment(id, text); await refresh(); }} onDeleteComment={async id => {

@@ -21,39 +21,30 @@ export async function loadSocialConnections(userId: string) {
   return { followers, following, subscribers: [] as SocialConnection[] };
 }
 
-export async function getSocialState(userId: string, targetId: string) {
-  if (!supabase || !userId || !targetId || userId === targetId) return { following: false, friendStatus: "none" as FriendRequestStatus, friendRequestId: undefined as string | undefined };
-  const [{ data: follow }, { data: requests }] = await Promise.all([
-    supabase.from("social_follows").select("status").eq("follower_id", userId).eq("following_id", targetId).maybeSingle<{ status: string }>(),
-    supabase.from("friend_requests").select("id,requester_id,recipient_id,status").or(`and(requester_id.eq.${userId},recipient_id.eq.${targetId}),and(requester_id.eq.${targetId},recipient_id.eq.${userId})`).order("created_at", { ascending: false }).limit(1)
-  ]);
-  const request = requests?.[0] as { id: string; requester_id: string; recipient_id: string; status: string } | undefined;
-  const friendStatus: FriendRequestStatus = request?.status === "accepted" ? "accepted" : request?.status === "pending" ? (request.requester_id === userId ? "pending_sent" : "pending_received") : request?.status === "declined" ? "declined" : "none";
-  return { following: follow?.status === "following", friendStatus, friendRequestId: request?.id };
+export type SocialState = { following: boolean; followerCount: number; friendStatus: FriendRequestStatus; friendRequestId?: string };
+async function socialRpc(name: string, userId: string, args: Record<string, unknown>): Promise<SocialState> {
+  if (!supabase) throw new Error("Account unavailable");
+  const { data, error } = await supabase.rpc(name, { ...args, expected_user: userId });
+  if (error) throw error;
+  const { data: session, error: sessionError } = await supabase.auth.getUser();
+  if (sessionError || session.user?.id !== userId) throw new Error("Account changed");
+  return data as SocialState;
 }
-
+export function getSocialState(userId: string, targetId: string) {
+  return socialRpc("get_peefit_social_state", userId, { target_id: targetId });
+}
+export async function setFollowing(userId: string, targetId: string, desired: boolean) {
+  await socialRpc("set_peefit_follow", userId, { target_id: targetId, desired });
+}
+// Compatibility for deferred screens; active surfaces use serialized absolute intents.
 export async function toggleFollow(userId: string, targetId: string) {
-  if (!supabase || userId === targetId) return false;
-  const { data: existing, error: lookupError } = await supabase.from("social_follows").select("follower_id").eq("follower_id", userId).eq("following_id", targetId).maybeSingle();
-  if (lookupError) throw lookupError;
-  if (existing) {
-    const { error } = await supabase.from("social_follows").delete().eq("follower_id", userId).eq("following_id", targetId);
-    if (error) throw error;
-    return false;
-  }
-  const { error } = await supabase.from("social_follows").insert({ follower_id: userId, following_id: targetId, status: "following" });
-  if (error) throw error;
-  return true;
+  const state = await getSocialState(userId, targetId);
+  await setFollowing(userId, targetId, !state.following);
+  return !state.following;
 }
-
-export async function sendFriendRequest(userId: string, targetId: string) {
-  if (!supabase || userId === targetId) return;
-  const { error } = await supabase.from("friend_requests").upsert({ requester_id: userId, recipient_id: targetId, status: "pending", updated_at: new Date().toISOString() }, { onConflict: "requester_id,recipient_id" });
-  if (error) throw error;
+export function sendFriendRequest(userId: string, targetId: string) {
+  return socialRpc("request_peefit_friend", userId, { target_id: targetId });
 }
-
-export async function respondFriendRequest(requestId: string, userId: string, status: "accepted" | "declined") {
-  if (!supabase) return;
-  const { error } = await supabase.from("friend_requests").update({ status, updated_at: new Date().toISOString() }).eq("id", requestId).eq("recipient_id", userId);
-  if (error) throw error;
+export function respondFriendRequest(requestId: string, userId: string, status: "accepted" | "declined") {
+  return socialRpc("respond_peefit_friend", userId, { request_id: requestId, decision: status });
 }

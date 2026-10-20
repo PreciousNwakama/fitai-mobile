@@ -2557,5 +2557,17 @@
     "allSelected": "已选择全部频道",
     "allExcept": "全部，但排除 {{count}} 个",
     "partial": "部分频道未能标为已读。剩余选择已保留。"
+  },
+  "socialActions": {
+    "loading": "正在加载关系…",
+    "saving": "正在保存…",
+    "friends": "好友",
+    "incoming": "好友请求",
+    "friendsHelp": "你们已是好友，可以发送私信。",
+    "incomingHelp": "接受或拒绝此好友请求。",
+    "pendingHelp": "你的好友请求正在等待回复。",
+    "accept": "接受",
+    "decline": "拒绝",
+    "failed": "无法更新关系。请检查网络连接后重试。"
   }
 }

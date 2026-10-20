@@ -2550,5 +2550,17 @@
     "allSelected": "All channels selected",
     "allExcept": "All except {{count}}",
     "partial": "Some channels could not be marked as read. Your remaining selection is kept."
+  },
+  "socialActions": {
+    "loading": "Loading relationship…",
+    "saving": "Saving…",
+    "friends": "Friends",
+    "incoming": "Friend request",
+    "friendsHelp": "You are friends. You can send a private message.",
+    "incomingHelp": "Accept or decline this friend request.",
+    "pendingHelp": "Your friend request is waiting for a response.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "failed": "Could not update the relationship. Check your connection and retry."
   }
 }

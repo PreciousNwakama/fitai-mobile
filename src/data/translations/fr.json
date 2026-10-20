@@ -2559,5 +2559,17 @@
     "allSelected": "Toutes les chaînes sélectionnées",
     "allExcept": "Toutes sauf {{count}}",
     "partial": "Certaines chaînes n’ont pas pu être marquées comme lues. La sélection restante est conservée."
+  },
+  "socialActions": {
+    "loading": "Chargement de la relation…",
+    "saving": "Enregistrement…",
+    "friends": "Amis",
+    "incoming": "Demande d’amitié",
+    "friendsHelp": "Vous êtes amis. Vous pouvez envoyer un message privé.",
+    "incomingHelp": "Acceptez ou refusez cette demande d’amitié.",
+    "pendingHelp": "Votre demande d’amitié attend une réponse.",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "failed": "Impossible de mettre à jour la relation. Vérifiez votre connexion et réessayez."
   }
 }

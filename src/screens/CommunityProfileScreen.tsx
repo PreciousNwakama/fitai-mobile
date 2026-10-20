@@ -23,7 +23,7 @@ import { useProfile } from "../data/profile";
 import { getFruitEmoji } from "../utils/avatar";
 import type { RootStackParamList } from "../navigation";
 import { supabase } from "../lib/supabase";
-import { getSocialState, respondFriendRequest, sendFriendRequest, toggleFollow, type FriendRequestStatus } from "../services/SocialService";
+import { useProfileSocial } from "../hooks/useProfileSocial";
 import { buildProfileUrl, isValidProfileId } from "../services/ProfileLinkService";
 import { VideoThumbnailPreview } from "../components/VideoThumbnailPreview";
 
@@ -67,12 +67,12 @@ export function CommunityProfileScreen() {
   const profileLoadGeneration = useRef(0);
   const accountId = useRef(user?.id); accountId.current = user?.id;
   const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
-  const [following, setFollowing] = useState(false);
-  const [friendStatus, setFriendStatus] = useState<FriendRequestStatus>("none");
-  const [friendRequestId, setFriendRequestId] = useState<string>();
   const [loadError, setLoadError] = useState<string>();
-  const socialPending = useRef(false);
-  const [savingSocial, setSavingSocial] = useState(false);
+  const social = useProfileSocial(ownId, profileId);
+  const following = social.follow?.following ?? false;
+  const friendStatus = social.state?.friendStatus ?? "none";
+  const [friendSheet, setFriendSheet] = useState(false);
+  useEffect(() => { if (friendStatus === "none" || friendStatus === "declined") setFriendSheet(false); }, [friendStatus]);
   const [alertsEnabled, setAlertsEnabled] = useState(true);
   const alertsPending = useRef(false);
   const [savingAlerts, setSavingAlerts] = useState(false);
@@ -83,38 +83,6 @@ export function CommunityProfileScreen() {
   const paging = useRef(false);
   const [selectedPost, setSelectedPost] = useState<CommunityProfilePost | null>(null);
   const [qrVisible, setQrVisible] = useState(false);
-
-  useEffect(() => {
-    setFollowing(false); setFriendStatus("none"); setFriendRequestId(undefined);
-    if (!user?.id || !isValidProfileId(profileId)) return;
-    let mounted = true;
-    void getSocialState(user.id, profileId).then((state) => {
-      if (mounted) { setFollowing(state.following); setFriendStatus(state.friendStatus); setFriendRequestId(state.friendRequestId); }
-    }).catch(() => undefined);
-    return () => { mounted = false; };
-  }, [profileId, user?.id]);
-
-  const handleFollow = useCallback(async () => {
-    if (socialPending.current || !user?.id || !isValidProfileId(profileId)) return;
-    const owner = user.id, generation = profileLoadGeneration.current;
-    socialPending.current = true; setSavingSocial(true);
-    try { const next = await toggleFollow(owner, profileId); if (accountId.current === owner && generation === profileLoadGeneration.current) { setFollowing(next); void reload(); } } catch { if (accountId.current === owner) Alert.alert(t("common.error"), t("chatUi.tryAgain")); } finally { socialPending.current = false; setSavingSocial(false); }
-  }, [profileId, user?.id, t]);
-
-  const handleFriendRequest = useCallback(async () => {
-    if (socialPending.current || !user?.id || !isValidProfileId(profileId)) return;
-    const owner = user.id, generation = profileLoadGeneration.current;
-    socialPending.current = true; setSavingSocial(true);
-    try {
-      if (friendStatus === "pending_received" && friendRequestId) {
-        await respondFriendRequest(friendRequestId, user.id, "accepted");
-        if (accountId.current === owner && generation === profileLoadGeneration.current) setFriendStatus("accepted");
-      } else if (friendStatus === "none" || friendStatus === "declined") {
-        await sendFriendRequest(user.id, profileId);
-        if (accountId.current === owner && generation === profileLoadGeneration.current) setFriendStatus("pending_sent");
-      }
-    } catch { if (accountId.current === owner) Alert.alert(t("common.error"), t("chatUi.tryAgain")); } finally { socialPending.current = false; setSavingSocial(false); }
-  }, [friendRequestId, friendStatus, profileId, user?.id, t]);
 
   const reload = useCallback(async () => {
     const generation = ++profileLoadGeneration.current;
@@ -147,7 +115,7 @@ export function CommunityProfileScreen() {
   const creator = Boolean(profile?.isCreator);
   const tabs = isSelf ? [profileTabs[0], { id: "saved" as const, labelKey: "savedPosts.title", icon: Bookmark }, profileTabs[1]] : profileTabs;
   const visiblePosts = (profile?.posts ?? []).map(post => user ? { ...post, ...mergePostLikes(user.id, [{ id: post.originalPostId ?? post.id, liked: post.liked, likes: post.likes }])[0], id: post.id } : post);
-  useEffect(() => { setActiveTab("posts"); setSelectedPost(null); setQrVisible(false); }, [profileId, user?.id]);
+  useEffect(() => { setActiveTab("posts"); setSelectedPost(null); setQrVisible(false); setFriendSheet(false); }, [profileId, user?.id]);
 
   const loadMorePosts = async () => {
     if (paging.current || !loadedProfile?.nextPosts) return;
@@ -213,8 +181,9 @@ ${buildProfileUrl(profile.handle || profile.id)}` }); } catch { Alert.alert(t("c
       <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.profileCard}>
         <View style={[styles.identityRow, compact && styles.identityStacked]}><View style={styles.avatarWrap}><ProfileAvatar uri={profile.avatar} name={profile.name||profile.handle} size={72}/></View><View style={[styles.identityCopy, compact && styles.identityCopyStacked]}><View style={styles.nameRow}><Text style={styles.name}>{profile.name}</Text>{profile.isVerified ? <BadgeCheck color={colors.secondary} size={20} /> : null}</View><View style={styles.handleRow}>{profile.handle ? <Text style={styles.handle}>{profile.handle}</Text> : null}{creator ? <View style={styles.creatorBadge}><Text style={styles.creatorBadgeText}>{t("newFeatures.common.creator")}</Text></View> : null}</View></View></View>
         {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-        <View style={[styles.statsRow, compact && styles.stacked]}>{[{ label: t("newFeatures.directMessages.followers"), value: profile.stats.followerCount }, { label: t("chatUi.following"), value: profile.stats.followingCount }, { label: t("profilePolish.posts",{count:profile.stats.postCount??0}), value: profile.stats.postCount }].map(item => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{new Intl.NumberFormat(i18n.language).format(item.value ?? 0)}</Text><Text style={styles.statLabel}>{item.label}</Text></View>)}</View>
-        {isSelf ? <><View style={[styles.actionRow, compact && styles.stacked]}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title={t("profile.editProfile")} primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title={t("community.share")} onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>{t("profilePolish.showQr")}</Text></Pressable></> : <View style={[styles.actionRow, compact && styles.stacked]}><ActionButton icon={<UsersRound color={following ? colors.primary : colors.white} size={17} />} disabled={savingSocial} title={following ? t("chatUi.following") : t("newFeatures.common.follow")} primary={!following} onPress={() => void handleFollow()} /><ActionButton icon={<UserPlus color={friendStatus === "accepted" ? colors.success : colors.primary} size={17} />} disabled={savingSocial || friendStatus === "accepted" || friendStatus === "pending_sent"} title={friendStatus === "accepted" ? t("chatUi.friend") : friendStatus === "pending_sent" ? t("chatUi.requestSent") : friendStatus === "pending_received" ? t("profilePolish.acceptFriend") : t("profilePolish.addFriend")} onPress={() => void handleFriendRequest()} /></View>}
+        <View style={[styles.statsRow, compact && styles.stacked]}>{[{ label: t("newFeatures.directMessages.followers"), value: !isSelf && social.follow ? social.follow.followers : profile.stats.followerCount }, { label: t("chatUi.following"), value: profile.stats.followingCount }, { label: t("profilePolish.posts",{count:profile.stats.postCount??0}), value: profile.stats.postCount }].map(item => <View key={item.label} style={styles.statItem}><Text style={styles.statValue}>{new Intl.NumberFormat(i18n.language).format(item.value ?? 0)}</Text><Text style={styles.statLabel}>{item.label}</Text></View>)}</View>
+        {isSelf ? <><View style={[styles.actionRow, compact && styles.stacked]}><ActionButton icon={<Edit3 color={colors.white} size={17} />} title={t("profile.editProfile")} primary onPress={() => navigation.navigate("EditProfile")} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title={t("community.share")} onPress={() => void shareProfile()} /></View><Pressable accessibilityRole="button" onPress={() => setQrVisible(true)} style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}><Text style={styles.qrLinkText}>{t("profilePolish.showQr")}</Text></Pressable></> : <View style={[styles.actionRow, compact && styles.stacked]}><ActionButton icon={<UsersRound color={following ? colors.primary : colors.white} size={17} />} disabled={!social.ready} title={!social.ready ? t("socialActions.loading") : following ? t("chatUi.following") : t("newFeatures.common.follow")} primary={!following} onPress={social.followAction} /><ActionButton icon={<UserPlus color={friendStatus === "accepted" ? colors.success : colors.primary} size={17} />} disabled={!social.ready || social.busy} title={social.busy ? t("socialActions.saving") : !social.ready ? t("socialActions.loading") : friendStatus === "accepted" ? t("socialActions.friends") : friendStatus === "pending_sent" ? t("chatUi.requestSent") : friendStatus === "pending_received" ? t("socialActions.incoming") : t("profilePolish.addFriend")} onPress={() => { if (friendStatus === "none" || friendStatus === "declined") void social.friendAction(); else setFriendSheet(true); }} /></View>}
+        {!isSelf && social.error ? <View accessibilityLiveRegion="polite" style={styles.emptyCard}><Text style={styles.bodyText}>{t("socialActions.failed")}</Text><Pressable accessibilityRole="button" style={styles.qrScanButton} onPress={() => void social.refresh()}><Text style={styles.qrLinkText}>{t("common.retry")}</Text></Pressable></View> : null}
         {!isSelf ? <View style={[styles.utilityRow, compact && styles.stacked]}><ActionButton icon={<MessageCircle color={colors.primary} size={17} />} title={t("newFeatures.common.message")} onPress={() => navigation.navigate("ChatDetail", { recipientUserId: profile.id, recipientName: profile.name })} /><ActionButton icon={<Share2 color={colors.primary} size={17} />} title={t("community.share")} onPress={() => void shareProfile()} /></View> : null}
         {creator && !isSelf ? <View style={styles.alertRow}><View style={{ flex: 1 }}><Text style={styles.alertTitle}>{t("newFeatures.creatorProfile.creatorAlerts")}</Text><Text style={styles.alertText}>{alertsEnabled ? t("profilePolish.alertsOn") : t("newFeatures.creatorProfile.alertsMuted")}</Text></View><Switch accessibilityLabel={t("newFeatures.creatorProfile.creatorAlerts")} disabled={savingAlerts} accessibilityState={{ busy: savingAlerts, disabled: savingAlerts }} value={alertsEnabled} onValueChange={(value) => void toggleAlerts(value)} trackColor={{ false: "#DDD7E2", true: colors.secondary }} thumbColor={colors.white} /></View> : null}
       </Animated.View>
@@ -227,6 +196,7 @@ ${buildProfileUrl(profile.handle || profile.id)}` }); } catch { Alert.alert(t("c
       <View style={{ height: 130 }} />
     </ScrollView>
     <PostDetailSheet postId={selectedPost?.originalPostId ?? selectedPost?.id} onClose={() => setSelectedPost(null)} onDeleted={() => void reload()} />
+    <Modal transparent visible={friendSheet && !isSelf && friendStatus !== "none" && friendStatus !== "declined"} animationType="fade" onRequestClose={() => setFriendSheet(false)}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => setFriendSheet(false)} style={StyleSheet.absoluteFill} /><SafeAreaView edges={["bottom"]} style={styles.friendCard}><ScrollView><View style={styles.previewHeader}><Text style={styles.sectionTitle}>{t(friendStatus === "accepted" ? "socialActions.friends" : friendStatus === "pending_received" ? "socialActions.incoming" : "chatUi.requestSent")}</Text><DrawerCloseButton accessibilityLabel={t("common.close")} onPress={() => setFriendSheet(false)} /></View><Text style={styles.bodyText}>{t(friendStatus === "accepted" ? "socialActions.friendsHelp" : friendStatus === "pending_received" ? "socialActions.incomingHelp" : "socialActions.pendingHelp")}</Text>{social.error ? <Text accessibilityLiveRegion="polite" style={styles.bodyText}>{t("socialActions.failed")}</Text> : null}{friendStatus === "pending_received" ? <View style={[styles.actionRow, compact && styles.stacked]}><ActionButton primary disabled={social.busy} title={t("socialActions.accept")} onPress={() => void social.friendAction("accepted")} /><ActionButton disabled={social.busy} title={t("socialActions.decline")} onPress={() => void social.friendAction("declined")} /></View> : friendStatus === "accepted" ? <ActionButton title={t("newFeatures.common.message")} onPress={() => { setFriendSheet(false); navigation.navigate("ChatDetail", { recipientUserId: profile.id, recipientName: profile.name }); }} /> : friendStatus === "none" || friendStatus === "declined" ? <ActionButton disabled={social.busy} title={t("profilePolish.addFriend")} onPress={() => void social.friendAction()} /> : null}</ScrollView></SafeAreaView></View></Modal>
     <Modal transparent visible={qrVisible} animationType="fade" onRequestClose={() => setQrVisible(false)}><View style={styles.modalBackdrop}><Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => setQrVisible(false)} style={StyleSheet.absoluteFill} /><ScrollView contentContainerStyle={styles.qrCard} style={{ flexGrow: 0, maxHeight: "90%" }}><View style={styles.previewHeader}><Text style={styles.sectionTitle}>{t("newFeatures.creatorProfile.shareProfile")}</Text><DrawerCloseButton accessibilityLabel={t("common.close")} onPress={() => setQrVisible(false)} style={styles.closeButton} /></View><QRCode value={buildProfileUrl(profile.handle || profile.id)} size={190} color={colors.primary} backgroundColor="#FFFFFF" /><Text style={styles.qrHandle}>{profile.handle || profile.name}</Text><Text style={styles.bodyText}>{t("profilePolish.scanHelp")}</Text><Pressable accessibilityRole="button" onPress={() => { setQrVisible(false); navigation.navigate("ProfileScanner"); }} style={styles.qrScanButton}><Text style={styles.subscribeCtaText}>{t("profilePolish.scanProfile")}</Text></Pressable></ScrollView></View></Modal>
   </SafeAreaView>;
 }
@@ -235,7 +205,7 @@ function IconButton({ label, onPress, children }: { label: string; onPress: () =
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>{children}</Pressable>;
 }
 
-function ActionButton({ icon, title, primary, onPress, disabled }: { icon: React.ReactNode; title: string; primary?: boolean; disabled?: boolean; onPress: () => void }) {
+function ActionButton({ icon, title, primary, onPress, disabled }: { icon?: React.ReactNode; title: string; primary?: boolean; disabled?: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.actionButton, disabled && { opacity: 0.65 }, primary && styles.actionButtonPrimary, pressed && styles.pressed]}>{icon}<Text style={[styles.actionText, primary && styles.actionTextPrimary]}>{title}</Text></Pressable>;
 }
 
@@ -253,6 +223,7 @@ function ProfileVideoTile({ uri }: { uri: string }) {
 const styles = StyleSheet.create({
   stacked: { flexDirection: "column" },
   safeArea: { flex: 1, backgroundColor: colors.background },
+  friendCard: { maxHeight: "80%", backgroundColor: colors.background, borderRadius: 28, padding: 22, width: "100%" },
   content: { paddingHorizontal: 18, paddingBottom: 30 },
   unavailableCard: { margin: 24, marginTop: 120, borderRadius: 28, padding: 28, alignItems: "center", backgroundColor: colors.card, gap: 12 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: colors.background },

@@ -2559,5 +2559,17 @@
     "allSelected": "Todos los canales seleccionados",
     "allExcept": "Todos excepto {{count}}",
     "partial": "No se pudieron marcar algunos canales como leídos. Se conserva la selección restante."
+  },
+  "socialActions": {
+    "loading": "Cargando relación…",
+    "saving": "Guardando…",
+    "friends": "Amigos",
+    "incoming": "Solicitud de amistad",
+    "friendsHelp": "Son amigos. Puedes enviar un mensaje privado.",
+    "incomingHelp": "Acepta o rechaza esta solicitud de amistad.",
+    "pendingHelp": "Tu solicitud de amistad está esperando una respuesta.",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "failed": "No se pudo actualizar la relación. Comprueba tu conexión e inténtalo de nuevo."
   }
 }

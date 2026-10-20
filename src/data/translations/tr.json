@@ -2564,5 +2564,17 @@
     "allSelected": "Tüm kanallar seçildi",
     "allExcept": "{{count}} hariç tümü",
     "partial": "Bazı kanallar okundu olarak işaretlenemedi. Kalan seçiminiz korundu."
+  },
+  "socialActions": {
+    "loading": "İlişki yükleniyor…",
+    "saving": "Kaydediliyor…",
+    "friends": "Arkadaşlar",
+    "incoming": "Arkadaşlık isteği",
+    "friendsHelp": "Arkadaşsınız. Özel mesaj gönderebilirsin.",
+    "incomingHelp": "Bu arkadaşlık isteğini kabul et veya reddet.",
+    "pendingHelp": "Arkadaşlık isteğin yanıt bekliyor.",
+    "accept": "Kabul et",
+    "decline": "Reddet",
+    "failed": "İlişki güncellenemedi. Bağlantını kontrol edip tekrar dene."
   }
 }

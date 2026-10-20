@@ -17,7 +17,7 @@ import { supabase } from "../../../lib/supabase";
 import type { SharedLocation } from "../../../services/LocationSharingService";
 import { loadDirectThreads } from "../../../services/MessagingService";
 import { clearPostFeedback, reportCommunityPost, setPostFeedback, type PostFeedbackSignal, type PostReportReason } from "../../../services/PostInteractionService";
-import { toggleFollow } from "../../../services/SocialService";
+import { mergeFollow, requestFollow, subscribeFollows } from "../../../services/FollowService";
 
 export type HubComment = { id: string; userId?: string; authorName: string; authorHandle?: string; avatarUrl?: string; text: string; createdAt: string; parentCommentId?: string; likes?: number; liked?: boolean; pinned?: boolean; pinnedAt?: string };
 export type HubPost = { id: string; feedKey?: string; author: string; authorId?: string; authorHandle?: string; time: string; category: string; title: string; body: string; likes: number; comments: number; liked?: boolean; saved?: boolean; reposted?: boolean; repostedById?: string; repostedByName?: string; repostedByHandle?: string; repostedAt?: string; avatar?: string; mediaItems?: PostMediaItem[]; media?: PostMediaItem; audience?: AudienceSelection; commentItems?: HubComment[]; isPremium?: boolean; location?: SharedLocation; followingAuthor?: boolean; feedback?: PostFeedbackSignal; visibilitySource?: "following" | "friend" | "category" | "repost" | "author_interest" | "community" };
@@ -72,12 +72,11 @@ export function useHubData() {
   const commentDeletes=useRef(new Map<string,Promise<void>>());
   if(deletionOwner.current!==user?.id){deletedComments.current.clear();deletionOwner.current=user?.id;}
   const setPosts = useCallback((value: HubPost[] | ((current: HubPost[]) => HubPost[])) => {
-    setRawPosts(current => (typeof value === "function" ? value(current) : value).map(post => ({ ...post, ...(account.current ? mergePostLikes(account.current, [post])[0] : {}), saved: account.current ? savedPostState(account.current, post.id, Boolean(post.saved)) : false, comments:post.commentItems?post.commentItems.filter(item=>!deletedComments.current.has(item.id)&&!deletedComments.current.has(item.parentCommentId??"" )).length:post.comments, commentItems: commentLikes.current!.merge((post.commentItems ?? []).filter(item=>!deletedComments.current.has(item.id)&&!deletedComments.current.has(item.parentCommentId??""))) })));
+    setRawPosts(current => (typeof value === "function" ? value(current) : value).map(post => ({ ...post, ...(account.current ? mergePostLikes(account.current, [post])[0] : {}), followingAuthor: account.current && post.authorId ? mergeFollow(account.current, post.authorId, Boolean(post.followingAuthor)).following : post.followingAuthor, saved: account.current ? savedPostState(account.current, post.id, Boolean(post.saved)) : false, comments:post.commentItems?post.commentItems.filter(item=>!deletedComments.current.has(item.id)&&!deletedComments.current.has(item.parentCommentId??"" )).length:post.comments, commentItems: commentLikes.current!.merge((post.commentItems ?? []).filter(item=>!deletedComments.current.has(item.id)&&!deletedComments.current.has(item.parentCommentId??""))) })));
   }, []);
   useEffect(() => { setRawPosts([]); saveRevision.current++; }, [user?.id]);
   const pendingDeletes = useRef(new Set<string>());
   const pendingReposts = useRef(new Set<string>());
-  const pendingFollows = useRef(new Set<string>());
   const pendingFeedback = useRef(new Set<string>());
   const refresh = useCallback(async () => {
     const owner = user?.id;
@@ -110,6 +109,7 @@ export function useHubData() {
   }, [refresh, user]);
   useEffect(()=>{const owner=user?.id;if(!owner)return;return subscribeChannelInbox(owner,()=>{void loadChannelUnreadTotal(owner).then(count=>{if(account.current===owner)setUnreadChannels(count);}).catch(()=>undefined);});},[user?.id]);
   useEffect(() => subscribePostLikes(owner => { if (account.current === owner) setPosts(current => current); }), [setPosts]);
+  useEffect(() => subscribeFollows(owner => { if (account.current === owner) setPosts(current => current); }), [setPosts]);
   const likePost = useCallback(async (id: string) => {
     const owner = user?.id, post = postsRef.current.find(item => item.id === id);
     if (!owner || !post) return;
@@ -196,13 +196,11 @@ export function useHubData() {
   const markStoryViewed = useCallback((storyId: string) => { setStories((current) => current.map((story) => story.id === storyId ? { ...story, viewed: true } : story)); void markCommunityStoryViewed(storyId, user?.id); }, [user?.id]);
   const pruneStories = useCallback(() => setStories((current) => activeStories(current)), []);
   const followAuthor = useCallback(async (authorId: string) => {
-    if (!user?.id || pendingFollows.current.has(authorId)) return;
-    pendingFollows.current.add(authorId);
-    let previous = false;
-    setPosts((current) => { previous = Boolean(current.find((post) => post.authorId === authorId)?.followingAuthor); return current.map((post) => post.authorId === authorId ? { ...post, followingAuthor: !previous } : post); });
-    try { const following = await toggleFollow(user.id, authorId); setPosts((current) => current.map((post) => post.authorId === authorId ? { ...post, followingAuthor: following } : post)); }
-    catch (error) { setPosts((current) => current.map((post) => post.authorId === authorId ? { ...post, followingAuthor: previous } : post)); throw error; }
-    finally { pendingFollows.current.delete(authorId); }
+    const owner = user?.id;
+    if (!owner || owner === authorId) return;
+    const previous = Boolean(postsRef.current.find(post => post.authorId === authorId)?.followingAuthor);
+    const state = mergeFollow(owner, authorId, previous);
+    requestFollow(owner, authorId, previous, !state.following, () => { if (account.current === owner) Alert.alert(i18n.t("common.error"), i18n.t("socialActions.failed")); });
   }, [user?.id]);
   const applyPostFeedback = useCallback(async (postId: string, signal: PostFeedbackSignal) => {
     if (!user?.id || pendingFeedback.current.has(postId)) return;

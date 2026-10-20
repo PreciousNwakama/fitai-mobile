@@ -2557,5 +2557,17 @@
     "allSelected": "Alle Kanäle ausgewählt",
     "allExcept": "Alle außer {{count}}",
     "partial": "Einige Kanäle konnten nicht als gelesen markiert werden. Die verbleibende Auswahl bleibt erhalten."
+  },
+  "socialActions": {
+    "loading": "Verbindung wird geladen…",
+    "saving": "Wird gespeichert…",
+    "friends": "Freunde",
+    "incoming": "Freundschaftsanfrage",
+    "friendsHelp": "Ihr seid befreundet. Du kannst eine private Nachricht senden.",
+    "incomingHelp": "Nimm diese Freundschaftsanfrage an oder lehne sie ab.",
+    "pendingHelp": "Deine Freundschaftsanfrage wartet auf eine Antwort.",
+    "accept": "Annehmen",
+    "decline": "Ablehnen",
+    "failed": "Die Verbindung konnte nicht aktualisiert werden. Prüfe deine Internetverbindung und versuche es erneut."
   }
 }

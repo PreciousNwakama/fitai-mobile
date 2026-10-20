@@ -2572,5 +2572,17 @@
     "allSelected": "Wybrano wszystkie kanały",
     "allExcept": "Wszystkie oprócz {{count}}",
     "partial": "Nie udało się oznaczyć niektórych kanałów jako przeczytanych. Pozostały wybór został zachowany."
+  },
+  "socialActions": {
+    "loading": "Wczytywanie relacji…",
+    "saving": "Zapisywanie…",
+    "friends": "Znajomi",
+    "incoming": "Zaproszenie do znajomych",
+    "friendsHelp": "Jesteście znajomymi. Możesz wysłać prywatną wiadomość.",
+    "incomingHelp": "Zaakceptuj lub odrzuć to zaproszenie do znajomych.",
+    "pendingHelp": "Twoje zaproszenie do znajomych czeka na odpowiedź.",
+    "accept": "Akceptuj",
+    "decline": "Odrzuć",
+    "failed": "Nie udało się zaktualizować relacji. Sprawdź połączenie i spróbuj ponownie."
   }
 }

@@ -2564,5 +2564,17 @@
     "allSelected": "모든 채널 선택됨",
     "allExcept": "{{count}}개 제외 모두",
     "partial": "일부 채널을 읽음으로 표시하지 못했습니다. 나머지 선택은 유지됩니다."
+  },
+  "socialActions": {
+    "loading": "관계 불러오는 중…",
+    "saving": "저장 중…",
+    "friends": "친구",
+    "incoming": "친구 요청",
+    "friendsHelp": "친구입니다. 비공개 메시지를 보낼 수 있습니다.",
+    "incomingHelp": "이 친구 요청을 수락하거나 거절하세요.",
+    "pendingHelp": "친구 요청이 응답을 기다리고 있습니다.",
+    "accept": "수락",
+    "decline": "거절",
+    "failed": "관계를 업데이트하지 못했습니다. 연결을 확인하고 다시 시도하세요."
   }
 }

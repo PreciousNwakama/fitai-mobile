@@ -10,7 +10,7 @@ const jsx=(type,props)=>({type,props});
 function flat(node,result=[]){if(Array.isArray(node))node.forEach(n=>flat(n,result));else if(node?.props){result.push(node);flat(node.props.children,result);}return result;}
 const owner='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002';
 const fixture={id:owner,name:'A long profile name '.repeat(4),handle:'@long_handle',bio:'An authentic public biography. '.repeat(8),avatar:'photo://actual',coverImage:'photo://preserved-cover',isVerified:true,stats:{followerCount:7,followingCount:4,postCount:19},posts:[{id:'post',body:'Own post'},{id:'repost',originalPostId:'original',body:'Existing repost'}]};
-function harness({actor=owner,target=owner,creator=false,width=400,fontScale=1,count=19,canGoBack=true}={}){
+function harness({actor=owner,target=owner,creator=false,width=400,fontScale=1,count=19,canGoBack=true,social}={}){
  let cursor=0;const states=new Map(),navigation=[];
  const fontTokens=Object.fromEntries(['Manrope_400Regular','Manrope_700Bold','Manrope_800ExtraBold','BeVietnamPro_400Regular','BeVietnamPro_700Bold'].map(name=>[name,{}]));
  const profile={...fixture,id:target,isCreator:creator,stats:{...fixture.stats,postCount:count}};
@@ -20,7 +20,7 @@ function harness({actor=owner,target=owner,creator=false,width=400,fontScale=1,c
  useAuth:()=>({user:{id:actor,user_metadata:{full_name:fixture.name}}}),useTranslation:()=>({t:(key,options)=>key==='profilePolish.posts'?(options.count===1?'Post':'Posts'):key,i18n:{language:'en'}}),useWindowDimensions:()=>({width,fontScale}),useProfile:()=>({profile:{id:actor,fullName:fixture.name,avatarUrl:'photo://actual'}}),useFonts:()=>[true],
  useState(initial){const name=stateNames[cursor++];if(!states.has(name))states.set(name,name==='loadedProfile'?profile:name==='loadedScope'?{owner:actor,target}:name==='loading'?false:initial);return[states.get(name),value=>states.set(name,typeof value==='function'?value(states.get(name)):value)];},
  useRef:initial=>({current:initial}),useEffect(){},useFocusEffect(){},useMemo:fn=>fn(),useCallback:fn=>fn,
- isValidProfileId:()=>true,mergePostLikes:(_account,posts)=>posts,subscribePostLikes:()=>()=>{},buildProfileUrl:id=>'https://peefit.com/profile/'+id,supabase:null,Intl};
+ useProfileSocial:()=>social??({ready:true,state:{friendStatus:"none"},follow:{following:false,followers:7},followAction(){},refresh(){}}),isValidProfileId:()=>true,mergePostLikes:(_account,posts)=>posts,subscribePostLikes:()=>()=>{},buildProfileUrl:id=>'https://peefit.com/profile/'+id,supabase:null,Intl};
  function tags(node){if((ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node))&&ts.isIdentifier(node.tagName))context[node.tagName.text]??=node.tagName.text;ts.forEachChild(node,tags);}selected.forEach(tags);
  vm.runInNewContext(compile(selected.map(node=>node.getText(source)).join('\n')+'\nexports.layout=styles;exports.renderIcon=IconButton;'),context);
  return{render(){cursor=0;return flat(context.exports.CommunityProfileScreen());},navigation,states,styles:context.exports.layout,icon:context.exports.renderIcon};
@@ -43,6 +43,18 @@ for(const creator of [false,true])for(const self of [false,true])for(const [widt
  assert.ok(rows.some(n=>n.type==='ActionButton'&&n.props.title==='community.share'));
  assert.ok(rows.some(n=>n.type==='ActionButton'&&n.props.title===(self?'profile.editProfile':'newFeatures.common.message')));
 }
+for(const friendStatus of ['none','pending_sent','pending_received','accepted']){
+ const actions=[];const social={ready:true,state:{friendStatus},follow:{following:true,followers:8},friendAction:decision=>actions.push(decision),followAction:()=>actions.push('follow'),refresh(){}};
+ const h=harness({target:other,social});let rows=h.render();
+ const follow=rows.find(n=>n.type==='ActionButton'&&n.props.title==='chatUi.following');assert.equal(follow.props.disabled,false);follow.props.onPress();assert.equal(actions[0],'follow');
+ const friend=rows.find(n=>n.type==='ActionButton'&&['profilePolish.addFriend','chatUi.requestSent','socialActions.incoming','socialActions.friends'].includes(n.props.title));assert.equal(Boolean(friend.props.disabled),false);friend.props.onPress();
+ if(friendStatus==='none'){assert.equal(actions[1],undefined);assert.equal(actions.length,2);}else{
+ rows=h.render();const modal=rows.find(n=>n.type==='Modal'&&n.props.visible===true);assert.ok(modal,'Friend and pending buttons open a status sheet');
+ if(friendStatus==='pending_received'){rows.find(n=>n.type==='ActionButton'&&n.props.title==='socialActions.accept').props.onPress();rows.find(n=>n.type==='ActionButton'&&n.props.title==='socialActions.decline').props.onPress();assert.deepEqual(actions.slice(1),['accepted','declined']);}
+ if(friendStatus==='accepted'){rows.filter(n=>n.type==='ActionButton'&&n.props.title==='newFeatures.common.message').at(-1).props.onPress();assert.equal(h.navigation.at(-1)[0],'ChatDetail');assert.equal(h.navigation.at(-1)[1].recipientUserId,other);}
+ }
+}
+const unavailable=harness({target:other,social:{ready:false,error:true,refresh(){}}}).render();assert.ok(unavailable.some(n=>n.props.children==='socialActions.failed'));assert.equal(unavailable.find(n=>n.type==='ActionButton'&&n.props.title==='socialActions.loading').props.disabled,true);
 const root=harness({canGoBack:false});const back=root.render().find(n=>n.type?.name==='IconButton');root.icon(back.props).props.onPress();assert.equal(root.navigation[0][0],'Community');
 assert.ok(harness({count:1}).render().some(n=>n.props.children==='Post'));
 const navigation=fs.readFileSync('src/navigation/AppNavigator.tsx','utf8');for(const route of ['UserProfile','CreatorProfile'])assert.ok(navigation.includes(`name="${route}" component={CommunityProfileScreen}`));
