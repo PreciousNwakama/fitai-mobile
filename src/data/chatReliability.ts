@@ -2,7 +2,7 @@ import { chatFailureDiagnostic, chatSendFailure } from "../utils/chatSendError";
 import type { DirectMessage, DirectMessageInput, DirectMessagePage, DirectThread, MessageChange, MessageCursor, ThreadUserState } from "../services/MessagingService";
 
 export type SendProgress = { stage: "preparation" | "upload" | "insertion"; progress?: number; item?: number; total?: number };
-export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; localAttachments?: {type:"image"|"video"|"file";uri:string}[]; status: "pending" | "sending" | "failed"; transfer?: SendProgress; failure?: ReturnType<typeof chatSendFailure>; diagnostic?:ReturnType<typeof chatFailureDiagnostic> };
+export type PendingMessage = DirectMessageInput & { forwardSource?: { threadId: string; messageId: string }; clientMessageId: string; createdAt: string; mediaLocalUri?: string; localAttachments?: {type:"image"|"video"|"file";uri:string}[]; status: "pending" | "sending" | "failed"; transfer?: SendProgress; failure?: ReturnType<typeof chatSendFailure>; diagnostic?:ReturnType<typeof chatFailureDiagnostic> };
 export type ConversationSnapshot = { accessRevoked?: boolean; messages: DirectMessage[]; pending: PendingMessage[]; state?: ThreadUserState; loading: boolean; loadingOlder: boolean; hasMore: boolean; offline: boolean; failure?: ReturnType<typeof chatSendFailure>; error?: "load" | "older" | "sync" | "storage" | "read"; revision: number };
 export type ConversationDependencies = {
   authorize?(): Promise<{visibleFrom?: string|null}>;
@@ -11,7 +11,8 @@ export type ConversationDependencies = {
   state(thread: string, user: string): Promise<ThreadUserState>;
   read(thread: string, user: string): Promise<void>;
   publish?(snapshot: ConversationSnapshot): Promise<void>;
-  send(message: PendingMessage, onProgress?: (value: SendProgress) => void): Promise<DirectMessage>;
+  prepare?(message: PendingMessage, onProgress: (value: SendProgress) => void, signal: AbortSignal): Promise<PendingMessage>;
+  send(message: PendingMessage, onProgress?: (value: SendProgress) => void, signal?: AbortSignal): Promise<DirectMessage>;
   subscribe(thread: string, user: string, change: (change: MessageChange) => void, state: () => void, connection: (connected: boolean) => void): () => void;
   stage?(message: PendingMessage): Promise<PendingMessage>;
   release?(message: PendingMessage): Promise<void>;
@@ -46,6 +47,7 @@ export class ReliableConversation {
   private writing: Promise<void> = Promise.resolve();
   private syncing?: Promise<void>;
   private sending?: Promise<void>;
+  private transfers = new Map<string, AbortController>();
   private syncAgain = false;
   private events = new Map<string, MessageChange>();
   private connected = false;
@@ -183,14 +185,14 @@ export class ReliableConversation {
   }
   private async performRevocation() {
     const pending=this.snapshot.pending;this.update({accessRevoked:true,messages:[],pending:[],state:undefined,loading:false,hasMore:false});
-    this.active=false;if(this.readRetry)clearTimeout(this.readRetry);this.unsubscribe();this.hydrated();
+    this.active=false;this.transfers.forEach(value=>value.abort());if(this.readRetry)clearTimeout(this.readRetry);this.unsubscribe();this.hydrated();
     await this.writing.catch(()=>undefined);
     await this.cacheWriting.catch(()=>undefined);
     await this.deps.storage.setItem(this.outboxKey,JSON.stringify({pending:[]}));
     await this.deps.storage.setItem(this.cacheKey,"");
     await Promise.all(pending.map(message=>this.deps.release?.(message).catch(()=>undefined)));
   }
-  stop() { this.active = false; if (this.readRetry) clearTimeout(this.readRetry); this.hydrated(); this.unsubscribe(); this.listeners.clear(); }
+  stop() { this.active = false; this.transfers.forEach(value=>value.abort()); if (this.readRetry) clearTimeout(this.readRetry); this.hydrated(); this.unsubscribe(); this.listeners.clear(); }
   sync = (): Promise<void> => {
     if (!this.active) return Promise.resolve();
     if (this.syncing) { this.syncAgain = true; return this.syncing; }
@@ -342,33 +344,42 @@ export class ReliableConversation {
       if (!this.active) return;
       if (!this.snapshot.pending.some(row => row.clientMessageId === queued.clientMessageId)) continue;
       this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "sending", failure: undefined } : row) });
+      let prepared=queued;
       try {
-        await this.persist();
-        const sent = await this.deps.send(queued, transfer => {
+        const abort = new AbortController(); this.transfers.set(queued.clientMessageId,abort);
+        const progress = (transfer: SendProgress) => {
           if (this.active) this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, transfer } : row) });
-        });
+        };
+        prepared = this.deps.prepare ? await this.deps.prepare(queued,progress,abort.signal) : queued;
+        if (!this.active || abort.signal.aborted || !this.snapshot.pending.some(row=>row.clientMessageId===queued.clientMessageId)) throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
+        this.update({pending:this.snapshot.pending.map(row=>row.clientMessageId===queued.clientMessageId?{...prepared,status:"sending",transfer:row.transfer}:row)});
+        await this.persist();
+        const sent = await this.deps.send(prepared, progress, abort.signal);
         if (!this.active) return;
         if (sent.id !== queued.clientMessageId || sent.threadId !== this.thread || sent.senderId !== this.user) throw new Error("Invalid acknowledgement");
         this.events.set(sent.id, { kind: "upsert", message: sent });
         this.update({ messages: this.merge(this.snapshot.messages, [{kind:"upsert",message:sent}]), pending: this.snapshot.pending.filter(row => row.clientMessageId !== sent.id), offline: false });
         this.saveCache();
-        void this.deps.release?.(queued).catch(() => undefined);
+        void this.deps.release?.(prepared).catch(() => undefined);
       } catch (error) {
+        if (!this.snapshot.pending.some(row=>row.clientMessageId===queued.clientMessageId)) { await this.deps.release?.(prepared).catch(()=>undefined); continue; }
         const failure = chatSendFailure(error);
         this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "failed", failure, diagnostic:chatFailureDiagnostic(error) } : row), offline: failure === "connection" });
         this.saveCache();
         break; // Preserve outgoing order and avoid flooding an offline connection.
-      }
+      } finally { this.transfers.delete(queued.clientMessageId); }
     }
   }
   discard = async (id: string) => {
     const message = this.snapshot.pending.find(row => row.clientMessageId === id);
-    if (!message || message.status === "sending") return;
+    if (!message || message.status === "sending" && (!this.transfers.has(id) || message.transfer?.stage === "insertion")) return false;
     const previous = this.snapshot.pending;
     this.update({ pending: previous.filter(row => row.clientMessageId !== id) });
     try { await this.persist(); }
     catch { this.update({ pending: previous, error: "storage" }); return; }
-    await this.deps.release?.(message);
+    this.transfers.get(id)?.abort();
+    if (message.status !== "sending") await this.deps.release?.(message);
+    return true;
   };
   applyConfirmedAction = (id: string, action: "delete" | "recall") => {
     if (!this.active) return;

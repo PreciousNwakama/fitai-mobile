@@ -1,3 +1,4 @@
+import {useSafeAreaInsets} from "react-native-safe-area-context";
 import { focusChatControl } from "../../utils/chatModalFocus";
 import { useTranslation } from "react-i18next";
 import { chatT } from "../../utils/chatLocalization";
@@ -9,8 +10,9 @@ import { Keyboard, Modal, Pressable, Text, View, type ModalProps } from "react-n
 // supplied, on both Android (visible transition) and iOS (native dismissal).
 export const ChatReturnFocus = createContext<RefObject<Text | View | null> | undefined>(undefined);
 
-export function ChatModal({ title, returnFocusRef, children, onShow, onDismiss, onRequestClose, ...props }: Omit<ModalProps, "onRequestClose"> & { title: string; returnFocusRef?: RefObject<Text | View | null>; onRequestClose: () => void }) {
+export function ChatModal({ title, showHeader=true, returnFocusRef, children, onShow, onDismiss, onRequestClose, ...props }: Omit<ModalProps, "onRequestClose"> & { title: string; showHeader?: boolean; returnFocusRef?: RefObject<Text | View | null>; onRequestClose: () => void }) {
   useTranslation();
+  const insets=useSafeAreaInsets();
   const screenFocusRef = useContext(ChatReturnFocus);
   const closeRef = useRef<View>(null);
   const wasVisible = useRef(false);
@@ -26,11 +28,11 @@ export function ChatModal({ title, returnFocusRef, children, onShow, onDismiss, 
     void focusChatControl(closeRef);
     onShow?.(event);
   }}>
-    <View style={{ flex: 1 }} accessibilityViewIsModal importantForAccessibility="yes" onAccessibilityEscape={onRequestClose}>
-      <View style={{ paddingTop: 48, paddingHorizontal: 16, backgroundColor: "#FFFDF9", flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <View style={{ flex: 1, paddingBottom: Math.max(insets.bottom,12), paddingTop: showHeader ? 0 : insets.top }} accessibilityViewIsModal importantForAccessibility="yes" onAccessibilityEscape={onRequestClose}>
+      {showHeader ? <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, backgroundColor: "#FFFDF9", flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: "#171225", fontSize: 18, fontWeight: "700" }}>{title}</Text>
         <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel={chatT("closeModal", {title})} onPress={onRequestClose} style={{ minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#6D35DB" }}>{chatT("close")}</Text></Pressable>
-      </View>
+      </View> : null}
       {children}
     </View>
   </Modal>;

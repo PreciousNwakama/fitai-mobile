@@ -1,3 +1,4 @@
+import {useChatQueueLifecycle} from "../data/useChatQueueLifecycle";
 import { ChannelMembersScreen, ChannelEditScreen } from "../screens/ChannelManagementScreens";
 import { ChannelLinkScreen } from "../screens/ChannelLinkScreen";
 import { readPendingChannelLink, parseChannelLink } from "../services/ChannelLinkService";
@@ -231,6 +232,7 @@ export function AppNavigator() {
   const { theme, isDark } = useFitAITheme();
   const { recoveringPassword, session, loading: authLoading } = useAuth();
   useGroupRevocations(session?.user.id);
+  useChatQueueLifecycle(session?.user.id);
   const { profile, loading: profileLoading } = useProfile();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const routeNameRef = useRef<string | undefined>(undefined);

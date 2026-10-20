@@ -12,7 +12,7 @@ const readTimers = new Map(); let timerId = 0;
 function load(file, dependencies = {}) {
   const module = { exports: {} };
   const source = ts.transpileModule(fs.readFileSync(path.join(root,file),"utf8"), { compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022, esModuleInterop:true } }).outputText;
-  vm.runInNewContext(source, { module, exports:module.exports, require:name=>{if(!(name in dependencies))throw Error(`Unexpected import ${name}`);return dependencies[name];}, Date, Intl, Math, Set, Map, Promise, JSON, setTimeout: (fn, delay) => { const id = ++timerId; readTimers.set(id, {fn, delay}); return id; }, clearTimeout: id => readTimers.delete(id) }, { filename:file });
+  vm.runInNewContext(source, { module, exports:module.exports, require:name=>{if(!(name in dependencies))throw Error(`Unexpected import ${name}`);return dependencies[name];}, AbortController, Date, Intl, Math, Set, Map, Promise, JSON, setTimeout: (fn, delay) => { const id = ++timerId; readTimers.set(id, {fn, delay}); return id; }, clearTimeout: id => readTimers.delete(id) }, { filename:file });
   return module.exports;
 }
 const { ReliableConversation, ReliableInbox, compareMessages, compareTimestamps, concealRecalledMessage } = load("src/data/chatReliability.ts", {"../utils/chatSendError":load("src/utils/chatSendError.ts")});
@@ -37,6 +37,13 @@ let passed = 0;
 async function test(name, fn) { await fn();passed++;console.log(`PASS ${name}`); }
 
 async function controllerTests() {
+  await test("Forward preparation persists destination media before delivery and survives restart",async()=>{
+    const f=fixture(),c=f.make();f.deps.prepare=async message=>({...message,content:"forward caption",localAttachments:[{type:"video",uri:"document://forward-full.mp4"}]});f.deps.send=async message=>{const saved=JSON.parse(f.disk.get(c.outboxKey)).pending[0];assert.equal(saved.localAttachments[0].uri,"document://forward-full.mp4");throw Error("offline");};await c.start();await c.enqueue({clientMessageId:id(81),threadId:thread,senderId:user,forwardSource:{threadId:id(90),messageId:id(91)}});await c.retryPending();assert.equal(c.getSnapshot().pending[0].content,"forward caption");c.stop();f.source.offline=true;const restored=f.make();await restored.start();assert.equal(restored.getSnapshot().pending[0].forwardSource.messageId,id(91));restored.stop();
+  });
+  await test("Cancel interrupts upload but cannot discard publication already committing",async()=>{
+    const f=fixture(),c=f.make();let signal;f.deps.send=(_message,progress,abort)=>{signal=abort;progress({stage:"upload",progress:.2});return new Promise((_,reject)=>abort.addEventListener("abort",()=>reject(Object.assign(Error("Cancelled"),{code:"MEDIA_CANCELLED"}))));};await c.start();await c.enqueue({clientMessageId:id(80),threadId:thread,senderId:user,content:"unfinished"});await tick();assert.equal(await c.discard(id(80)),true);assert.equal(signal.aborted,true);await c.retryPending();assert.equal(c.getSnapshot().pending.length,0);const ack=deferred();f.deps.send=(_message,progress)=>{progress({stage:"insertion"});return ack.promise;};await c.enqueue({clientMessageId:id(79),threadId:thread,senderId:user,content:"committing"});await tick();assert.equal(await c.discard(id(79)),false);ack.resolve({...row(79),id:id(79)});await c.retryPending();assert.equal(c.getSnapshot().messages.at(-1).id,id(79));c.stop();
+  });
+
   await test("Large history cache failure cannot block durable captioned video queue or stage progress",async()=>{
     const f=fixture(),c=f.make(),ack=deferred();f.deps.storage.setItem=async(key,value)=>{if(key===c.cacheKey)throw Error("Row too large");f.disk.set(key,value);};
     f.deps.send=async(message,progress)=>{progress({stage:"preparation",progress:.35});await ack.promise;return {...row(87),id:message.clientMessageId,content:message.content};};
