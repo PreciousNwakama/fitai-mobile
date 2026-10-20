@@ -2403,7 +2403,18 @@
     "forwardQueuedHelp": "L’invio continua nelle chat. Le attività incomplete riprendono quando riapri Peefit.",
     "forwardOpenChat": "Apri conversazione",
     "forwardCancelUnfinished": "Annulla invii incompleti",
-    "forwardPartialFailure": "Alcuni messaggi richiedono attenzione. Apri la conversazione o riprova."
+    "forwardPartialFailure": "Alcuni messaggi richiedono attenzione. Apri la conversazione o riprova.",
+    "storyReplyPlaceholder": "Rispondi in privato…",
+    "storyLike": "Mi piace la storia",
+    "storyUnlike": "Rimuovi Mi piace",
+    "storySendReply": "Invia risposta privata",
+    "storyLikes": "Mi piace: {{count}}",
+    "storyInteractionError": "Impossibile aggiornare questa storia. La risposta è conservata. Riprova.",
+    "storyReplyQueued": "La risposta è in coda. Riprova qui o controlla la conversazione.",
+    "storyUnavailable": "Storia non disponibile",
+    "storyReplyReference": "Risposta a una storia",
+    "storyVideoReference": "Storia video",
+    "storyPhotoReference": "Storia fotografica"
   },
   "profileCleanup": {
     "posts": "Post",

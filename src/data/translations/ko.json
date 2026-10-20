@@ -2408,7 +2408,18 @@
     "forwardQueuedHelp": "채팅에서 전송이 계속됩니다. Peefit을 다시 열면 미완료 작업이 재개됩니다.",
     "forwardOpenChat": "대화 열기",
     "forwardCancelUnfinished": "미완료 전송 취소",
-    "forwardPartialFailure": "일부 메시지를 확인해야 합니다. 대화를 열거나 다시 시도하세요."
+    "forwardPartialFailure": "일부 메시지를 확인해야 합니다. 대화를 열거나 다시 시도하세요.",
+    "storyReplyPlaceholder": "비공개로 답장…",
+    "storyLike": "스토리 좋아요",
+    "storyUnlike": "스토리 좋아요 취소",
+    "storySendReply": "비공개 답장 보내기",
+    "storyLikes": "좋아요: {{count}}",
+    "storyInteractionError": "스토리를 업데이트하지 못했습니다. 답장은 유지됩니다. 다시 시도하세요.",
+    "storyReplyQueued": "답장이 대기열에 있습니다. 여기서 다시 시도하거나 대화를 확인하세요.",
+    "storyUnavailable": "스토리를 사용할 수 없음",
+    "storyReplyReference": "스토리에 대한 답장",
+    "storyVideoReference": "동영상 스토리",
+    "storyPhotoReference": "사진 스토리"
   },
   "profileCleanup": {
     "posts": "게시물",

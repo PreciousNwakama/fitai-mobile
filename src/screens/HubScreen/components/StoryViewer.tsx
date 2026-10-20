@@ -1,3 +1,4 @@
+import {StoryEngagementControls} from "../../../components/StoryEngagementControls";
 import { ProfileAvatar } from "../../../components/ProfileAvatar";
 import { useEvent, useEventListener } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
@@ -5,7 +6,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, RefreshCw, Volume2, VolumeX, X 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActivityIndicator, AppState, Image, Modal, PanResponder, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Image, KeyboardAvoidingView, Platform, Modal, PanResponder, Pressable, Text, View } from "react-native";
 import type { StoryGroup } from "./StoriesRail";
 import type { HubStory } from "../hooks/useHubData";
 import { styles } from "../styles";
@@ -47,7 +48,8 @@ function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onP
   const [held, setHeld] = useState(false), [manualPause, setManualPause] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === "active"), [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState(0);
-  const paused = held || manualPause || !foreground;
+  const [replyActive,setReplyActive]=useState(false);
+  const paused = held || manualPause || !foreground || replyActive;
   const pausedRef = useRef(paused); pausedRef.current = paused;
   const nextRef = useRef(onNext); nextRef.current = onNext;
   const clock = useRef(new StoryPhotoClock()), finished = useRef(false);
@@ -55,9 +57,9 @@ function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onP
   const gesture = useRef({ started: 0, width: 1 });
   const complete = () => { if (active.current && !pausedRef.current && !finished.current) { finished.current = true; nextRef.current(); } };
   useEffect(() => {
-    const sub = AppState.addEventListener("change", state => { if (state !== "active") clock.current.update(performance.now(), false); pausedRef.current = state !== "active" || held || manualPause; setForeground(state === "active"); });
+    const sub = AppState.addEventListener("change", state => { if (state !== "active") clock.current.update(performance.now(), false); pausedRef.current = state !== "active" || held || manualPause || replyActive; setForeground(state === "active"); });
     return () => sub.remove();
-  }, [held, manualPause]);
+  }, [held, manualPause, replyActive]);
   useEffect(() => {
     let active = true;
     setError(false); setLoaded(false);
@@ -84,7 +86,7 @@ function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onP
     },
     onPanResponderTerminate: () => setHeld(false), onPanResponderTerminationRequest: () => true
   }), []);
-  return <View style={[styles.storyViewer, { paddingTop: Math.max(16, insets.top + 8), paddingBottom: Math.max(16, insets.bottom + 8) }]}>
+  return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.storyViewer, { paddingTop: Math.max(16, insets.top + 8), paddingBottom: Math.max(16, insets.bottom + 8) }]}>
     <View style={styles.storyProgressRow}>{group.stories.map((item, index) => <View key={item.id} style={styles.storyProgressTrack}><View style={[styles.storyProgressFill, { backgroundColor: "#fff", width: `${index < storyIndex ? 100 : index === storyIndex ? progress * 100 : 0}%` }]} /></View>)}</View>
     <View style={styles.storyViewerHeader}>
       <Pressable accessibilityRole="button" accessibilityLabel={group.userName} onPress={() => onProfile?.(group.userId)} style={styles.storyViewerIdentity}><View style={styles.storyViewerAvatar}><ProfileAvatar uri={group.avatar} name={group.userName} size={34}/></View><View><Text style={styles.storyViewerName}>{group.userName}</Text><Text style={styles.storyViewerTime}>Peefit · {chatTime(new Date(story.createdAt))}</Text></View></Pressable>
@@ -103,8 +105,9 @@ function StoryFrame({ group, story, storyIndex, onClose, onPrevious, onNext, onP
       <Pressable accessibilityRole="button" accessibilityLabel={chatT("storyNext")} onPress={onNext} style={styles.storyViewerClose}><ChevronRight color="#fff" /></Pressable>
     </View>
     {story.sharedPost ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("storyViewPost")} onPress={() => onPost?.(story.sharedPost!.id)} style={styles.storyCaption}><Text style={styles.storyCaptionText}>{story.sharedPost.author} · {chatT("storyViewPost")}</Text></Pressable> : null}
-    {story.caption ? <View {...responder.panHandlers} accessible={false} style={styles.storyCaption}><Text style={styles.storyCaptionText}>{story.caption}</Text></View> : null}
-  </View>;
+    {story.caption && !((story.sharedPostId || story.sharedPost) && story.caption.trim() === "Shared a post") ? <View {...responder.panHandlers} accessible={false} style={styles.storyCaption}><Text style={styles.storyCaptionText}>{story.caption}</Text></View> : null}
+    <StoryEngagementControls storyId={story.id} onActivity={setReplyActive}/>
+  </KeyboardAvoidingView>;
 }
 
 function VideoStoryPlayer({ uri, paused, muted, onProgress, onFinished, onError }: { uri: string; paused: boolean; muted: boolean; onProgress: (value: number) => void; onFinished: () => void; onError: () => void }) {

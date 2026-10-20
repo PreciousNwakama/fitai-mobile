@@ -2412,7 +2412,18 @@
     "forwardQueuedHelp": "Отправка продолжается в чатах. Незавершённые задачи возобновятся при следующем открытии Peefit.",
     "forwardOpenChat": "Открыть беседу",
     "forwardCancelUnfinished": "Отменить незавершённые",
-    "forwardPartialFailure": "Некоторые сообщения требуют внимания. Откройте беседу или повторите попытку."
+    "forwardPartialFailure": "Некоторые сообщения требуют внимания. Откройте беседу или повторите попытку.",
+    "storyReplyPlaceholder": "Ответить лично…",
+    "storyLike": "Нравится история",
+    "storyUnlike": "Убрать отметку «Нравится»",
+    "storySendReply": "Отправить личный ответ",
+    "storyLikes": "Отметки «Нравится»: {{count}}",
+    "storyInteractionError": "Не удалось обновить историю. Ваш ответ сохранён. Повторите попытку.",
+    "storyReplyQueued": "Ваш ответ в очереди. Повторите попытку здесь или проверьте беседу.",
+    "storyUnavailable": "История недоступна",
+    "storyReplyReference": "Ответ на историю",
+    "storyVideoReference": "Видеоистория",
+    "storyPhotoReference": "Фотоистория"
   },
   "profileCleanup": {
     "posts": "Публикации",

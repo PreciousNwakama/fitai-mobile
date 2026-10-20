@@ -1,3 +1,4 @@
+import {StoryReplyQuote} from "../components/chat/StoryReplyQuote";
 import { chatSendErrorKey } from "../utils/chatSendError";
 import { chatRelease } from "../config/chatRelease";
 import { ProfileAvatar } from "../components/ProfileAvatar";
@@ -69,6 +70,7 @@ type ChatMessage = {
   failure?: "connection" | "session" | "unavailable" | "unknown";
   readAt?: string;
   replyToId?: string;
+  storyReplyId?: string;
   sharedPostId?: string;
   sharedPost?: CommunityPost;
 };
@@ -157,7 +159,7 @@ export function ChatDetailScreen() {
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
     ...reliable.snapshot.messages.map(row => ({ ...mapRemoteMessage(row, user!.id), ...(!row.recalledAt && translated[row.id] ? {text:translated[row.id]} : {}) })),
-    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, failure: row.failure, diagnostic:row.diagnostic, transfer:row.transfer, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.localAttachments?.length ? row.localAttachments.map((item,index)=>({...item,id:`${row.clientMessageId}-${index}`,label:chatT("attachment")})) : row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
+    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, failure: row.failure, diagnostic:row.diagnostic, transfer:row.transfer, storyReplyId:row.storyReplyId, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.localAttachments?.length ? row.localAttachments.map((item,index)=>({...item,id:`${row.clientMessageId}-${index}`,label:chatT("attachment")})) : row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
   ].sort((a,b)=>compareMessages({id:a.id,createdAt:a.createdAt??""},{id:b.id,createdAt:b.createdAt??""})) : localMessages;
   const setMessages: Dispatch<SetStateAction<ChatMessage[]>> = update => { if (remoteEnabled) void reliable.controller?.sync(); else setLocalMessages(update); };
   const seenMessages = useRef(new Set<string>());
@@ -600,6 +602,7 @@ export function ChatDetailScreen() {
                 <View style={isGroup && !mine ? styles.groupMessageContent : styles.messageContent}>
                 {isGroup && !mine && (reliable.snapshot.state?.showNicknames??groupPersonal?.showNicknames??true) ? <Text numberOfLines={1} style={styles.senderName}>{senderName}</Text> : null}
                 <Pressable accessible={false} onPress={() => message.delivery==="failed" ? showFailedMessage(message) : selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, isGroup && !mine && styles.groupMessageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
+                  {!message.recalled && message.storyReplyId && user?.id ? <StoryReplyQuote owner={user.id} messageId={message.id} pending={Boolean(message.delivery)}/> : null}
                   {!message.recalled && message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{chatMessageText(messages.find((item) => item.id === message.replyToId)) || chatT("originalMessage")}</Text></View> : null}
                   {message.attachments?.length ? (
                     <View style={[styles.messageAttachmentGrid,(message.attachments?.length ?? 0)>1 && {flexDirection:"row",flexWrap:"wrap",maxWidth:260}]}>
@@ -696,7 +699,7 @@ function attachmentLabel(attachment: ChatAttachment) {
 }
 
 function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
-  return concealRecalledMessage({ id: message.id, senderId: message.senderId, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? chatT("recalled") : message.content, voiceUri: message.mediaType === "voice" && !message.recalledAt ? message.mediaUrl : undefined, attachments: message.attachments?.length && !message.recalledAt ? message.attachments.map((item,index)=>({...item,id:`${message.id}-${index}`,label:chatT("attachment")})) : message.mediaUrl && message.mediaType !== "voice" && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, labelKey: message.mediaType === "video" ? "video" : "attachment", label: message.mediaType === "video" ? chatT("video") : chatT("attachment") }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: chatTime(message.createdAt), createdAt: message.createdAt, readAt: message.readAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId, sharedPostId: message.sharedPostId, sharedPost: message.sharedPost });
+  return concealRecalledMessage({ id: message.id, senderId: message.senderId, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? chatT("recalled") : message.content, voiceUri: message.mediaType === "voice" && !message.recalledAt ? message.mediaUrl : undefined, attachments: message.attachments?.length && !message.recalledAt ? message.attachments.map((item,index)=>({...item,id:`${message.id}-${index}`,label:chatT("attachment")})) : message.mediaUrl && message.mediaType !== "voice" && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, labelKey: message.mediaType === "video" ? "video" : "attachment", label: message.mediaType === "video" ? chatT("video") : chatT("attachment") }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: chatTime(message.createdAt), createdAt: message.createdAt, readAt: message.readAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId, storyReplyId: message.storyReplyId, sharedPostId: message.sharedPostId, sharedPost: message.sharedPost });
 }
 
 function SharedPostMessageCard({ post, onPress }: { post?: CommunityPost; onPress: () => void }) {

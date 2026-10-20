@@ -2401,7 +2401,18 @@
     "forwardQueuedHelp": "发送将在聊天中继续。重新打开 Peefit 时，未完成的任务将继续。",
     "forwardOpenChat": "打开会话",
     "forwardCancelUnfinished": "取消未完成的发送",
-    "forwardPartialFailure": "部分消息需要处理。请打开会话或重试。"
+    "forwardPartialFailure": "部分消息需要处理。请打开会话或重试。",
+    "storyReplyPlaceholder": "私信回复…",
+    "storyLike": "点赞此动态",
+    "storyUnlike": "取消点赞",
+    "storySendReply": "发送私信回复",
+    "storyLikes": "赞：{{count}}",
+    "storyInteractionError": "无法更新此动态。已保留你的回复，请重试。",
+    "storyReplyQueued": "回复已加入队列。请在此重试或查看会话。",
+    "storyUnavailable": "动态不可用",
+    "storyReplyReference": "回复动态",
+    "storyVideoReference": "视频动态",
+    "storyPhotoReference": "照片动态"
   },
   "profileCleanup": {
     "posts": "帖子",

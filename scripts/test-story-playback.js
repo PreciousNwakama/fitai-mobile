@@ -26,7 +26,7 @@ function harness(name, additions = {}, file) {
   const layoutCleanups=new Set();
   const slots = [], intervals = new Set(), appListeners = new Set();
   const context = { exports: {}, ...utility.exports, require: () => ({ jsx, jsxs: jsx }), performance: { now: () => now },
-    useTranslation: () => ({}), useSafeAreaInsets: () => ({ top: 24, bottom: 20 }), chatT: key => key, chatTime: () => '12:00', Date,
+    useTranslation: () => ({}), useSafeAreaInsets: () => ({ top: 24, bottom: 20 }), chatT: key => key, chatTime: () => '12:00', Platform:{OS:"android"}, Date,
     useState: initial => { const i = index++; slots[i] ??= { value: typeof initial === 'function' ? initial() : initial }; return [slots[i].value, value => { slots[i].value = typeof value === 'function' ? value(slots[i].value) : value; }]; },
     useRef: initial => { const i = index++; return slots[i] ??= { current: initial }; },
     useMemo: fn => { const i = index++; return (slots[i] ??= { value: fn() }).value; },
@@ -103,4 +103,6 @@ for(const [file,name] of [['src/components/ChannelPostMedia.tsx','ChannelVideo']
  const surface=harness(name,{useVideoPlayer:()=>native,useEvent:()=>({status:'readyToPlay'}),StyleSheet:{absoluteFill:{}},inlineStyles:{},useTranslation:()=>({t:key=>key})},file);
  surface.render({uri:'clip',paused:false,muted:false});surface.dispose(()=>{gone=true;});assert.equal(lateNative,0,name+' never pauses during post-release cleanup');
 }
+let replyAdvanced=0;const replyFrame=harness('StoryFrame');const replyProps={...props,onNext:()=>replyAdvanced++};let replyRows=replyFrame.render(replyProps);replyRows.find(row=>row.type==='Image').props.onLoad();replyFrame.render(replyProps);replyFrame.tick(10000);replyRows=replyFrame.render(replyProps);replyRows.find(row=>row.type==='StoryEngagementControls').props.onActivity(true);replyFrame.render(replyProps);replyFrame.tick(100000);assert.equal(replyAdvanced,0,'Reply input activity pauses the frame');replyRows=replyFrame.render(replyProps);replyRows.find(row=>row.type==='StoryEngagementControls').props.onActivity(false);replyFrame.render(replyProps);replyFrame.tick(150000);assert.equal(replyAdvanced,1);replyFrame.dispose();
+for(const caption of ['Shared a post','A genuine caption']){const h=harness('StoryFrame');const rows=h.render({...props,story:{...story,caption,sharedPostId:'post',sharedPost:{id:'post',author:'Owner'}}});assert.equal(rows.some(row=>row.props.children===caption),caption!=='Shared a post');assert.ok(rows.some(row=>row.props.accessibilityLabel==='storyViewPost'));h.dispose();}
 console.log('PASS story playback: 60-second visible photo timing, loading/hold/manual/background pauses, release without navigation, gesture direction, one completion, playback-position progress, short-video ending, buffering/error pause, accessible controls and cleanup.');

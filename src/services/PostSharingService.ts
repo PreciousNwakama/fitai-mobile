@@ -37,6 +37,6 @@ export async function sharePostWithRecipients(input: { postId: string; senderId:
 
 export async function addPostToStory(input: { postId: string; userId: string; audienceScope: string; mediaType?: "image" | "video" }) {
   if (!supabase) throw new Error("Story sharing is unavailable.");
-  const { error } = await supabase.from("community_stories").insert({ user_id: input.userId, media_type: input.mediaType ?? "image", media_url: null, shared_post_id: input.postId, caption: "Shared a post", audience_scope: input.audienceScope, expires_at: new Date(Date.now() + 86400000).toISOString() });
+  const { error } = await supabase.from("community_stories").insert({ user_id: input.userId, media_type: input.mediaType ?? "image", media_url: null, shared_post_id: input.postId, caption: null, audience_scope: input.audienceScope, expires_at: new Date(Date.now() + 86400000).toISOString() });
   if (error) throw error;
 }

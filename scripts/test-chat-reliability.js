@@ -245,7 +245,7 @@ function database() {
     maybeSingle(){return this.execute(true);}single(){return this.execute(true);}then(yes,no){return this.execute().then(yes,no);}
   }
   const client={rpc:async(name,args)=>{db.rpcCalls.push({name,args});return {data:name==="clear_chat_history" ? "2026-10-05T10:01:00.123456Z" : null,error:db.offline?Error("offline"):null};},from:table=>new Query(table),channel:name=>{const channel={name,handlers:[],on(_,filter,callback){this.handlers.push({filter,callback});return this;},subscribe(callback){this.connection=callback;db.channels.push(this);return this;}};return channel;},removeChannel:async()=>undefined};
-  const service=load("src/services/MessagingService.ts",{"@react-native-async-storage/async-storage":{setItem:async(key,value)=>{db.clearMarker={key,value};}},"../utils/chatLocalization":{chatT:key=>key},"../lib/supabase":{supabase:client},"./LocationSharingService":{isSharedLocation:value=>Boolean(value?.latitude)},"../data/community":{loadCommunityPosts:async()=>[]}});
+  const service=load("src/services/MessagingService.ts",{"./StoryEngagementService":{storyRpc:async()=>{throw Error("Unexpected story send");}},"@react-native-async-storage/async-storage":{setItem:async(key,value)=>{db.clearMarker={key,value};}},"../utils/chatLocalization":{chatT:key=>key},"../lib/supabase":{supabase:client},"./LocationSharingService":{isSharedLocation:value=>Boolean(value?.latitude)},"../data/community":{loadCommunityPosts:async()=>[]}});
   return {db,service};
 }
 async function serviceTests() {

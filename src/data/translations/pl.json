@@ -2412,7 +2412,18 @@
     "forwardQueuedHelp": "Wysyłanie trwa w czatach. Niedokończone zadania zostaną wznowione po ponownym otwarciu Peefit.",
     "forwardOpenChat": "Otwórz rozmowę",
     "forwardCancelUnfinished": "Anuluj niedokończone",
-    "forwardPartialFailure": "Niektóre wiadomości wymagają uwagi. Otwórz rozmowę lub ponów próbę."
+    "forwardPartialFailure": "Niektóre wiadomości wymagają uwagi. Otwórz rozmowę lub ponów próbę.",
+    "storyReplyPlaceholder": "Odpowiedz prywatnie…",
+    "storyLike": "Polub relację",
+    "storyUnlike": "Cofnij polubienie relacji",
+    "storySendReply": "Wyślij prywatną odpowiedź",
+    "storyLikes": "Polubienia: {{count}}",
+    "storyInteractionError": "Nie udało się zaktualizować relacji. Odpowiedź została zachowana. Ponów próbę.",
+    "storyReplyQueued": "Odpowiedź jest w kolejce. Ponów próbę tutaj lub sprawdź rozmowę.",
+    "storyUnavailable": "Relacja niedostępna",
+    "storyReplyReference": "Odpowiedź na relację",
+    "storyVideoReference": "Relacja wideo",
+    "storyPhotoReference": "Relacja ze zdjęciem"
   },
   "profileCleanup": {
     "posts": "Posty",

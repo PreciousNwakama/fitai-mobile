@@ -2408,7 +2408,18 @@
     "forwardQueuedHelp": "Gönderim sohbetlerde sürer. Peefit'i yeniden açtığında tamamlanmamış işler devam eder.",
     "forwardOpenChat": "Konuşmayı aç",
     "forwardCancelUnfinished": "Tamamlanmamışları iptal et",
-    "forwardPartialFailure": "Bazı mesajlar ilgilenmeni gerektiriyor. Konuşmayı aç veya tekrar dene."
+    "forwardPartialFailure": "Bazı mesajlar ilgilenmeni gerektiriyor. Konuşmayı aç veya tekrar dene.",
+    "storyReplyPlaceholder": "Özel yanıt ver…",
+    "storyLike": "Hikâyeyi beğen",
+    "storyUnlike": "Beğeniyi kaldır",
+    "storySendReply": "Özel yanıt gönder",
+    "storyLikes": "Beğeni: {{count}}",
+    "storyInteractionError": "Bu hikâye güncellenemedi. Yanıtın korunuyor. Tekrar dene.",
+    "storyReplyQueued": "Yanıtın kuyrukta. Buradan tekrar dene veya konuşmayı kontrol et.",
+    "storyUnavailable": "Hikâye kullanılamıyor",
+    "storyReplyReference": "Hikâyeye yanıt",
+    "storyVideoReference": "Video hikâyesi",
+    "storyPhotoReference": "Fotoğraf hikâyesi"
   },
   "profileCleanup": {
     "posts": "Gönderiler",

@@ -2394,7 +2394,18 @@
     "forwardQueuedHelp": "Sending continues in chats. Unfinished work resumes when you reopen Peefit.",
     "forwardOpenChat": "Open conversation",
     "forwardCancelUnfinished": "Cancel unfinished",
-    "forwardPartialFailure": "Some messages need attention. Open the conversation or retry."
+    "forwardPartialFailure": "Some messages need attention. Open the conversation or retry.",
+    "storyReplyPlaceholder": "Reply privately…",
+    "storyLike": "Like story",
+    "storyUnlike": "Unlike story",
+    "storySendReply": "Send private reply",
+    "storyLikes": "Likes: {{count}}",
+    "storyInteractionError": "Could not update this story. Your reply is kept. Retry.",
+    "storyReplyQueued": "Your reply is queued. Retry here or check the conversation.",
+    "storyUnavailable": "Story unavailable",
+    "storyReplyReference": "Reply to story",
+    "storyVideoReference": "Video story",
+    "storyPhotoReference": "Photo story"
   },
   "profileCleanup": {
     "posts": "Posts",

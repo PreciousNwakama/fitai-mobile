@@ -2403,7 +2403,18 @@
     "forwardQueuedHelp": "El envío continúa en los chats. El trabajo pendiente se reanuda al volver a abrir Peefit.",
     "forwardOpenChat": "Abrir conversación",
     "forwardCancelUnfinished": "Cancelar pendientes",
-    "forwardPartialFailure": "Algunos mensajes necesitan atención. Abre la conversación o reintenta."
+    "forwardPartialFailure": "Algunos mensajes necesitan atención. Abre la conversación o reintenta.",
+    "storyReplyPlaceholder": "Responder en privado…",
+    "storyLike": "Me gusta la historia",
+    "storyUnlike": "Quitar me gusta",
+    "storySendReply": "Enviar respuesta privada",
+    "storyLikes": "Me gusta: {{count}}",
+    "storyInteractionError": "No se pudo actualizar esta historia. Tu respuesta se conserva. Reintenta.",
+    "storyReplyQueued": "Tu respuesta está en cola. Reintenta aquí o revisa la conversación.",
+    "storyUnavailable": "Historia no disponible",
+    "storyReplyReference": "Respuesta a una historia",
+    "storyVideoReference": "Historia de vídeo",
+    "storyPhotoReference": "Historia de foto"
   },
   "profileCleanup": {
     "posts": "Publicaciones",

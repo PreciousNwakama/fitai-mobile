@@ -2408,7 +2408,18 @@
     "forwardQueuedHelp": "चैट में भेजना जारी है। Peefit दोबारा खोलने पर अधूरा काम फिर शुरू होगा।",
     "forwardOpenChat": "बातचीत खोलें",
     "forwardCancelUnfinished": "अधूरे भेजना रद्द करें",
-    "forwardPartialFailure": "कुछ संदेशों पर ध्यान देना होगा। बातचीत खोलें या फिर प्रयास करें।"
+    "forwardPartialFailure": "कुछ संदेशों पर ध्यान देना होगा। बातचीत खोलें या फिर प्रयास करें।",
+    "storyReplyPlaceholder": "निजी उत्तर दें…",
+    "storyLike": "स्टोरी पसंद करें",
+    "storyUnlike": "स्टोरी की पसंद हटाएँ",
+    "storySendReply": "निजी उत्तर भेजें",
+    "storyLikes": "पसंद: {{count}}",
+    "storyInteractionError": "यह स्टोरी अपडेट नहीं हो सकी। आपका उत्तर सुरक्षित है। फिर प्रयास करें।",
+    "storyReplyQueued": "आपका उत्तर कतार में है। यहाँ फिर प्रयास करें या बातचीत देखें।",
+    "storyUnavailable": "स्टोरी उपलब्ध नहीं है",
+    "storyReplyReference": "स्टोरी का उत्तर",
+    "storyVideoReference": "वीडियो स्टोरी",
+    "storyPhotoReference": "फ़ोटो स्टोरी"
   },
   "profileCleanup": {
     "posts": "पोस्ट",

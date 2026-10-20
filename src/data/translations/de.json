@@ -2401,7 +2401,18 @@
     "forwardQueuedHelp": "Der Versand läuft in den Chats weiter. Unerledigte Aufgaben werden beim erneuten Öffnen von Peefit fortgesetzt.",
     "forwardOpenChat": "Unterhaltung öffnen",
     "forwardCancelUnfinished": "Unerledigte abbrechen",
-    "forwardPartialFailure": "Einige Nachrichten benötigen deine Aufmerksamkeit. Öffne die Unterhaltung oder versuche es erneut."
+    "forwardPartialFailure": "Einige Nachrichten benötigen deine Aufmerksamkeit. Öffne die Unterhaltung oder versuche es erneut.",
+    "storyReplyPlaceholder": "Privat antworten…",
+    "storyLike": "Story gefällt mir",
+    "storyUnlike": "Gefällt mir entfernen",
+    "storySendReply": "Private Antwort senden",
+    "storyLikes": "Gefällt mir: {{count}}",
+    "storyInteractionError": "Die Story konnte nicht aktualisiert werden. Deine Antwort bleibt erhalten. Versuche es erneut.",
+    "storyReplyQueued": "Deine Antwort ist in der Warteschlange. Versuche es hier erneut oder prüfe die Unterhaltung.",
+    "storyUnavailable": "Story nicht verfügbar",
+    "storyReplyReference": "Antwort auf eine Story",
+    "storyVideoReference": "Video-Story",
+    "storyPhotoReference": "Foto-Story"
   },
   "profileCleanup": {
     "posts": "Beiträge",

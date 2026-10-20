@@ -34,7 +34,7 @@ export function concealRecalledMessage<T extends { recalledAt?: string; recalled
   if (!message.recalledAt && !message.recalled) return message;
   return { ...message, content: "", text: "", textKey: undefined, mediaUrl: undefined,
     mediaType: undefined, attachments: undefined, location: undefined, voiceUri: undefined,
-    sharedPostId: undefined, sharedPost: undefined, replyToId: undefined };
+    storyReplyId: undefined, sharedPostId: undefined, sharedPost: undefined, replyToId: undefined };
 }
 
 export class ReliableConversation {
