@@ -3,6 +3,7 @@ import { Pressable, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { VoiceClip } from "../../data/voiceRecording";
 import { chatT } from "../../utils/chatLocalization";
+import { chatRelease } from "../../config/chatRelease";
 
 export type VoiceComposerProps = { enabled: boolean; compact?: boolean; onActiveChange?(active: boolean): void; onSend(clip: VoiceClip): Promise<void> };
 export type VoicePlayerProps = { uri: string; mine?: boolean };
@@ -12,6 +13,7 @@ const available = Boolean(requireOptionalNativeModule("ExpoAudio"));
 const native: typeof import("./NativeChatVoice") | undefined = available ? require("./NativeChatVoice") : undefined;
 export function ChatVoiceComposer(props: VoiceComposerProps) {
   useTranslation();
+  if (!chatRelease.voiceRecording) return null;
   return native ? <native.NativeVoiceComposer {...props}/> : <Text accessibilityLiveRegion="polite" style={{color:"#64748B",padding:8}}>{chatT("voiceUnavailable")}</Text>;
 }
 export function ChatVoicePlayer(props: VoicePlayerProps) {

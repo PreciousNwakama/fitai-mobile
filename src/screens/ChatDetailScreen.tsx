@@ -1,3 +1,4 @@
+import { chatRelease } from "../config/chatRelease";
 import { ProfileAvatar } from "../components/ProfileAvatar";
 import {claimGroupAccessNotice} from "../services/GroupManagementService";
 import {useGroupManagement} from "../data/useGroupManagement";
@@ -179,7 +180,8 @@ export function ChatDetailScreen() {
     void localChatInbox.update(user.id,thread,{draft,draftAt:new Date().toISOString()}).catch(()=>undefined);
   },[user?.id,resolvedThreadId,remoteEnabled,draftReady,draft,recipientUserId,isGroup,recipient.name,recipient.avatar,group?.title,route.params?.recipientName]);
   const [attachmentDrawer, setAttachmentDrawer] = useState(false);
-  const [voiceActive, setVoiceActive] = useState(false);
+  const [recordingActive, setVoiceActive] = useState(false);
+  const voiceActive = chatRelease.voiceRecording && recordingActive;
   const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
@@ -657,7 +659,7 @@ export function ChatDetailScreen() {
           <View style={[styles.composer,{minHeight:voiceActive?208:48}]}>
             <Pressable accessibilityRole="button" accessibilityLabel={chatT("attachment")} accessibilityState={{expanded:attachmentDrawer,disabled:sending||voiceActive}} disabled={sending||voiceActive} onPress={()=>{Keyboard.dismiss();setAttachmentDrawer(true);}} style={styles.composerIcon}><Paperclip color={chatPalette.primary} size={21}/></Pressable>
             <TextInput editable={!voiceActive} accessibilityLabel={chatT("message")} accessibilityHint={chatT("composerHint")} value={draft} onChangeText={setDraft} placeholder={t("newFeatures.chatDetail.messagePlaceholder")} placeholderTextColor={chatPalette.muted} style={styles.input} multiline />
-            <View style={{width:48,height:48}}/><View pointerEvents="box-none" style={{position:"absolute",bottom:0,right:draft.trim()||pendingAttachments.length?57:0,width:"100%",height:voiceActive?208:48}}><ChatVoiceComposer key={scope} compact onActiveChange={setVoiceActive} enabled={Boolean(remoteEnabled && reliable.controller)} onSend={async clip => { if (!user?.id || !resolvedThreadId || !reliable.controller) throw Error("Conversation unavailable"); await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,mediaType:"voice",mediaLocalUri:clip.uri,replyToId:replyingTo?.id});setReplyingTo(null);shouldScrollLatest.current=true;}}/></View>
+            {chatRelease.voiceRecording ? <><View style={{width:48,height:48}}/><View pointerEvents="box-none" style={{position:"absolute",bottom:0,right:draft.trim()||pendingAttachments.length?57:0,width:"100%",height:voiceActive?208:48}}><ChatVoiceComposer key={scope} compact onActiveChange={setVoiceActive} enabled={Boolean(remoteEnabled && reliable.controller)} onSend={async clip => { if (!user?.id || !resolvedThreadId || !reliable.controller) throw Error("Conversation unavailable"); await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,mediaType:"voice",mediaLocalUri:clip.uri,replyToId:replyingTo?.id});setReplyingTo(null);shouldScrollLatest.current=true;}}/></View></> : null}
             {draft.trim() || pendingAttachments.length ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("sendMessage")} accessibilityState={{disabled:sending || voiceActive || (!draft.trim() && !pendingAttachments.length),busy:sending}} onPress={sendMessage} disabled={sending || voiceActive || (!draft.trim() && !pendingAttachments.length)} style={({ pressed }) => [styles.sendButton, (!draft.trim() && !pendingAttachments.length) && styles.sendButtonDisabled, pressed && styles.buttonPressed]}>
               <LinearGradient colors={[chatPalette.primary, "#8650E4"]} style={styles.sendGradient}>
                 <Send color="#FFFFFF" size={17} strokeWidth={2.7} />

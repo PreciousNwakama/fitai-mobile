@@ -1,3 +1,4 @@
+import { chatRelease } from "../config/chatRelease";
 import { ChatVoiceComposer, ChatVoicePlayer } from "../components/chat/ChatVoice";
 import { useReliableConversation } from "../data/useReliableConversation";
 import { useChatDraft } from "../data/useChatDraft";
@@ -346,7 +347,7 @@ export function CommunityChatScreen() {
 
           <View style={styles.composerWrap}>
             <Text style={styles.typingText}>{t("newFeatures.communityChat.typing")}</Text>
-            <ChatVoiceComposer key={JSON.stringify([user?.id,groupThreadId])} enabled={Boolean(groupThreadId && user?.id && reliable.controller)} onSend={async clip => {if(!groupThreadId || !user?.id || !reliable.controller)throw Error("Conversation unavailable");await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:groupThreadId,senderId:user.id,mediaType:"voice",mediaLocalUri:clip.uri});scrollLatest.current=true;}}/>
+            {chatRelease.voiceRecording ? <ChatVoiceComposer key={JSON.stringify([user?.id,groupThreadId])} enabled={Boolean(groupThreadId && user?.id && reliable.controller)} onSend={async clip => {if(!groupThreadId || !user?.id || !reliable.controller)throw Error("Conversation unavailable");await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:groupThreadId,senderId:user.id,mediaType:"voice",mediaLocalUri:clip.uri});scrollLatest.current=true;}}/> : null}
             <View style={styles.attachmentRow}>
                 <Pressable accessibilityRole="button" accessibilityLabel={chatT("insertPhoto")} onPress={() => insertComposerToken(t("newFeatures.chatDetail.photoToken"))} style={({ pressed }) => [styles.attachmentButton, pressed && styles.pressed]}>
                   <Camera color={colors.textSecondary} size={18} strokeWidth={2.5} />
