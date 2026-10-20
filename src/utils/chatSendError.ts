@@ -9,7 +9,17 @@ export function chatSendFailure(error: unknown): "connection" | "session" | "una
 // Persist only diagnostic codes, never server messages, URLs, tokens or coordinates.
 export function chatFailureDiagnostic(error:unknown){
  const value=error as {code?:unknown;status?:unknown;statusCode?:unknown;stage?:unknown}|null;
- const code=typeof value?.code==="string"&&/^(?:[0-9A-Z]{5}|PGRST[0-9]{3}|MEDIA_[A-Z_]+)$/.test(value.code)?value.code:undefined;
+ const code=typeof value?.code==="string"&&/^(?:[0-9A-Z]{5}|PGRST[0-9]{3}|MEDIA_[A-Z_]+|CHAT_[A-Z_]+)$/.test(value.code)?value.code:undefined;
  const status=Number(value?.status??value?.statusCode);
- return {code,status:Number.isInteger(status)&&status>=400&&status<=599?status:undefined,stage:["preparation","upload","insertion"].includes(String(value?.stage))?String(value?.stage):undefined};
+ return {code,status:Number.isInteger(status)&&status>=400&&status<=599?status:undefined,stage:["file_access","staging","persistence","preparation","upload","insertion"].includes(String(value?.stage))?String(value?.stage):undefined};
+}
+
+export function chatSendErrorKey(error: unknown) {
+ const diagnostic=chatFailureDiagnostic(error);
+ if(diagnostic.code==="CHAT_STORAGE_FAILED")return "queueStorageFailed" as const;
+ if(diagnostic.stage==="staging"||diagnostic.stage==="file_access")return "mediaStagingFailed" as const;
+ if(diagnostic.stage==="preparation")return "mediaPreparationFailed" as const;
+ if(diagnostic.stage==="upload")return "mediaUploadFailed" as const;
+ if(diagnostic.stage==="insertion")return "messageInsertionFailed" as const;
+ return chatSendFailure(error)==="session"?"statusSession" as const:chatSendFailure(error)==="unavailable"?"chatUnavailable" as const:"sendFailedBody" as const;
 }

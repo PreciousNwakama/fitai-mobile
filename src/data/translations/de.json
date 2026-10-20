@@ -2384,7 +2384,16 @@
     "commentDeleteFailed": "Der Kommentar konnte nicht gelöscht werden und wurde wiederhergestellt. Versuche es erneut.",
     "commentReply": "Antworten",
     "commentEdit": "Bearbeiten",
-    "commentSaving": "Wird gespeichert…"
+    "commentSaving": "Wird gespeichert…",
+    "queueStorageFailed": "Die ausgehende Nachricht konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten. Gib Gerätespeicher frei und versuche es erneut.",
+    "mediaStagingFailed": "Die ausgewählten Medien konnten nicht kopiert werden. Deine Nachricht bleibt erhalten. Wähle die Datei erneut oder versuche es nochmals.",
+    "mediaPreparationFailed": "Das Video konnte nicht vorbereitet werden. Das Original bleibt erhalten. Versuche es erneut oder wähle eine andere Datei.",
+    "mediaUploadFailed": "Medienupload fehlgeschlagen. Deine Nachricht bleibt in der Warteschlange. Prüfe die Verbindung und versuche es erneut.",
+    "messageInsertionFailed": "Der Server hat diese Nachricht noch nicht bestätigt. Du kannst sie in dieser Unterhaltung erneut senden.",
+    "preparingMedia": "Medien werden vorbereitet…",
+    "uploadingMedia": "Medien werden hochgeladen…",
+    "confirmingMessage": "Nachricht wird bestätigt…",
+    "savingToQueue": "Nachricht wird gespeichert…"
   },
   "profileCleanup": {
     "posts": "Beiträge",

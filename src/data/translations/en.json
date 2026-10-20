@@ -2377,7 +2377,16 @@
     "commentDeleteFailed": "The comment could not be deleted. It has been restored. Try again.",
     "commentReply": "Reply",
     "commentEdit": "Edit",
-    "commentSaving": "Saving…"
+    "commentSaving": "Saving…",
+    "queueStorageFailed": "Could not save the outgoing message. Your selection is kept. Free some device storage and retry.",
+    "mediaStagingFailed": "Could not copy the selected media. Your message is kept. Choose the file again or retry.",
+    "mediaPreparationFailed": "Could not prepare the video. The original clip is kept. Retry or choose another file.",
+    "mediaUploadFailed": "Media upload failed. Your queued message is kept. Check your connection and retry.",
+    "messageInsertionFailed": "The server has not confirmed this message. Retry safely from this conversation.",
+    "preparingMedia": "Preparing media…",
+    "uploadingMedia": "Uploading media…",
+    "confirmingMessage": "Confirming message…",
+    "savingToQueue": "Saving message to queue…"
   },
   "profileCleanup": {
     "posts": "Posts",

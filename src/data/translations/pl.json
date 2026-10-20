@@ -2395,7 +2395,16 @@
     "commentDeleteFailed": "Nie udało się usunąć komentarza. Został przywrócony. Spróbuj ponownie.",
     "commentReply": "Odpowiedz",
     "commentEdit": "Edytuj",
-    "commentSaving": "Zapisywanie…"
+    "commentSaving": "Zapisywanie…",
+    "queueStorageFailed": "Nie udało się zapisać wiadomości wychodzącej. Wybór został zachowany. Zwolnij miejsce na urządzeniu i spróbuj ponownie.",
+    "mediaStagingFailed": "Nie udało się skopiować wybranych multimediów. Wiadomość została zachowana. Wybierz plik ponownie lub ponów próbę.",
+    "mediaPreparationFailed": "Nie udało się przygotować filmu. Oryginał został zachowany. Spróbuj ponownie lub wybierz inny plik.",
+    "mediaUploadFailed": "Przesyłanie multimediów nie powiodło się. Wiadomość pozostaje w kolejce. Sprawdź połączenie i ponów próbę.",
+    "messageInsertionFailed": "Serwer nie potwierdził jeszcze tej wiadomości. Ponów próbę w tej rozmowie.",
+    "preparingMedia": "Przygotowywanie multimediów…",
+    "uploadingMedia": "Przesyłanie multimediów…",
+    "confirmingMessage": "Potwierdzanie wiadomości…",
+    "savingToQueue": "Zapisywanie wiadomości w kolejce…"
   },
   "profileCleanup": {
     "posts": "Posty",

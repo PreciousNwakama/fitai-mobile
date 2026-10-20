@@ -2384,7 +2384,16 @@
     "commentDeleteFailed": "无法删除评论，已恢复显示。请重试。",
     "commentReply": "回复",
     "commentEdit": "编辑",
-    "commentSaving": "正在保存…"
+    "commentSaving": "正在保存…",
+    "queueStorageFailed": "无法保存待发送消息。已保留你的选择。请释放设备存储空间后重试。",
+    "mediaStagingFailed": "无法复制所选媒体。已保留消息。请重新选择文件或重试。",
+    "mediaPreparationFailed": "无法处理视频。已保留原始视频。请重试或选择其他文件。",
+    "mediaUploadFailed": "媒体上传失败。消息仍保留在队列中。请检查网络后重试。",
+    "messageInsertionFailed": "服务器尚未确认此消息。请在此会话中重试。",
+    "preparingMedia": "正在处理媒体…",
+    "uploadingMedia": "正在上传媒体…",
+    "confirmingMessage": "正在确认消息…",
+    "savingToQueue": "正在将消息保存到队列…"
   },
   "profileCleanup": {
     "posts": "帖子",

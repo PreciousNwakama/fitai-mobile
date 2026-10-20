@@ -2386,7 +2386,16 @@
     "commentDeleteFailed": "No se pudo eliminar el comentario. Se ha restaurado. Inténtalo de nuevo.",
     "commentReply": "Responder",
     "commentEdit": "Editar",
-    "commentSaving": "Guardando…"
+    "commentSaving": "Guardando…",
+    "queueStorageFailed": "No se pudo guardar el mensaje saliente. Tu selección se conserva. Libera espacio en el dispositivo e inténtalo de nuevo.",
+    "mediaStagingFailed": "No se pudieron copiar los archivos seleccionados. Tu mensaje se conserva. Selecciona el archivo otra vez o reintenta.",
+    "mediaPreparationFailed": "No se pudo preparar el vídeo. El original se conserva. Reintenta o elige otro archivo.",
+    "mediaUploadFailed": "Falló la carga. Tu mensaje sigue en cola. Comprueba la conexión y reintenta.",
+    "messageInsertionFailed": "El servidor aún no ha confirmado este mensaje. Puedes reintentarlo desde esta conversación.",
+    "preparingMedia": "Preparando archivos…",
+    "uploadingMedia": "Subiendo archivos…",
+    "confirmingMessage": "Confirmando mensaje…",
+    "savingToQueue": "Guardando mensaje en cola…"
   },
   "profileCleanup": {
     "posts": "Publicaciones",

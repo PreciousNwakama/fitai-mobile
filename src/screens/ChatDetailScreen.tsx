@@ -1,3 +1,4 @@
+import { chatSendErrorKey } from "../utils/chatSendError";
 import { chatRelease } from "../config/chatRelease";
 import { ProfileAvatar } from "../components/ProfileAvatar";
 import {claimGroupAccessNotice} from "../services/GroupManagementService";
@@ -62,6 +63,7 @@ type ChatMessage = {
   createdAt?: string;
   recalled?: boolean;
   voiceUri?: string;
+  transfer?: import("../data/chatReliability").SendProgress;
   diagnostic?: {code?:string;status?:number;stage?:string};
   delivery?: "pending" | "sending" | "failed";
   failure?: "connection" | "session" | "unavailable" | "unknown";
@@ -155,7 +157,7 @@ export function ChatDetailScreen() {
   const [translated, setTranslated] = useState<Record<string,string>>({});
   const messages: ChatMessage[] = remoteEnabled ? [
     ...reliable.snapshot.messages.map(row => ({ ...mapRemoteMessage(row, user!.id), ...(!row.recalledAt && translated[row.id] ? {text:translated[row.id]} : {}) })),
-    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, failure: row.failure, diagnostic:row.diagnostic, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.localAttachments?.length ? row.localAttachments.map((item,index)=>({...item,id:`${row.clientMessageId}-${index}`,label:chatT("attachment")})) : row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
+    ...reliable.snapshot.pending.map(row => ({ id: row.clientMessageId, sender: "me" as const, text: row.content ?? "", createdAt: row.createdAt, timestamp: chatTime(row.createdAt), delivery: row.status, failure: row.failure, diagnostic:row.diagnostic, transfer:row.transfer, location: row.location, voiceUri: row.mediaType === "voice" ? row.mediaLocalUri : undefined, attachments: row.localAttachments?.length ? row.localAttachments.map((item,index)=>({...item,id:`${row.clientMessageId}-${index}`,label:chatT("attachment")})) : row.mediaLocalUri && row.mediaType !== "voice" ? [{id:row.clientMessageId,type:row.mediaType === "video" ? "video" as const : "image" as const,uri:row.mediaLocalUri,label:chatT("attachment")}] : undefined }))
   ].sort((a,b)=>compareMessages({id:a.id,createdAt:a.createdAt??""},{id:b.id,createdAt:b.createdAt??""})) : localMessages;
   const setMessages: Dispatch<SetStateAction<ChatMessage[]>> = update => { if (remoteEnabled) void reliable.controller?.sync(); else setLocalMessages(update); };
   const seenMessages = useRef(new Set<string>());
@@ -316,6 +318,7 @@ export function ChatDetailScreen() {
     return()=>{active=false;if(timer)clearTimeout(timer);};
   },[route.params?.focusMessageId,reliable.controller]);
 
+  const outgoingAttempt = useRef<{signature:string;id:string}|undefined>(undefined);
   async function sendMessage() {
     if (sendingRef.current) return;
     if (!remoteEnabled) { Alert.alert(chatT("chatUnavailable"),chatT("tryAgain")); return; }
@@ -334,14 +337,18 @@ export function ChatDetailScreen() {
       try {
         const attachments = [...pendingAttachments];
         const originalDraft = draft;
+        const signature=JSON.stringify([scope,text,attachments.map(item=>[item.type,item.uri]),replyingTo?.id]);
+        if(outgoingAttempt.current?.signature!==signature)outgoingAttempt.current={signature,id:createMessageId()};
+        const messageId=outgoingAttempt.current.id;
         if (attachments.length) {
           if (attachments.some(item=>!item.uri)) throw new Error("Attachment unavailable");
-          await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,content:text,localAttachments:attachments.map(item=>({type:item.type,uri:item.uri!})),replyToId:replyingTo?.id});
+          await reliable.controller.enqueue({clientMessageId:messageId,threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,content:text,localAttachments:attachments.map(item=>({type:item.type,uri:item.uri!})),replyToId:replyingTo?.id});
           setPendingAttachments(current => current.filter(item => !attachments.some(sent=>sent.id===item.id)));
-        } else await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,content:text,replyToId:replyingTo?.id});
+        } else await reliable.controller.enqueue({clientMessageId:messageId,threadId:resolvedThreadId,senderId:user.id,receiverId:recipientUserId,content:text,replyToId:replyingTo?.id});
         setDraft(current => current === originalDraft ? "" : current);
+        outgoingAttempt.current=undefined;
         setReplyingTo(null); shouldScrollLatest.current = true;
-      } catch { Alert.alert(chatT("sendFailed"), chatT("cacheError")); }
+      } catch (error) { Alert.alert(chatT("sendFailed"), chatT(chatSendErrorKey(error))); }
       finally { sendingRef.current = false; setSending(false); }
       return;
     }
@@ -362,7 +369,7 @@ export function ChatDetailScreen() {
   }
 
   function showFailedMessage(message: ChatMessage) {
-    const body = message.failure === "connection" ? chatT("sendFailedBody") : message.failure === "unavailable" ? chatT("chatUnavailable") : chatT("tryAgain");
+    const body = chatT(chatSendErrorKey({...message.diagnostic,code:message.diagnostic?.code,status:message.failure === "session" ? 401 : message.failure === "unavailable" ? 403 : message.diagnostic?.status}));
     Alert.alert(chatT("sendFailed"),`${body}${message.diagnostic?.code||message.diagnostic?.status ? ` (${message.diagnostic.code??message.diagnostic.status})` : ""}`,[
       {text:chatT("retry"),onPress:()=>void reliable.controller?.retryPending()},
       {text:chatT("discardPending"),style:"destructive",onPress:()=>void reliable.controller?.discard(message.id).catch(()=>Alert.alert(chatT("updateFailed"),chatT("cacheError")))},
@@ -616,7 +623,7 @@ export function ChatDetailScreen() {
                   {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
                   {message.sharedPostId ? <SharedPostMessageCard post={message.sharedPost} onPress={() => navigation.navigate("Community", { postId: message.sharedPostId })} /> : null}
                   {displayText ? <Text accessible accessibilityLabel={chatT("messageLabel", {name:mine?chatT("you"):isGroup?senderName:recipientDisplayName,message:displayText,time:message.createdAt?chatTime(message.createdAt):message.timestamp})} style={[styles.messageText, mine && styles.messageTextMine]}>{displayText}</Text> : null}
-                  <View style={styles.messageMetadata}><Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>{mine ? <Pressable accessibilityRole={message.delivery==="failed"?"button":undefined} accessibilityLabel={chatT(message.delivery==="failed"?"sendFailed":message.delivery==="sending"?"sending":message.delivery==="pending"?"deliveryPending":message.readAt?"read":"messageSent")} accessibilityLiveRegion="polite" disabled={message.delivery!=="failed"} onPress={()=>showFailedMessage(message)} style={{minWidth:message.delivery==="failed"?48:16,minHeight:message.delivery==="failed"?48:16,alignItems:"center",justifyContent:"center"}}>{message.delivery==="failed"?<AlertCircle color="#FDA4AF" size={18}/>:message.delivery==="sending"?<ActivityIndicator size="small" color="#CBD5E1"/>:message.delivery==="pending"?<Clock color="#CBD5E1" size={14}/>:message.readAt?<CheckCheck color="#A7F3D0" size={16}/>:<Check color="#CBD5E1" size={16}/>}</Pressable> : null}</View>
+                  {message.delivery === "sending" && message.transfer ? <Text accessibilityLiveRegion="polite" style={[styles.messageTime, mine && styles.messageTimeMine]}>{chatT(message.transfer.stage === "preparation" ? "preparingMedia" : message.transfer.stage === "upload" ? "uploadingMedia" : "confirmingMessage")}{message.transfer.progress !== undefined ? ` ${Math.floor(message.transfer.progress*100)}%` : ""}{message.transfer.total && message.transfer.total > 1 ? ` (${message.transfer.item}/${message.transfer.total})` : ""}</Text> : null}<View style={styles.messageMetadata}><Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>{mine ? <Pressable accessibilityRole={message.delivery==="failed"?"button":undefined} accessibilityLabel={chatT(message.delivery==="failed"?"sendFailed":message.delivery==="sending"?"sending":message.delivery==="pending"?"deliveryPending":message.readAt?"read":"messageSent")} accessibilityLiveRegion="polite" disabled={message.delivery!=="failed"} onPress={()=>showFailedMessage(message)} style={{minWidth:message.delivery==="failed"?48:16,minHeight:message.delivery==="failed"?48:16,alignItems:"center",justifyContent:"center"}}>{message.delivery==="failed"?<AlertCircle color="#FDA4AF" size={18}/>:message.delivery==="sending"?<ActivityIndicator size="small" color="#CBD5E1"/>:message.delivery==="pending"?<Clock color="#CBD5E1" size={14}/>:message.readAt?<CheckCheck color="#A7F3D0" size={16}/>:<Check color="#CBD5E1" size={16}/>}</Pressable> : null}</View>
                 </Pressable>
                 </View>
                 {!message.delivery ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={chatPalette.muted} size={20}/></Pressable> : null}</View>
@@ -638,7 +645,7 @@ export function ChatDetailScreen() {
           ].map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{disabled:bulkBusy,busy:bulkBusy}} disabled={bulkBusy} onPress={item.action} style={styles.selectionAction}><item.icon color="#FFFFFF" size={17}/><Text style={styles.selectionActionText}>{item.label}</Text></Pressable>)}<Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelSelection")} accessibilityState={{disabled:bulkBusy}} disabled={bulkBusy} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setSelectedIds([])}><X color={chatPalette.muted} size={20}/></Pressable></View> : null}
           {replyingTo ? <View style={styles.replyBar}><View style={{ flex: 1 }}><Text accessibilityLiveRegion="polite" style={styles.replyTitle}>{chatT("replying")}</Text><Text numberOfLines={1} style={styles.replyText}>{chatMessageText(replyingTo) || chatT("attachment")}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={chatT("cancelReply")} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}} onPress={() => setReplyingTo(null)}><X color={chatPalette.muted} size={18} /></Pressable></View> : null}
           {pendingAttachments.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingAttachmentRow}>
+            <View>{sending ? <Text accessibilityLiveRegion="polite" style={styles.pendingAttachmentText}>{chatT("savingToQueue")}</Text> : null}<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingAttachmentRow}>
               {pendingAttachments.map((attachment) => (
                 <View key={attachment.id} style={styles.pendingAttachment}>
                   {attachment.type === "image" && attachment.uri ? (
@@ -654,7 +661,7 @@ export function ChatDetailScreen() {
                   </Pressable>
                 </View>
               ))}
-            </ScrollView>
+            </ScrollView></View>
           ) : null}
           <View style={[styles.composer,{minHeight:voiceActive?208:48}]}>
             <Pressable accessibilityRole="button" accessibilityLabel={chatT("attachment")} accessibilityState={{expanded:attachmentDrawer,disabled:sending||voiceActive}} disabled={sending||voiceActive} onPress={()=>{Keyboard.dismiss();setAttachmentDrawer(true);}} style={styles.composerIcon}><Paperclip color={chatPalette.primary} size={21}/></Pressable>

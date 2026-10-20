@@ -23,14 +23,15 @@ export class LocalChatInbox {
         }));
       } catch { /* A corrupt index does not affect drafts/outbox themselves. */ }
       if (!raw && this.storage.getAllKeys) {
-        const draftPrefix=`peefit:chat-draft:${user}:`, cachePrefix=`peefit:chat:v1:${user}:`;
+        const draftPrefix=`peefit:chat-draft:${user}:`, cachePrefix=`peefit:chat:v1:${user}:`,outboxPrefix=`peefit:chat-outbox:v2:${user}:`;
+        const primaryOutboxes=new Set<string>();
         let metadata: DirectThread[]=[];
         try { const parsed=JSON.parse(await this.storage.getItem(`peefit:inbox:v1:${user}`)??"[]"); if(Array.isArray(parsed)) metadata=parsed; } catch { /* Metadata is optional. */ }
         const imported=new Map<string,Entry>();
         for(const key of await this.storage.getAllKeys()) {
-          const draftKey=key.startsWith(draftPrefix), cacheKey=key.startsWith(cachePrefix);
-          if(!draftKey&&!cacheKey) continue;
-          const id=key.slice((draftKey?draftPrefix:cachePrefix).length);
+          const draftKey=key.startsWith(draftPrefix), cacheKey=key.startsWith(cachePrefix),outboxKey=key.startsWith(outboxPrefix);
+          if(!draftKey&&!cacheKey&&!outboxKey) continue;
+          const id=key.slice((draftKey?draftPrefix:outboxKey?outboxPrefix:cachePrefix).length);
           if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
           const entry=imported.get(id)??{thread:metadata.find(t=>t.id===id)??{id,otherUserId:"",threadType:"private",lastMessageAt:new Date().toISOString(),unread:0,archived:false,muted:false,pinned:false,markedUnread:false}};
           try {
@@ -38,7 +39,8 @@ export class LocalChatInbox {
             if(draftKey) { entry.draft=value??""; entry.draftAt=entry.thread.lastMessageAt; }
             else {
               const cache=JSON.parse(value??"{}");
-              entry.pending=Array.isArray(cache.pending)?cache.pending.filter((p:PendingMessage)=>p.senderId===user&&p.threadId===id).map((p:PendingMessage)=>({...p,status:"failed"})):[];
+              if(outboxKey||!primaryOutboxes.has(id))entry.pending=Array.isArray(cache.pending)?cache.pending.filter((p:PendingMessage)=>p.senderId===user&&p.threadId===id).map((p:PendingMessage)=>({...p,status:"failed"})):[];
+              if(outboxKey)primaryOutboxes.add(id);
               const last=Array.isArray(cache.messages)?cache.messages.at(-1):undefined;
               if(last?.threadId===id) { entry.thread.lastMessage=last.content; entry.thread.lastMessageAt=last.createdAt; entry.thread.otherUserId=last.senderId===user?last.receiverId??"":last.senderId; }
               entry.thread.otherUserId ||= entry.pending?.at(-1)?.receiverId??"";

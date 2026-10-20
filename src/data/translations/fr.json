@@ -2386,7 +2386,16 @@
     "commentDeleteFailed": "Le commentaire n’a pas pu être supprimé. Il a été restauré. Réessayez.",
     "commentReply": "Répondre",
     "commentEdit": "Modifier",
-    "commentSaving": "Enregistrement…"
+    "commentSaving": "Enregistrement…",
+    "queueStorageFailed": "Impossible d’enregistrer le message sortant. Votre sélection est conservée. Libérez de l’espace sur l’appareil et réessayez.",
+    "mediaStagingFailed": "Impossible de copier les médias sélectionnés. Votre message est conservé. Sélectionnez à nouveau le fichier ou réessayez.",
+    "mediaPreparationFailed": "Impossible de préparer la vidéo. L’original est conservé. Réessayez ou choisissez un autre fichier.",
+    "mediaUploadFailed": "Échec de l’envoi du média. Votre message reste en attente. Vérifiez votre connexion et réessayez.",
+    "messageInsertionFailed": "Le serveur n’a pas encore confirmé ce message. Réessayez depuis cette conversation.",
+    "preparingMedia": "Préparation des médias…",
+    "uploadingMedia": "Envoi des médias…",
+    "confirmingMessage": "Confirmation du message…",
+    "savingToQueue": "Enregistrement du message en attente…"
   },
   "profileCleanup": {
     "posts": "Publications",

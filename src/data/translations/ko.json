@@ -2391,7 +2391,16 @@
     "commentDeleteFailed": "댓글을 삭제하지 못해 복원했습니다. 다시 시도해 주세요.",
     "commentReply": "답글",
     "commentEdit": "수정",
-    "commentSaving": "저장 중…"
+    "commentSaving": "저장 중…",
+    "queueStorageFailed": "보낼 메시지를 저장하지 못했습니다. 선택한 항목은 유지됩니다. 기기의 저장 공간을 확보한 후 다시 시도하세요.",
+    "mediaStagingFailed": "선택한 미디어를 복사하지 못했습니다. 메시지는 유지됩니다. 파일을 다시 선택하거나 재시도하세요.",
+    "mediaPreparationFailed": "동영상을 준비하지 못했습니다. 원본은 유지됩니다. 다시 시도하거나 다른 파일을 선택하세요.",
+    "mediaUploadFailed": "미디어 업로드에 실패했습니다. 메시지는 대기열에 유지됩니다. 연결을 확인하고 다시 시도하세요.",
+    "messageInsertionFailed": "서버가 아직 메시지를 확인하지 않았습니다. 이 대화에서 다시 시도하세요.",
+    "preparingMedia": "미디어 준비 중…",
+    "uploadingMedia": "미디어 업로드 중…",
+    "confirmingMessage": "메시지 확인 중…",
+    "savingToQueue": "메시지를 대기열에 저장 중…"
   },
   "profileCleanup": {
     "posts": "게시물",

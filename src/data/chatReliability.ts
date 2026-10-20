@@ -1,7 +1,8 @@
 import { chatFailureDiagnostic, chatSendFailure } from "../utils/chatSendError";
 import type { DirectMessage, DirectMessageInput, DirectMessagePage, DirectThread, MessageChange, MessageCursor, ThreadUserState } from "../services/MessagingService";
 
-export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; localAttachments?: {type:"image"|"video"|"file";uri:string}[]; status: "pending" | "sending" | "failed"; failure?: ReturnType<typeof chatSendFailure>; diagnostic?:ReturnType<typeof chatFailureDiagnostic> };
+export type SendProgress = { stage: "preparation" | "upload" | "insertion"; progress?: number; item?: number; total?: number };
+export type PendingMessage = DirectMessageInput & { clientMessageId: string; createdAt: string; mediaLocalUri?: string; localAttachments?: {type:"image"|"video"|"file";uri:string}[]; status: "pending" | "sending" | "failed"; transfer?: SendProgress; failure?: ReturnType<typeof chatSendFailure>; diagnostic?:ReturnType<typeof chatFailureDiagnostic> };
 export type ConversationSnapshot = { accessRevoked?: boolean; messages: DirectMessage[]; pending: PendingMessage[]; state?: ThreadUserState; loading: boolean; loadingOlder: boolean; hasMore: boolean; offline: boolean; failure?: ReturnType<typeof chatSendFailure>; error?: "load" | "older" | "sync" | "storage" | "read"; revision: number };
 export type ConversationDependencies = {
   authorize?(): Promise<{visibleFrom?: string|null}>;
@@ -10,7 +11,7 @@ export type ConversationDependencies = {
   state(thread: string, user: string): Promise<ThreadUserState>;
   read(thread: string, user: string): Promise<void>;
   publish?(snapshot: ConversationSnapshot): Promise<void>;
-  send(message: PendingMessage): Promise<DirectMessage>;
+  send(message: PendingMessage, onProgress?: (value: SendProgress) => void): Promise<DirectMessage>;
   subscribe(thread: string, user: string, change: (change: MessageChange) => void, state: () => void, connection: (connected: boolean) => void): () => void;
   stage?(message: PendingMessage): Promise<PendingMessage>;
   release?(message: PendingMessage): Promise<void>;
@@ -56,8 +57,13 @@ export class ReliableConversation {
   private hydration: Promise<void>;
   private hydrated!: () => void;
   readonly cacheKey: string;
+  readonly outboxKey: string;
+  private cacheWriting: Promise<void> = Promise.resolve();
+  private outboxReady = false;
+  private legacyRead = false;
 
   constructor(readonly thread: string, readonly user: string, private deps: ConversationDependencies) {
+    this.outboxKey = `peefit:chat-outbox:v2:${user}:${thread}`;
     this.cacheKey = `peefit:chat:v1:${user}:${thread}`;
     this.hydration = new Promise(resolve => { this.hydrated = resolve; });
   }
@@ -70,10 +76,33 @@ export class ReliableConversation {
     this.listeners.forEach(listener => listener());
   }
   private persist() {
-    const record = JSON.stringify({ messages: this.snapshot.messages.slice(-200), pending: this.snapshot.pending, state: this.snapshot.state, hasMore: this.snapshot.hasMore || this.snapshot.messages.length > 200 });
-    const write = this.writing.catch(() => undefined).then(() => { if (!this.active) throw new Error("Conversation closed"); return this.deps.storage.setItem(this.cacheKey, record).then(async()=>{try { await this.deps.publish?.(this.snapshot); } catch { /* Primary outbox persistence remains authoritative. */ }}); });
+    const record = JSON.stringify({ pending: this.snapshot.pending, state: this.snapshot.state, legacyMigrated: this.legacyRead });
+    const write = this.writing.catch(() => undefined).then(async () => {
+      if (!this.active) throw new Error("Conversation closed");
+      if (!this.outboxReady) throw Object.assign(new Error("Outbox unavailable"), { code: "CHAT_STORAGE_FAILED", stage: "persistence" });
+      try { await this.deps.storage.setItem(this.outboxKey, record); }
+      catch (error) {
+        // A storage acknowledgement can be lost after the write committed.
+        if (await this.deps.storage.getItem(this.outboxKey).catch(() => null) !== record)
+          throw Object.assign(new Error("Outbox could not be saved"), { code: "CHAT_STORAGE_FAILED", stage: "persistence" });
+      }
+      void this.deps.publish?.(this.snapshot).catch(() => undefined);
+      this.cacheHistory();
+    });
     this.writing = write;
     return write;
+  }
+  private cacheHistory() {
+    if (!this.legacyRead) return;
+    let messages = this.snapshot.messages.slice(-200);
+    let record = JSON.stringify({ messages, state: this.snapshot.state, hasMore: this.snapshot.hasMore || messages.length < this.snapshot.messages.length });
+    while (record.length > 250_000 && messages.length) {
+      messages = messages.slice(Math.max(1, Math.floor(messages.length / 2)));
+      record = JSON.stringify({ messages, state: this.snapshot.state, hasMore: true });
+    }
+    this.cacheWriting = this.cacheWriting.catch(() => undefined).then(async () => {
+      if (this.active) await this.deps.storage.setItem(this.cacheKey, record);
+    }).catch(() => undefined); // Expandable history is never the durable outgoing queue.
   }
   private saveCache() { void this.persist().catch(() => this.update({ error: "storage" })); }
   private cutoff() { return [this.snapshot.state?.clearedBefore, this.snapshot.state?.deletedAt].filter((value): value is string => Boolean(value)).sort(compareTimestamps).at(-1); }
@@ -95,6 +124,7 @@ export class ReliableConversation {
       const confirmedClear = await this.deps.storage.getItem(`peefit:chat-clear:v1:${this.user}:${this.thread}`);
       const value = await this.deps.storage.getItem(this.cacheKey);
       if (!this.active) return;
+      this.legacyRead = true;
       if (value) {
         const record = JSON.parse(value);
         const messages: DirectMessage[] = Array.isArray(record.messages) ? record.messages.filter((row: DirectMessage) => row.threadId === this.thread && typeof row.id === "string" && typeof row.createdAt === "string") : [];
@@ -109,6 +139,21 @@ export class ReliableConversation {
           state: record.state, hasMore: Boolean(record.hasMore) });
       }
     } catch { /* A corrupt/unavailable cache must not prevent a server load. */ }
+    try {
+      const saved = await this.deps.storage.getItem(this.outboxKey);
+      if (saved !== null) {
+        const record = JSON.parse(saved);
+        if (!Array.isArray(record.pending)) throw new Error("Invalid outgoing record");
+        const pending: PendingMessage[] = record.pending.filter((row: PendingMessage) => row.threadId === this.thread && row.senderId === this.user && typeof row.clientMessageId === "string").map((row: PendingMessage) => ({ ...row, status: "failed", transfer: undefined }));
+        const combined = record.legacyMigrated ? pending : [...pending,...this.snapshot.pending.filter(row=>!pending.some(saved=>saved.clientMessageId===row.clientMessageId))];
+        const state=record.state ?? this.snapshot.state;
+        if(state && this.snapshot.state?.clearedBefore && (!state.clearedBefore || compareTimestamps(this.snapshot.state.clearedBefore,state.clearedBefore)>0))state.clearedBefore=this.snapshot.state.clearedBefore;
+        this.update({ pending: combined.filter(row=>(!state?.clearedBefore||compareTimestamps(row.createdAt,state.clearedBefore)>0)&&(!this.visibleFrom||compareTimestamps(row.createdAt,this.visibleFrom)>=0)), state });
+      }
+      this.outboxReady = true;
+      // Migrate legacy pending records before a bounded history rewrite can replace them.
+      await this.persist();
+    } catch { this.outboxReady = false; this.update({ error: "storage" }); }
     if (!this.active) { this.hydrated(); return; }
     this.unsubscribe = this.deps.subscribe(this.thread, this.user, change => {
       if (!this.active) return;
@@ -140,6 +185,8 @@ export class ReliableConversation {
     const pending=this.snapshot.pending;this.update({accessRevoked:true,messages:[],pending:[],state:undefined,loading:false,hasMore:false});
     this.active=false;if(this.readRetry)clearTimeout(this.readRetry);this.unsubscribe();this.hydrated();
     await this.writing.catch(()=>undefined);
+    await this.cacheWriting.catch(()=>undefined);
+    await this.deps.storage.setItem(this.outboxKey,JSON.stringify({pending:[]}));
     await this.deps.storage.setItem(this.cacheKey,"");
     await Promise.all(pending.map(message=>this.deps.release?.(message).catch(()=>undefined)));
   }
@@ -253,10 +300,20 @@ export class ReliableConversation {
       if (this.readAgain && this.active) { this.readAgain = false; void this.markRead(); }
     }
   }
+  private async recoverOutbox() {
+    if (!this.outboxReady) {
+      try {
+        const saved=await this.deps.storage.getItem(this.outboxKey);
+        if(saved){const record=JSON.parse(saved);if(!Array.isArray(record.pending))throw new Error("Invalid outgoing record");this.update({pending:[...this.snapshot.pending,...record.pending.filter((row:PendingMessage)=>row.threadId===this.thread&&row.senderId===this.user&&!this.snapshot.pending.some(known=>known.clientMessageId===row.clientMessageId))]});}
+        this.outboxReady=true;
+      } catch { throw Object.assign(new Error("Outbox unavailable"),{code:"CHAT_STORAGE_FAILED",stage:"persistence"}); }
+    }
+  }
   enqueue = async (input: Omit<PendingMessage, "status" | "createdAt">) => {
     if (!this.active || input.threadId !== this.thread || input.senderId !== this.user) throw new Error("Invalid conversation scope");
     await this.hydration;
     if (!this.active) throw new Error("Conversation closed");
+    await this.recoverOutbox();
     if (this.snapshot.messages.some(row => row.id === input.clientMessageId) || this.snapshot.pending.some(row => row.clientMessageId === input.clientMessageId)) return;
     let message: PendingMessage = { ...input, createdAt: new Date().toISOString(), status: "pending" };
     if (this.deps.stage) message = await this.deps.stage(message);
@@ -265,8 +322,8 @@ export class ReliableConversation {
     try { await this.persist(); }
     catch {
       this.update({ pending: this.snapshot.pending.filter(row => row.clientMessageId !== message.clientMessageId), error: "storage" });
-      void this.deps.release?.(message).catch(() => undefined);
-      throw new Error("Local send could not be saved");
+      // Keep staged files if a storage acknowledgement is uncertain. The composer retries with the same ID.
+      throw Object.assign(new Error("Local send could not be saved"),{code:"CHAT_STORAGE_FAILED",stage:"persistence"});
     }
     void this.retryPending();
   };
@@ -280,12 +337,16 @@ export class ReliableConversation {
     return this.sending;
   };
   private async drain() {
+    try { await this.recoverOutbox(); } catch { this.update({error:"storage"}); return; }
     for (const queued of [...this.snapshot.pending]) {
       if (!this.active) return;
       if (!this.snapshot.pending.some(row => row.clientMessageId === queued.clientMessageId)) continue;
       this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, status: "sending", failure: undefined } : row) });
       try {
-        const sent = await this.deps.send(queued);
+        await this.persist();
+        const sent = await this.deps.send(queued, transfer => {
+          if (this.active) this.update({ pending: this.snapshot.pending.map(row => row.clientMessageId === queued.clientMessageId ? { ...row, transfer } : row) });
+        });
         if (!this.active) return;
         if (sent.id !== queued.clientMessageId || sent.threadId !== this.thread || sent.senderId !== this.user) throw new Error("Invalid acknowledgement");
         this.events.set(sent.id, { kind: "upsert", message: sent });

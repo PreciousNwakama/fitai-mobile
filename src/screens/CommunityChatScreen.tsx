@@ -1,3 +1,4 @@
+import { chatSendErrorKey } from "../utils/chatSendError";
 import { chatRelease } from "../config/chatRelease";
 import { ChatVoiceComposer, ChatVoicePlayer } from "../components/chat/ChatVoice";
 import { useReliableConversation } from "../data/useReliableConversation";
@@ -245,7 +246,7 @@ export function CommunityChatScreen() {
       sendingRef.current=true;setSending(true);
       const original=draft;
       try {await reliable.controller.enqueue({clientMessageId:createMessageId(),threadId:groupThreadId,senderId:user.id,content:trimmed});setDraft(current=>current===original?"":current);scrollLatest.current=true;}
-      catch{Alert.alert(chatT("sendFailed"),chatT("cacheError"));}
+      catch(error){Alert.alert(chatT("sendFailed"),chatT(chatSendErrorKey(error)));}
       finally{sendingRef.current=false;setSending(false);}
       return;
     }

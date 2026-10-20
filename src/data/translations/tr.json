@@ -2391,7 +2391,16 @@
     "commentDeleteFailed": "Yorum silinemedi ve geri yüklendi. Tekrar deneyin.",
     "commentReply": "Yanıtla",
     "commentEdit": "Düzenle",
-    "commentSaving": "Kaydediliyor…"
+    "commentSaving": "Kaydediliyor…",
+    "queueStorageFailed": "Giden mesaj kaydedilemedi. Seçimin korunuyor. Cihazda yer açıp tekrar dene.",
+    "mediaStagingFailed": "Seçilen medya kopyalanamadı. Mesajın korunuyor. Dosyayı yeniden seç veya tekrar dene.",
+    "mediaPreparationFailed": "Video hazırlanamadı. Orijinal klip korunuyor. Tekrar dene veya başka bir dosya seç.",
+    "mediaUploadFailed": "Medya yüklenemedi. Mesajın kuyrukta korunuyor. Bağlantını kontrol edip tekrar dene.",
+    "messageInsertionFailed": "Sunucu bu mesajı henüz onaylamadı. Bu konuşmadan tekrar deneyebilirsin.",
+    "preparingMedia": "Medya hazırlanıyor…",
+    "uploadingMedia": "Medya yükleniyor…",
+    "confirmingMessage": "Mesaj onaylanıyor…",
+    "savingToQueue": "Mesaj kuyruğa kaydediliyor…"
   },
   "profileCleanup": {
     "posts": "Gönderiler",
