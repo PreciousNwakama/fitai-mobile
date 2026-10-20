@@ -2385,7 +2385,13 @@
     "groupReportPrivate": "केवल आप और Peefit के अधिकृत समीक्षक आपकी रिपोर्ट देख सकते हैं।",
     "groupJoinApproved": "समूह अनुरोध स्वीकृत",
     "groupJoinDeclined": "समूह अनुरोध अस्वीकृत",
-    "groupNewMessage": "नया समूह संदेश"
+    "groupNewMessage": "नया समूह संदेश",
+    "commentDeleteTitle": "टिप्पणी मिटाएँ?",
+    "commentDeleteBody": "इसके जवाब भी मिटा दिए जाएँगे।",
+    "commentDeleteFailed": "टिप्पणी मिटाई नहीं जा सकी। इसे वापस दिखाया गया है। फिर कोशिश करें।",
+    "commentReply": "जवाब दें",
+    "commentEdit": "बदलें",
+    "commentSaving": "सहेजा जा रहा है…"
   },
   "profileCleanup": {
     "posts": "पोस्ट",

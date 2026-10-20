@@ -2380,7 +2380,13 @@
     "groupReportPrivate": "Seuls vous et les modérateurs autorisés de Peefit pouvez voir votre signalement.",
     "groupJoinApproved": "Demande de groupe approuvée",
     "groupJoinDeclined": "Demande de groupe refusée",
-    "groupNewMessage": "Nouveau message de groupe"
+    "groupNewMessage": "Nouveau message de groupe",
+    "commentDeleteTitle": "Supprimer le commentaire ?",
+    "commentDeleteBody": "Ses réponses seront également supprimées.",
+    "commentDeleteFailed": "Le commentaire n’a pas pu être supprimé. Il a été restauré. Réessayez.",
+    "commentReply": "Répondre",
+    "commentEdit": "Modifier",
+    "commentSaving": "Enregistrement…"
   },
   "profileCleanup": {
     "posts": "Publications",

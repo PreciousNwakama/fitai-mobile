@@ -2378,7 +2378,13 @@
     "groupReportPrivate": "Nur du und autorisierte Peefit-Prüfer können deine Meldung sehen.",
     "groupJoinApproved": "Gruppenanfrage genehmigt",
     "groupJoinDeclined": "Gruppenanfrage abgelehnt",
-    "groupNewMessage": "Neue Gruppennachricht"
+    "groupNewMessage": "Neue Gruppennachricht",
+    "commentDeleteTitle": "Kommentar löschen?",
+    "commentDeleteBody": "Die Antworten werden ebenfalls gelöscht.",
+    "commentDeleteFailed": "Der Kommentar konnte nicht gelöscht werden und wurde wiederhergestellt. Versuche es erneut.",
+    "commentReply": "Antworten",
+    "commentEdit": "Bearbeiten",
+    "commentSaving": "Wird gespeichert…"
   },
   "profileCleanup": {
     "posts": "Beiträge",

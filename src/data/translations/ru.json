@@ -2389,7 +2389,13 @@
     "groupReportPrivate": "Вашу жалобу видите только вы и уполномоченные модераторы Peefit.",
     "groupJoinApproved": "Заявка в группу одобрена",
     "groupJoinDeclined": "Заявка в группу отклонена",
-    "groupNewMessage": "Новое сообщение в группе"
+    "groupNewMessage": "Новое сообщение в группе",
+    "commentDeleteTitle": "Удалить комментарий?",
+    "commentDeleteBody": "Ответы на него тоже будут удалены.",
+    "commentDeleteFailed": "Не удалось удалить комментарий. Он восстановлен. Попробуйте ещё раз.",
+    "commentReply": "Ответить",
+    "commentEdit": "Изменить",
+    "commentSaving": "Сохранение…"
   },
   "profileCleanup": {
     "posts": "Публикации",

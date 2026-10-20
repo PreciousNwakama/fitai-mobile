@@ -2380,7 +2380,13 @@
     "groupReportPrivate": "Solo tú y los revisores autorizados de Peefit pueden ver tu reporte.",
     "groupJoinApproved": "Solicitud de grupo aprobada",
     "groupJoinDeclined": "Solicitud de grupo rechazada",
-    "groupNewMessage": "Nuevo mensaje de grupo"
+    "groupNewMessage": "Nuevo mensaje de grupo",
+    "commentDeleteTitle": "¿Eliminar comentario?",
+    "commentDeleteBody": "También se eliminarán sus respuestas.",
+    "commentDeleteFailed": "No se pudo eliminar el comentario. Se ha restaurado. Inténtalo de nuevo.",
+    "commentReply": "Responder",
+    "commentEdit": "Editar",
+    "commentSaving": "Guardando…"
   },
   "profileCleanup": {
     "posts": "Publicaciones",

@@ -2385,7 +2385,13 @@
     "groupReportPrivate": "본인과 권한이 있는 Peefit 검토자만 신고를 볼 수 있습니다.",
     "groupJoinApproved": "그룹 가입 요청 승인됨",
     "groupJoinDeclined": "그룹 가입 요청 거절됨",
-    "groupNewMessage": "새 그룹 메시지"
+    "groupNewMessage": "새 그룹 메시지",
+    "commentDeleteTitle": "댓글을 삭제할까요?",
+    "commentDeleteBody": "답글도 함께 삭제됩니다.",
+    "commentDeleteFailed": "댓글을 삭제하지 못해 복원했습니다. 다시 시도해 주세요.",
+    "commentReply": "답글",
+    "commentEdit": "수정",
+    "commentSaving": "저장 중…"
   },
   "profileCleanup": {
     "posts": "게시물",

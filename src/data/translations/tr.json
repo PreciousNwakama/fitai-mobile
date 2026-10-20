@@ -2385,7 +2385,13 @@
     "groupReportPrivate": "Şikayetinizi yalnızca siz ve yetkili Peefit inceleyicileri görebilir.",
     "groupJoinApproved": "Grup isteği onaylandı",
     "groupJoinDeclined": "Grup isteği reddedildi",
-    "groupNewMessage": "Yeni grup mesajı"
+    "groupNewMessage": "Yeni grup mesajı",
+    "commentDeleteTitle": "Yorum silinsin mi?",
+    "commentDeleteBody": "Yanıtları da silinecek.",
+    "commentDeleteFailed": "Yorum silinemedi ve geri yüklendi. Tekrar deneyin.",
+    "commentReply": "Yanıtla",
+    "commentEdit": "Düzenle",
+    "commentSaving": "Kaydediliyor…"
   },
   "profileCleanup": {
     "posts": "Gönderiler",

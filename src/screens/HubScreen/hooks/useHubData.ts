@@ -1,3 +1,4 @@
+import { commentDeletionIds } from "../../../utils/commentDeletion";
 import {loadChannelUnreadTotal,subscribeChannelInbox} from "../../../services/ChannelInboxService";
 import { mergePostLikes, postLikeVersion, requestPostLike, subscribePostLikes } from "../../../services/PostLikeService";
 import { savedPostState, setSavedPost, subscribeSavedPosts } from "../../../services/SavedPostService";
@@ -67,8 +68,11 @@ export function useHubData() {
     }, () => { if (account.current === owner && commentLikes.current === intents) Alert.alert(chatT("commentLikeFailed"), chatT("commentLikeRetry")); });
     commentLikes.current = intents; likeOwner.current = owner;
   }
+  const deletedComments=useRef(new Set<string>()),deletionOwner=useRef(user?.id);
+  const commentDeletes=useRef(new Map<string,Promise<void>>());
+  if(deletionOwner.current!==user?.id){deletedComments.current.clear();deletionOwner.current=user?.id;}
   const setPosts = useCallback((value: HubPost[] | ((current: HubPost[]) => HubPost[])) => {
-    setRawPosts(current => (typeof value === "function" ? value(current) : value).map(post => ({ ...post, ...(account.current ? mergePostLikes(account.current, [post])[0] : {}), saved: account.current ? savedPostState(account.current, post.id, Boolean(post.saved)) : false, commentItems: commentLikes.current!.merge(post.commentItems ?? []) })));
+    setRawPosts(current => (typeof value === "function" ? value(current) : value).map(post => ({ ...post, ...(account.current ? mergePostLikes(account.current, [post])[0] : {}), saved: account.current ? savedPostState(account.current, post.id, Boolean(post.saved)) : false, comments:post.commentItems?post.commentItems.filter(item=>!deletedComments.current.has(item.id)&&!deletedComments.current.has(item.parentCommentId??"" )).length:post.comments, commentItems: commentLikes.current!.merge((post.commentItems ?? []).filter(item=>!deletedComments.current.has(item.id)&&!deletedComments.current.has(item.parentCommentId??""))) })));
   }, []);
   useEffect(() => { setRawPosts([]); saveRevision.current++; }, [user?.id]);
   const pendingDeletes = useRef(new Set<string>());
@@ -157,15 +161,20 @@ export function useHubData() {
     });
   }, [user?.id]);
   const editComment = useCallback(async (commentId: string, text: string) => { setPosts((await editCommunityComment(commentId, text)).map(mapPost)); }, []);
-  const removeComment = useCallback(async (commentId: string, postId: string) => {
-    const removed = postsRef.current.flatMap(post => post.commentItems ?? []).filter(comment => comment.id === commentId || comment.parentCommentId === commentId);
-    commentRevision.current++;
-    try {
-      const updated = await deleteCommunityComment(commentId, postId);
-      for (const comment of removed) commentLikes.current!.forget(comment.id);
-      setPosts(updated.map(mapPost));
-    } finally { commentRevision.current++; }
-  }, [setPosts]);
+  const removeComment = useCallback((commentId: string, postId: string):Promise<void> => {
+    const owner=user?.id;if(!owner)return Promise.reject(new Error("Sign in required"));
+    const key=owner+":"+postId+":"+commentId,existing=commentDeletes.current.get(key);if(existing)return existing;
+    const ids=commentDeletionIds(postsRef.current.filter(post=>post.id===postId).flatMap(post=>post.commentItems??[]),commentId);
+    const operation=(async()=>{
+      commentRevision.current++;
+      try{
+        await deleteCommunityComment(commentId,postId,owner);
+        if(account.current!==owner)return;
+        for(const id of ids){deletedComments.current.add(id);commentLikes.current!.forget(id);}
+        setPosts(current=>current.map(post=>{if(post.id!==postId)return post;const items=(post.commentItems??[]).filter(item=>!ids.has(item.id));return{...post,commentItems:items,comments:items.length};}));
+      }finally{commentRevision.current++;commentDeletes.current.delete(key);}
+    })();commentDeletes.current.set(key,operation);return operation;
+  }, [setPosts,user?.id]);
   const pinComment = useCallback(async (commentId: string, postId: string, pinned: boolean) => { setPosts((await setCommunityCommentPinned(commentId, postId, pinned)).map(mapPost)); }, []);
   const createPost = useCallback(async (input: { body: string; audience: AudienceSelection; authorName: string; isPremium?: boolean; onPublishing?:()=>void;onPreparationProgress?:(progress:number)=>void; preparationSignal?:AbortSignal; onMediaProgress?: (completed: number, total: number) => void; mediaUris?: string[]; mediaTypes?: Array<"image" | "video">; mediaType?: "image" | "video" }) => {
     const body = input.body.trim();

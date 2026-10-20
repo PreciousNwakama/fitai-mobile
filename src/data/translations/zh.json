@@ -2378,7 +2378,13 @@
     "groupReportPrivate": "只有您和获授权的 Peefit 审核人员可以查看您的举报。",
     "groupJoinApproved": "入群申请已通过",
     "groupJoinDeclined": "入群申请已拒绝",
-    "groupNewMessage": "新群消息"
+    "groupNewMessage": "新群消息",
+    "commentDeleteTitle": "删除评论？",
+    "commentDeleteBody": "该评论下的回复也将删除。",
+    "commentDeleteFailed": "无法删除评论，已恢复显示。请重试。",
+    "commentReply": "回复",
+    "commentEdit": "编辑",
+    "commentSaving": "正在保存…"
   },
   "profileCleanup": {
     "posts": "帖子",

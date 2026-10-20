@@ -1,3 +1,4 @@
+import { commentDeletionIds } from "../utils/commentDeletion";
 import type { PostMediaItem } from "../utils/communityPostMedia";
 import { toggleFollow } from "../services/SocialService";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -30,6 +31,8 @@ export function PostDetailSheet({ postId, onClose, onDeleted }: { postId?: strin
   const [image, setImage] = useState<PostMediaItem>();
   const generation = useRef(0), scope = useRef({ postId, owner: user?.id });
   scope.current = { postId, owner: user?.id };
+  const deletedComments=useRef({postId,owner:user?.id,ids:new Set<string>()});
+  if(deletedComments.current.postId!==postId||deletedComments.current.owner!==user?.id)deletedComments.current={postId,owner:user?.id,ids:new Set<string>()};
   const commentLikes = useRef<CommentLikeIntents | null>(null);
   const refresh = useCallback(async () => {
     const owner = user?.id;
@@ -40,8 +43,9 @@ export function PostDetailSheet({ postId, onClose, onDeleted }: { postId?: strin
       const value = await loadAuthorizedCommunityPost(postId, owner);
       const engagement = value ? await readPostLikes(owner, [value.id]) : undefined;
       if (version !== generation.current) return;
+      const comments=value?.comments.filter(item=>!deletedComments.current.ids.has(item.id)&&!deletedComments.current.ids.has(item.parentCommentId??""))??[];
       setLoadedOwner(owner);
-      setPost(value ? { id: value.id, feedKey: value.id, author: value.authorName, authorId: value.userId, authorHandle: value.authorHandle, avatar: value.avatarUrl, time: value.createdAt, category: value.category, title: value.title, body: value.body, likes: engagement?.get(value.id)?.likes ?? value.likes, liked: engagement?.get(value.id)?.liked ?? value.liked, comments: value.comments.length, commentItems: value.comments, saved: value.saved, reposted: value.reposted, mediaItems: value.mediaItems, isPremium: value.isPremium, location: value.location, followingAuthor: value.followingAuthor } : null);
+      setPost(value ? { id: value.id, feedKey: value.id, author: value.authorName, authorId: value.userId, authorHandle: value.authorHandle, avatar: value.avatarUrl, time: value.createdAt, category: value.category, title: value.title, body: value.body, likes: engagement?.get(value.id)?.likes ?? value.likes, liked: engagement?.get(value.id)?.liked ?? value.liked, comments: comments.length, commentItems: comments, saved: value.saved, reposted: value.reposted, mediaItems: value.mediaItems, isPremium: value.isPremium, location: value.location, followingAuthor: value.followingAuthor } : null);
     } catch { if (version === generation.current) { setPost(null); setError(true); } }
     finally { if (version === generation.current) setLoading(false); }
   }, [postId, user?.id]);
@@ -79,7 +83,14 @@ export function PostDetailSheet({ postId, onClose, onDeleted }: { postId?: strin
       <ScrollView contentContainerStyle={{ padding: 16 }}>{loading ? <ActivityIndicator /> : displayed ? <CommunityPostCard post={displayed} avatarUri={displayed.avatar} inlineVideoMuted={muted} onInlineVideoMutedChange={setMuted} onLike={like} onDoubleTap={like} onImagePress={setImage} onSave={save} showMore={displayed.authorId === user?.id} onMore={more} onAuthorPress={author} onComments={() => setCommentsOpen(true)} onRepost={repost} onShare={() => void share()} onLocationPress={() => { if (displayed.location) { onClose(); navigation.navigate("GymFinder", { location: displayed.location }); } }} onVideoPress={setVideo} /> : <Text>{t(error ? "common.error" : "savedPosts.unavailable")}</Text>}
         {error ? <Pressable accessibilityRole="button" onPress={() => void refresh()} style={{ padding: 16 }}><Text>{t("common.retry")}</Text></Pressable> : null}
       </ScrollView>
-      <CommentsSheet post={commentsOpen ? displayed : null} currentUser={{ id: user?.id, name: user?.user_metadata?.full_name ?? t("savedPosts.member") }} onClose={() => setCommentsOpen(false)} onAddComment={async (text, parentId) => { await assertOwner(); const result = await addCommunityComment(postId!, user?.user_metadata?.full_name ?? t("savedPosts.member"), text, parentId); await refresh(); return result.comment; }} onLikeComment={async (id, desired) => { const comment = displayed?.commentItems?.find(value => value.id === id); if (comment && user) commentLikes.current?.request(comment, desired, (target, liked) => setCommunityCommentLike(target, liked, user.id)); }} onEditComment={async (id, text) => { await assertOwner(); await editCommunityComment(id, text); await refresh(); }} onDeleteComment={async id => { await assertOwner(); await deleteCommunityComment(id, postId!); commentLikes.current?.forget(id); await refresh(); }} onPinComment={async (id, pinned) => { await assertOwner(); await setCommunityCommentPinned(id, postId!, pinned); await refresh(); }} />
+      <CommentsSheet post={commentsOpen ? displayed : null} currentUser={{ id: user?.id, name: user?.user_metadata?.full_name ?? t("savedPosts.member") }} onClose={() => setCommentsOpen(false)} onAddComment={async (text, parentId) => { await assertOwner(); const result = await addCommunityComment(postId!, user?.user_metadata?.full_name ?? t("savedPosts.member"), text, parentId); await refresh(); return result.comment; }} onLikeComment={async (id, desired) => { const comment = displayed?.commentItems?.find(value => value.id === id); if (comment && user) commentLikes.current?.request(comment, desired, (target, liked) => setCommunityCommentLike(target, liked, user.id)); }} onEditComment={async (id, text) => { await assertOwner(); await editCommunityComment(id, text); await refresh(); }} onDeleteComment={async id => {
+        const owner=user?.id,target=postId;await assertOwner();
+        const ids=commentDeletionIds(displayed?.commentItems??[],id);
+        await deleteCommunityComment(id,target!,owner);
+        if(scope.current.owner!==owner||scope.current.postId!==target)return;
+        for(const removed of ids){deletedComments.current.ids.add(removed);commentLikes.current?.forget(removed);}
+        setPost(current=>{if(!current||current.id!==target)return current;const comments=(current.commentItems??[]).filter(item=>!ids.has(item.id));return{...current,commentItems:comments,comments:comments.length};});
+      }} onPinComment={async (id, pinned) => { await assertOwner(); await setCommunityCommentPinned(id, postId!, pinned); await refresh(); }} />
       <Modal visible={Boolean(image)} onRequestClose={() => setImage(undefined)}><SafeAreaView style={{ flex: 1, backgroundColor: "#151321" }}><Pressable accessibilityRole="button" onPress={() => setImage(undefined)} style={{ padding: 18 }}><Text style={{ color: "white" }}>{t("common.close")}</Text></Pressable>{image ? <Image source={{ uri: image.uri }} resizeMode="contain" style={{ flex: 1 }} /> : null}</SafeAreaView></Modal>
       <VideoFeedViewer visible={Boolean(video)} posts={videos} initialPostId={video} currentUserId={user?.id} pausedByOverlay={commentsOpen} onClose={() => setVideo(null)} onLike={like} onComments={() => setCommentsOpen(true)} onRepost={repost} onShare={share} onSave={save} onFollow={follow} showOptions={displayed?.authorId === user?.id} onMore={more} onAuthorPress={author} />
     </SafeAreaView>

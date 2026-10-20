@@ -2389,7 +2389,13 @@
     "groupReportPrivate": "Tylko Ty i upoważnieni moderatorzy Peefit mogą zobaczyć Twoje zgłoszenie.",
     "groupJoinApproved": "Prośba o dołączenie zatwierdzona",
     "groupJoinDeclined": "Prośba o dołączenie odrzucona",
-    "groupNewMessage": "Nowa wiadomość grupowa"
+    "groupNewMessage": "Nowa wiadomość grupowa",
+    "commentDeleteTitle": "Usunąć komentarz?",
+    "commentDeleteBody": "Odpowiedzi również zostaną usunięte.",
+    "commentDeleteFailed": "Nie udało się usunąć komentarza. Został przywrócony. Spróbuj ponownie.",
+    "commentReply": "Odpowiedz",
+    "commentEdit": "Edytuj",
+    "commentSaving": "Zapisywanie…"
   },
   "profileCleanup": {
     "posts": "Posty",

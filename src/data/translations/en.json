@@ -2371,7 +2371,13 @@
     "groupReportPrivate": "Only you and authorized Peefit reviewers can see your report.",
     "groupJoinApproved": "Group request approved",
     "groupJoinDeclined": "Group request declined",
-    "groupNewMessage": "New group message"
+    "groupNewMessage": "New group message",
+    "commentDeleteTitle": "Delete comment?",
+    "commentDeleteBody": "This also removes its replies.",
+    "commentDeleteFailed": "The comment could not be deleted. It has been restored. Try again.",
+    "commentReply": "Reply",
+    "commentEdit": "Edit",
+    "commentSaving": "Saving…"
   },
   "profileCleanup": {
     "posts": "Posts",

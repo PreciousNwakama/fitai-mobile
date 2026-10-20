@@ -647,13 +647,20 @@ export async function editCommunityComment(commentId: string, text: string) {
   return loadCommunityPosts();
 }
 
-export async function deleteCommunityComment(commentId: string, postId: string) {
+export async function deleteCommunityComment(commentId: string, postId: string, expectedUserId?: string): Promise<void> {
   const user = await getCurrentSupabaseUser();
   if (!supabase || !user) throw new Error("Sign in to delete comments.");
-  const { error } = await supabase.from("community_comments").delete().eq("id", commentId).eq("user_id", user.id);
+  if(expectedUserId&&user.id!==expectedUserId)throw new Error("Comment delete account changed.");
+  const { data, error } = await supabase.from("community_comments").delete().eq("id", commentId).eq("post_id",postId).eq("user_id", user.id).select("id");
   if (error) throw error;
-  await refreshRemotePostCounts(postId);
-  return loadCommunityPosts();
+  if(!data?.length){
+    const remaining=await supabase.from("community_comments").select("id").eq("id",commentId).eq("post_id",postId).maybeSingle();
+    if(remaining.error)throw remaining.error;
+    if(remaining.data)throw new Error("Comment deletion was not authorized.");
+  }
+  // A confirmed delete (including a lost-ack retry) must not fail because an
+  // unrelated feed/media read or ancillary count refresh failed afterward.
+  await refreshRemotePostCounts(postId).catch(()=>undefined);
 }
 
 export async function setCommunityCommentPinned(commentId: string, postId: string, pinned: boolean) {
