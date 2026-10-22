@@ -35,7 +35,7 @@ class FitAIMediaPreparationModule : Module() {
   }
   private fun outputFile(uri:String):File{
     val file=File(Uri.parse(uri).path?:throw IllegalArgumentException("Invalid output"))
-    val root=File(context().cacheDir,"peefit-prepared").canonicalFile
+    val root=File(appContext.cacheDirectory,"peefit-prepared").canonicalFile
     require(file.canonicalFile.parentFile==root&&file.extension=="mp4") {"Invalid output directory"}
     root.mkdirs();return file
   }
@@ -73,7 +73,7 @@ class FitAIMediaPreparationModule : Module() {
               try{verifyCodecs(file);val resultInfo=metadata(Uri.fromFile(file).toString());promise.resolve(resultInfo+mapOf("uri" to Uri.fromFile(file).toString()))}
               catch(error:Exception){job.output.delete();promise.reject("MEDIA_PREPARATION_FAILED","Invalid prepared video",error)}
             }
-            override fun onError(composition:Composition,result:ExportResult,exception:ExportException){fail(id,"MEDIA_PREPARATION_FAILED",exception)}
+            override fun onError(composition:Composition,result:ExportResult,exception:ExportException){fail(id,"MEDIA_EXPORT_${exception.errorCode}",exception)}
           }).build()
           jobs[id]=Job(transformer,promise,file)
           val source=MediaItem.Builder().setUri(uri)

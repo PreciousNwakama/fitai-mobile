@@ -35,7 +35,9 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
 
   const fail = (reason: unknown) => {
     const code = (reason as {code?:unknown})?.code;
-    Alert.alert(chatT("storyPublishTitle"), typeof code === "string" && code.startsWith("MEDIA_") && code !== "MEDIA_UPLOAD_TIMEOUT" ? postPublicationErrorMessage(reason) : chatT("storyPublishRetry"));
+    const diagnostic=(reason as {diagnostic?:unknown})?.diagnostic;
+    const reference=typeof diagnostic==="string" && /^MEDIA_EXPORT_[0-9]{1,6}$/.test(diagnostic)?` (${diagnostic})`:"";
+    Alert.alert(chatT("storyPublishTitle"), typeof code === "string" && code.startsWith("MEDIA_") && code !== "MEDIA_UPLOAD_TIMEOUT" ? postPublicationErrorMessage(reason)+reference : chatT("storyPublishRetry"));
   };
   useEffect(() => {
     const ticket = ++epoch.current;
@@ -92,7 +94,6 @@ export function StoryComposerSheet({ visible, defaultAudience, onClose, onPost }
           <Text style={styles.sheetText}>Share a moment with the Peefit community. Stories disappear after 24 hours.</Text>
           <View style={styles.storyComposerPreview}>{media?.type === "image" ? <Image source={{ uri: media.uri }} style={styles.storyComposerImage} resizeMode="cover" /> : media?.type === "video" ? <LinearGradient colors={["#211742", "#7A4CE0", "#EF8752"]} style={styles.storyComposerImage}><View style={styles.storyVideoPlaceholder}><Play color="#fff" size={26} fill="#fff" /><Text style={styles.storyVideoText}>Video ready to share</Text></View></LinearGradient> : <><ImagePlus color={colors.primary} size={31} /><Text style={styles.storyPreviewText}>Choose a photo or video</Text></>}</View>
           {selecting ? <ActivityIndicator accessibilityLabel={chatT("loading")} color={colors.primary} /> : null}
-          {draft ? <Text accessibilityLiveRegion="polite" style={styles.sheetText}>{chatT("storyFrameCount", {count: draft.frames.length})}</Text> : null}
           <View style={styles.storyPickerRow}><Pressable disabled={posting || selecting} onPress={() => void pickMedia(true)} style={({ pressed }) => [styles.storyPicker, pressed && styles.pressed]}><ImagePlus color={colors.primary} size={19} /><Text style={styles.storyPickerText}>Take photo</Text></Pressable><Pressable disabled={posting || selecting} onPress={() => void pickMedia(false)} style={({ pressed }) => [styles.storyPicker, pressed && styles.pressed]}><Video color={colors.secondary} size={19} /><Text style={[styles.storyPickerText, { color: colors.secondary }]}>Gallery / video</Text></Pressable></View>
           <Text style={styles.sheetFieldLabel}>Caption (optional)</Text>
           <TextInput editable={!posting && !selecting} value={caption} onChangeText={setCaption} multiline placeholder="Add a thought..." placeholderTextColor="#948D9D" style={[styles.input, styles.storyCaptionInput]} />
