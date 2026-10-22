@@ -2599,5 +2599,14 @@
     "accept": "Accepter",
     "decline": "Refuser",
     "failed": "Impossible de mettre à jour la relation. Vérifiez votre connexion et réessayez."
+  },
+  "publicationQueue": {
+    "queued": "En attente",
+    "preparing": "Préparation",
+    "uploading": "Envoi en cours",
+    "publishing": "Publication en cours",
+    "sent": "Publié",
+    "failed": "Échec de publication",
+    "cancelled": "Annulé"
   }
 }

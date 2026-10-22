@@ -2604,5 +2604,14 @@
     "accept": "Kabul et",
     "decline": "Reddet",
     "failed": "İlişki güncellenemedi. Bağlantını kontrol edip tekrar dene."
+  },
+  "publicationQueue": {
+    "queued": "Sırada",
+    "preparing": "Hazırlanıyor",
+    "uploading": "Yükleniyor",
+    "publishing": "Yayımlanıyor",
+    "sent": "Yayımlandı",
+    "failed": "Yayımlama başarısız",
+    "cancelled": "İptal edildi"
   }
 }

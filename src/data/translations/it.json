@@ -2599,5 +2599,14 @@
     "accept": "Accetta",
     "decline": "Rifiuta",
     "failed": "Impossibile aggiornare la relazione. Controlla la connessione e riprova."
+  },
+  "publicationQueue": {
+    "queued": "In coda",
+    "preparing": "Preparazione",
+    "uploading": "Caricamento",
+    "publishing": "Pubblicazione",
+    "sent": "Pubblicato",
+    "failed": "Pubblicazione non riuscita",
+    "cancelled": "Annullato"
   }
 }

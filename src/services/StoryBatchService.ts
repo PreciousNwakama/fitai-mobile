@@ -20,14 +20,14 @@ async function clientFor(owner: string) {
   if (error || data.user?.id !== owner) throw new Error("Story session changed");
   return supabase;
 }
-export async function loadStoryBatchDraft(owner: string): Promise<StoryBatchDraft | null> {
-  const stored = await AsyncStorage.getItem(key(owner));
+export async function loadStoryBatchDraft(owner: string, id?:string): Promise<StoryBatchDraft | null> {
+  const stored = await AsyncStorage.getItem(id?`${key(owner)}:${id}`:key(owner));
   if (!stored) return null;
   const draft = JSON.parse(stored) as StoryBatchDraft;
   if (draft.version !== 1 || draft.ownerId !== owner || !draft.id || !draft.uri || !Array.isArray(draft.frames) || !draft.frames.length) throw new Error("Invalid story draft");
   return draft;
 }
-async function save(draft: StoryBatchDraft) { await AsyncStorage.setItem(key(draft.ownerId), JSON.stringify(draft)); }
+async function save(draft: StoryBatchDraft) { await AsyncStorage.setItem(`${key(draft.ownerId)}:${draft.id}`, JSON.stringify(draft)); const current=await loadStoryBatchDraft(draft.ownerId);if((!current||current.id===draft.id)&&!(await AsyncStorage.getItem(`peefit:publication:v1:${draft.ownerId}:${draft.id}`)))await AsyncStorage.setItem(key(draft.ownerId),JSON.stringify(draft)); }
 async function cleanLocal(draft: StoryBatchDraft) {
   const files = draft.frames.filter(frame => frame.uri && frame.uri !== draft.uri).map(frame => frame.uri!);
   if (draft.sourceOwned) files.push(draft.uri);
@@ -46,9 +46,9 @@ export async function beginStoryBatchDraft(owner: string, input: { uri: string; 
   const extension = input.mediaType === "image" ? imageFormat(input.uri).extension : (/\.(mov|m4v)(?:\?|$)/i.exec(input.uri)?.[1].toLowerCase() ?? "mp4");
   const source = `${directory}source.${extension}`;
   await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
-  try { await FileSystem.copyAsync({ from: input.uri, to: source }); draft.uri = source; draft.sourceOwned = true; await save(draft); }
+  try { await FileSystem.copyAsync({ from: input.uri, to: source }); draft.uri = source; draft.sourceOwned = true; await save(draft); await AsyncStorage.setItem(key(owner),JSON.stringify(draft)); }
   catch (error) { await FileSystem.deleteAsync(source, { idempotent: true }).catch(() => undefined); throw error; }
-  if (previous) await cleanLocal(previous);
+  if (previous && !(await AsyncStorage.getItem(`peefit:publication:v1:${owner}:${previous.id}`))) await cleanLocal(previous);
   return draft;
 }
 export async function updateStoryBatchDraft(owner: string, id: string, caption: string, audience: AudienceSelection) {
@@ -85,11 +85,11 @@ export async function publishStoryBatch(owner: string, id: string, options: Stor
   try {
     const cancelled = () => { if (options.signal?.aborted) throw new VideoPreparationError("MEDIA_CANCELLED"); };
     cancelled();
-    const client = await clientFor(owner), draft = await loadStoryBatchDraft(owner);
+    const client = await clientFor(owner), draft = await loadStoryBatchDraft(owner,id) ?? await loadStoryBatchDraft(owner);
     if (!draft || draft.id !== id) throw new Error("Story draft is unavailable");
     const finish = async (receipt: unknown) => {
-      await AsyncStorage.removeItem(key(owner)).catch(() => undefined);
-      await cleanLocal(draft);
+      if((await loadStoryBatchDraft(owner))?.id===id)await AsyncStorage.removeItem(key(owner)).catch(() => undefined);
+      if(!(await AsyncStorage.getItem(`peefit:publication:v1:${owner}:${id}`))){await AsyncStorage.removeItem(`${key(owner)}:${id}`).catch(()=>undefined);await cleanLocal(draft);}
       options.onProgress?.(1); return receipt;
     };
     const { data: existing, error: receiptError } = await client.from("community_story_batches").select("payload").eq("id", id).maybeSingle();
@@ -156,3 +156,7 @@ export async function publishStoryBatch(owner: string, id: string, options: Stor
     throw error;
   } finally { jobs.delete(id); }
 }
+
+export async function detachQueuedStory(owner:string,id:string){const draft=await loadStoryBatchDraft(owner);if(!draft||draft.id!==id)throw new Error("Story draft unavailable");await AsyncStorage.setItem(`${key(owner)}:${id}`,JSON.stringify(draft));await AsyncStorage.removeItem(key(owner));}
+
+export async function releaseQueuedStory(owner:string,id:string){const draft=await loadStoryBatchDraft(owner,id);if(!draft)return;await cleanLocal(draft);await AsyncStorage.removeItem(`${key(owner)}:${id}`);}

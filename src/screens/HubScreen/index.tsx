@@ -1,3 +1,7 @@
+import {createMessageId as newPublicationId} from "../../services/MessagingService";
+import {enqueuePublication} from "../../services/PublicationQueueService";
+import {updateStoryBatchDraft} from "../../services/StoryBatchService";
+import {PublicationQueueStrip} from "../../components/PublicationQueueStrip";
 import {ChannelInbox} from "../../components/ChannelInbox";
 import { ProfileAvatar } from "../../components/ProfileAvatar";
 import { ScrollView as GestureScrollView } from "react-native-gesture-handler";
@@ -44,7 +48,7 @@ import { LiveSessionComposerSheet, type LiveSessionDraft } from "./components/Li
 import { AudienceChip, AudiencePickerSheet } from "../../components/privacy/AudiencePickerSheet";
 import { usePrivacySettings } from "../../hooks/usePrivacySettings";
 import type { AudienceSelection } from "../../data/privacy";
-import { useHubData, type HubCreator, type HubPost, type HubThread } from "./hooks/useHubData";
+import { inferCategory, useHubData, type HubCreator, type HubPost, type HubThread } from "./hooks/useHubData";
 import { colors, styles } from "./styles";
 
 type HubTab = "feed" | "chat" | "channels" | "live" | "creators";
@@ -88,6 +92,8 @@ export function HubScreen() {
   const { posts, stories, markStoryViewed, pruneStories, threads, creators, refreshing, refresh, unreadChats, unreadChannels, likePost, savePost, deletePost, repostPost, followAuthor, applyPostFeedback, undoPostFeedback, reportPost, addComment, likeComment, editComment, removeComment, pinComment, createPost, createStory, error } = useHubData();
   const { profile } = useProfile();
   const { user } = useAuth();
+  const hubPublicationId=useRef(newPublicationId());
+  useEffect(()=>{hubPublicationId.current=newPublicationId();},[user?.id]);
   const premium = usePremium();
   const { settings: privacySettings } = usePrivacySettings(profile.id);
   const insets = useSafeAreaInsets();
@@ -240,8 +246,10 @@ export function HubScreen() {
   }, [user?.id]);
   const refreshHub = useCallback(async () => { await Promise.all([refresh(), refreshLiveSessions()]); }, [refresh, refreshLiveSessions]);
   const handleStoryPost = useCallback(async (draft: StoryDraft, onProgress: (progress: number) => void) => {
-    await createStory({ ...draft, onProgress });
-  }, [createStory]);
+    if(!user)throw new Error("Session unavailable");
+    await updateStoryBatchDraft(user.id,draft.batchId,draft.caption??"",draft.audience??privacySettings.defaultStoryAudience);
+    await enqueuePublication(user.id,{kind:"story",batchId:draft.batchId,caption:draft.caption??""},draft.batchId,draft.signal);
+  }, [user?.id,privacySettings.defaultStoryAudience]);
   const openStoryGroup = useCallback((group: StoryGroup, groups: StoryGroup[]) => {
     const groupIndex = groups.findIndex((item) => item.userId === group.userId);
     setStoryViewer({ groups, groupIndex: Math.max(0, groupIndex) });
@@ -268,6 +276,7 @@ export function HubScreen() {
 
   if (!fontsLoaded) return <View style={styles.safe}><ActivityIndicator color={colors.primary} /></View>;
   return <SafeAreaView style={styles.safe} edges={["top"]}>
+    <PublicationQueueStrip/>
     <GestureScrollView ref={feedScrollRef} directionalLockEnabled nestedScrollEnabled showsVerticalScrollIndicator={false} scrollEventThrottle={80} onLayout={(event) => { feedViewport.current.height = event.nativeEvent.layout.height; requestAnimationFrame(updateInlineVideo); }} onScroll={handleFeedScroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing || liveLoading} onRefresh={() => void refreshHub()} tintColor={colors.primary} />}>
       {activeTab!=="channels"?<StoriesRail stories={stories} currentUser={storyUser} onCreateMenu={() => setCreateMenuOpen(true)} onCreateStory={() => setStoryComposerOpen(true)} onOpen={openStoryGroup}/>:null}
       <Animated.View entering={FadeInDown.duration(450)} style={styles.tabs}>{hubTabs.filter(tab => hubFeatureVisible(tab.id)).map((tab) => { const Icon = tab.icon; const selected = tab.id === activeTab; const badge = tab.id === "chat" ? unreadChats : tab.id === "channels" ? unreadChannels : 0; return <PressScale key={tab.id} pressableStyle={{ flex: 1 }} onPress={() => tab.id === "chat" ? navigation.navigate("DirectMessages") : setActiveTab(tab.id)} style={[styles.tab, selected && styles.tabActive]}>{tab.id === "live" && liveSessions.length > 0 ? <PulsingLiveIcon color={selected ? "#fff" : colors.orange} /> : <Icon color={selected ? "#fff" : colors.muted} size={14} />}{badge ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge > 9 ? "9+" : badge}</Text></View> : null}<Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextActive]}>{tab.label}</Text></PressScale>; })}</Animated.View>
@@ -285,7 +294,7 @@ export function HubScreen() {
       {hubRelease.creators && activeTab === "creators" ? <CreatorsPanel creators={creators} onOpen={(id) => navigation.navigate("CreatorProfile", { creatorId: id })} onMessages={() => navigation.navigate("DirectMessages")} /> : null}
     </GestureScrollView>
     <FloatingNav bottom={Math.max(insets.bottom + 16, 40)} active="HUB" onNavigate={(tab) => { if (tab === "Today") navigation.navigate("Main", { screen: "Today" }); if (tab === "Fuel") navigation.navigate("Main", { screen: "Fuel" }); if (tab === "Move") navigation.navigate("Main", { screen: "Move" }); if (tab === "Me") navigation.navigate("Main", { screen: "Profile" }); }} />
-    <PrivacyComposerSheet key={user?.id??"signed-out"} visible={composerOpen} initialMediaType={composerMediaType} canPublishPremium={creatorApproved} defaultAudience={privacySettings.defaultPostAudience} onClose={() => { setComposerOpen(false); setComposerMediaType(undefined); }} onPost={async ({ body, audience, isPremium, mediaUris, mediaTypes, mediaType, onMediaProgress, onPreparationProgress, preparationSignal, onPublishing }) => { await createPost({ body, audience, isPremium, mediaUris, mediaTypes, mediaType, onMediaProgress,onPreparationProgress,preparationSignal,onPublishing, authorName: profile.fullName || "You" }); setComposerOpen(false); setComposerMediaType(undefined); }} />
+    <PrivacyComposerSheet key={user?.id??"signed-out"} visible={composerOpen} initialMediaType={composerMediaType} canPublishPremium={creatorApproved} defaultAudience={privacySettings.defaultPostAudience} onClose={() => { setComposerOpen(false); setComposerMediaType(undefined); }} onPost={async ({ body, audience, isPremium, mediaUris, mediaTypes, mediaType, onMediaProgress, onPreparationProgress, preparationSignal, onPublishing }) => { if(!user)throw new Error("Session unavailable"); await enqueuePublication(user.id,{kind:"hub",input:{body,category:inferCategory(body),audience,isPremium,imageUris:mediaUris,mediaTypes,mediaType,authorName:profile.fullName||"You"}},hubPublicationId.current,preparationSignal); hubPublicationId.current=newPublicationId(); setComposerOpen(false); setComposerMediaType(undefined); }} />
     <PostActionsSheet post={postMenu} ownPost={Boolean(postMenu?.authorId && postMenu.authorId === user?.id)} reporting={reportingPost} why={postMenu ? whySeeingPost(postMenu) : ""} onClose={() => { setPostMenu(null); setReportingPost(false); }} onManageInterests={openInterests} onWhy={() => postMenu && Alert.alert(chatT("feedWhyTitle"), whySeeingPost(postMenu), [{text: chatT("manageInterests"), onPress: openInterests}, {text: chatT("close"), style: "cancel"}])} onInterested={() => postMenu && chooseFeedback(postMenu, "interested")} onNotInterested={() => postMenu && chooseFeedback(postMenu, "not_interested")} onOpenReport={() => setReportingPost(true)} onReport={(reason) => postMenu && submitReport(postMenu, reason)} onDelete={() => postMenu && confirmDeletePost(postMenu)} />
     <VideoFeedViewer visible={Boolean(videoPostId)} posts={videoPosts} initialPostId={videoPostId} currentUserId={user?.id} pausedByOverlay={Boolean(commentsPost || sharingPost || postMenu)} onClose={() => setVideoPostId(null)} onLike={(post) => void likePost(post.id)} onComments={openComments} onRepost={handleRepost} onShare={sharePost} onSave={(post) => void savePost(post.id)} onFollow={(post) => post.authorId ? void followAuthor(post.authorId).catch(() => Alert.alert("Follow unavailable", "Please check your connection and try again.")) : undefined} onMore={(post) => { setReportingPost(false); setPostMenu(post); }} onAuthorPress={(post) => { setVideoPostId(null); requestAnimationFrame(() => openAuthorProfile(post)); }} />
     <CommentsSheet post={displayedCommentsPost} initialState={commentsInitialState} currentUser={{ id: user?.id, name: profile.fullName || "You", avatar: profile.avatarUrl }} onClose={() => { setCommentsPost(null); setCommentsInitialState(undefined); }} onAddComment={(text, parentId) => commentsPost ? addComment(commentsPost.id, text, profile.fullName || "You", parentId) : Promise.resolve(undefined)} onLikeComment={likeComment} onEditComment={editComment} onDeleteComment={(commentId) => commentsPost ? removeComment(commentId, commentsPost.id) : Promise.resolve()} onPinComment={(commentId, pinned) => commentsPost ? pinComment(commentId, commentsPost.id, pinned) : Promise.resolve()} onOpenProfile={openCommentAuthor} />

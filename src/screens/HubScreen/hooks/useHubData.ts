@@ -1,3 +1,4 @@
+import {onPublicationResult} from "../../../services/PublicationQueueService";
 import { commentDeletionIds } from "../../../utils/commentDeletion";
 import {loadChannelUnreadTotal,subscribeChannelInbox} from "../../../services/ChannelInboxService";
 import { mergePostLikes, postLikeVersion, requestPostLike, subscribePostLikes } from "../../../services/PostLikeService";
@@ -29,7 +30,7 @@ const day = 24 * 60 * 60 * 1000;
 function activeStories(stories: HubStory[]) { return stories.filter((story) => Date.now() - story.createdAt < day); }
 function formatTime(value: string) { const minutes = Math.max(1, Math.round((Date.now() - Date.parse(value)) / 60000)); return minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : `${Math.round(minutes / 1440)}d ago`; }
 function isVideoUri(uri?: string) { return Boolean(uri && /\.(mp4|mov|m4v)(?:\?|$)/i.test(uri)); }
-function inferCategory(body: string): "Recipes" | "Workouts" | "Nutrition" | "Motivation" | "General" {
+export function inferCategory(body: string): "Recipes" | "Workouts" | "Nutrition" | "Motivation" | "General" {
   const tags = new Set(Array.from(body.toLowerCase().matchAll(/#([\p{L}\p{N}_-]+)/gu), (match) => match[1]));
   if (["recipe", "recipes", "cooking"].some((tag) => tags.has(tag))) return "Recipes";
   if (["workout", "workouts", "fitness", "gym", "training"].some((tag) => tags.has(tag))) return "Workouts";
@@ -56,6 +57,7 @@ export function useHubData() {
   const commentRevision = useRef(0);
   const saveRevision = useRef(0);
   const account = useRef(user?.id); account.current = user?.id;
+  useEffect(()=>onPublicationResult((job,result)=>{if(job.owner!==account.current)return;if(job.payload.kind==='hub'&&Array.isArray(result)){const incoming=result.map(mapPost);setPosts(current=>[...incoming,...current.filter(post=>!incoming.some(p=>p.id===post.id))]);}if(job.payload.kind==='story'&&Array.isArray(result))setStories(result.map(story=>mapStory(story,new Set())));}),[]);
   const postsRef = useRef(posts); postsRef.current = posts;
   const likeOwner = useRef(user?.id);
   const commentLikes = useRef<CommentLikeIntents | null>(null);

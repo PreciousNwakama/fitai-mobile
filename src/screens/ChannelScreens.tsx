@@ -1,3 +1,5 @@
+import {enqueuePublication,onPublicationResult} from "../services/PublicationQueueService";
+import {PublicationQueueStrip} from "../components/PublicationQueueStrip";
 import {captureChannelReadBoundary,markChannelsRead} from "../services/ChannelInboxService";
 import { ChannelPhotoPicker } from "../components/ChannelPhotoPicker";
 import { ChannelAvatar } from "../components/ChannelAvatar";
@@ -95,9 +97,9 @@ export function ChannelDetailScreen() {
 
 
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent=false) => {
     const version = ++generation.current;
-    setLoading(true); setFailed(false);setReadFailed(false);
+    if(!silent)setLoading(true); setFailed(false);setReadFailed(false);
     try {const boundary=await captureChannelReadBoundary(userId,channelId).catch(()=>undefined); const [nextChannel, page] = await Promise.all([
       loadChannelDetail(channelId, userId),
       loadChannelPostPage(channelId)
@@ -109,6 +111,7 @@ export function ChannelDetailScreen() {
     } catch { if (version === generation.current) setFailed(true); } finally { if (version === generation.current) setLoading(false); }
   }, [channelId, userId]);
 
+  useEffect(()=>onPublicationResult(job=>{if(job.owner===userId&&job.payload.kind==="channel"&&job.payload.channelId===channelId)void load(true);}),[load,userId,channelId]);
   useFocusEffect(useCallback(() => {
     setChannel(null); setPosts([]); void load();
     return () => { generation.current++; };
@@ -134,6 +137,7 @@ export function ChannelDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea,{backgroundColor:"#F5F0EB"}]}>
+      <PublicationQueueStrip channelId={channelId}/>
       {readFailed?<View style={{padding:12,backgroundColor:"#EEE7FF"}}><Text>{t("chatUi.readError")}</Text><ActionPill label={t("common.retry")} disabled={loading} onPress={()=>void load()}/></View>:null}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.contentFlush} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
         <View style={styles.coverCard}>
@@ -334,7 +338,7 @@ export function ChannelComposerScreen() {
   function move(index:number,offset:number){changed();setMedia(current=>{const next=[...current];[next[index],next[index+offset]]=[next[index+offset],next[index]];return next;});}
   async function submit(){if(!user||!(channel?.isOwner || channel?.isModerator)||publishing.current||!ready||(!content.trim()&&!media.length))return;
     publishing.current=true;setBusy(true);setProgress({phase:"upload",value:0});controller.current=new AbortController();const version=scope.current;
-    try {await publishChannelDraft(user.id,channelId,{id:draftId,content,media,pinned,commentsEnabled},profile.fullName||t("chatUi.member"),{signal:controller.current.signal,onProgress:(phase,value)=>{if(version===scope.current)setProgress({phase,value});}});if(version===scope.current)navigation.replace("ChannelDetail",{channelId});}
+    try {await enqueuePublication(user.id,{kind:"channel",channelId,draft:{id:draftId,content,media,pinned,commentsEnabled},name:profile.fullName||t("chatUi.member")},draftId,controller.current.signal);if(version===scope.current)navigation.replace("ChannelDetail",{channelId});}
     catch(error){if(version===scope.current){const code=(error as {code?:string}).code;const key=code==="MEDIA_CANCELLED"?"postPreparationCancelled":code==="MEDIA_UPDATE_REQUIRED"?"postMediaUpdateRequired":code==="MEDIA_TOO_LARGE"?"postMediaTooLarge":code==="MEDIA_PREPARATION_FAILED"?"postPreparationFailed":undefined;Alert.alert(t("channelsRepair.notPublished"),t(key?`chatUi.${key}`:"channelsRepair.retryDraft"));}}
     finally{publishing.current=false;if(version===scope.current)setBusy(false);}
   }
@@ -349,7 +353,7 @@ export function ChannelComposerScreen() {
       {preview?<ChannelPostMedia key={draftId} id={draftId} items={media.map(item=>({type:item.type,uri:item.uri}))} play/>:null}
       <View style={styles.settingRow}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{t("channelComposer.pin")}</Text><Text style={styles.rowSubtitle}>{t("channelComposer.pinHint")}</Text></View><Switch trackColor={{true:"#6B38D4"}} value={pinned} disabled={disabled} onValueChange={value=>{changed();setPinned(value);}}/></View>
       <View style={styles.settingRow}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{t("channelComposer.comments")}</Text><Text style={styles.rowSubtitle}>{t("channelComposer.commentsHint")}</Text></View><Switch trackColor={{true:"#6B38D4"}} value={commentsEnabled} disabled={disabled} onValueChange={value=>{changed();setCommentsEnabled(value);}}/></View>
-      {busy?<View style={{gap:8}}><Text accessibilityLiveRegion="polite">{t(progress.phase==="publish"?"common.saving":progress.phase==="prepare"?"chatUi.postPreparingVideo":"chatUi.postUploading")}</Text><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress.value*100)}} style={{height:6,backgroundColor:"#E6DDF1",borderRadius:3}}><View style={{height:6,width:`${Math.round(progress.value*100)}%`,backgroundColor:"#6B38D4"}}/></View>{progress.phase!=="publish"?<ActionPill peefit label={t("common.cancel")} onPress={()=>controller.current?.abort()} secondary/>:null}</View>:null}
+      {busy?<View style={{gap:8}}><Text accessibilityLiveRegion="polite">{t(progress.phase==="publish"?"common.saving":progress.phase==="prepare"?"publicationQueue.preparing":"publicationQueue.preparing")}</Text><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress.value*100)}} style={{height:6,backgroundColor:"#E6DDF1",borderRadius:3}}><View style={{height:6,width:`${Math.round(progress.value*100)}%`,backgroundColor:"#6B38D4"}}/></View>{progress.phase!=="publish"?<ActionPill peefit label={t("common.cancel")} onPress={()=>controller.current?.abort()} secondary/>:null}</View>:null}
       <ActionPill peefit label={busy?t("common.sending"):t("channelsRepair.publish")} onPress={()=>void submit()} disabled={disabled||!channel?.isOwner||(!content.trim()&&!media.length)}/>
     </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }

@@ -2597,5 +2597,14 @@
     "accept": "Annehmen",
     "decline": "Ablehnen",
     "failed": "Die Verbindung konnte nicht aktualisiert werden. Prüfe deine Internetverbindung und versuche es erneut."
+  },
+  "publicationQueue": {
+    "queued": "In Warteschlange",
+    "preparing": "Vorbereitung",
+    "uploading": "Wird hochgeladen",
+    "publishing": "Wird veröffentlicht",
+    "sent": "Veröffentlicht",
+    "failed": "Veröffentlichung fehlgeschlagen",
+    "cancelled": "Abgebrochen"
   }
 }

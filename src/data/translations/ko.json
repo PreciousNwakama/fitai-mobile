@@ -2604,5 +2604,14 @@
     "accept": "수락",
     "decline": "거절",
     "failed": "관계를 업데이트하지 못했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "publicationQueue": {
+    "queued": "대기 중",
+    "preparing": "준비 중",
+    "uploading": "업로드 중",
+    "publishing": "게시 중",
+    "sent": "게시됨",
+    "failed": "게시 실패",
+    "cancelled": "취소됨"
   }
 }

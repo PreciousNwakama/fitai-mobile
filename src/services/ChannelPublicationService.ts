@@ -31,11 +31,11 @@ export async function retainChannelPhoto(owner: string, uri: string, type: "imag
   await FileSystem.copyAsync({ from: uri, to: target });
   return target;
 }
-export async function publishChannelDraft(owner: string, channel: string, draft: ChannelDraft, name: string, options: {signal?: AbortSignal; onProgress?: (phase: "prepare" | "upload" | "publish", value: number) => void} = {}) {
+export async function publishChannelDraft(owner: string, channel: string, draft: ChannelDraft, name: string, options: {queued?:boolean; signal?: AbortSignal; onProgress?: (phase: "prepare" | "upload" | "publish", value: number) => void} = {}) {
   const check = () => { if(options.signal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"}); };
   check();
   if (!supabase || (await supabase.auth.getUser()).data.user?.id !== owner) throw new Error("Account changed");
-  await writeChannelDraft(owner, channel, draft);
+  if(!options.queued)await writeChannelDraft(owner, channel, draft);
   const existing = await supabase.from("channel_posts").select("id").eq("id", draft.id).eq("channel_id", channel).eq("author_id",owner).maybeSingle();
   if (existing.error) throw existing.error;
   if (!existing.data) {
@@ -63,7 +63,9 @@ export async function publishChannelDraft(owner: string, channel: string, draft:
     await createChannelPost(input);
   }
   if ((await supabase.auth.getUser()).data.user?.id !== owner) throw new Error("Account changed");
-  await AsyncStorage.removeItem(key(owner, channel));
+  if((await readChannelDraft(owner,channel)).id===draft.id)await AsyncStorage.removeItem(key(owner, channel));
   const retained = draft.media ?? (draft.mediaUrl ? [{uri:draft.mediaUrl}] : []);
   for(const item of retained)if(FileSystem.documentDirectory && item.uri.startsWith(`${FileSystem.documentDirectory}channel-drafts/${owner}/`))await FileSystem.deleteAsync(item.uri,{idempotent:true}).catch(()=>undefined);
 }
+
+export async function detachQueuedChannel(owner:string,channel:string,id:string){await writes.get(key(owner,channel));const raw=await AsyncStorage.getItem(key(owner,channel));if(raw&&JSON.parse(raw).id===id)await AsyncStorage.removeItem(key(owner,channel));}

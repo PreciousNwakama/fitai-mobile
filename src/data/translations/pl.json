@@ -2612,5 +2612,14 @@
     "accept": "Akceptuj",
     "decline": "Odrzuć",
     "failed": "Nie udało się zaktualizować relacji. Sprawdź połączenie i spróbuj ponownie."
+  },
+  "publicationQueue": {
+    "queued": "W kolejce",
+    "preparing": "Przygotowywanie",
+    "uploading": "Przesyłanie",
+    "publishing": "Publikowanie",
+    "sent": "Opublikowano",
+    "failed": "Publikacja nieudana",
+    "cancelled": "Anulowano"
   }
 }

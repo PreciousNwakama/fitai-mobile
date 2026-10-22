@@ -364,6 +364,8 @@ export async function deleteCommunityPost(postId: string) {
 }
 
 export async function createCommunityPost(input: {
+  publicationId?:string;
+  expectedOwner?:string;
   authorName: string;
   category?: Exclude<CommunityCategory, "All">;
   categories?: Array<Exclude<CommunityCategory, "All">>;
@@ -389,7 +391,8 @@ export async function createCommunityPost(input: {
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
-    const attempt = await retainPostAttempt(user.id, JSON.stringify({body:input.body,audience:input.audience,premium:input.isPremium,categories:selectedCategories,uris:input.imageUris,types:input.mediaTypes,location:input.location}), input.imageUris ?? []).catch(error=>{throw Object.assign(new Error("Draft retention failed"),{code:"POST_RETAIN_FAILED",stage:"retain"});});
+    if(input.expectedOwner && user.id!==input.expectedOwner)throw Object.assign(new Error("Account changed"),{code:"POST_ACCOUNT_CHANGED"});
+    const attempt = input.publicationId ? {id:input.publicationId,uris:input.imageUris??[]} : await retainPostAttempt(user.id, JSON.stringify({body:input.body,audience:input.audience,premium:input.isPremium,categories:selectedCategories,uris:input.imageUris,types:input.mediaTypes,location:input.location}), input.imageUris ?? []).catch(error=>{throw Object.assign(new Error("Draft retention failed"),{code:"POST_RETAIN_FAILED",stage:"retain"});});
     const mediaUploads = await uploadCommunityImages(attempt.uris, user.id, input.mediaType, input.mediaTypes, input.onMediaProgress, input.onPreparationProgress, input.preparationSignal, attempt.id);
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
     if(input.preparationSignal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});

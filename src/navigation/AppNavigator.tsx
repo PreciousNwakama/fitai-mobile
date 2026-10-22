@@ -1,3 +1,4 @@
+import {usePublicationLifecycle} from "../data/usePublicationLifecycle";
 import {useChatQueueLifecycle} from "../data/useChatQueueLifecycle";
 import { ChannelMembersScreen, ChannelEditScreen } from "../screens/ChannelManagementScreens";
 import { ChannelLinkScreen } from "../screens/ChannelLinkScreen";
@@ -233,6 +234,7 @@ export function AppNavigator() {
   const { recoveringPassword, session, loading: authLoading } = useAuth();
   useGroupRevocations(session?.user.id);
   useChatQueueLifecycle(session?.user.id);
+  usePublicationLifecycle(session?.user.id);
   const { profile, loading: profileLoading } = useProfile();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const routeNameRef = useRef<string | undefined>(undefined);

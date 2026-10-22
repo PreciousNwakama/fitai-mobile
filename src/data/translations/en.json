@@ -2590,5 +2590,14 @@
     "accept": "Accept",
     "decline": "Decline",
     "failed": "Could not update the relationship. Check your connection and retry."
+  },
+  "publicationQueue": {
+    "queued": "Queued",
+    "preparing": "Preparing",
+    "uploading": "Uploading",
+    "publishing": "Publishing",
+    "sent": "Published",
+    "failed": "Publication failed",
+    "cancelled": "Cancelled"
   }
 }

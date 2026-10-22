@@ -2597,5 +2597,14 @@
     "accept": "接受",
     "decline": "拒绝",
     "failed": "无法更新关系。请检查网络连接后重试。"
+  },
+  "publicationQueue": {
+    "queued": "排队中",
+    "preparing": "准备中",
+    "uploading": "上传中",
+    "publishing": "发布中",
+    "sent": "已发布",
+    "failed": "发布失败",
+    "cancelled": "已取消"
   }
 }
