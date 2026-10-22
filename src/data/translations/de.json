@@ -2487,7 +2487,8 @@
     "pinHint": "Oben im Kanal anzeigen.",
     "comments": "Kommentare erlauben",
     "commentsHint": "Mitglieder können diesen Beitrag kommentieren.",
-    "remove": "Entfernen"
+    "remove": "Entfernen",
+    "attachmentOptions": "Optionen für Anhang {{number}}"
   },
   "channelMenu": {
     "options": "Kanaloptionen",

@@ -2487,7 +2487,8 @@
     "pinHint": "将其显示在频道顶部。",
     "comments": "允许评论",
     "commentsHint": "成员可以评论此帖子。",
-    "remove": "移除"
+    "remove": "移除",
+    "attachmentOptions": "附件 {{number}} 选项"
   },
   "channelMenu": {
     "options": "频道选项",

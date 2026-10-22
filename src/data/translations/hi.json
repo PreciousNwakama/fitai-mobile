@@ -2494,7 +2494,8 @@
     "pinHint": "इसे चैनल में सबसे ऊपर रखें।",
     "comments": "टिप्पणियों की अनुमति दें",
     "commentsHint": "सदस्य इस पोस्ट पर टिप्पणी कर सकते हैं।",
-    "remove": "हटाएँ"
+    "remove": "हटाएँ",
+    "attachmentOptions": "अटैचमेंट {{number}} के विकल्प"
   },
   "channelMenu": {
     "options": "चैनल विकल्प",

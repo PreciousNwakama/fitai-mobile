@@ -2489,7 +2489,8 @@
     "pinHint": "Mantienilo in cima al canale.",
     "comments": "Consenti commenti",
     "commentsHint": "I membri possono commentare questo post.",
-    "remove": "Rimuovi"
+    "remove": "Rimuovi",
+    "attachmentOptions": "Opzioni allegato {{number}}"
   },
   "channelMenu": {
     "options": "Opzioni del canale",

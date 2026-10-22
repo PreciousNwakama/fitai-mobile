@@ -2500,7 +2500,8 @@
     "pinHint": "Wyświetlaj go na górze kanału.",
     "comments": "Zezwól na komentarze",
     "commentsHint": "Członkowie mogą komentować ten post.",
-    "remove": "Usuń"
+    "remove": "Usuń",
+    "attachmentOptions": "Opcje załącznika {{number}}"
   },
   "channelMenu": {
     "options": "Opcje kanału",

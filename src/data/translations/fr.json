@@ -2489,7 +2489,8 @@
     "pinHint": "La garder en haut du canal.",
     "comments": "Autoriser les commentaires",
     "commentsHint": "Les membres peuvent commenter cette publication.",
-    "remove": "Retirer"
+    "remove": "Retirer",
+    "attachmentOptions": "Options de la pièce jointe {{number}}"
   },
   "channelMenu": {
     "options": "Options du canal",

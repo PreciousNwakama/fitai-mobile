@@ -2494,7 +2494,8 @@
     "pinHint": "Kanalın en üstünde göster.",
     "comments": "Yorumlara izin ver",
     "commentsHint": "Üyeler bu gönderiye yorum yapabilir.",
-    "remove": "Kaldır"
+    "remove": "Kaldır",
+    "attachmentOptions": "Ek {{number}} seçenekleri"
   },
   "channelMenu": {
     "options": "Kanal seçenekleri",

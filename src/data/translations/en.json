@@ -2480,7 +2480,8 @@
     "pinHint": "Keep it visible at the top of the channel.",
     "comments": "Allow comments",
     "commentsHint": "Members can comment on this post.",
-    "remove": "Remove"
+    "remove": "Remove",
+    "attachmentOptions": "Attachment {{number}} options"
   },
   "channelMenu": {
     "options": "Channel options",

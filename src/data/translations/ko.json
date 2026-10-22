@@ -2494,7 +2494,8 @@
     "pinHint": "채널 상단에 표시합니다.",
     "comments": "댓글 허용",
     "commentsHint": "회원이 이 게시물에 댓글을 남길 수 있습니다.",
-    "remove": "삭제"
+    "remove": "삭제",
+    "attachmentOptions": "첨부 파일 {{number}} 옵션"
   },
   "channelMenu": {
     "options": "채널 옵션",
