@@ -14,7 +14,7 @@ const errors = load('src/utils/requestError.ts');
 let rejection, removed, payload;
 const user = { id: '00000000-0000-4000-8000-000000000001', user_metadata: { full_name: 'Correct author' } };
 const storage = {
-  createSignedUrl: async () => ({ error: Error('temporarily unavailable'), data: null }),
+  exists:async()=>({data:false,error:null}), createSignedUrl: async () => ({ error: Error('temporarily unavailable'), data: null }),
   remove: async paths => { removed.push(...paths); return { error: null }; }
 };
 const client = {
@@ -24,7 +24,7 @@ const client = {
   rpc: async (name, args) => { assert.equal(name, 'publish_community_post'); payload = args.p_post; return rejection ? { error: rejection, data: null } : { error: null, data: 'confirmed-post' }; },
   from: () => ({ select: () => ({ order: async () => ({ error: Error('feed refresh unavailable'), data: null }) }) })
 };
-const { createCommunityPost } = load('src/data/community.ts', {'../services/PostLikeService':{readPostLikes:async()=>new Map()},
+const { createCommunityPost } = load('src/data/community.ts', {'../services/PostAttemptService':{retainPostAttempt:async(owner,signature,uris)=>({id:'00000000-0000-4000-8000-000000000099',uris}),finishPostAttempt:async()=>{}},'../services/PostLikeService':{readPostLikes:async()=>new Map()},
   '../utils/communityPostMedia': media, '../utils/postMedia': batch,
   '@react-native-async-storage/async-storage': {}, 'expo-file-system/legacy': {},
   '../services/StoryBatchService':{},'../lib/supabase': { supabase: client },
@@ -58,7 +58,7 @@ async function main() {
   const uiErrors=load('src/utils/postPublicationError.ts',{'./chatLocalization':{chatT:key=>key}});assert.equal(uiErrors.postPublicationErrorMessage({code:'POST_LOCATION_INVALID'}),'postInvalidLocation');assert.equal(uiErrors.postPublicationErrorMessage({code:'23514',message:'raw table constraint name'}),'postPublishRetry');
   rejection = { code: '42501', message: 'permission denied' };
   await assert.rejects(createCommunityPost(input), /permission denied/);
-  assert.equal(removed.length, 10, 'Definite publication rejection cleans uploads');
+  assert.equal(removed.length, 0, 'Publication rejection retains retryable uploads');
   removed = []; rejection = { message: 'network request failed' };
   await assert.rejects(createCommunityPost(input));
   assert.equal(removed.length, 0, 'Uncertain acknowledgement cannot delete potentially committed media');

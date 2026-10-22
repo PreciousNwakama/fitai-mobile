@@ -26,9 +26,9 @@ const client = {
     return { data: rows[0].id };
   },
   functions: { invoke: async () => ({ data: [] }) },
-  storage: { from: () => ({ createSignedUrl: async path => ({ data: { signedUrl: `https://signed/${path}` } }), remove: async paths => { removed.push(...paths); return {}; } }) }
+  storage: { from: () => ({ exists:async()=>({data:false,error:null}), createSignedUrl: async path => ({ data: { signedUrl: `https://signed/${path}` } }), remove: async paths => { removed.push(...paths); return {}; } }) }
 };
-const community = load('src/data/community.ts', {'../services/PostLikeService':{readPostLikes:async()=>new Map()},
+const community = load('src/data/community.ts', {'../services/PostAttemptService':{retainPostAttempt:async(owner,signature,uris)=>({id:'00000000-0000-4000-8000-000000000099',uris}),finishPostAttempt:async()=>{}},'../services/PostLikeService':{readPostLikes:async()=>new Map()},
   '../utils/communityPostMedia': load('src/utils/communityPostMedia.ts', {}), '../utils/postMedia': batch,
   '@react-native-async-storage/async-storage': {}, 'expo-file-system/legacy': { deleteAsync: async uri => temporary.push(uri) },
   '../services/StoryBatchService':{},'../lib/supabase': { supabase: client }, '../utils/requestError': load('src/utils/requestError.ts', {}),
@@ -55,7 +55,7 @@ function reset() { rows = []; uploads = []; removed = []; temporary = []; checke
     assert.equal(uploads.length, 0); assert.equal(publishCount, before); assert.deepEqual(temporary, ['file:///prepared.mp4']);
     checked = []; temporary = []; invalid = undefined; failure = photos[1];
     await assert.rejects(community.createCommunityPost(input), /interrupted upload/);
-    assert.equal(publishCount, before); assert.equal(removed.length, uploads.length, 'Failed batch cleans every successful upload');
+    assert.equal(publishCount, before); assert.equal(removed.length, 0, 'Failed batch retains successful uploads for stable retry');
     assert.deepEqual(temporary, ['file:///prepared.mp4']); assert.equal(JSON.stringify(input), original);
     checked = []; uploads = []; temporary = []; events = []; failure = undefined;
     const posts = await community.createCommunityPost(input);

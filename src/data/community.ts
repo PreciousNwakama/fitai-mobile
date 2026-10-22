@@ -1,3 +1,4 @@
+import { retainPostAttempt, finishPostAttempt } from "../services/PostAttemptService";
 import { readPostLikes } from "../services/PostLikeService";
 import { beginStoryBatchDraft, updateStoryBatchDraft, publishStoryBatch, type StoryBatchOptions } from "../services/StoryBatchService";
 import { resolvePostMedia, type PostMediaItem } from "../utils/communityPostMedia";
@@ -388,11 +389,14 @@ export async function createCommunityPost(input: {
   const primaryCategory = selectedCategories[0];
   const user = await getCurrentSupabaseUser();
   if (supabase && user) {
-    const mediaUploads = await uploadCommunityImages(input.imageUris ?? [], user.id, input.mediaType, input.mediaTypes, input.onMediaProgress, input.onPreparationProgress, input.preparationSignal);
+    const attempt = await retainPostAttempt(user.id, JSON.stringify({body:input.body,audience:input.audience,premium:input.isPremium,categories:selectedCategories,uris:input.imageUris,types:input.mediaTypes,location:input.location}), input.imageUris ?? []).catch(error=>{throw Object.assign(new Error("Draft retention failed"),{code:"POST_RETAIN_FAILED",stage:"retain"});});
+    const mediaUploads = await uploadCommunityImages(attempt.uris, user.id, input.mediaType, input.mediaTypes, input.onMediaProgress, input.onPreparationProgress, input.preparationSignal, attempt.id);
     const mediaUrls = mediaUploads.map((upload) => upload.reference);
     if(input.preparationSignal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
+    if((await getCurrentSupabaseUser())?.id!==user.id)throw Object.assign(new Error("Account changed"),{code:"POST_ACCOUNT_CHANGED",stage:"publish"});
     input.onPublishing?.();
     const { data: postId, error } = await supabase.rpc("publish_community_post", { p_post: {
+      id: attempt.id,
       content: `__peefit_body_v2__\n${input.body.trim()}`,
       location: input.location ?? null,
       media_urls: mediaUrls,
@@ -404,12 +408,10 @@ export async function createCommunityPost(input: {
       is_premium: Boolean(input.isPremium)
     } });
     if (error || typeof postId !== "string") {
-      const paths = mediaUploads.map(upload => upload.objectPath).filter((path): path is string => Boolean(path));
-      // An uncertain network acknowledgement can mean the transaction committed.
-      // Only remove uploaded files on a definite server rejection.
-      if (error?.code && /^(?:[0-9A-Z]{5}|PGRST\d+)$/.test(error.code) && paths.length) await supabase.storage.from(communityMediaBucket).remove(paths);
-      throw Object.assign(new Error(requestErrorMessage(error, "Peefit could not publish this post.")), {code:error?.code});
+      // Keep uploaded objects for the same durable attempt on retry.
+      throw Object.assign(new Error(requestErrorMessage(error, "Peefit could not publish this post.")), {code:error?.code,stage:"publish"});
     }
+    await finishPostAttempt(user.id,attempt.id).catch(()=>undefined);
     const mediaItems = await resolvePostMedia(mediaUrls, resolveMediaReference);
     const authorName = input.authorName.trim() || user.user_metadata?.full_name || "Peefit Member";
     const published: CommunityPost = {
@@ -1081,11 +1083,12 @@ function isLocalOnlyPostId(postId: string) {
   return postId.startsWith("local-") || postId.startsWith("repost-") || mockCommunityPosts.some((post) => post.id === postId);
 }
 
-async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video", mediaTypes?: Array<"image" | "video">, onProgress?: (completed: number, total: number) => void,onPreparationProgress?:(progress:number)=>void,preparationSignal?:AbortSignal): Promise<Array<{ reference: string; objectPath?: string }>> {
+async function uploadCommunityImages(imageUris: string[], userId: string, mediaType?: "image" | "video", mediaTypes?: Array<"image" | "video">, onProgress?: (completed: number, total: number) => void,onPreparationProgress?:(progress:number)=>void,preparationSignal?:AbortSignal, attemptId?:string): Promise<Array<{ reference: string; objectPath?: string }>> {
   const types = postMediaTypes(imageUris, mediaTypes, mediaType);
   const client = supabase;
   if (!client || !imageUris.length) return imageUris.map(reference => ({ reference }));
   const preparedUris=[...imageUris],temporary:string[]=[];
+  let stage="prepare";
   try {
     const videoIndices=imageUris.map((uri,index)=>types[index]==="video"&&!/^https?:\/\//.test(uri)?index:-1).filter(index=>index>=0);
     for(const [position,index] of videoIndices.entries()){
@@ -1094,12 +1097,14 @@ async function uploadCommunityImages(imageUris: string[], userId: string, mediaT
       preparedUris[index]=prepared.uri;if(prepared.temporary)temporary.push(prepared.uri);
       onPreparationProgress?.((position+1)/videoIndices.length);
     }
+    stage="validate";
     // Validate the complete prepared selection before allocating any remote upload.
     for (const uri of preparedUris) {
       if(preparationSignal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
       if (!/^https?:\/\//.test(uri)) await validateCommunityFile(uri);
     }
     if(preparationSignal?.aborted)throw Object.assign(new Error("Cancelled"),{code:"MEDIA_CANCELLED"});
+    stage="upload";
     const fractions=preparedUris.map(()=>0);
     const reportProgress=()=>onProgress?.(fractions.reduce((sum,value)=>sum+value,0),preparedUris.length);
     return await uploadPostMediaBatch<{ reference: string; objectPath?: string }>(preparedUris, async (uri, index) => {
@@ -1107,14 +1112,16 @@ async function uploadCommunityImages(imageUris: string[], userId: string, mediaT
       if (uri.startsWith("http://") || uri.startsWith("https://")){fractions[index]=1;return { reference: uri };}
       const extension = getFileExtension(uri, types[index]);
       const contentType = getImageContentType(extension);
-      const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${index}.${extension}`;
-      await uploadCommunityFile(uri, filePath, contentType,progress=>{fractions[index]=Math.max(fractions[index],progress);reportProgress();},communityMediaBucket,preparationSignal);fractions[index]=1;
+      const filePath = `${userId}/${attemptId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`}-${index}.${extension}`;
+      const exists = attemptId ? await client.storage.from(communityMediaBucket).exists(filePath) : {data:false,error:null};
+      if(exists.error && ![400,404].includes(Number((exists.error as {status?:number}).status)))throw exists.error;
+      if(!exists.data)await uploadCommunityFile(uri, filePath, contentType,progress=>{fractions[index]=Math.max(fractions[index],progress);reportProgress();},communityMediaBucket,preparationSignal);fractions[index]=1;
       return { reference: `storage://${communityMediaBucket}/${filePath}`, objectPath: filePath };
     }, async uploads => {
       const paths = uploads.map(upload => upload.objectPath).filter((path): path is string => Boolean(path));
-      if (paths.length) await client.storage.from(communityMediaBucket).remove(paths);
+      if (!attemptId && paths.length) await client.storage.from(communityMediaBucket).remove(paths);
     }, reportProgress);
-  } catch (error) { throw Object.assign(new Error(requestErrorMessage(error, "Your media could not be uploaded. Please try posting again.")),{code:(error as {code?:string})?.code}); }
+  } catch (error) { throw Object.assign(new Error(requestErrorMessage(error, "Your media could not be uploaded. Please try posting again.")),{code:(error as {code?:string})?.code,stage}); }
   finally{await Promise.all(temporary.map(uri=>FileSystem.deleteAsync(uri,{idempotent:true}).catch(()=>undefined)));}
 }
 
