@@ -1,3 +1,4 @@
+import {GroupNoticeBanner} from "../components/chat/GroupNoticeBanner";
 import {StoryReplyQuote} from "../components/chat/StoryReplyQuote";
 import { chatSendErrorKey } from "../utils/chatSendError";
 import { chatRelease } from "../config/chatRelease";
@@ -548,7 +549,7 @@ export function ChatDetailScreen() {
           </View>
         </View>
 
-        {isGroup&&groupManagement.data?.notice?<Pressable accessibilityRole="button" accessibilityLabel={chatT("groupNotice")} onPress={showGroupMembers} style={{paddingHorizontal:16,paddingVertical:10,backgroundColor:chatPalette.primarySoft}}><Text numberOfLines={2} style={{fontSize:12,lineHeight:18,color:chatPalette.text}}>{chatT("groupNotice")}: {groupManagement.data.notice}</Text></Pressable>:null}
+        {isGroup&&user?.id&&groupManagement.data?.notice?<GroupNoticeBanner owner={user.id} group={threadId} notice={groupManagement.data.notice} onOpen={showGroupMembers}/>:null}
         {menuOpen ? (
           <View style={styles.threadMenuOverlay} accessibilityViewIsModal>
             <Pressable accessibilityRole="button" accessibilityLabel={chatT("close")} onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
