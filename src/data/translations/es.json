@@ -2609,5 +2609,11 @@
     "sent": "Publicado",
     "failed": "Error al publicar",
     "cancelled": "Cancelado"
+  },
+  "commentSheet": {
+    "pin": "Fijar",
+    "unpin": "Desfijar",
+    "showReplies": "Ver respuestas ({{count}})",
+    "hideReplies": "Ocultar respuestas"
   }
 }

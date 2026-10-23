@@ -2607,5 +2607,11 @@
     "sent": "已发布",
     "failed": "发布失败",
     "cancelled": "已取消"
+  },
+  "commentSheet": {
+    "pin": "置顶",
+    "unpin": "取消置顶",
+    "showReplies": "查看回复（{{count}}）",
+    "hideReplies": "收起回复"
   }
 }

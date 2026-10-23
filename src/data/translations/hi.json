@@ -2614,5 +2614,11 @@
     "sent": "प्रकाशित",
     "failed": "प्रकाशन विफल",
     "cancelled": "रद्द"
+  },
+  "commentSheet": {
+    "pin": "पिन करें",
+    "unpin": "पिन हटाएँ",
+    "showReplies": "जवाब देखें ({{count}})",
+    "hideReplies": "जवाब छिपाएँ"
   }
 }

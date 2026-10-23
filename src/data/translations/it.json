@@ -2609,5 +2609,11 @@
     "sent": "Pubblicato",
     "failed": "Pubblicazione non riuscita",
     "cancelled": "Annullato"
+  },
+  "commentSheet": {
+    "pin": "Fissa",
+    "unpin": "Rimuovi fissaggio",
+    "showReplies": "Mostra risposte ({{count}})",
+    "hideReplies": "Nascondi risposte"
   }
 }

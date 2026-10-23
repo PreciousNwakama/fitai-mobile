@@ -2622,5 +2622,11 @@
     "sent": "Opublikowano",
     "failed": "Publikacja nieudana",
     "cancelled": "Anulowano"
+  },
+  "commentSheet": {
+    "pin": "Przypnij",
+    "unpin": "Odepnij",
+    "showReplies": "Pokaż odpowiedzi ({{count}})",
+    "hideReplies": "Ukryj odpowiedzi"
   }
 }

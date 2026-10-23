@@ -8,17 +8,17 @@ function extract(file,name){const source=ts.createSourceFile(file,fs.readFileSyn
 function harness(file,name,extra={}){
  const {source,node}=extract(file,name),slots=[];let index=0,effects=[];
  const context={exports:{},require:()=>({jsx,jsxs:jsx}),useState:initial=>{const i=index++;slots[i]??={value:initial};return[slots[i].value,value=>{slots[i].value=typeof value==='function'?value(slots[i].value):value;}];},
- useRef:initial=>{const i=index++;return slots[i]??={current:initial};},useCallback:fn=>fn,useMemo:fn=>fn(),useTranslation:()=>({}),chatT:key=>key,useFocusEffect:()=>{},
+ useRef:initial=>{const i=index++;return slots[i]??={current:initial};},useCallback:fn=>fn,useMemo:fn=>fn(),useTranslation:()=>({t:key=>key}),chatT:key=>key,useFocusEffect:()=>{},
  useEffect:(fn,deps)=>{const i=index++,old=slots[i];if(!old||deps.some((dep,j)=>dep!==old.deps[j]))effects.push(()=>{old?.cleanup?.();slots[i]={deps,cleanup:fn()};});},
  ...extra};
  function tags(n){if((ts.isJsxOpeningElement(n)||ts.isJsxSelfClosingElement(n))&&ts.isIdentifier(n.tagName))context[n.tagName.text]??=n.tagName.text;ts.forEachChild(n,tags);}tags(node);
  vm.runInNewContext(compile('export '+node.getText(source)),context);
  return{render(props){index=0;effects=[];const result=context.exports[name](props);effects.forEach(fn=>fn());return result;},context};
 }
-const sheet='src/screens/HubScreen/components/CommentsSheet.tsx';
+const sheet='src/components/CommentsSheet.tsx';
 const {source,node}=extract(sheet,'CommentsSheet'),like=node.body.statements.find(stmt=>ts.isVariableStatement(stmt)&&stmt.declarationList.declarations.some(decl=>decl.name.getText(source)==='like'));
 const A={id:'A',userId:'owner',createdAt:'2026-10-20T00:00:00Z',liked:false,likes:0},B={id:'B',userId:'owner',createdAt:'2026-10-20T00:00:01Z',liked:false,likes:2},calls=[];
-const local={exports:{},commentsRef:{current:[A,B]},likeRevision:{current:new Map()},activePostIdRef:{current:'post'},post:{id:'post'},setComments:value=>local.commentsRef.current=value,onLikeComment:(id,liked)=>{calls.push({id,liked});return Promise.resolve();},Alert:{alert:()=>{}},chatT:key=>key};
+const local={canReact:true,exports:{},commentsRef:{current:[A,B]},likeRevision:{current:new Map()},activePostIdRef:{current:'post'},post:{id:'post'},setComments:value=>local.commentsRef.current=value,onLikeComment:(id,liked)=>{calls.push({id,liked});return Promise.resolve();},Alert:{alert:()=>{}},chatT:key=>key};
 vm.runInNewContext(compile('export '+like.getText(source)),local);
 let now=1000;
 const row=harness(sheet,'CommentRow',{Date:{now:()=>now},age:()=>'',s:new Proxy({},{get:()=>({})})});
@@ -28,9 +28,9 @@ textPress.props.onPress();now=1200;textPress.props.onPress();assert.equal(local.
 now=1300;textPress.props.onPress();now=1500;textPress.props.onPress();assert.equal(local.commentsRef.current[0].liked,false);assert.equal(local.commentsRef.current[0].likes,0);
 local.exports.like(B);local.exports.like(A);local.exports.like(A);assert.equal(local.commentsRef.current[1].liked,true);assert.equal(local.commentsRef.current[1].likes,3);assert.deepEqual(calls.map(call=>call.liked),[true,false,true,true,false]);
 const button=harness(sheet,'LikeButton',{chatT:key=>key,s:{like:{},likeCount:{}}});
-const buttonTree=button.render({comment:{...B,likePending:true},onPress:local.exports.like});assert.equal(buttonTree.props.disabled,undefined);assert.equal(buttonTree.props.accessibilityState.busy,true);assert.equal(buttonTree.props.accessibilityLabel,'commentLike');
+const buttonTree=button.render({comment:{...B,likePending:true},onPress:local.exports.like});assert.equal(buttonTree.props.disabled,false);assert.equal(buttonTree.props.accessibilityState.busy,true);assert.equal(buttonTree.props.accessibilityLabel,'commentLike');
 let user={id:'owner'},requests=[],alerts=0;
-const hook=harness('src/screens/HubScreen/hooks/useHubData.ts','useHubData',{...utils.exports,supabase:null,subscribeChannelManagement:()=>()=>{},subscribeChannelInbox:()=>()=>{},mergeFollow:(_owner,_target,following)=>({following}),subscribeFollows:()=>()=>{},mergePostLikes:(_owner,posts)=>posts,postLikeVersion:()=>0,requestPostLike:()=>{},subscribePostLikes:()=>()=>{},savedPostState:(_owner,_id,fallback)=>fallback,subscribeSavedPosts:()=>()=>{},setSavedPost:async()=>{},i18n:{t:key=>key},useAuth:()=>({user}),Alert:{alert:()=>alerts++},chatT:key=>key,
+const hook=harness('src/screens/HubScreen/hooks/useHubData.ts','useHubData',{...utils.exports,supabase:null,onPublicationResult:()=>()=>{},subscribeChannelManagement:()=>()=>{},subscribeChannelInbox:()=>()=>{},mergeFollow:(_owner,_target,following)=>({following}),subscribeFollows:()=>()=>{},mergePostLikes:(_owner,posts)=>posts,postLikeVersion:()=>0,requestPostLike:()=>{},subscribePostLikes:()=>()=>{},savedPostState:(_owner,_id,fallback)=>fallback,subscribeSavedPosts:()=>()=>{},setSavedPost:async()=>{},i18n:{t:key=>key},useAuth:()=>({user}),Alert:{alert:()=>alerts++},chatT:key=>key,
  setCommunityCommentLike:(id,liked,owner)=>new Promise((resolve,reject)=>requests.push({id,liked,owner,resolve,reject})),mapPost:post=>post,
  deleteCommunityComment:async()=>[{id:'post',commentItems:[B]}]});
 let state=hook.render();state.setPosts([{id:'post',commentItems:[A,B]}]);state=hook.render();

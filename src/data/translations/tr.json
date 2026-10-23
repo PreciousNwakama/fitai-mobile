@@ -2614,5 +2614,11 @@
     "sent": "Yayımlandı",
     "failed": "Yayımlama başarısız",
     "cancelled": "İptal edildi"
+  },
+  "commentSheet": {
+    "pin": "Sabitle",
+    "unpin": "Sabitlemeyi kaldır",
+    "showReplies": "Yanıtları göster ({{count}})",
+    "hideReplies": "Yanıtları gizle"
   }
 }

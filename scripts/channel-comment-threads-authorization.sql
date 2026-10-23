@@ -1,0 +1,60 @@
+begin;
+do $$
+declare a uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); n uuid:=gen_random_uuid(); template uuid; c text:=gen_random_uuid()::text; p text:=gen_random_uuid()::text; h uuid;
+begin
+ select id into template from profiles limit 1;
+ insert into auth.users(id,email,raw_user_meta_data) select x,x||'@fixture.invalid','{}' from unnest(array[a,m,b,n]) x;
+ insert into profiles(id,full_name,age,gender,height_cm,weight_kg,activity_level,fitness_goal,daily_calorie_goal)
+ select x,'Engagement fixture',p.age,p.gender,p.height_cm,p.weight_kg,p.activity_level,p.fitness_goal,p.daily_calorie_goal from profiles p cross join unnest(array[a,m,b,n]) x where p.id=template on conflict(id) do nothing;
+ update profiles set full_name='Engagement fixture' where id=any(array[a,m,b,n]);
+ insert into channels(id,owner_id,title,handle,visibility) values(c,a,'Fixture',c,'private');
+ insert into channel_members(channel_id,user_id,role) values(c,m,'moderator'),(c,b,'member');
+ insert into channel_posts(id,channel_id,author_id,content) values(p,c,a,'Fixture');
+ insert into community_posts(user_id,content) values(a,'Hub bookmark fixture') returning id into h;
+ perform set_config('e.owner',a::text,true);perform set_config('e.mod',m::text,true);perform set_config('e.member',b::text,true);perform set_config('e.nonmember',n::text,true);perform set_config('e.channel',c,true);perform set_config('e.post',p,true);perform set_config('e.hub',h::text,true);
+end $$;
+set local role authenticated;
+do $$
+declare b uuid:=current_setting('e.member')::uuid; a uuid:=current_setting('e.owner')::uuid;m uuid:=current_setting('e.mod')::uuid;n uuid:=current_setting('e.nonmember')::uuid;p text:=current_setting('e.post');r uuid:=gen_random_uuid();child uuid:=gen_random_uuid();j jsonb;page jsonb;next_page jsonb;otherpost text;total int;
+begin
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ j:=channel_comment_action(r,p,'add','🔥',null,null);
+ perform channel_comment_action(r,p,'add','🔥',null,null);
+ if (get_channel_post_state(p)->>'comments')::int<>1 then raise exception 'Duplicate root';end if;
+ perform channel_comment_action(child,p,'add','Reply',r,null);
+ if (get_channel_comment_page(p)->'items'->0->>'id')<>r::text then raise exception 'Parent not before reply';end if;
+ perform channel_comment_action(r,p,'like',null,null,true);perform channel_comment_action(r,p,'like',null,null,true);
+ if (channel_comment_action(r,p,'read')->>'likes')::int<>1 then raise exception 'Duplicate like';end if;
+ begin perform channel_comment_action(r,p,'pin',null,null,true);raise exception 'Member pin allowed';exception when raise_exception then if sqlerrm='Member pin allowed' then raise;end if;end;
+ begin perform channel_comment_action(gen_random_uuid(),p,'add','nested',child,null);raise exception 'Nested parent allowed';exception when raise_exception then if sqlerrm='Nested parent allowed' then raise;end if;end;
+ perform channel_comment_action(r,p,'edit','Edited emoji');
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform channel_comment_action(r,p,'like',null,null,true);
+ if (channel_comment_action(r,p,'read')->>'likes')::int<>2 then raise exception 'Second account like absent';end if;
+ begin perform channel_comment_action(r,p,'edit','forged');raise exception 'Foreign edit allowed';exception when raise_exception then if sqlerrm='Foreign edit allowed' then raise;end if;end;
+ perform set_config('request.jwt.claim.sub',m::text,true);perform channel_comment_action(r,p,'pin',null,null,true);
+ if not (channel_comment_action(r,p,'read')->>'pinned')::boolean then raise exception 'Moderator pin failed';end if;
+ update channel_posts set comments_enabled=false where id=p;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ begin perform channel_comment_action(gen_random_uuid(),p,'add','disabled');raise exception 'Disabled add allowed';exception when raise_exception then if sqlerrm='Disabled add allowed' then raise;end if;end;
+ begin perform channel_comment_action(r,p,'like',null,null,true);raise exception 'Disabled like allowed';exception when raise_exception then if sqlerrm='Disabled like allowed' then raise;end if;end;
+ perform channel_comment_action(r,p,'like',null,null,false);
+ if (channel_comment_action(r,p,'read')->>'likes')::int<>1 then raise exception 'Unlike while disabled failed';end if;
+ perform set_config('request.jwt.claim.sub',n::text,true);
+ begin perform get_channel_comment_page(p);raise exception 'Private page leaked';exception when raise_exception then if sqlerrm='Private page leaked' then raise;end if;end;
+ begin perform channel_comment_action(r,p,'delete');raise exception 'Unauthorized delete allowed';exception when raise_exception then if sqlerrm='Unauthorized delete allowed' then raise;end if;end;
+ perform set_config('request.jwt.claim.sub',m::text,true);perform channel_comment_action(r,p,'delete');perform channel_comment_action(r,p,'delete');
+ if (get_channel_post_state(p)->>'comments')::int<>0 then raise exception 'Cascade count failed';end if;
+ if exists(select 1 from channel_comment_likes where comment_id in (r,child)) then raise exception 'Likes not cascaded';end if;
+ update channel_posts set comments_enabled=true where id=p;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ for i in 1..35 loop perform channel_comment_action(gen_random_uuid(),p,'add','Page '||i);end loop;
+ page:=get_channel_comment_page(p);
+ if jsonb_array_length(page->'items')<>30 or page->'next'='null'::jsonb then raise exception 'First page invalid';end if;
+ next_page:=get_channel_comment_page(p,(page->'next'->>'time')::timestamptz,(page->'next'->>'id')::uuid);
+ if jsonb_array_length(next_page->'items')<>5 then raise exception 'Cursor skipped comments';end if;
+ if exists(select 1 from jsonb_array_elements(page->'items') x join jsonb_array_elements(next_page->'items') y on x->>'id'=y->>'id') then raise exception 'Cursor duplicated comments';end if;
+end $$;
+reset role;
+select 'PASS: channel threaded emoji comments, idempotent replies/likes, ownership/moderation, disabled settings, private access, cascades and microsecond pagination; fixture rolled back' result;
+rollback;

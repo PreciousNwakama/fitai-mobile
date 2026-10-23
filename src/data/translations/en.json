@@ -2600,5 +2600,11 @@
     "sent": "Published",
     "failed": "Publication failed",
     "cancelled": "Cancelled"
+  },
+  "commentSheet": {
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "showReplies": "View replies ({{count}})",
+    "hideReplies": "Hide replies"
   }
 }

@@ -2614,5 +2614,11 @@
     "sent": "게시됨",
     "failed": "게시 실패",
     "cancelled": "취소됨"
+  },
+  "commentSheet": {
+    "pin": "고정",
+    "unpin": "고정 해제",
+    "showReplies": "답글 보기 ({{count}})",
+    "hideReplies": "답글 숨기기"
   }
 }
