@@ -2628,5 +2628,13 @@
     "unpin": "Odepnij",
     "showReplies": "Pokaż odpowiedzi ({{count}})",
     "hideReplies": "Ukryj odpowiedzi"
+  },
+  "peopleSearch": {
+    "title": "Znajdź osoby",
+    "placeholder": "Szukaj imienia lub @nazwyużytkownika",
+    "hint": "Wpisz co najmniej 2 znaki, aby znaleźć osoby.",
+    "empty": "Nie znaleziono pasujących osób.",
+    "clear": "Wyczyść wyszukiwanie",
+    "more": "Wczytaj więcej"
   }
 }

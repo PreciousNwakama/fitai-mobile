@@ -2620,5 +2620,13 @@
     "unpin": "Sabitlemeyi kaldır",
     "showReplies": "Yanıtları göster ({{count}})",
     "hideReplies": "Yanıtları gizle"
+  },
+  "peopleSearch": {
+    "title": "Kişileri bul",
+    "placeholder": "Ad veya @kullanıcıadı ara",
+    "hint": "Kişileri bulmak için en az 2 karakter girin.",
+    "empty": "Eşleşen kişi bulunamadı.",
+    "clear": "Aramayı temizle",
+    "more": "Daha fazla yükle"
   }
 }

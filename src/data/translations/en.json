@@ -2606,5 +2606,13 @@
     "unpin": "Unpin",
     "showReplies": "View replies ({{count}})",
     "hideReplies": "Hide replies"
+  },
+  "peopleSearch": {
+    "title": "Find people",
+    "placeholder": "Search name or @username",
+    "hint": "Enter at least 2 characters to find people.",
+    "empty": "No matching people found.",
+    "clear": "Clear search",
+    "more": "Load more"
   }
 }

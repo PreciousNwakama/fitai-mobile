@@ -2613,5 +2613,13 @@
     "unpin": "取消置顶",
     "showReplies": "查看回复（{{count}}）",
     "hideReplies": "收起回复"
+  },
+  "peopleSearch": {
+    "title": "查找用户",
+    "placeholder": "搜索姓名或 @用户名",
+    "hint": "输入至少 2 个字符以查找用户。",
+    "empty": "未找到匹配的用户。",
+    "clear": "清除搜索",
+    "more": "加载更多"
   }
 }

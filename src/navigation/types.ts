@@ -60,6 +60,7 @@ export type RootStackParamList = {
   ProfileScanner: undefined;
   ProfileLink: { userId: string };
   UserProfile: { userId?: string } | undefined;
+  PeopleSearch: undefined;
   CreatorProfile: { creatorId?: string } | undefined;
   LiveWorkout: { streamId?: string } | undefined;
   Referral: undefined;

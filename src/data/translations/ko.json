@@ -2620,5 +2620,13 @@
     "unpin": "고정 해제",
     "showReplies": "답글 보기 ({{count}})",
     "hideReplies": "답글 숨기기"
+  },
+  "peopleSearch": {
+    "title": "사람 찾기",
+    "placeholder": "이름 또는 @사용자명 검색",
+    "hint": "사람을 찾으려면 2자 이상 입력하세요.",
+    "empty": "일치하는 사람이 없습니다.",
+    "clear": "검색 지우기",
+    "more": "더 불러오기"
   }
 }

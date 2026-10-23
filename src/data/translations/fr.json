@@ -2615,5 +2615,13 @@
     "unpin": "Désépingler",
     "showReplies": "Voir les réponses ({{count}})",
     "hideReplies": "Masquer les réponses"
+  },
+  "peopleSearch": {
+    "title": "Trouver des personnes",
+    "placeholder": "Rechercher un nom ou @pseudo",
+    "hint": "Saisissez au moins 2 caractères pour trouver des personnes.",
+    "empty": "Aucune personne correspondante.",
+    "clear": "Effacer la recherche",
+    "more": "Charger plus"
   }
 }

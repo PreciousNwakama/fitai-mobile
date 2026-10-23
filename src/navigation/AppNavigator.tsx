@@ -1,3 +1,4 @@
+import {PeopleSearchScreen} from "../screens/PeopleSearchScreen";
 import {usePublicationLifecycle} from "../data/usePublicationLifecycle";
 import {useChatQueueLifecycle} from "../data/useChatQueueLifecycle";
 import { ChannelMembersScreen, ChannelEditScreen } from "../screens/ChannelManagementScreens";
@@ -445,6 +446,7 @@ export function AppNavigator() {
             <RootStack.Screen name="ProfileScanner" component={ProfileScannerScreen} options={modalOptions} />
             <RootStack.Screen name="SavedPosts" component={SavedPostsScreen} options={modalOptions} />
             <RootStack.Screen name="UserProfile" component={CommunityProfileScreen} options={modalOptions} />
+            <RootStack.Screen name="PeopleSearch" component={PeopleSearchScreen} options={modalOptions} />
             <RootStack.Screen name="CreatorProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={hubRelease.live ? LiveWorkoutScreen : DeferredHubFeatureScreen} options={modalOptions} />
             <RootStack.Screen name="DeferredHubFeature" component={DeferredHubFeatureScreen} options={modalOptions} />
