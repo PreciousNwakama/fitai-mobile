@@ -22,14 +22,14 @@ for (const standalone of [false, true]) {
   });
   assert.equal(result.status, 0, "Expo native introspection failed");
   const config = JSON.parse(result.stdout);
-  assert.equal(config.version, "1.0.9");
-  assert.equal(config.runtimeVersion, "1.0.9");
-  assert.equal(config.android.versionCode, 12);
+  assert.equal(config.version, "1.0.10");
+  assert.equal(config.runtimeVersion, "1.0.10");
+  assert.equal(config.android.versionCode, 13);
   assert.equal(config.extra.bypassAuth, "false");
   const metadata = config._internal.modResults.android.manifest.manifest.application[0]["meta-data"];
   const enabled = metadata.find(row => row.$["android:name"] === "expo.modules.updates.ENABLED");
   assert.ok(enabled, "Native Expo Updates setting missing");
   assert.equal(enabled.$["android:value"], standalone ? "false" : "true");
-  console.log(`PASS ${standalone ? "Standalone embedded-code startup" : "Existing profile update behavior"}: native updates ${enabled.$["android:value"]}, version 1.0.9, real authentication.`);
+  console.log(`PASS ${standalone ? "Standalone embedded-code startup" : "Existing profile update behavior"}: native updates ${enabled.$["android:value"]}, version 1.0.10, real authentication.`);
 }
 console.log("PASS Android standalone delivery profile and native configuration.");
