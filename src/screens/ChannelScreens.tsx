@@ -46,7 +46,7 @@ import {
 } from "lucide-react-native";
 import { useCallback, useMemo, useRef, useEffect, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../data/auth";
 import {
@@ -77,6 +77,7 @@ const purple = "#8B5CF6";
 export { ChannelDirectoryScreen as ChannelsScreen } from "./ChannelDirectoryScreen";
 
 export function ChannelDetailScreen() {
+  const insets=useSafeAreaInsets();
   const { t } = useTranslation();
   const generation = useRef(0);
   const [loading, setLoading] = useState(true);
@@ -137,26 +138,17 @@ export function ChannelDetailScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea,{backgroundColor:"#F5F0EB"}]}>
+    <SafeAreaView edges={["top","left","right"]} style={[styles.safeArea,{backgroundColor:"#F5F0EB"}]}>
+      <View style={styles.channelNavigation}><IconCircle onPress={()=>navigation.goBack()} icon={<ChevronLeft color={purple} size={22} strokeWidth={2.7}/>} /><ChannelMenu light channel={channel} onLeft={()=>{setChannel(null);setPosts([]);setSpotlight(undefined);navigation.replace("Channels");}}/></View>
       <PublicationQueueStrip channelId={channelId}/>
       {readFailed?<View style={{padding:12,backgroundColor:"#EEE7FF"}}><Text>{t("chatUi.readError")}</Text><ActionPill label={t("common.retry")} disabled={loading} onPress={()=>void load()}/></View>:null}
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.contentFlush} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
-        <View style={styles.coverCard}>
-          <Image source={{ uri: channel.coverImage }} style={styles.coverImage} />
-          <LinearGradient colors={["rgba(10,30,61,0.08)", "rgba(10,30,61,0.72)"]} style={styles.coverOverlay} />
-          <View style={styles.coverTop}>
-            <IconCircle onPress={() => navigation.goBack()} icon={<ChevronLeft color="#FFFFFF" size={22} strokeWidth={2.7} />} dark />
-            <ChannelMenu channel={channel} onLeft={()=>{setChannel(null);setPosts([]);setSpotlight(undefined);navigation.replace("Channels");}}/>
-          </View>
-          <View style={styles.coverBottom}>
-            <ChannelAvatar uri={channel.avatarImage} style={styles.channelAvatarLarge}/>
-            <View style={styles.coverText}>
-              <View style={styles.titleLine}>
-                <Text style={styles.coverTitle}>{channel.title}</Text>
-                {channel.isVerified ? <BadgeCheck color="#7DD3FC" size={17} strokeWidth={2.6} /> : null}
-              </View>
-              <Text style={styles.coverMeta}>{channel.handle} - {t("channelDirectory.memberCount",{count:channel.memberCount})}</Text>
-            </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.contentFlush,{paddingBottom:Math.max(100,insets.bottom+90)}]} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
+        <View style={styles.channelIdentity}>
+          <ChannelAvatar uri={channel.avatarImage} style={styles.channelAvatarLarge}/>
+          <View style={styles.channelIdentityText}>
+            <View style={styles.titleLine}><Text style={styles.channelIdentityTitle}>{channel.title}</Text>{channel.isVerified?<BadgeCheck color={purple} size={20}/>:null}</View>
+            <Text style={styles.channelIdentityMeta}>{channel.handle}</Text>
+            <Text style={styles.channelIdentityMeta}>{t("channelDirectory.memberCount",{count:channel.memberCount})}</Text>
           </View>
         </View>
 
@@ -220,7 +212,7 @@ export function ChannelDetailScreen() {
       </ScrollView>
 
       {(channel.isOwner || channel.isModerator) ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={t("channelsRepair.publish")} onPress={() => navigation.navigate("ChannelComposer", { channelId: channel.id })} style={({ pressed }) => [styles.fab, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("channelsRepair.publish")} onPress={() => navigation.navigate("ChannelComposer", { channelId: channel.id })} style={({ pressed }) => [styles.fab,{bottom:insets.bottom+18}, pressed && styles.pressed]}>
           <LinearGradient colors={[blue, purple]} style={styles.fabGradient}>
             <Plus color="#FFFFFF" size={23} strokeWidth={3} />
           </LinearGradient>
@@ -705,65 +697,17 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "900"
   },
-  coverCard: {
-    height: 252,
-    overflow: "hidden",
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    backgroundColor: navy
-  },
-  coverImage: {
-    width: "100%",
-    height: "100%"
-  },
-  coverOverlay: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0
-  },
-  coverTop: {
-    position: "absolute",
-    top: 12,
-    right: 14,
-    left: 14,
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  coverBottom: {
-    position: "absolute",
-    right: 16,
-    bottom: 16,
-    left: 16,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 12
-  },
+  channelNavigation:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:16,paddingVertical:8},
+  channelIdentity:{flexDirection:"row",alignItems:"flex-start",gap:14,paddingHorizontal:16,paddingTop:16},
+  channelIdentityText:{flex:1,minWidth:0,gap:4},
+  channelIdentityTitle:{color:navy,fontSize:22,fontWeight:"900",flexShrink:1},
+  channelIdentityMeta:{color:muted,fontSize:14,flexShrink:1},
   channelAvatarLarge: {
     width: 66,
     height: 66,
     borderRadius: 24,
     borderWidth: 3,
     borderColor: "#FFFFFF"
-  },
-  coverText: {
-    flex: 1,
-    minWidth: 0,
-    paddingBottom: 4
-  },
-  coverTitle: {
-    color: "#FFFFFF",
-    flexShrink: 1,
-    fontSize: 20,
-    fontWeight: "900",
-    lineHeight: 25
-  },
-  coverMeta: {
-    color: "rgba(255,255,255,0.78)",
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: "800"
   },
   detailPad: {
     padding: 16
@@ -781,6 +725,7 @@ const styles = StyleSheet.create({
     marginTop: 10
   },
   detailActions: {
+    flexWrap: "wrap",
     flexDirection: "row",
     gap: 10,
     marginTop: 14,
