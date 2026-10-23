@@ -1,39 +1,43 @@
-﻿import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { LinearGradient } from "expo-linear-gradient";
-import { LogIn, ShieldCheck, UsersRound } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useAuth } from "../data/auth";
-import type { RootStackParamList } from "../navigation";
-import { isValidProfileLocator, resolveProfileLocator, savePendingProfileId } from "../services/ProfileLinkService";
+import {useNavigation,useRoute,type RouteProp} from "@react-navigation/native";
+import type {NativeStackNavigationProp} from "@react-navigation/native-stack";
+import {useEffect,useRef,useState} from "react";
+import {ActivityIndicator,Pressable,ScrollView,Text} from "react-native";
+import {SafeAreaView} from "react-native-safe-area-context";
+import {useTranslation} from "react-i18next";
+import {useAuth} from "../data/auth";
+import type {RootStackParamList} from "../navigation";
+import {isValidProfileLocator,resolveProfileLocator,savePendingProfileId} from "../services/ProfileLinkService";
 
-export function ProfileLinkScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const route = useRoute<RouteProp<RootStackParamList, "ProfileLink">>();
-  const { user } = useAuth();
-  const locator = route.params?.userId;
-  const [resolvedId, setResolvedId] = useState<string | null>();
-  useEffect(() => {
-    let active = true;
-    if (!isValidProfileLocator(locator)) { setResolvedId(null); return; }
-    void resolveProfileLocator(locator).then(async (userId) => {
-      if (!active) return;
-      setResolvedId(userId);
-      if (!userId) return;
-      if (user) navigation.replace("UserProfile", { userId });
-      else await savePendingProfileId(userId);
-    });
-    return () => { active = false; };
-  }, [locator, navigation, user]);
-  const signIn = () => {
-    if (resolvedId) void savePendingProfileId(resolvedId);
-    if (user && resolvedId) navigation.replace("UserProfile", { userId: resolvedId });
-    else navigation.navigate("Auth", { screen: "SignIn" });
-  };
-  const valid = isValidProfileLocator(locator);
-  const resolving = valid && resolvedId === undefined;
-  return <LinearGradient colors={["#F5F0EB", "#EEE7FF", "#DDF5ED"]} style={styles.root}><SafeAreaView style={styles.safe}><View style={styles.card}>{resolving ? <ActivityIndicator color="#6B38D4" size="large" /> : valid && resolvedId ? <UsersRound color="#6B38D4" size={42} /> : <ShieldCheck color="#6B38D4" size={42} />}<Text style={styles.title}>{resolving ? "Opening profile" : valid && resolvedId ? "Open a Peefit profile" : "Profile unavailable"}</Text><Text style={styles.text}>{resolving ? "Peefit is verifying this profile link." : valid && resolvedId ? "Sign in to connect safely. Peefit will open this profile automatically after authentication." : "This Peefit member profile could not be found."}</Text>{valid && resolvedId ? <Pressable onPress={signIn} style={styles.button}><LogIn color="#fff" size={19} /><Text style={styles.buttonText}>Sign in to continue</Text></Pressable> : !resolving ? <Pressable onPress={() => user ? navigation.navigate("Main", { screen: "Today" }) : navigation.navigate("Auth", { screen: "Welcome" })} style={styles.button}><Text style={styles.buttonText}>Go to Peefit</Text></Pressable> : null}</View></SafeAreaView></LinearGradient>;
+export function ProfileLinkScreen(){
+ const navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>(),route=useRoute<RouteProp<RootStackParamList,"ProfileLink">>();
+ const {user}=useAuth(),{t}=useTranslation(),locator=route.params?.userId;
+ const scope=JSON.stringify([user?.id,locator]),current=useRef(scope);current.current=scope;
+ const [retry,setRetry]=useState(0),[state,setState]=useState<{scope:string;id?:string|null;error:boolean}>({scope:"",error:false});
+ useEffect(()=>{
+   let active=true;setState({scope,error:false});
+   if(!isValidProfileLocator(locator)){setState({scope,id:null,error:false});return;}
+   void resolveProfileLocator(locator).then(async id=>{
+     if(!active||current.current!==scope)return;
+     if(id&&!user)await savePendingProfileId(id);
+     if(!active||current.current!==scope)return;
+     setState({scope,id,error:false});
+     if(id&&user)navigation.replace("UserProfile",{userId:id});
+   }).catch(()=>{if(active&&current.current===scope)setState({scope,error:true});});
+   return()=>{active=false;};
+ },[scope,locator,navigation,user?.id,retry]);
+ const id=state.scope===scope?state.id:undefined,error=state.scope===scope&&state.error;
+ const loading=isValidProfileLocator(locator)&&id===undefined&&!error;
+ const signIn=async()=>{
+   if(!id)return;
+   try{await savePendingProfileId(id);if(current.current===scope)navigation.navigate("Auth",{screen:"SignIn"});}
+   catch{if(current.current===scope)setState({scope,id,error:true});}
+ };
+ const back=()=>navigation.canGoBack()?navigation.goBack():user?navigation.navigate("Main",{screen:"Community"}):navigation.navigate("Auth",{screen:"Welcome"});
+ return <SafeAreaView style={{flex:1,backgroundColor:"#F6F3EB"}}><ScrollView contentContainerStyle={{flexGrow:1,justifyContent:"center",padding:24,gap:16}}>
+   {loading?<ActivityIndicator color="#6B38D4"/>:null}
+   <Text accessibilityRole="header" style={{fontSize:24,fontWeight:"700",color:"#19142B"}}>{t(loading?"peopleSearch.openingProfile":error?"profileCleanup.loadError":id?"peopleSearch.signInProfile":"profileCleanup.unavailable")}</Text>
+   {loading?<Text style={{fontSize:16,color:"#665F70"}}>{t("peopleSearch.verifyingProfile")}</Text>:null}
+   {error?<Pressable accessibilityRole="button" onPress={()=>setRetry(n=>n+1)} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:"#6B38D4",fontSize:17}}>{t("common.retry")}</Text></Pressable>:id&&!user?<Pressable accessibilityRole="button" onPress={()=>void signIn()} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:"#6B38D4",fontSize:17}}>{t("auth.signIn")}</Text></Pressable>:null}
+   <Pressable accessibilityRole="button" onPress={back} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:"#6B38D4",fontSize:17}}>{t("common.back")}</Text></Pressable>
+ </ScrollView></SafeAreaView>;
 }
-const styles=StyleSheet.create({root:{flex:1},safe:{flex:1,justifyContent:"center",padding:22},card:{backgroundColor:"rgba(255,255,255,.94)",borderRadius:30,padding:28,alignItems:"center",shadowColor:"#311075",shadowOpacity:.12,shadowRadius:24,elevation:6},title:{color:"#19142B",fontSize:24,fontWeight:"900",textAlign:"center",marginTop:16},text:{color:"#665F70",fontSize:14,lineHeight:21,textAlign:"center",marginTop:9},button:{marginTop:24,height:52,borderRadius:26,paddingHorizontal:24,backgroundColor:"#6B38D4",flexDirection:"row",alignItems:"center",gap:9},buttonText:{color:"#fff",fontWeight:"900"}});

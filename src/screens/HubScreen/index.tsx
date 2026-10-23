@@ -257,6 +257,8 @@ export function HubScreen() {
   const handleCreate = useCallback(async (type: HubCreateType) => {
     setCreateMenuOpen(false);
     if (type === "people") {navigation.navigate("PeopleSearch");return;}
+    if (type === "scanQr") {navigation.navigate("ProfileScanner");return;}
+    if (type === "myQr") {navigation.navigate("MyProfileQr");return;}
     if (type === "story") setStoryComposerOpen(true);
     else if (type === "post") setComposerOpen(true);
     else if (type === "live") {

@@ -17,13 +17,14 @@ export function parseProfileLink(value: string) {
   if (!input) return null;
   try {
     const url = new URL(input);
+    if(url.username || url.password || url.port || url.search || url.hash) return null;
     const protocol = url.protocol.toLowerCase();
     const host = url.hostname.toLowerCase();
     const allowedHttps = protocol === "https:" && (host === "peefit.com" || host === "www.peefit.com");
     const allowedScheme = protocol === "peefit:" && (host === "profile" || host === "");
     if (!allowedHttps && !allowedScheme) return null;
     const segments = url.pathname.split("/").filter(Boolean);
-    const rawLocator = allowedHttps ? (segments[0] === "profile" && segments.length === 2 ? segments[1] : undefined) : (host === "profile" ? segments[0] : segments[0] === "profile" ? segments[1] : undefined);
+    const rawLocator = allowedHttps ? (segments[0] === "profile" && segments.length === 2 ? segments[1] : undefined) : (host === "profile" && segments.length === 1 ? segments[0] : host === "" && segments[0] === "profile" && segments.length === 2 ? segments[1] : undefined);
     const locator = rawLocator ? normalizeProfileLocator(decodeURIComponent(rawLocator)) : "";
     return isValidProfileLocator(locator) ? locator : null;
   } catch {
@@ -44,7 +45,8 @@ export async function resolveProfileLocator(value: string) {
   if (isValidProfileId(locator)) return locator;
   if (!supabase || !isValidProfileLocator(locator)) return null;
   const { data, error } = await supabase.rpc("resolve_profile_handle", { profile_handle: locator });
-  return !error && isValidProfileId(data) ? data : null;
+  if(error) throw new Error("PROFILE_RESOLVE_FAILED");
+  return isValidProfileId(data) ? data : null;
 }
 
 export async function savePendingProfileId(userId: string) {

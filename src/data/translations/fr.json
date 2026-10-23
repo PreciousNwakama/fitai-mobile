@@ -2622,6 +2622,11 @@
     "hint": "Saisissez au moins 2 caractères pour trouver des personnes.",
     "empty": "Aucune personne correspondante.",
     "clear": "Effacer la recherche",
-    "more": "Charger plus"
+    "more": "Charger plus",
+    "scanQr": "Scanner un QR",
+    "myQr": "Mon QR",
+    "openingProfile": "Ouverture du profil",
+    "verifyingProfile": "Peefit vérifie ce lien de profil.",
+    "signInProfile": "Connectez-vous pour ouvrir ce profil."
   }
 }

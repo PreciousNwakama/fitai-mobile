@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {ActivityIndicator,FlatList,Pressable,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {ChevronLeft,Search,X} from "lucide-react-native";
+import {ProfileQrActions} from "../components/ProfileQrActions";
 import {useNavigation} from "@react-navigation/native";
 import type {NativeStackNavigationProp} from "@react-navigation/native-stack";
 import {useTranslation} from "react-i18next";
@@ -44,6 +45,7 @@ export function PeopleSearchScreen(){
      <Search size={20} color={c.primary}/><TextInput autoFocus autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel={t("peopleSearch.placeholder")} placeholder={t("peopleSearch.placeholder")} placeholderTextColor={c.muted} value={text} onChangeText={change} style={{flex:1,minHeight:52,padding:10,color:c.text,fontSize:16}}/>
      {text?<Pressable accessibilityRole="button" accessibilityLabel={t("peopleSearch.clear")} onPress={()=>change("")} style={button}><X color={c.primary} size={20}/></Pressable>:null}
    </View>
+   <View style={{paddingHorizontal:16,paddingBottom:12}}><ProfileQrActions onScan={()=>navigation.navigate("ProfileScanner")} onShow={()=>navigation.navigate("MyProfileQr")}/></View>
    <FlatList data={items} keyExtractor={item=>item.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,gap:8}}
      renderItem={({item})=><Pressable accessibilityRole="button" accessibilityLabel={`${item.name} ${item.handle?`@${item.handle.replace(/^@/,"")}`:""}`} onPress={()=>navigation.navigate("UserProfile",{userId:item.id})} style={{flexDirection:"row",alignItems:"center",gap:12,padding:14,borderRadius:18,backgroundColor:"#FFFDF9",minHeight:76}}><ProfileAvatar uri={item.avatarUrl} name={item.name}/><View style={{flex:1}}><Text style={{fontSize:17,fontWeight:"700",color:c.text}}>{item.name||chatT("member")}</Text>{item.handle?<Text style={{fontSize:15,color:c.muted}}>@{item.handle.replace(/^@/,"")}</Text>:null}</View></Pressable>}
      ListEmptyComponent={!loading&&!error?<Text accessibilityLiveRegion="polite" style={{color:c.muted,padding:16}}>{t(query.length<2?"peopleSearch.hint":"peopleSearch.empty")}</Text>:null}

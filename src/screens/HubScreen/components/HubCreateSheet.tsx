@@ -1,10 +1,11 @@
 import { Grid3X3, ImagePlus, Radio, Search, X } from "lucide-react-native";
 import {useTranslation} from "react-i18next";
+import {ProfileQrActions} from "../../../components/ProfileQrActions";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, styles } from "../styles";
 
-export type HubCreateType = "post" | "story" | "live" | "people";
+export type HubCreateType = "post" | "story" | "live" | "people" | "scanQr" | "myQr";
 import { hubFeatureVisible } from "../../../config/hubRelease";
 
 /** The Hub create menu mirrors the Me screen's create sheet so both entry points
@@ -36,6 +37,7 @@ export function HubCreateSheet({ visible, onClose, onSelect }: { visible: boolea
             <View style={{ width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft }}><Icon color={colors.primary} size={22} strokeWidth={2.4} /></View>
             <Text style={styles.sheetRowText}>{label}</Text>
           </Pressable>)}
+          <ProfileQrActions onScan={()=>onSelect("scanQr")} onShow={()=>onSelect("myQr")}/>
         </View>
       </ScrollView>
     </View>

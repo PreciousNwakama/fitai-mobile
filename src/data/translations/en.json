@@ -2613,6 +2613,11 @@
     "hint": "Enter at least 2 characters to find people.",
     "empty": "No matching people found.",
     "clear": "Clear search",
-    "more": "Load more"
+    "more": "Load more",
+    "scanQr": "Scan QR",
+    "myQr": "My QR",
+    "openingProfile": "Opening profile",
+    "verifyingProfile": "Peefit is verifying this profile link.",
+    "signInProfile": "Sign in to open this profile."
   }
 }

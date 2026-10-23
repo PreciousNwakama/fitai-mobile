@@ -2620,6 +2620,11 @@
     "hint": "Gib mindestens 2 Zeichen ein, um Personen zu finden.",
     "empty": "Keine passenden Personen gefunden.",
     "clear": "Suche löschen",
-    "more": "Mehr laden"
+    "more": "Mehr laden",
+    "scanQr": "QR scannen",
+    "myQr": "Mein QR-Code",
+    "openingProfile": "Profil wird geöffnet",
+    "verifyingProfile": "Peefit überprüft diesen Profillink.",
+    "signInProfile": "Melde dich an, um dieses Profil zu öffnen."
   }
 }

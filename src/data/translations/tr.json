@@ -2627,6 +2627,11 @@
     "hint": "Kişileri bulmak için en az 2 karakter girin.",
     "empty": "Eşleşen kişi bulunamadı.",
     "clear": "Aramayı temizle",
-    "more": "Daha fazla yükle"
+    "more": "Daha fazla yükle",
+    "scanQr": "QR tara",
+    "myQr": "QR kodum",
+    "openingProfile": "Profil açılıyor",
+    "verifyingProfile": "Peefit bu profil bağlantısını doğruluyor.",
+    "signInProfile": "Bu profili açmak için giriş yapın."
   }
 }

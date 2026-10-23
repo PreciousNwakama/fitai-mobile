@@ -58,6 +58,7 @@ export type RootStackParamList = {
   ChatDetail: { threadId?: string; recipientName?: string; recipientUserId?: string; focusMessageId?: string; threadType?: "private" | "group" } | undefined;
   ProfileConnections: { initialTab?: "followers" | "following" | "subscribers" } | undefined;
   ProfileScanner: undefined;
+  MyProfileQr: undefined;
   ProfileLink: { userId: string };
   UserProfile: { userId?: string } | undefined;
   PeopleSearch: undefined;

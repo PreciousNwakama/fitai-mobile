@@ -2635,6 +2635,11 @@
     "hint": "Wpisz co najmniej 2 znaki, aby znaleźć osoby.",
     "empty": "Nie znaleziono pasujących osób.",
     "clear": "Wyczyść wyszukiwanie",
-    "more": "Wczytaj więcej"
+    "more": "Wczytaj więcej",
+    "scanQr": "Skanuj QR",
+    "myQr": "Mój QR",
+    "openingProfile": "Otwieranie profilu",
+    "verifyingProfile": "Peefit weryfikuje ten link do profilu.",
+    "signInProfile": "Zaloguj się, aby otworzyć ten profil."
   }
 }

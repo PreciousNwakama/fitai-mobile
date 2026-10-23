@@ -1,4 +1,5 @@
 import {PeopleSearchScreen} from "../screens/PeopleSearchScreen";
+import {MyProfileQrScreen} from "../screens/MyProfileQrScreen";
 import {usePublicationLifecycle} from "../data/usePublicationLifecycle";
 import {useChatQueueLifecycle} from "../data/useChatQueueLifecycle";
 import { ChannelMembersScreen, ChannelEditScreen } from "../screens/ChannelManagementScreens";
@@ -444,6 +445,7 @@ export function AppNavigator() {
             <RootStack.Screen name="GroupHistory" component={GroupHistoryScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileConnections" component={ProfileConnectionsScreen} options={modalOptions} />
             <RootStack.Screen name="ProfileScanner" component={ProfileScannerScreen} options={modalOptions} />
+            <RootStack.Screen name="MyProfileQr" component={MyProfileQrScreen} options={modalOptions} />
             <RootStack.Screen name="SavedPosts" component={SavedPostsScreen} options={modalOptions} />
             <RootStack.Screen name="UserProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="PeopleSearch" component={PeopleSearchScreen} options={modalOptions} />

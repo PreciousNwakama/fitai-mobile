@@ -2627,6 +2627,11 @@
     "hint": "사람을 찾으려면 2자 이상 입력하세요.",
     "empty": "일치하는 사람이 없습니다.",
     "clear": "검색 지우기",
-    "more": "더 불러오기"
+    "more": "더 불러오기",
+    "scanQr": "QR 스캔",
+    "myQr": "내 QR",
+    "openingProfile": "프로필 여는 중",
+    "verifyingProfile": "Peefit이 프로필 링크를 확인하고 있습니다.",
+    "signInProfile": "이 프로필을 열려면 로그인하세요."
   }
 }
