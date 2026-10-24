@@ -7,14 +7,14 @@ import { HapticService } from "../../services/HapticService";
 import { locationSharingService, type SharedLocation } from "../../services/LocationSharingService";
 import { LocationPreviewMap } from "./LocationPreviewMap";
 
-export function LocationMessageCard({ location, mine = false }: { location: SharedLocation; mine?: boolean }) {
+export function LocationMessageCard({ location, mine = false,onLongPress }: { location: SharedLocation; mine?: boolean;onLongPress?:()=>void }) {
   useTranslation();
   const open = async () => {
     HapticService.selection();
     await locationSharingService.chooseNavigation(location).catch(() => undefined);
   };
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={chatT("directionsTo", {place:chatLocationLabel(location)})} onPress={open} style={({ pressed }) => [styles.card, mine && styles.cardMine, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={chatT("directionsTo", {place:chatLocationLabel(location)})} onLongPress={onLongPress} delayLongPress={350} onPress={open} style={({ pressed }) => [styles.card, mine && styles.cardMine, pressed && styles.pressed]}>
       <LocationPreviewMap location={location} />
       <View style={styles.copy}>
         <View style={styles.textWrap}>

@@ -1,4 +1,5 @@
 import {ChannelAttachmentEditor} from "../components/ChannelAttachmentEditor";
+import {MessageSenderAvatar} from "../components/chat/MessageSenderAvatar";
 import {enqueuePublication,onPublicationResult} from "../services/PublicationQueueService";
 import {PublicationQueueStrip} from "../components/PublicationQueueStrip";
 import {captureChannelReadBoundary,markChannelsRead} from "../services/ChannelInboxService";
@@ -32,7 +33,6 @@ import {
   ImagePlus,
   LockKeyhole,
   MessageCircle,
-  MoreHorizontal,
   Pin,
   Plus,
   Radio,
@@ -402,17 +402,19 @@ function ChannelListRow({ channel, onPress, onRequests }: { channel: Channel; on
 
 function ChannelPostCard({ post, onChanged, onDeleted, onOpen, onImageOpen }: { post: ChannelPost; onChanged: () => void; onDeleted: () => void; onOpen: () => void; onImageOpen: () => void }) {
   const { t } = useTranslation();
+  const navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [optionsRequest,setOptionsRequest]=useState(0);
+  const openOptions=()=>setOptionsRequest(value=>value+1);
   return (
-    <View style={[styles.postCard,{backgroundColor:"#FFFFFF",borderColor:"#E6DDF1"}]}>
+    <Pressable onLongPress={openOptions} delayLongPress={350} accessible={false} style={[styles.postCard,{backgroundColor:"#FFFFFF",borderColor:"#E6DDF1"}]}>
       <View style={styles.postTop}>
+        <View style={{flexDirection:"row",alignItems:"center",flex:1}}><MessageSenderAvatar name={post.authorName||t("chatUi.member")} uri={post.authorAvatar} onProfile={()=>navigation.navigate("UserProfile",{userId:post.authorId})} onOptions={openOptions}/><Text style={[styles.latestCommentName,{flex:1,fontSize:12,fontWeight:"600"}]}>{post.authorName||t("chatUi.member")}</Text></View>
         <View style={styles.typeBadge}>
           {post.pinned ? <Pin color={purple} size={13} strokeWidth={2.6} /> : null}
           <Text style={styles.typeBadgeText}>{post.mediaItems?.length ? post.mediaItems.length : post.type}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("channelEngagement.postOptions")} onPress={()=>setOptionsRequest(value=>value+1)} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={muted} size={22}/></Pressable>
       </View>
-      <Pressable accessibilityRole="button" onPress={onOpen}>{post.authorAvatar?<Image source={{uri:post.authorAvatar}} style={{width:34,height:34,borderRadius:17,marginBottom:8}}/>:null}<Text style={styles.latestCommentName}>{post.authorName || t("chatUi.member")}</Text><Text style={styles.postContent}>{post.content}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onOpen} onLongPress={openOptions} delayLongPress={350}><Text style={styles.postContent}>{post.content}</Text></Pressable>
       <ChannelPostMedia id={post.id} items={post.mediaItems ?? (post.mediaUrl?[{type:"image",uri:post.mediaUrl}]:[])}/>
       {post.type === "poll" ? (
         <View style={styles.pollBox}>
@@ -420,7 +422,7 @@ function ChannelPostCard({ post, onChanged, onDeleted, onOpen, onImageOpen }: { 
         </View>
       ) : null}
       <ChannelPostInteractions optionsRequest={optionsRequest} hideOptionsButton post={post} onChanged={onChanged} onDeleted={onDeleted} />
-    </View>
+    </Pressable>
   );
 }
 
@@ -799,9 +801,9 @@ const styles = StyleSheet.create({
   },
   postContent: {
     color: navy,
-    fontSize: 14,
-    fontWeight: "800",
-    lineHeight: 20
+    fontSize: 13,
+    fontWeight: "400",
+    lineHeight: 18
   },
   postImage: {
     width: "100%",

@@ -1,4 +1,7 @@
 import {GroupNoticeBanner} from "../components/chat/GroupNoticeBanner";
+import {MessageSenderAvatar} from "../components/chat/MessageSenderAvatar";
+import {chatSenderIdentity} from "../utils/chatSenderIdentity";
+import {useProfile} from "../data/profile";
 import {StoryReplyQuote} from "../components/chat/StoryReplyQuote";
 import { chatSendErrorKey } from "../utils/chatSendError";
 import { chatRelease } from "../config/chatRelease";
@@ -129,6 +132,7 @@ export function ChatDetailScreen() {
   const route = useRoute<RouteProp<RootStackParamList, "ChatDetail">>();
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
+  const {profile:ownProfile}=useProfile();
   const threadId = route.params?.threadId ?? route.params?.recipientUserId ?? "sarah-fit";
   const metadataScope=JSON.stringify([user?.id,threadId]);
   const [threadMetadata,setThreadMetadata]=useState<{scope:string;group:boolean;recipientId?:string}>({scope:"",group:false});
@@ -595,20 +599,22 @@ export function ChatDetailScreen() {
           {messages.length ? messages.map((message) => {
             const mine = message.sender === "me";
             const displayText = chatMessageText(message);
-            const sender = message.senderId ? groupIdentities[message.senderId] : undefined;
-            const senderName = sender?.alias?.trim() || sender?.name || chatT("member");
+            const sender = chatSenderIdentity(mine,message.senderId,user?.id,groupIdentities,ownProfile,chatT("member"));
+            const senderName = sender.name;
+            const messageOptions=message.delivery?undefined:()=>setActiveMessage({...message,text:displayText});
+            const senderAvatar=<MessageSenderAvatar name={senderName} avatarName={sender.avatarName} uri={sender.avatarUrl} onProfile={sender.id?()=>navigation.navigate("UserProfile",{userId:sender.id}):undefined} onOptions={messageOptions}/>;
             return (
               <View key={message.id} onLayout={(event) => messageOffsets.current.set(message.id, event.nativeEvent.layout.y)}><View style={[styles.messageRow, mine && styles.messageRowMine]}>
-                {isGroup && !mine ? <View accessible={false} style={styles.senderAvatar}><ProfileAvatar uri={sender?.avatarUrl} name={sender?.name||sender?.handle} size={32}/></View> : null}
-                <View style={isGroup && !mine ? styles.groupMessageContent : styles.messageContent}>
-                {isGroup && !mine && (reliable.snapshot.state?.showNicknames??groupPersonal?.showNicknames??true) ? <Text numberOfLines={1} style={styles.senderName}>{senderName}</Text> : null}
+                {isGroup && !mine ? senderAvatar : null}
+                <View style={[isGroup ? styles.groupMessageContent : styles.messageContent,mine&&{alignItems:"flex-end"}]}>
+                {isGroup && (reliable.snapshot.state?.showNicknames??groupPersonal?.showNicknames??true) ? <Text numberOfLines={1} style={styles.senderName}>{senderName}</Text> : null}
                 <Pressable accessible={false} onPress={() => message.delivery==="failed" ? showFailedMessage(message) : selectedIds.length && setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} onLongPress={() => { if (!message.delivery) setActiveMessage({ ...message, text: displayText }); }} delayLongPress={350} style={[styles.messageBubble, isGroup && !mine && styles.groupMessageBubble, mine && styles.messageBubbleMine, selectedIds.includes(message.id) && styles.messageBubbleSelected]}>
                   {!message.recalled && message.storyReplyId && user?.id ? <StoryReplyQuote owner={user.id} messageId={message.id} pending={Boolean(message.delivery)}/> : null}
                   {!message.recalled && message.replyToId ? <View style={styles.quotedMessage}><Text numberOfLines={2} style={[styles.replyLabel, mine && styles.replyLabelMine]}>{chatMessageText(messages.find((item) => item.id === message.replyToId)) || chatT("originalMessage")}</Text></View> : null}
                   {message.attachments?.length ? (
                     <View style={[styles.messageAttachmentGrid,(message.attachments?.length ?? 0)>1 && {flexDirection:"row",flexWrap:"wrap",maxWidth:260}]}>
                       {message.attachments.map((attachment) => (
-                        <Pressable accessibilityRole="button" accessibilityLabel={chatT("openAttachment", {type:chatT(attachment.type),label:attachmentLabel(attachment)})} accessibilityState={{disabled:!attachment.uri}} disabled={!attachment.uri} key={attachment.id} onPress={() => attachment.uri && setActiveMedia(attachment)} style={styles.messageAttachment}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={chatT("openAttachment", {type:chatT(attachment.type),label:attachmentLabel(attachment)})} accessibilityState={{disabled:!attachment.uri}} disabled={!attachment.uri} key={attachment.id} onLongPress={messageOptions} delayLongPress={350} onPress={() => attachment.uri && setActiveMedia(attachment)} style={styles.messageAttachment}>
                           {attachment.type === "image" && attachment.uri ? (
                             <Image source={{ uri: attachment.uri }} style={[styles.messageAttachmentImage,(message.attachments?.length ?? 0)>1 && {width:120,height:140}]} />
                           ) : attachment.type === "video" && attachment.uri ? (
@@ -624,13 +630,14 @@ export function ChatDetailScreen() {
                     </View>
                   ) : null}
                   {message.voiceUri ? <ChatVoicePlayer uri={message.voiceUri} mine={mine}/> : null}
-                  {message.location ? <LocationMessageCard location={message.location} mine={mine} /> : null}
-                  {message.sharedPostId ? <SharedPostMessageCard post={message.sharedPost} onPress={() => navigation.navigate("Community", { postId: message.sharedPostId })} /> : null}
+                  {message.location ? <LocationMessageCard location={message.location} mine={mine} onLongPress={messageOptions}/> : null}
+                  {message.sharedPostId ? <SharedPostMessageCard post={message.sharedPost} onLongPress={messageOptions} onPress={() => navigation.navigate("Community", { postId: message.sharedPostId })} /> : null}
                   {displayText ? <Text accessible accessibilityLabel={chatT("messageLabel", {name:mine?chatT("you"):isGroup?senderName:recipientDisplayName,message:displayText,time:message.createdAt?chatTime(message.createdAt):message.timestamp})} style={[styles.messageText, mine && styles.messageTextMine]}>{displayText}</Text> : null}
                   {message.delivery === "sending" && message.transfer ? <Text accessibilityLiveRegion="polite" style={[styles.messageTime, mine && styles.messageTimeMine]}>{chatT(message.transfer.stage === "preparation" ? "preparingMedia" : message.transfer.stage === "upload" ? "uploadingMedia" : "confirmingMessage")}{message.transfer.progress !== undefined ? ` ${Math.floor(message.transfer.progress*100)}%` : ""}{message.transfer.total && message.transfer.total > 1 ? ` (${message.transfer.item}/${message.transfer.total})` : ""}</Text> : null}<View style={styles.messageMetadata}><Text accessible={false} style={[styles.messageTime, mine && styles.messageTimeMine]}>{message.createdAt?chatTime(message.createdAt):message.timestamp}</Text>{mine ? <Pressable accessibilityRole={message.delivery==="failed"?"button":undefined} accessibilityLabel={chatT(message.delivery==="failed"?"sendFailed":message.delivery==="sending"?"sending":message.delivery==="pending"?"deliveryPending":message.readAt?"read":"messageSent")} accessibilityLiveRegion="polite" disabled={message.delivery!=="failed"} onPress={()=>showFailedMessage(message)} style={{minWidth:message.delivery==="failed"?48:16,minHeight:message.delivery==="failed"?48:16,alignItems:"center",justifyContent:"center"}}>{message.delivery==="failed"?<AlertCircle color="#FDA4AF" size={18}/>:message.delivery==="sending"?<ActivityIndicator size="small" color="#CBD5E1"/>:message.delivery==="pending"?<Clock color="#CBD5E1" size={14}/>:message.readAt?<CheckCheck color="#A7F3D0" size={16}/>:<Check color="#CBD5E1" size={16}/>}</Pressable> : null}</View>
                 </Pressable>
                 </View>
-                {!message.delivery ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={chatPalette.muted} size={20}/></Pressable> : null}</View>
+                {isGroup&&mine?senderAvatar:null}
+                {!isGroup&&!message.delivery ? <Pressable accessibilityRole="button" accessibilityLabel={chatT("messageOptionsLabel", {action:selectedIds.length?chatT("selectMessage"):chatT("messageOptions"),message:message.recalled?chatT("recalled"):displayText||chatT(message.voiceUri?"voiceMessage":"attachment")})} accessibilityHint={chatT("messageOptionsHint")} accessibilityState={{selected:selectedIds.includes(message.id),disabled:Boolean(message.delivery)}} disabled={Boolean(message.delivery)} onPress={() => { if (selectedIds.length) setSelectedIds((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id]); else { setActiveMessage({ ...message, text: displayText }); } }} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><MoreHorizontal color={chatPalette.muted} size={20}/></Pressable> : null}</View>
               </View>
             );
           }) : !errorKey && !reliable.snapshot.loading ? (
@@ -703,11 +710,11 @@ function mapRemoteMessage(message: DirectMessage, userId: string): ChatMessage {
   return concealRecalledMessage({ id: message.id, senderId: message.senderId, sender: message.senderId === userId ? "me" : "them", text: message.recalledAt ? chatT("recalled") : message.content, voiceUri: message.mediaType === "voice" && !message.recalledAt ? message.mediaUrl : undefined, attachments: message.attachments?.length && !message.recalledAt ? message.attachments.map((item,index)=>({...item,id:`${message.id}-${index}`,label:chatT("attachment")})) : message.mediaUrl && message.mediaType !== "voice" && !message.recalledAt ? [{ id: `${message.id}-media`, type: message.mediaType === "video" ? "video" : message.mediaType === "file" ? "file" : "image", uri: message.mediaUrl, labelKey: message.mediaType === "video" ? "video" : "attachment", label: message.mediaType === "video" ? chatT("video") : chatT("attachment") }] : undefined, location: message.recalledAt ? undefined : message.location, timestamp: chatTime(message.createdAt), createdAt: message.createdAt, readAt: message.readAt, recalled: Boolean(message.recalledAt), replyToId: message.replyToId, storyReplyId: message.storyReplyId, sharedPostId: message.sharedPostId, sharedPost: message.sharedPost });
 }
 
-function SharedPostMessageCard({ post, onPress }: { post?: CommunityPost; onPress: () => void }) {
+function SharedPostMessageCard({ post, onPress,onLongPress }: { post?: CommunityPost; onPress: () => void;onLongPress?:()=>void }) {
   useTranslation();
   if (!post) return <View style={sharedStyles.unavailable}><Text style={sharedStyles.unavailableTitle}>{chatT("postUnavailable")}</Text><Text style={sharedStyles.unavailableText}>{chatT("postUnavailableBody")}</Text></View>;
   const video = post.mediaType === "video";
-  return <Pressable accessibilityRole="button" accessibilityLabel={chatT("openPost", {name:post.authorName})} onPress={onPress} style={sharedStyles.card}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={chatT("openPost", {name:post.authorName})} onLongPress={onLongPress} delayLongPress={350} onPress={onPress} style={sharedStyles.card}>
     <View style={sharedStyles.authorRow}><ProfileAvatar uri={post.avatarUrl} name={post.authorName} size={34} style={sharedStyles.avatar}/><View style={{ flex: 1 }}><Text numberOfLines={1} style={sharedStyles.author}>{post.authorName}</Text>{post.authorHandle ? <Text numberOfLines={1} style={sharedStyles.handle}>@{post.authorHandle.replace(/^@/, "")}</Text> : null}</View></View>
     {post.imageUrl ? <View style={sharedStyles.mediaWrap}>{video ? <VideoThumbnailPreview uri={post.imageUrl} style={sharedStyles.media} /> : <Image source={{ uri: post.imageUrl }} style={sharedStyles.media} />}{video ? <View style={sharedStyles.play}><Play color="#fff" fill="#fff" size={22} /></View> : null}</View> : null}
     <Text numberOfLines={3} style={sharedStyles.caption}>{post.body || post.title || chatT("post")}</Text>
@@ -953,7 +960,7 @@ const styles = StyleSheet.create({
   senderAvatarFallback: { fontSize: 21 },
   senderName: { color: chatPalette.muted, fontSize: 11, lineHeight: 16, marginBottom: 3 },
   messageContent: { maxWidth: "78%", flexShrink: 1 },
-  groupMessageContent: { maxWidth: "70%", flexShrink: 1, alignItems: "flex-start" },
+  groupMessageContent: { maxWidth: "76%", flexShrink: 1, alignItems: "flex-start" },
   groupMessageBubble: { maxWidth: "100%" },
   messageRow: {
     flexDirection: "row",
@@ -965,9 +972,9 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: "100%",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 12,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 10,
     borderBottomLeftRadius: 4,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
@@ -1015,9 +1022,9 @@ const styles = StyleSheet.create({
   },
   messageText: {
     color: chatPalette.text,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "400",
-    lineHeight: 20
+    lineHeight: 18
   },
   messageTextMine: {
     color: "#FFFFFF"
