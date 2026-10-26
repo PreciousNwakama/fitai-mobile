@@ -1,0 +1,67 @@
+{
+  "slides": 10,
+  "totalSeconds": 900,
+  "editableElements": 346,
+  "sourceCommit": "43f2e4c",
+  "scriptWords": [
+    {
+      "slide": 1,
+      "words": 104,
+      "seconds": 60
+    },
+    {
+      "slide": 2,
+      "words": 157,
+      "seconds": 90
+    },
+    {
+      "slide": 3,
+      "words": 153,
+      "seconds": 90
+    },
+    {
+      "slide": 4,
+      "words": 166,
+      "seconds": 100
+    },
+    {
+      "slide": 5,
+      "words": 183,
+      "seconds": 100
+    },
+    {
+      "slide": 6,
+      "words": 180,
+      "seconds": 100
+    },
+    {
+      "slide": 7,
+      "words": 170,
+      "seconds": 90
+    },
+    {
+      "slide": 8,
+      "words": 166,
+      "seconds": 90
+    },
+    {
+      "slide": 9,
+      "words": 108,
+      "seconds": 60
+    },
+    {
+      "slide": 10,
+      "words": 204,
+      "seconds": 120
+    }
+  ],
+  "totalScriptWords": 1591,
+  "introWords": 246,
+  "fonts": [
+    "Microsoft YaHei",
+    "Arial"
+  ],
+  "date": "20 November 2027",
+  "notesOnAllSlides": true,
+  "geometry": "all elements inside slide bounds"
+}

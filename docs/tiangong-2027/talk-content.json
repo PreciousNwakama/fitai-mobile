@@ -1,0 +1,96 @@
+{
+  "titleZh": "让医疗价值链，延伸到每一天",
+  "titleEn": "Bringing the healthcare value chain into everyday life",
+  "subtitleZh": "AI 主动健康与中国医疗创新的全球连接",
+  "subtitleEn": "AI-powered proactive health and the global journey of Chinese healthcare innovation",
+  "speaker": "Precious Ogbonna Nwakama",
+  "title": "Founder and CEO, Obimotech",
+  "company": "Obimo (Suzhou) Technology Co., Ltd",
+  "date": "20 November 2027",
+  "abstractZh": [
+    "当药品交付完成、患者离开医院之后，健康支持如何继续融入日常生活？",
+    "本演讲以 Peefit 的饮食、运动、健康记录与 AI 陪伴式指导为案例，探讨主动健康如何连接个人日常与医疗服务。",
+    "围绕药企患者支持、医院院外服务与跨市场本地化，提出以授权、人工复核和可衡量价值为基础的合作框架。",
+    "重点不是替代临床决策，而是通过边界清晰的小规模试点，验证持续参与和服务衔接的实际价值。"
+  ],
+  "abstractEn": [
+    "What happens to health support after a medicine is delivered or a patient leaves the hospital?",
+    "Using Peefit's food, movement, wellness-tracking and AI-coaching workflows as a case, this talk explores the connection between everyday life and healthcare services.",
+    "It outlines partnership models for pharma patient support, between-visit hospital services and local adaptation across markets, grounded in consent, human review and measurable value.",
+    "The focus is a small, clearly bounded pilot that tests engagement and service continuity, rather than replacing clinical decisions or claiming proven clinical efficacy."
+  ],
+  "introEn": "Good afternoon. In this room, many of you work on a difficult and essential challenge: getting the right medical products and services to the right place, reliably. I would like to begin where that journey often seems to end. A medicine reaches a pharmacy. A patient leaves a hospital. A product has been delivered. But the person's daily life is still ahead of them. There is still a meal to choose, an activity to fit into a busy day, a question they did not ask during the appointment, and advice that must somehow become a habit. That everyday mile is the subject of this talk. My name is Precious Ogbonna Nwakama. I am Founder and CEO of Obimotech, and the founder of Peefit. We are building Peefit as a wellness companion that connects food, movement, personal records, AI coaching and community. I am not presenting a clinical outcome study today, and I will not claim that an app replaces a doctor. Instead, I will share a product-builder's perspective: how everyday interaction can become a more useful connection between people and the organisations that serve them. For a healthcare enterprise, the opportunity is not simply to collect more consumer data. It is to support a useful next action, within clear permissions and with appropriate human responsibility. My question is simple: if we can connect medical supply chains across the world, can we also connect the support that people need in the ordinary days between episodes of care?",
+  "slides": [
+    {
+      "n": 1,
+      "section": "开场 / OPENING",
+      "seconds": 60,
+      "notes": "Good afternoon. Many of you connect medical products, organisations and markets. I want to begin where a delivery is completed, but a person's daily health journey continues. I am Precious Ogbonna Nwakama, Founder and CEO of Obimotech, and founder of Peefit. Peefit is a wellness companion connecting food, movement, personal records, AI coaching and community. Today, I will use our product-building experience to discuss what proactive health could mean for pharma and healthcare enterprises. This is about service continuity, useful everyday actions and responsible collaboration. The central question is: how can the healthcare value chain extend into the ordinary days of a person's life?",
+      "cue": "Pause after the opening question. Introduce yourself without a company history or product demo. Target end: 01:00."
+    },
+    {
+      "n": 2,
+      "section": "观点 / THE SHIFT",
+      "seconds": 90,
+      "notes": "Our medical value chains are designed around important handovers: from manufacturer to distributor, from distributor to a care setting, and from professional to patient. Each handover matters. But after the handover, the person has to make ordinary decisions without the same level of structured support. They decide what to eat, whether to move, what to record and when to ask for help. My argument is not that an app can solve this entire gap. It is that the gap deserves to be treated as a service-design problem. For a pharmaceutical company, this may be a patient-education question. For a hospital, it may be a between-visit communication question. For a pharmacy or distributor with a service partner, it may be a continuity question after the product reaches the person. The next connection is therefore not another warehouse or another screen. It is a useful, trusted relationship in everyday life. That is the everyday mile we should design together.",
+      "cue": "Trace the chain from left to right. Let the audience notice the final highlighted everyday-life node. Target end: 02:30."
+    },
+    {
+      "n": 3,
+      "section": "观点 / THE SHIFT",
+      "seconds": 90,
+      "notes": "What does AI add to this idea? It can help connect a small piece of information with a useful next step. A food record by itself is a record. A movement record by itself is another record. With the person's permission and the right context, a wellness assistant can help summarise those records, explain them in accessible language and suggest an appropriate everyday action. Then the person can return, reflect and decide what to do next. That is a loop, rather than a one-time recommendation. But there are two important boundaries. A self-reported log is not a verified clinical measurement. And a conversational response is not a clinical decision. The task has to match the evidence and the responsibility behind it. In Peefit's case, the focus is wellness support. In a future enterprise programme, any clinical content, escalation and professional involvement would need to be defined with the partner before the programme begins.",
+      "cue": "Explain the four steps once; do not read every label. Emphasise that the loop supports a person, not autonomous treatment. Target end: 04:00."
+    },
+    {
+      "n": 4,
+      "section": "案例 / THE PEEFIT CASE",
+      "seconds": 100,
+      "notes": "Here is how this thinking appears in Peefit. We have organised the app around five primary destinations: Today, Fuel, Move, HUB and Me. Today brings the person's day into focus. Fuel supports food and nutrition records. Move supports activity and workouts. HUB provides community interaction. Me brings together the profile and personal tools. The point is not the number of tabs. It is the connection between them. A person should not have to interpret several disconnected tools before they can take one useful action. These editable interface illustrations show that idea without presenting private user data. The app includes food and activity workflows, contextual wellness coaching and community features. Those are product capabilities, not evidence of a clinical outcome. I have deliberately not put user-growth or efficacy numbers on this slide, because those numbers would need a verified cohort and a clear measurement method. What we can show honestly is the product structure, the intended everyday loop and the questions we are learning to measure next.",
+      "cue": "These are labelled interface illustrations, not actual screenshots or clinical records. Five destinations is a verified structural count, not a traction claim. Target end: 05:40."
+    },
+    {
+      "n": 5,
+      "section": "案例 / THE PEEFIT CASE",
+      "seconds": 100,
+      "notes": "Consider an illustrative day, not a real patient's record. In the morning, a person reviews a simple daily focus. At lunch, they record a meal. Later, they use the information they have chosen to share to ask a wellness question or review an activity plan. In the evening, they look back at their records or interact with a community. None of these steps is especially dramatic. That is precisely why they matter for product design. They are small moments in which a service can be useful, irrelevant or frustrating. For an enterprise audience, the question becomes: where could an approved service fit naturally into those moments? A patient-education programme could provide clear information. A care team could define when a question should move out of an automated conversation and into a professional workflow. A pharmacy service could help connect someone to the next appropriate point of support. Those are potential partnership designs. They are not claims that Peefit already performs medication management or that it has demonstrated improved adherence. The aim is to identify a bounded, useful moment before building a bigger programme.",
+      "cue": "Move through the day in order. Distinguish the current wellness experience from the proposed enterprise service layer. Target end: 07:20."
+    },
+    {
+      "n": 6,
+      "section": "案例 / THE PEEFIT CASE",
+      "seconds": 100,
+      "notes": "Building Peefit has made three design questions very concrete for us. First, can the person complete the next action without unnecessary effort? Intelligence is not useful if recording a meal or sending a message is confusing. Second, does the interaction recognise context? An activity record, a food record and a person's stated goal are more useful together than as unrelated totals. Third, does the person understand what happened? Clear progress, preserved drafts and recoverable failures are part of trust. These are product-building lessons, not findings from a controlled user study. They also change what we should measure. We need to measure whether people can complete a meaningful action, whether they return to the service and whether the service creates work or removes work for the people supporting them. We should not confuse a polished interface with validated engagement, and we should not confuse engagement with clinical efficacy. Peefit gives us a concrete place to build and test these questions. An enterprise partner gives us the context to decide which of those questions actually matters to a patient-support or care workflow.",
+      "cue": "Pause on the distinction between built capability and measured outcome. No invented retention, user count or medical efficacy numbers. Target end: 09:00."
+    },
+    {
+      "n": 7,
+      "section": "合作 / ENTERPRISE CONNECTION",
+      "seconds": 90,
+      "notes": "Where could a product like Peefit connect to an enterprise? I would start with the workflow and permissions, not an unrestricted stream of consumer data. The person understands what is being shared, with whom and for what purpose. A defined interface carries only what the agreed service needs. The institution decides who reviews it and what action follows. A CRM, a patient-support system or an electronic record may be relevant, depending on the programme. FHIR is one possible standards framework for healthcare exchange, not a statement that Peefit already has a production hospital integration. The architecture on this slide is proposed. It would need a partner-specific technical and governance review. Three boundaries matter: collect only what is needed, make permission meaningful and give professional responsibilities to a named human team. This is consistent with the broader principle in WHO's AI-for-health guidance that ethics and human rights belong at the centre of design and deployment. Trust is therefore part of the service architecture, not a label we add at the end.",
+      "cue": "Point to the consent/control boundary. Existing enterprise integrations and regulatory certification are not claimed. Sources [1] WHO and [2] HL7. Target end: 10:30.",
+      "sources": ["https://www.who.int/publications/i/item/9789240029200", "https://hl7.org/fhir/summary.html"]
+    },
+    {
+      "n": 8,
+      "section": "合作 / A MEASURABLE PILOT",
+      "seconds": 90,
+      "notes": "The right next step is a small pilot with one business question, not a promise to transform the whole organisation. For a pharma partner, that question might concern engagement with approved education. For a hospital, it might concern continuity between visits. For a pharmacy-led service, it might concern the completion of an agreed follow-up. The ninety-day outline here is an illustrative proposal, not a signed programme or a claim about how quickly approvals will be completed. First, define the population, the content, the permissions and the comparison. Then run the approved service. Finally, review whether the evidence supports continuing. We can measure meaningful participation, return use, staff time and the cost per engaged participant. Define engagement before the pilot, or the number can become misleading. If a partner wants to study medication adherence or a clinical outcome, that requires its own appropriate protocol, data and oversight. The decision at the end should be practical: did this bounded service create enough value to justify the next step?",
+      "cue": "Ninety days is a proposed planning framework, not an adoption promise. Metrics have no fabricated targets or results. Target end: 12:00."
+    },
+    {
+      "n": 9,
+      "section": "全球 / BUILT IN CHINA, USED LOCALLY",
+      "seconds": 60,
+      "notes": "As an international founder building in China, I see globalisation as a process of local adaptation. A language change is necessary, but it is not sufficient. Food examples must match what people actually eat. Service pathways must match where people can obtain help. Data governance, institutional responsibilities and support expectations need local review. The opportunity for Chinese digital-health innovation is to bring strong technical capabilities into those local realities through partners who understand them. Peefit's role in that conversation is an everyday interaction layer, not a claim to export one universal care pathway. Build the capability in China; validate its usefulness, boundaries and service model in each market.",
+      "cue": "Speak from the founder's perspective, not as a claim of existing international deployments. Target end: 13:00."
+    },
+    {
+      "n": 10,
+      "section": "结语 / THE QUESTION TO TAKE AWAY",
+      "seconds": 120,
+      "notes": "I would like to leave you with three ideas. First, the delivery of a medical product is not the end of a person's need for support. Second, AI becomes useful when it helps connect context with a clear, appropriate next action. Third, the enterprise opportunity should begin with a bounded service and evidence, rather than a large promise. Peefit is one practical case of building that everyday connection through food, movement, personal records, coaching and community. It is not a replacement for clinical care. Its relevance to this room is the possibility of connecting those everyday interactions with responsible, professionally owned services. So my question is this: after the visit and the prescription, who helps the person turn health advice into everyday action? If your organisation has a well-defined moment where that connection is missing, that is a useful starting point for a conversation. Not a request to share every piece of data, and not a proposal to replace your systems. A shared question, a clearly defined responsibility and a small pilot can be enough to begin. If we can connect healthcare supply chains across borders, we should also ask how to connect support across the ordinary days of a person's life. Thank you.",
+      "cue": "Pause for 5–8 seconds after the question. Let the three takeaways land. Close before 15:00; this slot does not assume additional Q&A time."
+    }
+  ]
+}
