@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Bagli degil. Ayarlarda telefon izinlerini ac.",
     "weeklyMomentum": "Haftalık ivme",
     "stepsAndActiveEnergy": "Adımlar ve aktif enerji",
-    "meTitle": "Ben"
+    "meTitle": "Ben",
+    "analyticsToday": "Bugünün kaydedilen etkinliği",
+    "analyticsEmptyTitle": "Bugün etkinlik kaydedilmedi",
+    "analyticsEmptyBody": "Etkinlik kaydettikten sonra adımlarınız, yakılan kaloriler ve antrenmanlarınız burada görünür.",
+    "analyticsLoadFailed": "Etkinliğiniz yüklenemedi."
   },
   "settings": {
     "title": "Ayarlar",

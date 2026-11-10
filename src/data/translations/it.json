@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Non connesso. Abilita i permessi del telefono nelle Impostazioni.",
     "weeklyMomentum": "Slancio settimanale",
     "stepsAndActiveEnergy": "Passi ed energia attiva",
-    "meTitle": "Io"
+    "meTitle": "Io",
+    "analyticsToday": "Attività registrata oggi",
+    "analyticsEmptyTitle": "Nessuna attività registrata oggi",
+    "analyticsEmptyBody": "Passi, calorie bruciate e allenamenti appariranno qui dopo aver registrato attività.",
+    "analyticsLoadFailed": "Non è stato possibile caricare la tua attività."
   },
   "settings": {
     "title": "Impostazioni",

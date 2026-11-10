@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Ne podklyucheno. Vklyuchite razresheniya telefona v nastroykakh.",
     "weeklyMomentum": "Недельная динамика",
     "stepsAndActiveEnergy": "Шаги и активная энергия",
-    "meTitle": "Я"
+    "meTitle": "Я",
+    "analyticsToday": "Активность за сегодня",
+    "analyticsEmptyTitle": "Сегодня нет записанной активности",
+    "analyticsEmptyBody": "Шаги, сожжённые калории и тренировки появятся здесь после записи активности.",
+    "analyticsLoadFailed": "Не удалось загрузить вашу активность."
   },
   "settings": {
     "title": "Настройки",

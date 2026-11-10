@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Wei lianjie. Qing zai shezhi zhong kaiqi shouji quanxian.",
     "weeklyMomentum": "每周趋势",
     "stepsAndActiveEnergy": "步数与活动能量",
-    "meTitle": "我"
+    "meTitle": "我",
+    "analyticsToday": "今日已记录活动",
+    "analyticsEmptyTitle": "今日暂无活动记录",
+    "analyticsEmptyBody": "记录活动后，步数、消耗的卡路里和锻炼将在这里显示。",
+    "analyticsLoadFailed": "无法加载您的活动。"
   },
   "settings": {
     "title": "设置",

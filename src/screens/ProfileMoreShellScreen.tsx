@@ -12,7 +12,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Bell, BadgeCheck, Bookmark, Camera, CalendarDays, ChartNoAxesCombined, ChevronRight, Gift, Grid3X3, HeartPulse, ImagePlus, MapPin, MessageCircle, Pencil, Scale, Settings, Sparkles, TrendingUp } from "lucide-react-native";
+import { Bell, BadgeCheck, Bookmark, Camera, CalendarDays, ChartNoAxesCombined, ChevronRight, Gift, Grid3X3, HeartPulse, ImagePlus, MapPin, MessageCircle, Pencil, Scale, Settings, Sparkles } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -25,10 +25,12 @@ import { EducationInfoButton, type EducationTerm } from "../components/education
 import { useAuth } from "../data/auth";
 import { loadSocialConnections } from "../services/SocialService";
 import { useProfile } from "../data/profile";
+import { useMeAnalytics } from "../hooks/useMeAnalytics";
 import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import { healthService } from "../services/HealthService";
 import { getFruitEmoji } from "../utils/avatar";
+import { formatLocalizedCompactNumber, formatLocalizedNumber } from "../utils/localeFormat";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
 const profileColors = {
@@ -66,6 +68,7 @@ export function ProfileMoreShellScreen() {
   const [healthConnected, setHealthConnected] = useState(false);
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [connectionCounts, setConnectionCounts] = useState({ followers: 0, following: 0, subscribers: 0 });
+  const { state: analyticsState, refresh: refreshAnalytics } = useMeAnalytics(auth.user?.id);
 
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "Peefit Member";
   const accountHandle = profile.handle?.startsWith("@") ? profile.handle : profile.handle ? `@${profile.handle}` : `@${(accountName || "peefit_member").toLowerCase().replace(/[^a-z0-9_]+/g, "_")}`;
@@ -306,27 +309,12 @@ export function ProfileMoreShellScreen() {
 
         <Animated.View entering={FadeInUp.delay(430).duration(500)} style={styles.section}>
           <Text style={styles.sectionTitle}>{t("progress.analytics", { defaultValue: "Analytics & Trends" })}</Text>
-          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Progress")} style={({ pressed }) => [styles.progressCard, pressed && styles.pressed]}>
-            <View style={styles.progressCardHeader}>
-              <View>
-                <Text style={styles.progressCardTitle}>{t("progress.analytics", { defaultValue: "Analytics & Trends" })}</Text>
-                <Text style={styles.progressCardSubtitle}>{t("profile.progressSubtitle", { defaultValue: "Steps, energy balance, workouts, and goal rings" })}</Text>
-              </View>
-              <View style={styles.progressIconBubble}>
-                <ChartNoAxesCombined color="#FFFFFF" size={20} strokeWidth={2.6} />
-              </View>
-            </View>
-            <View style={styles.progressMetricRow}>
-              <ProgressMiniStat label={t("progress.totalSteps", { defaultValue: "Total Steps" })} value="12.2k" trend="up" educationTerm="steps" />
-              <ProgressMiniStat label={t("progress.caloriesBurned", { defaultValue: "Calories Burned" })} value="774" trend="up" educationTerm="burned" />
-              <ProgressMiniStat label={t("progress.workouts", { defaultValue: "Workouts" })} value="3" trend="flat" educationTerm="workouts" />
-            </View>
-            <ProgressPreviewChart />
-            <View style={styles.progressOpenRow}>
-              <Text style={styles.progressOpenText}>{t("profile.openProgress", { defaultValue: "Open full progress report" })}</Text>
-              <ChevronRight color={profileColors.accent} size={18} />
-            </View>
-          </Pressable>
+          <ProfileAnalyticsCard
+            state={analyticsState}
+            language={i18n.language}
+            onOpen={() => navigation.navigate("Progress")}
+            onRetry={() => void refreshAnalytics()}
+          />
         </Animated.View>
 
         <Animated.View entering={FadeInUp.delay(500).duration(500)} style={styles.section}>
@@ -449,7 +437,48 @@ function ProfileSocialStat({ label, value, onPress }: { label: string; value: st
   );
 }
 
-function ProgressMiniStat({ label, value, trend, educationTerm }: { label: string; value: string; trend: "up" | "flat"; educationTerm?: EducationTerm }) {
+function ProfileAnalyticsCard({
+  state,
+  language,
+  onOpen,
+  onRetry
+}: {
+  state: ReturnType<typeof useMeAnalytics>["state"];
+  language: string;
+  onOpen: () => void;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  const summary = state.summary;
+
+  return (
+    <View style={styles.progressCard}>
+      <View style={styles.progressCardHeader}>
+        <View>
+          <Text style={styles.progressCardTitle}>{t("progress.analytics", { defaultValue: "Analytics & Trends" })}</Text>
+          <Text style={styles.progressCardSubtitle}>{t("profile.analyticsToday", { defaultValue: "Today’s recorded activity" })}</Text>
+        </View>
+        <View style={styles.progressIconBubble}><ChartNoAxesCombined color="#FFFFFF" size={20} strokeWidth={2.6} /></View>
+      </View>
+
+      {state.status === "loading" ? <View style={styles.analyticsState}><ActivityIndicator color={profileColors.accent} /><Text style={styles.analyticsStateText}>{t("common.loading", { defaultValue: "Loading..." })}</Text></View> : null}
+      {state.status === "error" ? <View style={styles.analyticsState}><Text style={styles.analyticsStateText}>{t("profile.analyticsLoadFailed", { defaultValue: "Your activity could not be loaded." })}</Text><Pressable accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.analyticsRetryButton, pressed && styles.pressed]}><Text style={styles.analyticsRetryText}>{t("common.retry", { defaultValue: "Retry" })}</Text></Pressable></View> : null}
+      {state.status === "empty" ? <View style={styles.analyticsState}><Text style={styles.analyticsEmptyTitle}>{t("profile.analyticsEmptyTitle", { defaultValue: "No activity recorded today" })}</Text><Text style={styles.analyticsStateText}>{t("profile.analyticsEmptyBody", { defaultValue: "Your steps, calories burned and workouts will appear here after you record activity." })}</Text></View> : null}
+      {state.status === "ready" && summary ? <View style={styles.progressMetricRow}>
+        <ProgressMiniStat label={t("progress.totalSteps", { defaultValue: "Total Steps" })} value={formatLocalizedCompactNumber(summary.totalSteps, language)} educationTerm="steps" />
+        <ProgressMiniStat label={t("progress.caloriesBurned", { defaultValue: "Calories Burned" })} value={formatLocalizedNumber(summary.caloriesBurned, language)} educationTerm="burned" />
+        <ProgressMiniStat label={t("progress.workouts", { defaultValue: "Workouts" })} value={formatLocalizedNumber(summary.totalWorkouts, language)} educationTerm="workouts" />
+      </View> : null}
+
+      <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.progressOpenRow, pressed && styles.pressed]}>
+        <Text style={styles.progressOpenText}>{t("profile.openProgress", { defaultValue: "Open full progress report" })}</Text>
+        <ChevronRight color={profileColors.accent} size={18} />
+      </Pressable>
+    </View>
+  );
+}
+
+function ProgressMiniStat({ label, value, educationTerm }: { label: string; value: string; educationTerm?: EducationTerm }) {
   return (
     <View style={styles.progressMiniStat}>
       <View style={styles.educationLabelRow}>
@@ -458,62 +487,6 @@ function ProgressMiniStat({ label, value, trend, educationTerm }: { label: strin
       </View>
       <View style={styles.progressMiniValueRow}>
         <Text style={styles.progressMiniValue}>{value}</Text>
-        {trend === "up" ? <TrendingUp color={profileColors.success} size={14} strokeWidth={3} /> : <View style={styles.progressFlatDot} />}
-      </View>
-    </View>
-  );
-}
-
-function ProgressPreviewChart() {
-  const { t } = useTranslation();
-  const bars = [42, 58, 76, 55, 82, 69, 88];
-  const activeEnergy = [30, 44, 62, 49, 70, 58, 74];
-  const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-  return (
-    <View style={styles.miniChartCard}>
-      <View style={styles.chartHeaderRow}>
-        <View>
-          <Text style={styles.chartPreviewTitle}>{t("profile.weeklyMomentum", { defaultValue: "Weekly Momentum" })}</Text>
-          <Text style={styles.chartPreviewSubtitle}>{t("profile.stepsAndActiveEnergy", { defaultValue: "Steps and active energy" })}</Text>
-        </View>
-        <View style={styles.chartPreviewBadge}>
-          <TrendingUp color={profileColors.success} size={13} strokeWidth={3} />
-          <Text style={styles.chartPreviewBadgeText}>+18%</Text>
-        </View>
-      </View>
-      <View style={styles.chartPlotArea}>
-        <View style={styles.chartScaleLabels}>
-          <Text style={styles.chartScaleText}>12k</Text>
-          <Text style={styles.chartScaleText}>0</Text>
-        </View>
-        <View style={styles.chartGridLine} />
-        <View style={styles.chartBarsRow}>
-          {bars.map((height, index) => (
-            <View key={`${labels[index]}-${height}`} style={styles.chartColumn}>
-              <View style={styles.chartBarTrack}>
-                <View style={[styles.chartEnergyLine, { bottom: `${Math.min(activeEnergy[index] ?? 0, 88)}%` }]} />
-                <LinearGradient
-                  colors={index === 4 || index === 6 ? [profileColors.teal, profileColors.success] : [profileColors.accent, "#9CC3FF"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 0, y: 1 }}
-                  style={[styles.chartBar, { height }]}
-                />
-              </View>
-              <Text style={styles.chartDayLabel}>{labels[index].slice(0, 1)}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-      <View style={styles.chartLegendRow}>
-        <View style={styles.chartLegendItem}>
-          <View style={[styles.chartLegendDot, { backgroundColor: profileColors.accent }]} />
-          <Text style={styles.chartLegendText}>12.2k / 14k steps</Text>
-        </View>
-        <View style={styles.chartLegendItem}>
-          <View style={[styles.chartLegendDot, { backgroundColor: profileColors.teal }]} />
-          <Text style={styles.chartLegendText}>{t("progress.activeEnergy", { defaultValue: "Active energy" })}</Text>
-        </View>
       </View>
     </View>
   );
@@ -1127,6 +1100,39 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
     marginBottom: 12
+  },
+  analyticsState: {
+    gap: 9,
+    alignItems: "flex-start",
+    marginBottom: 12,
+    padding: 14,
+    borderRadius: 15,
+    backgroundColor: "rgba(247,243,255,0.78)",
+    borderWidth: 1,
+    borderColor: "rgba(107,56,212,0.08)"
+  },
+  analyticsEmptyTitle: {
+    color: profileColors.primary,
+    fontSize: 14,
+    fontFamily: "ManropeBold"
+  },
+  analyticsStateText: {
+    color: profileColors.textSecondary,
+    fontSize: 12,
+    lineHeight: 18,
+    fontFamily: "BeVietnamPro"
+  },
+  analyticsRetryButton: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: profileColors.primaryLight
+  },
+  analyticsRetryText: {
+    color: profileColors.accent,
+    fontSize: 13,
+    fontFamily: "BeVietnamProBold"
   },
   progressMiniStat: {
     flex: 1,

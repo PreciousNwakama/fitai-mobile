@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Nie polaczono. Wlacz uprawnienia telefonu w Ustawieniach.",
     "weeklyMomentum": "Tygodniowy trend",
     "stepsAndActiveEnergy": "Kroki i energia aktywna",
-    "meTitle": "Ja"
+    "meTitle": "Ja",
+    "analyticsToday": "Dzisiejsza zarejestrowana aktywność",
+    "analyticsEmptyTitle": "Brak zarejestrowanej aktywności dzisiaj",
+    "analyticsEmptyBody": "Kroki, spalone kalorie i treningi pojawią się tutaj po zarejestrowaniu aktywności.",
+    "analyticsLoadFailed": "Nie udało się wczytać Twojej aktywności."
   },
   "settings": {
     "title": "Ustawienia",

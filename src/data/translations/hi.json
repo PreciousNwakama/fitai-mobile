@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Connected nahin. Settings me phone permissions chalu karein.",
     "weeklyMomentum": "साप्ताहिक गति",
     "stepsAndActiveEnergy": "कदम और सक्रिय ऊर्जा",
-    "meTitle": "मैं"
+    "meTitle": "मैं",
+    "analyticsToday": "आज की दर्ज गतिविधि",
+    "analyticsEmptyTitle": "आज कोई गतिविधि दर्ज नहीं हुई",
+    "analyticsEmptyBody": "गतिविधि दर्ज करने के बाद आपके कदम, बर्न की गई कैलोरी और वर्कआउट यहाँ दिखाई देंगे।",
+    "analyticsLoadFailed": "आपकी गतिविधि लोड नहीं हो सकी।"
   },
   "settings": {
     "title": "सेटिंग्स",

@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Non connecte. Activez les autorisations du telephone dans les reglages.",
     "weeklyMomentum": "Dynamique hebdomadaire",
     "stepsAndActiveEnergy": "Pas et énergie active",
-    "meTitle": "Moi"
+    "meTitle": "Moi",
+    "analyticsToday": "Activité enregistrée aujourd’hui",
+    "analyticsEmptyTitle": "Aucune activité enregistrée aujourd’hui",
+    "analyticsEmptyBody": "Vos pas, calories brûlées et entraînements apparaîtront ici après l’enregistrement d’une activité.",
+    "analyticsLoadFailed": "Votre activité n’a pas pu être chargée."
   },
   "settings": {
     "title": "Réglages",

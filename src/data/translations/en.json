@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Not connected. Enable phone permissions in Settings.",
     "weeklyMomentum": "Weekly Momentum",
     "stepsAndActiveEnergy": "Steps and active energy",
-    "meTitle": "Me"
+    "meTitle": "Me",
+    "analyticsToday": "Today’s recorded activity",
+    "analyticsEmptyTitle": "No activity recorded today",
+    "analyticsEmptyBody": "Your steps, calories burned and workouts will appear here after you record activity.",
+    "analyticsLoadFailed": "Your activity could not be loaded."
   },
   "settings": {
     "title": "Settings",

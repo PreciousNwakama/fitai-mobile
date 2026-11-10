@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Nicht verbunden. Aktiviere Telefonberechtigungen in den Einstellungen.",
     "weeklyMomentum": "Wöchentlicher Schwung",
     "stepsAndActiveEnergy": "Schritte und aktive Energie",
-    "meTitle": "Ich"
+    "meTitle": "Ich",
+    "analyticsToday": "Heute erfasste Aktivität",
+    "analyticsEmptyTitle": "Heute keine Aktivität erfasst",
+    "analyticsEmptyBody": "Schritte, verbrannte Kalorien und Workouts erscheinen hier, nachdem du Aktivität erfasst hast.",
+    "analyticsLoadFailed": "Deine Aktivität konnte nicht geladen werden."
   },
   "settings": {
     "title": "Einstellungen",

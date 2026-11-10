@@ -641,7 +641,11 @@
     "healthDisconnectedStatus": "Yeongyeol an doem. Seoljeongeseo hyudaepon gwonhaneul kyeoseyo.",
     "weeklyMomentum": "주간 흐름",
     "stepsAndActiveEnergy": "걸음 수와 활동 에너지",
-    "meTitle": "나"
+    "meTitle": "나",
+    "analyticsToday": "오늘 기록된 활동",
+    "analyticsEmptyTitle": "오늘 기록된 활동이 없습니다",
+    "analyticsEmptyBody": "활동을 기록하면 걸음 수, 소모 칼로리 및 운동이 여기에 표시됩니다.",
+    "analyticsLoadFailed": "활동을 불러올 수 없습니다."
   },
   "settings": {
     "title": "설정",

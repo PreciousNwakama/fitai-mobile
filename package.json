@@ -36,6 +36,7 @@
     "test:mixed-posts": "node scripts/test-mixed-post-publication.js && node scripts/test-legacy-post-composers.js",
     "test:category-interests": "node scripts/test-category-interests.js && node scripts/test-interests-screen.js",
     "test:release-gates": "node scripts/test-hub-release.js",
+    "test:me-analytics": "node scripts/test-me-analytics.js",
     "test:story-batches": "node scripts/test-story-batches.js && node scripts/test-story-composer.js",
     "test:story-playback": "node scripts/test-story-playback.js",
     "test:carousel-paging": "node scripts/test-carousel-paging.js",
