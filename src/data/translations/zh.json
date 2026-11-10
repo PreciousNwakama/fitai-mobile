@@ -2574,6 +2574,10 @@
     "title": "将在未来版本推出",
     "deferred": "Live 和 Creators 计划在未来版本推出。你仍可使用动态、聊天和频道。"
   },
+  "releaseAvailability": {
+    "title": "此版本暂不可用",
+    "deferred": "此功能暂未在公开版本中提供。"
+  },
   "channelPhoto": {
     "help": "JPG、PNG 或 WebP，最大 10 MB。"
   },

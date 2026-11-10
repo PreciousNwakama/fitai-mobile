@@ -2576,6 +2576,10 @@
     "title": "Disponible en una versión futura",
     "deferred": "Live y Creators están previstos para una versión futura. Puedes seguir usando el feed, los chats y los canales."
   },
+  "releaseAvailability": {
+    "title": "No disponible en esta versión",
+    "deferred": "Esta función aún no está disponible en la versión pública."
+  },
   "channelPhoto": {
     "help": "JPG, PNG o WebP, hasta 10 MB."
   },

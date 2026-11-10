@@ -2581,6 +2581,10 @@
     "title": "Gelecek bir sürümde",
     "deferred": "Live ve Creators gelecek bir sürüm için planlanıyor. Akış, sohbetler ve kanalları kullanmaya devam edebilirsiniz."
   },
+  "releaseAvailability": {
+    "title": "Bu sürümde kullanılamıyor",
+    "deferred": "Bu özellik henüz genel sürümde kullanılamıyor."
+  },
   "channelPhoto": {
     "help": "JPG, PNG veya WebP, en fazla 10 MB."
   },

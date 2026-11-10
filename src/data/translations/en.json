@@ -2567,6 +2567,10 @@
     "title": "Coming in a future release",
     "deferred": "Live and Creators are planned for a future release. You can still use Feed, Chats and Channels."
   },
+  "releaseAvailability": {
+    "title": "Not available in this release",
+    "deferred": "This feature is not available in the public release yet."
+  },
   "channelPhoto": {
     "help": "JPG, PNG or WebP, up to 10 MB."
   },

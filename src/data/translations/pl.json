@@ -2589,6 +2589,10 @@
     "title": "W przyszłej wersji",
     "deferred": "Live i Creators są planowane w przyszłej wersji. Nadal możesz korzystać z aktualności, czatów i kanałów."
   },
+  "releaseAvailability": {
+    "title": "Niedostępne w tej wersji",
+    "deferred": "Ta funkcja nie jest jeszcze dostępna w wersji publicznej."
+  },
   "channelPhoto": {
     "help": "JPG, PNG lub WebP, do 10 MB."
   },

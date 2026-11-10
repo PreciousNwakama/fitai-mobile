@@ -9,6 +9,8 @@ import { ChannelPostDetailScreen } from "../screens/ChannelPostDetailScreen";
 import { SavedPostsScreen } from "../screens/SavedPostsScreen";
 import { DeferredHubFeatureScreen } from "../screens/DeferredHubFeatureScreen";
 import { hubRelease, deferredHubLink } from "../config/hubRelease";
+import { deferredMeLink, meFeatureVisible } from "../config/meRelease";
+import { DeferredReleaseFeatureScreen } from "../screens/DeferredReleaseFeatureScreen";
 import {resolveChatNotification} from '../services/ChatNotificationService';
 import {GroupQrScreen,GroupInvitationScreen,GroupInviteContactsScreen} from "../screens/GroupInvitationScreens";
 import {readPendingGroupInvitation,clearPendingGroupInvitation} from "../services/GroupInvitationService";
@@ -407,20 +409,20 @@ export function AppNavigator() {
           <>
             <RootStack.Screen name="Auth" component={AuthNavigator} />
             <RootStack.Screen name="Main" component={MainTabNavigator} />
-            <RootStack.Screen name="Pricing" component={PricingScreen} options={modalOptions} />
+            <RootStack.Screen name="Pricing" component={meFeatureVisible("premium") ? PricingScreen : DeferredReleaseFeatureScreen} options={modalOptions} />
           </>
         ) : (
           <>
             <RootStack.Screen name="Main" component={MainTabNavigator} />
             <RootStack.Screen name="EditOnboarding" component={OnboardingShellScreen} options={modalOptions} />
             <RootStack.Screen name="EditProfile" component={EditProfileScreen} options={modalOptions} />
-            <RootStack.Screen name="Pricing" component={PricingScreen} options={modalOptions} />
+            <RootStack.Screen name="Pricing" component={meFeatureVisible("premium") ? PricingScreen : DeferredReleaseFeatureScreen} options={modalOptions} />
             <RootStack.Screen name="Notifications" component={NotificationsScreen} options={modalOptions} />
             <RootStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={modalOptions} />
             <RootStack.Screen name="Verification" component={VerificationScreen} options={modalOptions} />
             <RootStack.Screen name="AIChat" component={AIChatScreen} options={transparentModalOptions} />
             <RootStack.Screen name="BodyReport" component={BodyReportScreen} options={modalOptions} />
-            <RootStack.Screen name="BloodPressureCamera" component={BloodPressureCameraScreen} options={modalOptions} />
+            <RootStack.Screen name="BloodPressureCamera" component={meFeatureVisible("bloodPressure") ? BloodPressureCameraScreen : DeferredReleaseFeatureScreen} options={modalOptions} />
             <RootStack.Screen name="Calendar" component={CalendarScreen} options={modalOptions} />
             <RootStack.Screen name="GymFinder" component={GymFinderScreen} options={modalOptions} />
             <RootStack.Screen name="Progress" component={ProgressScreen} options={modalOptions} />
@@ -452,6 +454,7 @@ export function AppNavigator() {
             <RootStack.Screen name="CreatorProfile" component={CommunityProfileScreen} options={modalOptions} />
             <RootStack.Screen name="LiveWorkout" component={hubRelease.live ? LiveWorkoutScreen : DeferredHubFeatureScreen} options={modalOptions} />
             <RootStack.Screen name="DeferredHubFeature" component={DeferredHubFeatureScreen} options={modalOptions} />
+            <RootStack.Screen name="DeferredReleaseFeature" component={DeferredReleaseFeatureScreen} options={modalOptions} />
             <RootStack.Screen name="Referral" component={ReferralScreen} options={modalOptions} />
             <RootStack.Screen name="Settings" component={SettingsScreen} options={modalOptions} />
             <RootStack.Screen name="ManageInterests" component={ManageInterestsScreen} options={modalOptions} />
@@ -486,7 +489,7 @@ function BootLoadingScreen() {
 }
 
 const linking: LinkingOptions<RootStackParamList> = {
-  getStateFromPath:(path,options)=>{if(deferredHubLink(path))return getStateFromPath("feature-unavailable",options);if(/^\/?channel(?:\/|$)/.test(path)&&!parseChannelLink(`peefit://${path.replace(/^\/+/,"")}`))return undefined;return getStateFromPath(path,options);},
+  getStateFromPath:(path,options)=>{if(deferredHubLink(path))return getStateFromPath("feature-unavailable",options);if(deferredMeLink(path))return getStateFromPath("release-unavailable",options);if(/^\/?channel(?:\/|$)/.test(path)&&!parseChannelLink(`peefit://${path.replace(/^\/+/,"")}`))return undefined;return getStateFromPath(path,options);},
   prefixes: ["peefit://", "https://peefit.com", "https://www.peefit.com", "http://localhost:8081", "http://localhost:8082", "http://localhost:19006", "http://localhost:3000"],
   config: {
     screens: {
@@ -544,6 +547,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       CreatorProfile: "creator/:creatorId",
       LiveWorkout: "live-workout/:streamId",
       DeferredHubFeature: "feature-unavailable",
+      DeferredReleaseFeature: "release-unavailable",
       Referral: "rewards",
       Settings: "settings",
       ManageInterests: "manage-interests",

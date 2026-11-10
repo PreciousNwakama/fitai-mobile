@@ -1,7 +1,7 @@
-import { hubRelease, hubFeatureVisible } from "../config/hubRelease";
+import { meFeatureVisible } from "../config/meRelease";
 import { chatT } from "../utils/chatLocalization";
 import { useOpenNotifications } from "../hooks/useOpenNotifications";
-import { DrawerCloseButton, DrawerResizeButton } from "../components/DrawerControls";
+import { DrawerCloseButton } from "../components/DrawerControls";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { decode } from "base64-arraybuffer";
@@ -12,7 +12,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { BeVietnamPro_400Regular, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
 import { Manrope_400Regular, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
-import { Bell, BadgeCheck, Bookmark, Camera, CalendarDays, ChartNoAxesCombined, ChevronRight, Film, Gift, Grid3X3, HeartPulse, ImagePlus, MapPin, MessageCircle, Pencil, Radio, Scale, Settings, Sparkles, TrendingUp } from "lucide-react-native";
+import { Bell, BadgeCheck, Bookmark, Camera, CalendarDays, ChartNoAxesCombined, ChevronRight, Gift, Grid3X3, HeartPulse, ImagePlus, MapPin, MessageCircle, Pencil, Scale, Settings, Sparkles, TrendingUp } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -28,7 +28,6 @@ import { useProfile } from "../data/profile";
 import { supabase } from "../lib/supabase";
 import type { RootStackParamList } from "../navigation";
 import { healthService } from "../services/HealthService";
-import { createLiveSession } from "../services/LiveSessionService";
 import { getFruitEmoji } from "../utils/avatar";
 import { localizeWorkoutGoal } from "../utils/workoutLocalization";
 
@@ -66,8 +65,6 @@ export function ProfileMoreShellScreen() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [healthConnected, setHealthConnected] = useState(false);
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
-  const [mediaComposer, setMediaComposer] = useState<{ type: "reel" | "story" | "highlight"; assets: Array<{ uri: string; type?: string }> } | null>(null);
-  const [mediaComposerExpanded, setMediaComposerExpanded] = useState(true);
   const [connectionCounts, setConnectionCounts] = useState({ followers: 0, following: 0, subscribers: 0 });
 
   const accountName = profile.fullName || auth.user?.user_metadata?.full_name || auth.user?.email?.split("@")[0] || "Peefit Member";
@@ -148,53 +145,10 @@ export function ProfileMoreShellScreen() {
     }
   }
 
-  async function handleCreateAction(type: "reel" | "post" | "story" | "highlight" | "live") {
+  function handleCreateAction(type: "post" | "story") {
     setCreateSheetOpen(false);
-    if (!hubFeatureVisible(type)) return;
-
-    if (type === "live") {
-      if (!hubRelease.live) return;
-      try {
-        const access = await createLiveSession({ title: `${accountName}'s live session`, description: "Join me live on Peefit." });
-        navigation.navigate("LiveWorkout", { streamId: access.session.id });
-      } catch (reason) {
-        Alert.alert("Live session unavailable", reason instanceof Error ? reason.message : "Peefit could not start the live session.");
-      }
-      return;
-    }
-
-    if (type === "post" || type === "story") {
-      navigation.navigate("Community", { create: type });
-      return;
-    }
-
-    setMediaComposer({ type, assets: [] });
-    setMediaComposerExpanded(true);
-  }
-
-  async function chooseComposerMedia() {
-    if (!mediaComposer) {
-      return;
-    }
-
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(t("profile.photoPermissionTitle", { defaultValue: "Permission needed" }), t("profile.photoPermissionMessage", { defaultValue: "Please allow photo access to choose media." }));
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images", "videos"],
-      allowsMultipleSelection: mediaComposer.type !== "story",
-      quality: 0.85
-    });
-
-    if (!result.canceled) {
-      setMediaComposer((current) => current ? {
-        ...current,
-        assets: result.assets.map((asset) => ({ uri: asset.uri, type: asset.type ?? undefined }))
-      } : current);
-    }
+    if (!meFeatureVisible(type === "post" ? "postCreation" : "storyCreation")) return;
+    navigation.navigate("Community", { create: type });
   }
 
   async function uploadAvatar(uri: string, userId: string) {
@@ -317,7 +271,7 @@ export function ProfileMoreShellScreen() {
           <ProfileStat label={t("profile.goal")} value={goalWeight ? `${goalWeight}` : "--"} unit={t("profile.kg", { defaultValue: "kg" })} accent educationTerm="goalWeight" />
         </Animated.View>
 
-        <Animated.View entering={FadeInUp.delay(290).duration(500)}>
+        {meFeatureVisible("premium") ? <Animated.View entering={FadeInUp.delay(290).duration(500)}>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Pricing")} style={({ pressed }) => [styles.upgradeCard, pressed && styles.pressed]}>
           <LinearGradient colors={[profileColors.accent, profileColors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.upgradeGradient}>
             <View style={styles.upgradeOrb} />
@@ -332,7 +286,7 @@ export function ProfileMoreShellScreen() {
             </View>
           </LinearGradient>
         </Pressable>
-        </Animated.View>
+        </Animated.View> : null}
 
         <Animated.View entering={FadeInUp.delay(360).duration(500)} style={styles.section}>
           <Text style={styles.sectionTitle}>{t("profile.tools", { defaultValue: "Tools" })}</Text>
@@ -341,7 +295,7 @@ export function ProfileMoreShellScreen() {
             <MenuItem tone="blue" icon={<Pencil color={profileColors.accent} size={19} />} title={t("profile.editProfileInfo", { defaultValue: "Edit Profile Info" })} subtitle={t("profile.editProfileInfoSubtitle", { defaultValue: "Update your personal details and fitness preferences" })} onPress={() => navigation.navigate("EditProfile")} />
             <MenuItem tone="purple" icon={<Sparkles color={profileColors.purple} size={19} />} title={t("profile.previewOnboarding", { defaultValue: "Preview Onboarding" })} subtitle={t("profile.previewOnboardingSubtitle", { defaultValue: "Review the personalization questions and plan preview" })} onPress={() => navigation.navigate("EditOnboarding")} />
             <MenuItem tone="purple" icon={<Scale color={profileColors.purple} size={19} />} title={t("profile.bodyReport")} subtitle={t("profile.bodyReportSubtitle", { defaultValue: "BMI, BMR, TDEE, and wellness estimate" })} onPress={() => navigation.navigate("BodyReport")} />
-            <MenuItem tone="orange" icon={<HeartPulse color={profileColors.danger} size={19} />} title={t("newFeatures.bloodPressure.title", { defaultValue: "Blood Pressure Check" })} subtitle={t("newFeatures.bloodPressure.profileSubtitle", { defaultValue: "Use camera light for an experimental wellness estimate" })} onPress={() => navigation.navigate("BloodPressureCamera")} />
+            {meFeatureVisible("bloodPressure") ? <MenuItem tone="orange" icon={<HeartPulse color={profileColors.danger} size={19} />} title={t("newFeatures.bloodPressure.title", { defaultValue: "Blood Pressure Check" })} subtitle={t("newFeatures.bloodPressure.profileSubtitle", { defaultValue: "Use camera light for an experimental wellness estimate" })} onPress={() => navigation.navigate("BloodPressureCamera")} /> : null}
             <MenuItem tone="green" icon={<CalendarDays color={profileColors.success} size={19} />} title={t("profile.calendar")} subtitle={t("profile.calendarSubtitle")} onPress={() => navigation.navigate("Calendar")} />
             <MenuItem tone="orange" icon={<MapPin color={profileColors.warning} size={19} />} title={t("profile.gymFinder")} subtitle={t("profile.gymSubtitle", { defaultValue: "Search nearby gyms and open directions" })} onPress={() => navigation.navigate("GymFinder")} />
             <MenuItem tone="teal" icon={<MessageCircle color={profileColors.teal} size={19} />} title={t("profile.community")} subtitle={t("profile.communitySubtitle", { defaultValue: "Feed, chat, live workouts, and creators" })} onPress={() => navigation.navigate("Community")} />
@@ -391,20 +345,6 @@ export function ProfileMoreShellScreen() {
       </ScrollView>
       <ProfileBottomNav bottomOffset={Math.max(insets.bottom + 16, 40)} />
       <ProfileCreateSheet visible={createSheetOpen} onClose={() => setCreateSheetOpen(false)} onSelect={handleCreateAction} />
-      <ProfileMediaComposer
-        composer={mediaComposer && hubFeatureVisible(mediaComposer.type) ? mediaComposer : null}
-        expanded={mediaComposerExpanded}
-        onToggle={() => setMediaComposerExpanded((current) => !current)}
-        onClose={() => setMediaComposer(null)}
-        onChooseMedia={() => void chooseComposerMedia()}
-        onPublish={() => {
-          if (!mediaComposer?.assets.length) {
-            return;
-          }
-          Alert.alert("Ready to publish", `${mediaComposer.assets.length} item${mediaComposer.assets.length === 1 ? "" : "s"} selected. Publishing will sync when media storage is connected.`);
-          setMediaComposer(null);
-        }}
-      />
       </View>
     </SafeAreaView>
   );
@@ -449,15 +389,12 @@ function ProfileCreateSheet({
 }: {
   visible: boolean;
   onClose: () => void;
-  onSelect: (type: "reel" | "post" | "story" | "highlight" | "live") => void;
+  onSelect: (type: "post" | "story") => void;
 }) {
   const { t } = useTranslation();
   const options = [
-    { id: "reel" as const, label: t("profile.createReel", { defaultValue: "Reel" }), icon: <Film color={profileColors.primary} size={22} strokeWidth={2.5} /> },
     { id: "post" as const, label: t("profile.createPost", { defaultValue: "Post" }), icon: <Grid3X3 color={profileColors.primary} size={22} strokeWidth={2.5} /> },
-    { id: "story" as const, label: t("profile.createStory", { defaultValue: "Story" }), icon: <ImagePlus color={profileColors.primary} size={22} strokeWidth={2.5} /> },
-    { id: "highlight" as const, label: t("profile.createHighlight", { defaultValue: "Highlight" }), icon: <Sparkles color={profileColors.primary} size={22} strokeWidth={2.5} /> },
-    { id: "live" as const, label: t("profile.createLive", { defaultValue: "Live" }), icon: <Radio color={profileColors.primary} size={22} strokeWidth={2.5} /> }
+    { id: "story" as const, label: t("profile.createStory", { defaultValue: "Story" }), icon: <ImagePlus color={profileColors.primary} size={22} strokeWidth={2.5} /> }
   ];
 
   return (
@@ -473,82 +410,13 @@ function ProfileCreateSheet({
             <DrawerCloseButton accessibilityLabel={t("common.close", { defaultValue: "Close" })} onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]} />
           </View>
           <View style={styles.createList}>
-            {options.filter(option => hubFeatureVisible(option.id)).map((option) => (
+            {options.filter(option => meFeatureVisible(option.id === "post" ? "postCreation" : "storyCreation")).map((option) => (
               <Pressable key={option.id} accessibilityRole="button" onPress={() => onSelect(option.id)} style={({ pressed }) => [styles.createOption, pressed && styles.pressed]}>
                 <View style={styles.createIconWrap}>{option.icon}</View>
                 <Text style={styles.createOptionText}>{option.label}</Text>
-                {option.id === "reel" ? (
-                  <View style={styles.createNewBadge}>
-                    <Text style={styles.createNewText}>{t("common.new", { defaultValue: "New" })}</Text>
-                  </View>
-                ) : null}
               </Pressable>
             ))}
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
-
-function ProfileMediaComposer({
-  composer,
-  expanded,
-  onToggle,
-  onClose,
-  onChooseMedia,
-  onPublish
-}: {
-  composer: { type: "reel" | "story" | "highlight"; assets: Array<{ uri: string; type?: string }> } | null;
-  expanded: boolean;
-  onToggle: () => void;
-  onClose: () => void;
-  onChooseMedia: () => void;
-  onPublish: () => void;
-}) {
-  const title = composer?.type === "reel" ? "Create a reel" : composer?.type === "story" ? "Create a story" : "Create a highlight";
-  const subtitle = composer?.type === "reel" ? "Select a few moments to share" : "Choose media for your community";
-
-  return (
-    <Modal visible={Boolean(composer)} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close media composer" onPress={onClose} style={styles.mediaOverlay}>
-        <Pressable onPress={(event) => event.stopPropagation()} style={[styles.mediaSheet, !expanded && styles.mediaSheetCollapsed]}>
-          <View style={styles.createHandle} />
-          <View style={styles.mediaHeader}>
-            <View style={styles.createHeaderCopy}>
-              <Text style={styles.createTitle}>{title}</Text>
-              <Text style={styles.createSubtitle}>{subtitle}</Text>
-            </View>
-            <View style={styles.mediaHeaderActions}>
-              <DrawerResizeButton expanded={expanded} accessibilityLabel={expanded ? "Collapse media composer" : "Expand media composer"} onPress={onToggle} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]} />
-              <DrawerCloseButton accessibilityLabel="Close media composer" onPress={onClose} style={({ pressed }) => [styles.createClose, pressed && styles.pressed]} />
-            </View>
-          </View>
-
-          {expanded ? (
-            <View style={styles.mediaBody}>
-              {composer?.assets.length ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mediaPreviewRow}>
-                  {composer.assets.map((asset) => <Image key={asset.uri} source={{ uri: asset.uri }} style={styles.mediaPreview} />)}
-                </ScrollView>
-              ) : (
-                <View style={styles.mediaEmpty}>
-                  <View style={styles.mediaEmptyIcon}><ImagePlus color={profileColors.accent} size={28} strokeWidth={2.3} /></View>
-                  <Text style={styles.mediaEmptyTitle}>Add photos or videos</Text>
-                  <Text style={styles.mediaEmptyText}>Pick from your library. You can review your selection before publishing.</Text>
-                </View>
-              )}
-              <Pressable accessibilityRole="button" accessibilityLabel="Choose photos or videos" onPress={onChooseMedia} style={({ pressed }) => [styles.mediaChooseButton, pressed && styles.pressed]}>
-                <ImagePlus color="#FFFFFF" size={18} strokeWidth={2.5} />
-                <Text style={styles.mediaChooseText}>{composer?.assets.length ? "Change selection" : "Choose media"}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Publish media" disabled={!composer?.assets.length} onPress={onPublish} style={({ pressed }) => [styles.mediaPublishButton, !composer?.assets.length && styles.mediaPublishDisabled, pressed && composer?.assets.length ? styles.pressed : null]}>
-                <Text style={styles.mediaPublishText}>Continue</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Text style={styles.mediaCollapsedText}>{composer?.assets.length ? `${composer.assets.length} media item${composer.assets.length === 1 ? "" : "s"} selected` : "Choose media to get started"}</Text>
-          )}
         </Pressable>
       </Pressable>
     </Modal>

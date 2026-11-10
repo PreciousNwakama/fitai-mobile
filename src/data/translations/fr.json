@@ -2576,6 +2576,10 @@
     "title": "Dans une prochaine version",
     "deferred": "Live et Creators sont prévus pour une prochaine version. Le fil, les discussions et les chaînes restent disponibles."
   },
+  "releaseAvailability": {
+    "title": "Indisponible dans cette version",
+    "deferred": "Cette fonctionnalité n'est pas encore disponible dans la version publique."
+  },
   "channelPhoto": {
     "help": "JPG, PNG ou WebP, jusqu’à 10 Mo."
   },
